@@ -1,14 +1,14 @@
 {
   "packageName": "tr.com.wowfurniture.wowchat",
-  "versionCode": 84,
-  "versionName": "1.0.83",
-  "size": 19456664,
-  "sha256": "2bb047cb9a404c39c743d0817bcfaaee2068aad9d4868cb7b4288d689eb5a40a",
+  "versionCode": 85,
+  "versionName": "1.0.84",
+  "size": 19403416,
+  "sha256": "7bfd49bc8e8580c4d8de5e54fe750f1e6b5efae1b482cc817c077f911a9c97a0",
   "notes": {
-    "en": "Open, close or pin the tablet chat list. Access is rechecked when you reconnect. Calls recover from interruptions and release camera effects when closed.",
-    "ar": "افتح قائمة المحادثات أو أغلقها أو ثبّتها على التابلت. يُعاد التحقق من الوصول عند عودة الاتصال، وتتعافى المكالمات من الانقطاع وتتوقف مؤثرات الكاميرا عند الإغلاق.",
-    "tr": "Tablette sohbet listesini açın, kapatın veya sabitleyin. Bağlantı geri geldiğinde erişim doğrulanır. Aramalar yeniden bağlanır, kapanınca kamera efektleri durur.",
-    "fr": "Ouvrez, fermez ou épinglez les discussions sur tablette. L’accès est vérifié à la reconnexion. Les appels se reconnectent et les effets caméra s’arrêtent à la fermeture.",
-    "ru": "На планшете можно открыть, скрыть или закрепить список чатов. При подключении доступ проверяется снова. Звонки восстанавливают связь, при закрытии эффекты камеры отключаются."
+    "en": "On tablets, conversations open in full screen in either orientation. Switch sections from the bottom bar and type with the system keyboard.",
+    "ar": "تفتح المحادثات بملء شاشة التابلت بالطول والعرض. تنقّل من الشريط السفلي واكتب بلوحة مفاتيح الجهاز.",
+    "tr": "Tablette sohbetler her iki yönde tam ekran açılır. Alt çubuktan bölüm değiştirin ve sistem klavyesiyle yazın.",
+    "fr": "Sur tablette, les discussions occupent tout l’écran dans les deux orientations. Utilisez la barre du bas et le clavier du système.",
+    "ru": "На планшете чаты открываются на весь экран в обеих ориентациях. Доступны нижняя панель навигации и системная клавиатура."
   }
 }

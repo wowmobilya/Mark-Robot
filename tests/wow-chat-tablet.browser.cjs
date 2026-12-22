@@ -6,11 +6,43 @@ const { prepare } = require('./fixtures/chat-reentry.cjs');
 const engine = process.env.BROWSER_ENGINE === 'webkit' ? webkit : chromium;
 
 for (const lang of ['ar', 'en']) {
-  test('WOW Chat tablet preserves a usable conversation and draft with large text • ' + lang, async t => {
+  test('WOW Chat touch tablet keeps one pane and preserves a usable conversation and draft with large text • ' + lang, async t => {
     const browser = await engine.launch(engine === chromium ? { executablePath: process.env.CHROMIUM_PATH } : {});
     t.after(() => browser.close());
     const page = await browser.newPage({
-      hasTouch: true, isMobile: true, reducedMotion: 'reduce', viewport: { width: 720, height: 1024 }
+      hasTouch: true, isMobile: true, screen: { width:777, height:1164 }, reducedMotion: 'reduce', viewport: { width: 720, height: 1024 }
+    });
+    page.setDefaultTimeout(5000);
+    await page.addInitScript(() => {
+      window.WFMarkChatApp = true;
+      localStorage.setItem('wf.chat.pinInbox.v1','1');
+      document.addEventListener('DOMContentLoaded', () => document.documentElement.dataset.wfChatApp = '');
+    });
+    await prepare(page, { lang, employee: true });
+    await page.locator('[data-msg="64"]').waitFor();
+    const field = page.locator('.wf-chat-composer textarea');
+    const draft = lang === 'ar' ? 'رسالة' : 'Draft';
+    await field.fill(draft);
+    const toggle=page.locator('.wf-chat-pane-toggle'),pin=page.locator('.wf-chat-pane-pin');
+    for(const [width,height] of [[777,1164],[1164,777],[390,844],[844,390],[777,1164]]){
+      await page.setViewportSize({width,height});
+      await page.evaluate(()=>document.documentElement.style.fontSize='21px');
+      await page.locator('.wf-chat[data-compact-chat] .wf-chat-main').waitFor();
+      assert.equal(await page.locator('.wf-chat-side').isVisible(),false);
+      assert.equal(await toggle.isVisible() || await pin.isVisible(),false);
+      assert((await page.locator('.wf-chat-main').boundingBox()).width >= width - 4);
+      assert.equal(await field.inputValue(),draft);
+    }
+    await page.locator('.wf-chat-head .wf-chat-back').tap();
+    await page.locator('.wf-chat-side').waitFor();
+    assert.equal(await page.locator('.wf-chat-main').isVisible(),false);
+    assert.equal(await page.evaluate(()=>localStorage.getItem('wf.chat.pinInbox.v1')),'1');
+  });
+  test('WOW Chat desktop preserves a usable conversation and draft with large text • ' + lang, async t => {
+    const browser = await engine.launch(engine === chromium ? { executablePath: process.env.CHROMIUM_PATH } : {});
+    t.after(() => browser.close());
+    const page = await browser.newPage({
+      hasTouch: false, isMobile: false, reducedMotion: 'reduce', viewport: { width: 720, height: 1024 }
     });
     page.setDefaultTimeout(5000);
     await page.addInitScript(() => {
@@ -24,12 +56,12 @@ for (const lang of ['ar', 'en']) {
     await field.fill(draft);
     const toggle=page.locator('.wf-chat-pane-toggle'),pin=page.locator('.wf-chat-pane-pin');
     assert.equal(await page.locator('.wf-chat-side').isVisible(),false);
-    await toggle.tap();await pin.tap();
+    await toggle.click();await pin.click();
     assert.equal(await pin.getAttribute('aria-pressed'),'true');
     assert.equal(await page.evaluate(()=>localStorage.getItem('wf.chat.pinInbox.v1')),'1');
-    await toggle.tap();
+    await toggle.click();
     assert.equal(await page.locator('.wf-chat-side').isVisible(),false);
-    await toggle.tap();await pin.tap();
+    await toggle.click();await pin.click();
     await page.setViewportSize({width:390,height:800});
     assert.equal(await page.locator('.wf-chat-side').isVisible(),false);
     assert.equal(await toggle.isVisible(),false);

@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markshowroom",
-  "versionName": "1.0.94",
-  "versionCode": 95,
-  "sha256": "961ca1a137e5c9e1b9ff9d42bb0bd981235a858617edd9dbaf456a8560c97bb9",
-  "size": 98421284,
-  "url": "/business-updates/releases/mark-showroom-95.apk",
+  "versionName": "1.0.95",
+  "versionCode": 96,
+  "sha256": "314369b04f386939028d1a1006cb721aaf0a9b42cfedd68aab56cfdbb344708a",
+  "size": 98421200,
+  "url": "/business-updates/releases/mark-showroom-96.apk",
   "channel": "test",
   "notes": {
-    "en": "Large scripts load from the signed app as needed, keeping the sign-in screen lighter even offline.",
-    "ar": "تُقرأ ملفات العمل الكبيرة عند الحاجة من التطبيق الموقّع لتخفيف الذاكرة عند فتح شاشة الدخول حتى دون إنترنت.",
-    "tr": "Büyük dosyalar gerektiğinde imzalı uygulamadan okunur. Giriş ekranı çevrimdışıyken de daha az bellek kullanır.",
-    "fr": "Les fichiers volumineux sont lus à la demande dans l’application signée pour alléger la connexion, même hors ligne.",
-    "ru": "Крупные файлы загружаются из подписанного приложения по мере необходимости. Экран входа занимает меньше памяти даже без сети."
+    "en": "On tablets, aligned cards and buttons make the dashboard easier to scan. Add a customer or invoice in full screen and use the system keyboard.",
+    "ar": "على التابلت انتظمت بطاقات الرئيسية وأزرارها. تفتح إضافة عميل أو فاتورة بملء الشاشة مع لوحة مفاتيح الجهاز.",
+    "tr": "Tablette kartlar ve düğmeler aynı hizaya geldi. Müşteri veya fatura eklerken tam ekranı ve sistem klavyesini kullanın.",
+    "fr": "Sur tablette, les cartes et les boutons sont alignés. Ajoutez un client ou une facture en plein écran avec le clavier du système.",
+    "ru": "На планшете карточки и кнопки выровнены. Формы добавления клиента и счёта открываются на весь экран с системной клавиатурой."
   }
 }

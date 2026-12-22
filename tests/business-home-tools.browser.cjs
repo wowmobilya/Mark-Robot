@@ -343,7 +343,10 @@ for(const [engine,app] of [[chromium,'accounting'],[webkit,'showroom']]){
       await p.setViewportSize({width,height});
       await scroll(p,0);
       const initial=await tools.boundingBox(),face=await brief.boundingBox();
-      assert.ok(initial.y>=face.y+face.height&&initial.y<=face.y+face.height+12);
+      const beside=app==='showroom'&&width>=820&&face.width<width*.6;
+      if(beside)assert.ok(Math.abs(initial.y-face.y)<2&&
+        (initial.x>=face.x+face.width||face.x>=initial.x+initial.width));
+      else assert.ok(initial.y>=face.y+face.height&&initial.y<=face.y+face.height+12);
       assert.ok(initial.height<95,'compact shortcuts');
       if(width<550)assert.ok(face.width>=width-22&&face.x>=5,JSON.stringify(face));
       const fits=await brief.locator('#wfPrayer').evaluate(surface=>{
@@ -361,10 +364,10 @@ for(const [engine,app] of [[chromium,'accounting'],[webkit,'showroom']]){
       for(const y of [initial.y-95,100000,initial.y-40,0]){
         await scroll(p,y);
         const row=await tools.boundingBox(),box=await brief.boundingBox(),offset=await p.evaluate(()=>scrollY);
-        assert.ok(Math.abs(row.y+offset-initial.y)<2&&box.y+box.height<=row.y);
+        assert.ok(Math.abs(row.y+offset-initial.y)<2&&(beside?Math.abs(box.y-row.y)<2:box.y+box.height<=row.y));
         if(y!==100000){
           const dock=await p.locator('#wowHomeDock').boundingBox();
-          if(row.y+row.height>dock.y)await scroll(p,initial.y-98);
+          if(row.y+row.height>dock.y||beside&&row.y<72)await scroll(p,initial.y-98);
           assert.ok(await front(),'shortcut touch surface at '+width+' / '+y);
         }
         assert.equal(await card.getAttribute('data-smart-face'),'wfPrayer');

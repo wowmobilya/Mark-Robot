@@ -1,15 +1,15 @@
 {
   "packageName": "tr.com.wowfurniture.wowmanagement",
-  "versionCode": 56,
-  "versionName": "1.0.55",
-  "sha256": "8623925590c61701440beec9908d612791cf82caa3ffbd2bcc0b47929a6e3ef9",
-  "size": 22787649,
+  "versionCode": 57,
+  "versionName": "1.0.56",
+  "sha256": "5cb7dfc47c71433773484dcb9364735759755cd20ba8fd43f9acd44bcb27f6a9",
+  "size": 22734401,
   "notes": {
-    "en": "Repeated title updates share a single layout check per frame. Hidden dashboards stop pending measurements. Watch calls reuse artwork and check audio support on older devices.",
-    "ar": "عند تغيّر اسم الحساب بسرعة يُقاس العنوان مرة واحدة في الإطار، وتتوقف القياسات المعلّقة عند إخفاء لوحة الإدارة. تُعاد الاستفادة من صورة المكالمة ويُفحص دعم صوت الساعة على الأجهزة الأقدم.",
-    "tr": "Başlık art arda değiştiğinde kare başına bir kez ölçülür. Panel gizlendiğinde bekleyen ölçüm iptal edilir. Saat aramaları aynı görseli kullanır ve eski cihazlarda ses desteği kontrol edilir.",
-    "fr": "Les changements de titre sont regroupés en une mesure par image. Les mesures en attente cessent quand le tableau est masqué. Les appels sur montre réutilisent l’image et vérifient la compatibilité audio sur les anciens appareils.",
-    "ru": "При частых изменениях заголовок измеряется один раз за кадр. Скрытая панель отменяет отложенные измерения. При звонках на часы изображение используется повторно, а на старых устройствах проверяется поддержка звука."
+    "en": "Choose an app the employee can access and show a single-use QR code to sign in on iPhone.",
+    "ar": "اختر تطبيقًا مسموحًا للموظف واعرض رمز QR لمرة واحدة لتسجيل دخوله على الآيفون.",
+    "tr": "Çalışanın erişebildiği bir uygulamayı seçin ve iPhone’da giriş için tek kullanımlık QR kodu gösterin.",
+    "fr": "Choisissez une application autorisée pour l’employé et affichez un code QR à usage unique pour la connexion sur iPhone.",
+    "ru": "Выберите доступное сотруднику приложение и покажите одноразовый QR-код для входа с iPhone."
   },
-  "url": "https://markrobot.wowfurniture.com.tr/wow-management-updates/releases/wow-management-56.apk"
+  "url": "https://markrobot.wowfurniture.com.tr/wow-management-updates/releases/wow-management-57.apk"
 }

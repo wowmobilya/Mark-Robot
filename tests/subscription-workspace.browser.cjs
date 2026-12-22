@@ -321,6 +321,20 @@ for(const [engine,app,width,lang,role,denied,edition] of cases)test([edition,app
     assert.equal(await button('users').isVisible(),role==='owner');
     assert.equal(await button('pair').isVisible(),role==='owner');
     if(management){
+      if(width===390){
+        await activate(button('pair'));
+        const slot=dialog.locator('.wf-sub-slot');
+        await slot.locator('select').selectOption(employee.id);
+        await activate(slot.locator('.wf-team-iphone'));
+        const choices=slot.locator('[data-iphone-app]');
+        assert.deepEqual(await choices.evaluateAll(nodes=>nodes.map(n=>n.dataset.iphoneApp)),['chat']);
+        assert.deepEqual(pairings,[]);
+        await activate(choices.first());
+        await slot.locator('.wf-team-qr svg').waitFor();
+        assert.match(await slot.locator('.wf-team-steps').innerText(),/Safari/);
+        await assertFits(slot);assert.deepEqual(pairings,[employee.id]);
+        await activate(button('back'));
+      }
       await activate(dialog.locator('[aria-controls=wfOwnerGroup-plan]'));
       const apps=dialog.locator('.wf-sub-app-strip');
       assert.equal(await apps.locator('button').count(),3);

@@ -222,6 +222,12 @@
  // The visible timer covers the first sign-in only. The server grants a separate
  // window for the remaining apps after that sign-in succeeds on the employee phone.
  const teamHelp={
+  iphone:['رمز دخول آيفون','iPhone sign-in QR','iPhone giriş kodu','QR de connexion iPhone','QR для входа с iPhone'],
+  platform:['اختر نوع هاتف الموظف.','Choose the employee’s phone.','Çalışanın telefonunu seçin.','Choisissez le téléphone de l’employé.','Выберите телефон сотрудника.'],
+  pickApp:['اختر التطبيق الذي سيفتح على آيفون الموظف.','Choose the app to open on the employee’s iPhone.','Çalışanın iPhone’unda açılacak uygulamayı seçin.','Choisissez l’application à ouvrir sur l’iPhone de l’employé.','Выберите приложение для iPhone сотрудника.'],
+  safari:['امسح الرمز بكاميرا الآيفون وافتح الرابط في Safari خلال دقيقتين. الرمز لمرة واحدة.','Scan with the iPhone camera and open in Safari within two minutes. Single use only.','iPhone kamerasıyla tarayıp iki dakika içinde Safari’de açın. Kod tek kullanımlıktır.','Scannez avec la caméra de l’iPhone et ouvrez dans Safari sous deux minutes. Code à usage unique.','Отсканируйте камерой iPhone и откройте в Safari за две минуты. Код одноразовый.'],
+  safariLink:['افتح الرابط في Safari على آيفون الموظف خلال دقيقتين. الرابط لمرة واحدة.','Open in Safari on the employee’s iPhone within two minutes. Single use only.','Bağlantıyı iki dakika içinde çalışanın iPhone’unda Safari’de açın. Tek kullanımlıktır.','Ouvrez le lien dans Safari sur l’iPhone sous deux minutes. Lien à usage unique.','Откройте ссылку один раз за две минуты в Safari на iPhone сотрудника.'],
+  sales:['المبيعات','Sales','Satış','Ventes','Продажи'],
   image:['حفظ صورة QR','Save QR image','QR resmini kaydet','Enregistrer le QR','Сохранить QR'],
   imageError:['تعذر حفظ الصورة. انسخ الرابط أو حاول ثانية.','Could not save the image. Copy the link or retry.','Resim kaydedilemedi. Bağlantıyı kopyalayın veya yeniden deneyin.','Échec de l’enregistrement. Copiez le lien ou réessayez.','Не удалось сохранить. Скопируйте ссылку или повторите попытку.'],
   ready:['ثبّت التطبيقات المسموحة على هاتف الموظف قبل إنشاء الرمز.','Install the permitted apps on the employee’s phone before creating the code.','Kodu oluşturmadan önce izin verilen uygulamaları çalışanın telefonuna yükleyin.','Installez les applications autorisées sur le téléphone de l’employé avant de créer le code.','Перед созданием кода установите разрешённые приложения на телефон сотрудника.'],
@@ -273,7 +279,7 @@
  }
  // Keep every encoded cell and the original white margin. Round only exposed corners;
  // shared edges, solid runs, and all cell centres remain intact. Unknown encoders keep their output.
- function styleTeamCode(svg){
+ function styleTeamCode(svg,square=false){
   const rects=Array.from(svg.children),size=Number(rects[0]?.getAttribute('width'));
   if(!(size>=4)||!rects.every(r=>r.localName==='rect'&&Number(r.getAttribute('width'))===size&&Number(r.getAttribute('height'))===size))return;
   const cells=rects.map(r=>[Number(r.getAttribute('x')),Number(r.getAttribute('y'))]);
@@ -285,7 +291,7 @@
    const u=x+size,v=y+size,t=!has(x,y-size),b=!has(x,v),l=!has(x-size,y),r=!has(u,y);
    // Finder targets stay square so pure-barcode readers recover the exact module pitch.
    const finder=(x-left<7*size&&(y-top<7*size||bottom-y<7*size))||(right-x<7*size&&y-top<7*size);
-   const radius=finder?0:size*.38;
+   const radius=square||finder?0:size*.38;
    const tl=t&&l?radius:0,tr=t&&r?radius:0,bl=b&&l?radius:0,br=b&&r?radius:0;
    parts.push('M'+(x+tl)+' '+y+'H'+(u-tr)+(tr?'Q'+u+' '+y+' '+u+' '+(y+tr):'')+
     'V'+(v-br)+(br?'Q'+u+' '+v+' '+(u-br)+' '+v:'')+'H'+(x+bl)+(bl?'Q'+x+' '+v+' '+x+' '+(v-bl):'')+
@@ -319,18 +325,26 @@
       !actor.id||actor.id===account.id||employee?.status!=='active'||!employee.role||['owner','customer'].includes(employee.role)||
       (employee.expiresAt&&!(Date.parse(employee.expiresAt)>Date.now()))||employee.name!==account.name||
       employee.username!==account.username||employee.role!==account.role||employee.sessionVersion!==account.sessionVersion)return null;
-   return JSON.stringify([state.workspaceId,state.authGeneration,state.allowedApps,actor.id,actor.sessionVersion,actor.permissions,employee]);
+   return JSON.stringify([state.workspaceId,state.authGeneration,state.allowedApps,state.restrictedApps,actor.id,actor.sessionVersion,actor.permissions,employee]);
   }
   const initial=scope();
   if(!initial)return;
   box.className='wf-team-card';box.dir=lang==='ar'?'rtl':'ltr';box.lang=lang;
   feedback.setAttribute('role','status');body.className='wf-team-body';
   issue.className='wf-team-issue';box.append(body,feedback,issue);container.append(box);
+  const canOpen=app=>Object.hasOwn(appNames,app)&&root.WFAccountAccess?.employeeCanOpen?.(account.id,app)===true;
+  const iphone=btn(help('iphone'),pickApp);
+  iphone.className='wf-team-iphone';
+  const supportsIphone=typeof client.request==='function'&&root.location.protocol==='https:'&&Object.keys(appNames).some(canOpen);
+  if(supportsIphone){
+   issue.textContent=t[0]+' · Android';
+   box.append(iphone);
+  }
   const pendingKey=JSON.stringify([client.getSnapshot().workspaceId,account.id]);
   let serial=0,timer,unsubscribe,issuing=false;
   const lifecycle=new AbortController();
   function reset(message=''){
-   ++serial;clearTimeout(timer);body.replaceChildren();feedback.textContent=message;issue.hidden=false;issue.disabled=issuing;
+   ++serial;clearTimeout(timer);body.replaceChildren();feedback.textContent=message;issue.hidden=false;issue.disabled=issuing;iphone.disabled=issuing;
   }
   function dispose(){
    reset();lifecycle.abort();observer.disconnect();unsubscribe?.();box.remove();
@@ -364,7 +378,37 @@
    review.classList.add('wf-team-review');
    body.append(review);
   }
-  async function generate(event){
+  function pickApp(e){
+   if(!e.isTrusted||issuing||doc.hidden||!authorized()||!ready())return;
+   reset(help('pickApp'));
+   const choices=node('div'),id=serial;
+   choices.className='wf-team-actions';
+   for(const app of Object.keys(appNames).filter(canOpen)){
+    const choice=btn(app==='showroom'?help('sales'):appNames[app],event=>{
+     if(id===serial&&canOpen(app))generate(event,app);
+    });
+    choice.dataset.iphoneApp=app;choice.prepend(teamIcon(app));choices.append(choice);
+   }
+   if(!choices.childElementCount){explain('APP_ACCESS_DENIED');return;}
+   body.append(choices);choices.firstChild.focus({preventScroll:true});
+  }
+  async function iphoneLink(app,active){
+   const assertAuthorized=()=>{
+    if(!active()||!canOpen(app)||root.navigator.onLine===false||client.getSnapshot().offlineVerified)throw Error('ACCESS_DENIED');
+   };
+   assertAuthorized();
+   const {url}=await client.request('device.issuePairing',{accountId:account.id},{signal:lifecycle.signal,assertAuthorized});
+   assertAuthorized();
+   const base=new URL('/',root.location.origin);
+   if(typeof url!=='string'||readPairing(url,base)!==url||new URL(url).origin!==base.origin)throw Error('INVALID_RESPONSE');
+   const encoded=new URL(url).hash.slice('#wf-device-pair='.length);
+   const proof=JSON.parse(root.atob(encoded.replace(/-/g,'+').replace(/_/g,'/')));
+   if(proof.workspaceId!==client.getSnapshot().workspaceId||proof.userId!==account.id)throw Error('INVALID_RESPONSE');
+   const target=readPairing(url,new URL(app+'/',base));
+   if(!target)throw Error('INVALID_RESPONSE');
+   return target;
+  }
+  async function generate(event,app){
    if((event&&!event.isTrusted)||issuing||issue.disabled||issue.hidden||doc.hidden||!authorized()||!ready())return;
    if(pendingTeamIssues.has(pendingKey)){reset(help('TEAM_BUSY'));return;}
    pendingTeamIssues.add(pendingKey);issuing=true;
@@ -380,16 +424,26 @@
    const gesture=e=>e.isTrusted&&active();
    try{
     const qrTools=root.ZXingBrowser||loadTeamQr();
-    const value=await client.issueTeamPairing(account.id);
+    let url,company,apps;
+    if(app){
+     url=await iphoneLink(app,active);
+     company='iPhone · Safari';apps=[app];
+    }else{
+     const value=await client.issueTeamPairing(account.id);
+     if(!active())return;
+     const {tokenHash,companyName,workspaceId}=value;
+     apps=value.apps;
+     if(!/^[a-f0-9]{64}$/.test(tokenHash)||typeof tokenHash!=='string'||workspaceId!==client.getSnapshot().workspaceId||
+        typeof companyName!=='string'||!clean(companyName)||!Array.isArray(apps)||!apps.length||new Set(apps).size!==apps.length||
+        !apps.every(a=>typeof a==='string'&&Object.hasOwn(appNames,a)))throw Error();
+     url='https://apps.wowfurniture.com.tr/team/#'+tokenHash;
+     company=clean(companyName);
+    }
     if(!active())return;
-    const {tokenHash,companyName,workspaceId,apps}=value;
-    if(!/^[a-f0-9]{64}$/.test(tokenHash)||typeof tokenHash!=='string'||workspaceId!==client.getSnapshot().workspaceId||
-       typeof companyName!=='string'||!clean(companyName)||!Array.isArray(apps)||!apps.length||new Set(apps).size!==apps.length||
-       !apps.every(a=>typeof a==='string'&&Object.hasOwn(appNames,a)))throw Error();
-    const url='https://apps.wowfurniture.com.tr/team/#'+tokenHash;
-    const company=clean(companyName),name=clean(account.name),handle='@'+clean(account.username);
-    const steps=apps.length>1?help('shared')+' '+t[1]+' '+help('next'):t[1];
-    const text=['WOW · '+company,name+'  '+handle,apps.map(a=>appNames[a]).join(' · '),help('link')+' '+steps,help('private'),url].join('\n');
+    const name=clean(account.name),handle='@'+clean(account.username);
+    const steps=app?help('safariLink'):apps.length>1?help('shared')+' '+t[1]+' '+help('next'):t[1];
+    const title=a=>app&&a==='showroom'?help('sales'):appNames[a];
+    const text=['WOW · '+company,name+'  '+handle,apps.map(title).join(' · '),app?steps:help('link')+' '+steps,help('private'),url].join('\n');
     const heading=node('header'),clock=node('time'),brand=node('img'),person=node('div'),tags=node('div');
     brand.alt='WOW Furniture';brand.src='/assets/wow-furniture-logo.svg';brand.className='wf-team-logo';
     brand.dir='ltr';clock.dir='ltr';clock.setAttribute('role','timer');clock.setAttribute('aria-label',t[11]);
@@ -397,14 +451,18 @@
     person.className='wf-team-person';person.append(node('bdi',name),node('bdi',handle));person.lastChild.dir='ltr';
     tags.className='wf-team-apps';tags.setAttribute('role','group');tags.setAttribute('aria-label',help('apps'));
     for(const a of apps){
-     const tag=node('span',appNames[a]);tag.prepend(teamIcon(a));tags.append(tag);
+     const tag=node('span',title(a));tag.prepend(teamIcon(a));tags.append(tag);
     }
     const code=node('div');code.className='wf-team-qr';
+    if(app)code.classList.add('wf-team-iphone-code');
     try{
      const z=root.ZXingBrowser||await qrTools;
      if(!active())return;
      const svg=new z.BrowserQRCodeSvgWriter().write(url,660,660,new Map([[0,'M']]));
-     svg.setAttribute('role','img');svg.setAttribute('aria-label',t[2]);styleTeamCode(svg);
+     svg.setAttribute('role','img');svg.setAttribute('aria-label',t[2]);
+     // The longer device link needs square, high-contrast modules at phone sizes.
+     if(app)svg.setAttribute('shape-rendering','crispEdges');
+     styleTeamCode(svg,!!app);
      code.append(svg);
     }catch{code.hidden=true;}
     if(!active())return;
@@ -483,7 +541,7 @@
     actions.append(copy);
     const privacy=node('small',t[7]);privacy.prepend(teamIcon('lock'));
     const guide=node('p');guide.className='wf-team-steps';
-    guide.append(node('span',help(code.hidden?'link':'scan')+' '+t[1]));
+    guide.append(node('span',app?help(code.hidden?'safariLink':'safari'):help(code.hidden?'link':'scan')+' '+t[1]));
     if(apps.length>1)guide.append(node('span',help('next')));
     body.append(heading,person,tags,code,guide,actions,manual,privacy);
     feedback.textContent='';issue.hidden=true;tick();
@@ -493,10 +551,10 @@
     explain(error?.code);
    }finally{
     pendingTeamIssues.delete(pendingKey);issuing=false;
-    issue.removeAttribute('aria-busy');issue.disabled=false;
+    issue.removeAttribute('aria-busy');issue.disabled=false;iphone.disabled=false;
    }
   }
-  if(issueNow)generate();else feedback.textContent=help('ready');
+  if(issueNow)generate();else feedback.textContent=help(supportsIphone?'platform':'ready');
  }
  function mountPairing({container,client,account,lang,issueNow=false,reviewEmployee}){
   if(root.WFAndroidEdition?.management===true&&account.role!=='owner'&&account.role!=='customer'&&client.issueTeamPairing)

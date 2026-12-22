@@ -240,6 +240,42 @@ for(const locale of ['ar','en'])test(engine.name()+' WOW Chat dock '+locale+' ke
   assert.deepEqual(writes,[]);
 });
 
+async function mockPeople(p){
+  await p.route('**/wow-cloud',route=>{
+    const req=route.request();
+    if(req.method()!=='POST'||req.postDataJSON().action!=='chat.people')return route.fallback();
+    const people=Array.from({length:20},(_,i)=>({id:'00000000-0000-4000-8000-0000000000'+(i+30),
+      name:'Person '+i,username:'person'+i,status:'active'}));
+    return route.fulfill({json:{ok:true,people}});
+  });
+}
+test(engine.name()+' WOW Chat tablet dock stays accessible in both orientations',async t=>{
+  const {p,errors,writes}=await launch(t,'ar');
+  await mockPeople(p);
+  for(const [width,height] of [[777,1164],[1164,777]]){
+    await p.setViewportSize({width,height});
+    await p.locator('.wf-chat[data-compact-chat] .wf-chat-dock').waitFor();
+    assert.equal(await p.locator('.wf-chat-main').isVisible(),false);
+    const dialog=p.locator('#page-chat dialog.wf-collab-dialog[open]');
+    for(let i=0;i<2;i++){
+      await p.locator('.wf-chat-inbox-heading button.wf-chat-icon:visible').first().tap();
+      await dialog.locator('.wf-chat-person').last().waitFor();
+      await dialog.evaluate(node=>Promise.all(node.getAnimations().map(a=>a.finished)));
+      const rect=await dialog.boundingBox();
+      assert(rect.width>=width-2&&rect.height>=height-2,JSON.stringify(rect));
+      await dialog.locator('header button').first().tap();
+      await dialog.waitFor({state:'hidden'});
+      await inspect(p,'rooms');
+    }
+    for(const id of [...tabs.slice(1),'rooms']){
+      await touch(p,id);
+      await inspect(p,id);
+      const box=await p.locator('.wf-chat-dock:visible').boundingBox();
+      assert(box.width>=width-40 && box.y+box.height<=height-11);
+    }
+  }
+  assert.deepEqual(errors,[]);assert.deepEqual(writes,[]);
+});
 test(engine.name()+' Arabic Calls stays on one line across phone widths and rotation',async t=>{
   const {p,errors,writes}=await launch(t,'ar');
   await p.evaluate(()=>document.fonts.ready);
@@ -292,13 +328,7 @@ test(engine.name()+' owner policy removes hidden panes on wake and restores acce
 
 test(engine.name()+' WOW Chat keeps the close button visible on short phones',async t=>{
   const {p,errors,writes}=await launch(t,'ar');
-  await p.route('**/wow-cloud',route=>{
-    const req=route.request();
-    if(req.method()!=='POST'||req.postDataJSON().action!=='chat.people')return route.fallback();
-    const people=Array.from({length:20},(_,i)=>({id:'00000000-0000-4000-8000-0000000000'+(i+30),
-      name:'Person '+i,username:'person'+i,status:'active'}));
-    return route.fulfill({json:{ok:true,people}});
-  });
+  await mockPeople(p);
   await p.setViewportSize({width:568,height:320});
   const open=p.locator('.wf-chat-inbox-heading button.wf-chat-icon:visible').first();
   assert.ok((await open.boundingBox()).height>=44);

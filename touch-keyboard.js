@@ -97,6 +97,14 @@
   globalThis.WOWChatBrand?.localize?.(copy);
   const t=key=>copy[key]?.[locales.indexOf(uiLanguage())]||key;
   function isTouchDevice() { return observedTouch||Number(global.navigator?.maxTouchPoints)>0||Number(global.navigator?.msMaxTouchPoints)>0||!!coarsePointer?.matches; }
+  // Standalone Chat and Sales tablets always use the system IME. Use the physical
+  // screen's short side in CSS pixels so rotation, split-screen and the IME
+  // cannot reactivate a saved custom keyboard or its focus interception.
+  const shortSide=Math.min(global.screen?.width||0,global.screen?.height||0);
+  if((global.WFMarkChatApp===true||global.WFBusinessApp==='showroom')&&shortSide>=600&&isTouchDevice()){
+    root.classList.add('wf-touch-device');
+    return;
+  }
   const smallTouch=global.matchMedia?.('(max-width:600px), (orientation:landscape) and (max-height:500px)');
   const preferenceKey='wf_touch_keyboard_mode';
   let preferred;

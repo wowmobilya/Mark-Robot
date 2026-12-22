@@ -17,6 +17,15 @@
   @media (min-width:760px) and (min-height:471px) {
     html:is([data-mark-app=accounting],[data-mark-app=showroom]) #wowHomeDock {max-inline-size:min(660px,76vw)}
   }
+  @media (min-width:600px) and (min-height:501px) and (max-width:1366px) and (any-pointer:coarse) {
+    html[data-mark-app=showroom][data-wow-home-dock] {
+      --wow-dock-gap:max(12px,var(--wow-safe-bottom,env(safe-area-inset-bottom,0px)));
+    }
+    html[data-mark-app=showroom] #wowHomeDock {
+      --edge:max(16px,var(--wow-safe-left,env(safe-area-inset-left,0px)),var(--wow-safe-right,env(safe-area-inset-right,0px)));
+      max-inline-size:none;
+    }
+  }
   /* Keep all six actions reachable at enlarged text sizes, in document order. */
   html:is([data-mark-app=accounting],[data-mark-app=showroom]) #wowHomeDock[data-large-labels] {
     grid-auto-flow:row;grid-template-columns:repeat(3,minmax(0,1fr));
@@ -38,3 +47,100 @@
 }
 @media screen{html:is([data-mark-app=accounting],[data-mark-app=showroom]) body nav.navbar :is(#themeBtn,#headerSettingsBtn),html:is([data-mark-app=accounting],[data-mark-app=showroom]) body nav.navbar :is(#themeBtn,#headerSettingsBtn) .wf-ui-icon,html:is([data-mark-app=accounting],[data-mark-app=showroom]) body nav.navbar :is(#themeBtn,#headerSettingsBtn) .wf-ui-icon *{transition-property:color,transform!important}}
 @media screen{#wowQuickCreate>div>h3{grid-column:1/-1;display:flex;align-items:center;gap:10px;margin:6px 0 0;color:var(--wow-muted,var(--mk-nav-ink));font:inherit;font-size:13px;font-weight:700;line-height:1.6}#wowQuickCreate>div>h3:after{content:"";flex:1;height:1px;background:var(--mk-nav-line)}#wowQuickCreate>div>h3:first-child{margin-top:0}#wowQuickCreate>div button{scroll-margin-block-start:76px}#wowQuickCreate>div button[data-quick-wide]{grid-column:1/-1}@media(max-width:360px){#wowQuickCreate>div button{font-size:13px;gap:6px;padding-inline:6px}#wowQuickCreate>div button span{width:28px;height:30px}}}
+
+@media screen and (min-width:600px) and (max-width:1366px) and (any-pointer:coarse) {
+  html[data-mark-app=showroom] #wowHomeDock::before {
+    content:"";position:absolute;pointer-events:none;z-index:-1;
+    inset-inline:0;inset-block:-10px calc(-1 * var(--wow-dock-gap) - 1px);
+    box-shadow:var(--edge) 10px var(--bg),calc(-1 * var(--edge)) 10px var(--bg);
+    background:linear-gradient(transparent,var(--bg) 10px);
+  }
+  html[data-mark-app=showroom] #wowHomeDock::after {
+    content:"";position:absolute;pointer-events:none;z-index:-1;inset:-1px;
+    border-radius:inherit;background:var(--card,#fff);border:1px solid var(--mk-nav-line);
+    box-shadow:0 1px 5px rgb(22 49 65 / 8%);
+  }
+  html[data-mark-app=showroom] #wfGlobalSearchResults > .wf-ops-empty:only-child {
+    grid-column:1/-1;text-align:center;
+  }
+  html[data-mark-app=showroom] .wf-global-options .wf-global-option {max-inline-size:none}
+}
+/* Sales uses the existing touch drawer on wide tablets too. Match wfCompactSidebarMedia. */
+@media screen and (min-width:1025px) and (max-width:1366px) and (any-pointer:coarse) {
+  html[data-mark-app=showroom] {--side-w:0px!important}
+  html[data-mark-app=showroom] body #sidebar:not(.wf-icon-rail) #wf-nav-main .wf-group-toggle .wf-group-hint {display:none!important}
+  html[data-mark-app=showroom] body #mainContent {margin-inline:0!important}
+  html[data-mark-app=showroom] body aside#sidebar:not(.wf-icon-rail) {
+    --drawer-closed-x:100%;
+    inset-block:0!important;height:auto!important;
+    max-height:min(100dvh,var(--drawer-viewport,100dvh))!important;
+    width:var(--wf-company-drawer-width)!important;
+    padding-block-start:max(10px,env(safe-area-inset-top,0px))!important;
+    transform:translateX(var(--drawer-closed-x))!important;
+    touch-action:pan-y pinch-zoom;z-index:1200!important;
+    background:var(--card)!important;
+  }
+  html[data-mark-app=showroom][dir=ltr] body aside#sidebar {--drawer-closed-x:-100%}
+  html[data-mark-app=showroom] body aside#sidebar:not(.wf-icon-rail).open {transform:none!important;pointer-events:auto}
+  html[data-mark-app=showroom] body #sideOv {z-index:1100!important;background:rgb(19 30 46 / 30%)}
+  html[data-mark-app=showroom] body #sideOv.open {display:block;pointer-events:auto}
+  html[data-mark-app=showroom] body aside#sidebar.sidebar:not(.wf-icon-rail)[data-wf-sliding] {
+    visibility:visible!important;transition:none!important;pointer-events:none!important;
+    transform:translate3d(var(--wf-slide),0,0)!important;opacity:1!important;
+  }
+  html[data-mark-app=showroom].wf-sidebar-collapsed body #sidebar:not(.wf-icon-rail) #wfSidebarBrand {display:flex!important}
+  html[data-mark-app=showroom].wf-sidebar-collapsed body #sidebar:not(.wf-icon-rail) .nav-item > span:nth-child(2),
+  html[data-mark-app=showroom].wf-sidebar-collapsed body #sidebar:not(.wf-icon-rail) > #wfSidebarSearchToggle span {display:inline!important}
+  html[data-mark-app=showroom].wf-sidebar-collapsed body #sidebar:not(.wf-icon-rail) .nav-item:not([hidden]) {
+    grid-template-columns:32px minmax(0,1fr) auto!important;justify-items:stretch;
+  }
+}
+
+/* Keep native dialog focus, Escape, Android Back and permissions. On touch
+   tablets the task occupies a whole screen, with its own scrolling content. */
+@media screen and (min-width:600px) and (max-width:1366px) and (any-pointer:coarse) {
+  html[data-mark-app=showroom] body dialog:is(#wowQuickCreate,.wow-basket-sheet,.wow-range,.wf-collab-dialog)[open] {
+    position:fixed;inset:0;margin:0!important;transform:none!important;
+    box-sizing:border-box;width:100%;max-width:none;max-inline-size:none;
+    height:100vh;height:100dvh;max-height:100dvh;
+    padding:var(--wow-safe-top,env(safe-area-inset-top,0px))
+      var(--wow-safe-right,env(safe-area-inset-right,0px))
+      var(--wow-safe-bottom,env(safe-area-inset-bottom,0px))
+      var(--wow-safe-left,env(safe-area-inset-left,0px));
+    border:0;border-radius:0;box-shadow:none;overscroll-behavior:contain;
+  }
+  html[data-mark-app=showroom] body dialog.wow-basket-sheet[open] {
+    height:min(100dvh,var(--wow-panel-height,100dvh));
+  }
+  html[data-mark-app=showroom] #wowQuickCreate[open] {background:var(--bg,var(--mk-nav-surface))}
+  html[data-mark-app=showroom] body :is(#wowQuickCreate,dialog.wow-basket-sheet) > header {
+    padding:12px clamp(16px,2.5vw,32px);border-bottom:1px solid var(--mk-nav-line);
+  }
+  html[data-mark-app=showroom] #wowQuickCreate > div {
+    gap:12px;padding:clamp(16px,2.5vw,32px);align-content:start;
+  }
+  html[data-mark-app=showroom] #wowQuickCreate > div h3 {font-size:16px;margin:10px 0 0}
+  html[data-mark-app=showroom] #wowQuickCreate > div h3:first-child {margin-top:0}
+  html[data-mark-app=showroom] #wowQuickCreate > div button {
+    min-height:clamp(80px,11dvh,112px);padding:16px;gap:14px;
+    background:var(--card,#fff);border-radius:var(--r,16px);font-size:16px;
+  }
+  html[data-mark-app=showroom] #wowQuickCreate > div button span {
+    width:46px;height:46px;background:var(--mk-nav-surface);border-radius:14px;
+  }
+  html[data-mark-app=showroom] #wowQuickCreate > div button svg {width:25px;height:25px}
+  html[data-mark-app=showroom] .wow-basket-sheet form {padding:clamp(16px,2.5vw,32px);gap:18px}
+  @media (prefers-reduced-motion:no-preference) {
+    html[data-mark-app=showroom]:not([data-wf-motion=reduced]) #wowQuickCreate[open] > div,
+    html[data-mark-app=showroom]:not([data-wf-motion=reduced]) dialog.wow-basket-sheet[open] > form {
+      animation:wow-sales-enter 155ms cubic-bezier(.2,.7,.25,1);
+    }
+    html[data-mark-app=showroom]:not([data-wf-motion=reduced]) #wowQuickCreate > div button {
+      transition:background-color 110ms ease,border-color 110ms ease;
+    }
+  }
+  html[data-mark-app=showroom] #wowQuickCreate > div button:active {
+    background:var(--mk-nav-surface);border-color:var(--mk-nav-ink);
+  }
+}
+@keyframes wow-sales-enter {from {opacity:.75;translate:0 8px}}

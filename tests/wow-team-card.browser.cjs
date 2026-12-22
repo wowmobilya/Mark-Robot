@@ -160,3 +160,74 @@ for(const engine of [chromium,webkit])test(engine.name()+' Management employee s
   assert.equal(requests,0);
  }finally{await browser.close();}
 });
+
+
+for(const engine of [chromium,webkit])test(engine.name()+' employee iPhone QR opens the chosen standalone entry once and rejects stale identity',async t=>{
+ const browser=await engine.launch();
+ t.after(()=>browser.close());
+ const context=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true,deviceScaleFactor:2,serviceWorkers:'block'});
+ const page=await context.newPage();
+ page.setDefaultTimeout(6000);
+ const bootstrap=fs.readFileSync(local('index.html'),'utf8').match(/<script id="wf-owner-activation-bootstrap">[\s\S]*?<\/script>/)[0];
+ const origin='https://company.test';
+ await page.context().route('**/*',route=>{
+  const u=new URL(route.request().url());
+  if(u.origin!==origin)return route.abort();
+  if(u.pathname==='/assets/wow-furniture-logo.svg')return route.fulfill({path:local('assets/wow-furniture-logo.svg')});
+  if(!route.request().isNavigationRequest())return route.abort();
+  return route.fulfill({contentType:'text/html',body:u.pathname==='/'?'<meta name="viewport" content="width=device-width"><main></main>':bootstrap});
+ });
+ await page.goto(origin+'/');
+ for(const file of ['ui-identity.css','accounts-settings.css','chat/team-card.css'])await page.addStyleTag({path:local(file)});
+ for(const file of ['vendor/zxing-browser.min.js','owner-invite.js','company-join.js'])await page.addScriptTag({path:local(file)});
+ await page.evaluate(()=>{
+  const employee={id:crypto.randomUUID(),name:'موظف تجريبي',username:'staff_test',status:'active',role:'sales',sessionVersion:1};
+  const owner={id:crypto.randomUUID(),role:'owner',status:'active'};
+  const state={authenticated:true,workspaceId:crypto.randomUUID(),currentAccount:owner,accounts:[employee],allowedApps:['management','chat','showroom','accounting']};
+  window.WFAndroidEdition={management:true};
+  window.WFAccountAccess={employeeCanOpen:(id,app)=>id===employee.id&&state.allowedApps.includes(app)};
+  window.issued=0;
+  const client={getSnapshot:()=>state,issueTeamPairing:()=>{throw Error('Wrong platform');},
+   async request(action,data,options){
+    if(action!=='device.issuePairing'||data.accountId!==employee.id)throw Error('Wrong employee');
+    options.assertAuthorized();issued++;
+    const proof={workspaceId:state.workspaceId,userId:window.wrong?owner.id:employee.id,tokenHash:String(issued).repeat(64)};
+    const encoded=btoa(JSON.stringify(proof)).replace(/=+$/,'').replace(/\+/g,'-').replace(/\//g,'_');
+    window.proof=proof;
+    return {url:location.origin+'/?wf-cloud=employee&workspace='+state.workspaceId+'#wf-device-pair='+encoded};
+   }};
+  window.limit=()=>{state.allowedApps=['management'];dispatchEvent(new Event('wf-account-access-change'));};
+  WFCompanyJoin.mountPairing({container:document.querySelector('main'),client,account:employee,lang:'ar'});
+ });
+ const iphone=page.locator('.wf-team-iphone'),qr=page.locator('.wf-team-qr');
+ for(const [i,app] of ['chat','showroom','accounting'].entries()){
+  await iphone.tap();
+  assert.equal(await page.evaluate(()=>issued),i);
+  await page.locator('[data-iphone-app='+app+']').tap();
+  await qr.locator('svg').waitFor();
+  assert.match(await page.locator('.wf-team-steps').innerText(),/Safari/);
+  const pixels=await qr.screenshot({animations:'disabled'});
+  const decoded=await page.evaluate(async b64=>{
+   const image=new Image();image.src='data:image/png;base64,'+b64;await image.decode();
+   const canvas=document.createElement('canvas');canvas.width=image.naturalWidth;canvas.height=image.naturalHeight;
+   canvas.getContext('2d').drawImage(image,0,0);
+   // The screenshot contains only the QR and its plain white quiet zone.
+   // Use ZXing's pure-barcode sampling so random data cannot mimic a finder.
+   return new ZXingBrowser.BrowserQRCodeReader(new Map([[1,true]])).decodeFromCanvas(canvas).getText();
+  },pixels.toString('base64'));
+  const url=new URL(decoded);
+  assert.equal(url.origin,origin);assert.equal(url.pathname,'/'+app+'/');
+  const target=await page.context().newPage();
+  await target.goto(decoded);
+  assert.equal(new URL(target.url()).hash,'');
+  assert.deepEqual(await target.evaluate(()=>[wfTakeOwnerActivation(),wfTakeOwnerActivation()]),[{paired:true,...await page.evaluate(()=>proof)},null]);
+  await target.close();
+  if(process.env.CHAT_SCREENSHOT_DIR&&app==='showroom')await page.screenshot({path:path.join(process.env.CHAT_SCREENSHOT_DIR,'iphone-'+engine.name()+'.png'),fullPage:true,scale:'css'});
+ }
+ await page.evaluate(()=>{window.wrong=true;});
+ await iphone.tap();await page.locator('[data-iphone-app=chat]').tap();
+ await page.waitForFunction(()=>issued===4&&!document.querySelector('.wf-team-iphone').disabled);
+ assert.equal(await qr.count(),0);
+ await page.evaluate(()=>limit());
+ assert.equal(await iphone.count(),0);
+});

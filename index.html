@@ -6658,7 +6658,7 @@ button,.btn,.icon-btn,.nav-item,.tab-btn,.tg-opt,.pay-method-card{touch-action:m
 <link rel="stylesheet" href="modules/account-recovery/dialog.css?v=788">
      <link rel="stylesheet" href="digits.css?v=760">
      <link rel="stylesheet" href="chat/brand.css?v=788">
-     <link rel="stylesheet" href="chat/access.css?v=734">
+     <link rel="stylesheet" href="chat/access.css?v=814">
 <link rel="stylesheet" href="accounts-settings.css?v=784">
 <link rel="stylesheet" href="subscription-entry.css?v=716">
 <link rel="stylesheet" href="member-apps.css?v=685">
@@ -6668,7 +6668,7 @@ button,.btn,.icon-btn,.nav-item,.tab-btn,.tg-opt,.pay-method-card{touch-action:m
 <link rel="stylesheet" href="modules/finance/company-switch.css?v=776">
 <link rel="stylesheet" href="modules/finance/piecework-scan.css?v=768">
 <link rel="stylesheet" href="subscription-workspace.css?v=788">
-<link rel="stylesheet" href="chat/team-card.css?v=771">
+<link rel="stylesheet" href="chat/team-card.css?v=814">
 <link rel="stylesheet" href="worker-devices.css?v=726">
 <link rel="stylesheet" href="worker-rewards.css?v=738">
 <link rel="stylesheet" href="worker-reward-entry.css?v=703">
@@ -6684,10 +6684,10 @@ button,.btn,.icon-btn,.nav-item,.tab-btn,.tg-opt,.pay-method-card{touch-action:m
 <link rel="stylesheet" href="wow-dialog.css?v=774">
 <script src="wow-dialog.js?v=631" defer></script>
 <script src="owner-invite.js?v=771" defer></script>
-<script src="company-join.js?v=771" defer></script>
+<script src="company-join.js?v=814" defer></script>
 <script src="subscription-entry.js?v=760" defer></script>
 <script src="modules/account-recovery/dialog.js?v=790" defer></script>
-<script src="accounts-access.js?v=800" defer></script>
+<script src="accounts-access.js?v=814" defer></script>
 <script src="cart-page.js?v=793" defer></script>
 <script src="mark-section-icons.js?v=751" defer></script>
 <script src="modules/finance/piecework-scan.js?v=768" defer></script>
@@ -6727,7 +6727,7 @@ body:has(#page-cad.active) #mainContent{margin:0!important;padding:0!important;m
 <link rel="stylesheet" href="app-permissions.css?v=788">
 <link rel="stylesheet" href="location-share.css?v=391">
 <script src="device-dialog.js?v=268" defer></script>
-<script src="install-guide.js?v=813" defer></script>
+<script src="install-guide.js?v=814" defer></script>
 <script src="app-permissions.js?v=788" defer></script>
 <script src="modules/platform/permission-welcome.js?v=703" defer></script>
 <link rel="stylesheet" href="wow-language.css?v=722">
@@ -6890,9 +6890,9 @@ if(window.WFAndroidEdition?.management){
 <link rel="stylesheet" href="modules/chat/status.css?v=738">
 <script src="modules/chat/status-transport.js?v=728" defer></script>
 <script src="modules/chat/status.js?v=763" defer></script>
-<script src="modules/chat/workspace.js?v=813" defer></script>
+<script src="modules/chat/workspace.js?v=814" defer></script>
 <script src="modules/chat/entry.js?v=771" defer></script>
-<link rel="stylesheet" href="modules/chat/styles.css?v=813">
+<link rel="stylesheet" href="modules/chat/styles.css?v=814">
 <link rel="stylesheet" href="modules/chat/camera.css?v=684">
 <link rel="stylesheet" href="modules/chat/stickers.css?v=646">
 <link rel="stylesheet" href="modules/chat/thread-reader.css?v=649">
@@ -6957,11 +6957,11 @@ if(window.WFAndroidEdition?.management){
 <script src="proforma-tools.js?v=669" defer></script>
 <script src="modules/business-apps/date-fields.js?v=768" defer></script>
 <script src="barcode-workspace.js?v=1" defer></script>
-<script src="touch-keyboard.js?v=754" defer></script>
+<script src="touch-keyboard.js?v=814" defer></script>
 <script src="developer-profile.js?v=764" defer></script>
-<script src="app-updates.js?v=813" defer data-release="813"></script>
+<script src="app-updates.js?v=814" defer data-release="814"></script>
 <link rel="stylesheet" href="release-notes.css?v=521">
-<script src="release-notes-browser.js?v=813" defer data-surface="main" data-release="813"></script>
+<script src="release-notes-browser.js?v=814" defer data-surface="main" data-release="814"></script>
 <link rel="stylesheet" href="currency-calculator.css?v=656">
 <link rel="stylesheet" href="business-ui.css?v=1">
 <link rel="stylesheet" href="smart-select.css?v=774">
@@ -7027,9 +7027,9 @@ if(window.WFAndroidEdition?.management){
 <link rel="stylesheet" href="review-center.css?v=1">
 <link rel="stylesheet" href="global-search.css?v=495">
 <link rel="stylesheet" href="modules/business-apps/apps.css?v=793">
-<link rel="stylesheet" href="modules/business-apps/navigation.css?v=793">
-<link rel="stylesheet" href="modules/business-apps/sections.css?v=784">
-<link rel="stylesheet" href="modules/business-apps/home-workspace.css?v=793">
+<link rel="stylesheet" href="modules/business-apps/navigation.css?v=814">
+<link rel="stylesheet" href="modules/business-apps/sections.css?v=814">
+<link rel="stylesheet" href="modules/business-apps/home-workspace.css?v=814">
 <script src="modules/business-apps/ledger.js?v=771" defer></script>
 <script src="modules/business-apps/home.js?v=796" defer></script>
 <script src="modules/business-apps/sections.js?v=785" defer></script>
@@ -14506,7 +14506,10 @@ function wfSetSidebarCollapsed(collapsed){
   try{localStorage.setItem('wf_sidebar_collapsed',collapsed?'1':'0')}catch(_){}
   wfApplySidebarLayout();
 }
-function wfCompactSidebarMedia(){return matchMedia('(max-width:1024px), (hover:none) and (pointer:coarse) and (max-width:1366px) and (orientation:portrait)');}
+function wfCompactSidebarMedia(){
+  const tablet=window.WFBusinessApp==='showroom'?'(any-pointer:coarse)':'(hover:none) and (pointer:coarse) and (orientation:portrait)';
+  return matchMedia('(max-width:1024px), (max-width:1366px) and '+tablet);
+}
 function wfToggleDesktopSidebar(){
   if(wfCompactSidebarMedia().matches){toggleSidebar();return;}
   wfSetSidebarCollapsed(!document.documentElement.classList.contains('wf-sidebar-collapsed'));
@@ -14516,7 +14519,7 @@ function wfToggleDesktopSidebar(){
 /* Keep the sidebar closed whenever a touch tablet enters portrait mode. */
 (function initTabletPortraitSidebarGuard(){
   let mq;
-  try{mq=window.matchMedia('(hover: none) and (pointer: coarse) and (min-width: 600px) and (max-width: 1366px) and (orientation: portrait)');}
+  try{mq=window.WFBusinessApp==='showroom'?wfCompactSidebarMedia():window.matchMedia('(hover: none) and (pointer: coarse) and (min-width: 600px) and (max-width: 1366px) and (orientation: portrait)');}
   catch(_){return;}
   const sync=()=>{if(mq.matches)closeSidebar();};
   if(mq.addEventListener)mq.addEventListener('change',sync);

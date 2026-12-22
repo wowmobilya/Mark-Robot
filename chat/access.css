@@ -211,26 +211,24 @@ html:is([data-wf-chat-app],[data-mark-app]) #page-chat .wf-chat-dock button{posi
 /* Keep the five touch targets and the moving indicator on the same grid.
    Size labels from their own cell so selection, safe insets and optional tabs
    never push an icon up when the Arabic caption becomes bolder. */
-@media(max-width:719px),(max-width:950px) and (max-height:500px){
-  html[data-wf-chat-app] #page-chat .wf-chat .wf-chat-dock[data-active]{
-    --wow-dock-edge:clamp(5px,calc(12vw - 33px),14px);
-    left:max(var(--wow-dock-edge),env(safe-area-inset-left,0px));
-    right:max(var(--wow-dock-edge),env(safe-area-inset-right,0px));
-  }
-  html[data-wf-chat-app] #page-chat .wf-chat .wf-chat-dock[data-active] > button{
-    flex:1 1 0;min-inline-size:0;padding-inline:0;
-    grid-template-columns:minmax(0,1fr);grid-template-rows:20px 18px;
-    align-items:center;row-gap:2px;container-type:inline-size
-  }
-  html[data-wf-chat-app] #page-chat .wf-chat .wf-chat-dock[data-active] > button > span{
-    display:block;min-inline-size:0;line-height:1.25;white-space:nowrap;
-    overflow-wrap:normal;word-break:normal;text-align:center;
-    font-size:clamp(11px,3.12vw,14px);
-    font-size:clamp(11px,18.6cqi,min(.9rem,14px))
-  }
-  html[data-wf-chat-app] #page-chat .wf-chat .wf-chat-dock[data-active] > button[aria-current=page]{
-    font-weight:660
-  }
+html[data-wf-chat-app] #page-chat .wf-chat .wf-chat-dock[data-active]{
+  --wow-dock-edge:clamp(5px,calc(12vw - 33px),14px);
+  left:max(var(--wow-dock-edge),env(safe-area-inset-left,0px));
+  right:max(var(--wow-dock-edge),env(safe-area-inset-right,0px));
+}
+html[data-wf-chat-app] #page-chat .wf-chat .wf-chat-dock[data-active] > button{
+  flex:1 1 0;min-inline-size:0;padding-inline:0;
+  grid-template-columns:minmax(0,1fr);grid-template-rows:20px 18px;
+  align-items:center;row-gap:2px;container-type:inline-size
+}
+html[data-wf-chat-app] #page-chat .wf-chat .wf-chat-dock[data-active] > button > span{
+  display:block;min-inline-size:0;line-height:1.25;white-space:nowrap;
+  overflow-wrap:normal;word-break:normal;text-align:center;
+  font-size:clamp(11px,3.12vw,14px);
+  font-size:clamp(11px,18.6cqi,min(.9rem,14px))
+}
+html[data-wf-chat-app] #page-chat .wf-chat .wf-chat-dock[data-active] > button[aria-current=page]{
+  font-weight:660
 }
 html:is([data-wf-chat-app],[data-mark-app]) [data-wow-glyph=dockRooms],
 html:is([data-wf-chat-app],[data-mark-app]) [data-wow-glyph=search],

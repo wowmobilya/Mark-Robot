@@ -173,6 +173,51 @@ for(const engine of [chromium,webkit]) {
 }
 
 for(const engine of [chromium,webkit]){
+  test('Showroom tablet opens full screen and returns without saving / '+engine.name(),async t=>{
+    const browser=await engine.launch();
+    t.after(()=>browser.close());
+    const page=await open(browser,777,1164);
+    const errors=[];
+    page.on('pageerror',e=>errors.push(e.message));
+    const records=()=>page.evaluate(async()=>Promise.all(['products','companies','invoices'].map(async id=>(await dbGetAll(id)).length)));
+    const initial=await records();
+    const home=page.locator('#wowHomeDock');
+    const closePage=async()=>{
+      await page.locator('.page.active .sct-back-btn:visible').first().tap();
+      await page.locator('#page-dashboard.active').waitFor();
+      await home.waitFor();
+    };
+    await page.evaluate(()=>showPage('dashboard',false));
+    for(const [width,height] of [[777,1164],[1164,777]]){
+      await page.setViewportSize({width,height});
+      await home.waitFor();
+      const full=async selector=>{
+        const dialog=page.locator(selector);
+        await dialog.waitFor();
+        const rect=await dialog.boundingBox();
+        // An RTL scrollbar can occupy the left edge in desktop WebKit.
+        const view=await page.evaluate(()=>({w:document.documentElement.clientWidth,h:document.documentElement.clientHeight}));
+        assert(rect.width>=view.w-2&&rect.height>=view.h-2,JSON.stringify({rect,view}));
+        return dialog;
+      };
+      for(const target of ['select-client-type','select-invoice-type']){
+        await home.locator('[data-wow-route=select-invoice-type]').tap();
+        const quick=await full('#wowQuickCreate[open]');
+        await quick.locator('[data-quick-action='+target+']').tap();
+        await page.locator('#page-'+target+'.active').waitFor();
+        assert.equal(await page.locator('.page.active').count(),1);
+        await closePage();
+      }
+      await home.locator('[data-wow-route=products]').tap();
+      await page.locator('#prGrid .wow-options').first().tap();
+      const options=await full('dialog.wow-basket-sheet[open]');
+      await options.locator('header button').first().tap();
+      await options.waitFor({state:'hidden'});
+      await closePage();
+    }
+    assert.deepEqual(await records(),initial);
+    assert.deepEqual(errors,[]);
+  });
   test('Product sync keeps a pressed card only for an identical page / '+engine.name(),async t=>{
     const browser=await engine.launch();
     t.after(()=>browser.close());

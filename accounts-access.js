@@ -330,6 +330,15 @@
     const routes=entryRoutes.get(app);
     return !routes||routes.some(route=>policy.canRoute(account,route));
   }
+  // Use the same landing rules as the standalone app. The cloud independently
+  // checks the active owner, employee and device when issuing and consuming a QR.
+  function employeeCanOpen(accountId,app){
+    const state=snapshot();
+    if(!management||!entryRoutes.has(app)||!appAllowed('management',state)||!appAllowed(app,state))return false;
+    const employee=state.accounts?.find(a=>a.id===accountId);
+    return employee?.status==='active'&&!['owner','customer'].includes(employee.role)&&
+      (!employee.expiresAt||Date.parse(employee.expiresAt)>Date.now())&&hasEntryRoute(app,employee);
+  }
   function canStartSession(state){
     const account=state.currentAccount;
     if(remoteMode&&['second','both'].includes(account?.bookAccess)&&surface==='accounting'&&
@@ -1491,7 +1500,7 @@
   // Keep a rejected initialization visible without turning it into a new owner setup.
   ready.catch(error=>{if(!remoteMode)root.WFCloud?.lockLocalAccess?.();showLogin(error);});
   root.WFAccountAccess={ready,service,ledgerLanding,isRevalidating:()=>resumeChecking,whenRevalidated:()=>resumeVerification||Promise.resolve(),beforeInit,can,canRoute,allow,assert,initialRoute,requestLock,prepareWrites,assertCurrentSession,finalizeWrite,needsInvoiceCosts,captureInvoiceCosts,projectRead,projectKeys,cartKey,actor,recordCommit,requiredForElement,
-    appAllowed:app=>appAllowed(app,snapshot()),hasAccounts:()=>snapshot().configured,isRemote:()=>remoteMode,refresh:fresh,syncRecordControls,syncControls:scheduleControls};
+    employeeCanOpen,appAllowed:app=>appAllowed(app,snapshot()),hasAccounts:()=>snapshot().configured,isRemote:()=>remoteMode,refresh:fresh,syncRecordControls,syncControls:scheduleControls};
   if(earlySurface)root.WFAccountAccess.prepareBusinessEntry=prepareBusinessEntry;
   if(channel)channel.onmessage=()=>fresh().catch(()=>{if(booted)invalidate();});
   function changesControlTree(record){

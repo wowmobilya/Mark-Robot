@@ -35,15 +35,18 @@ test('WOW Chat enlarged inbox, keyboard, five tabs and landscape media adapt to 
  await page.addScriptTag({path:local('modules/chat/status.js')});
  for(const [width,height] of [[320,568],[375,660],[412,750],[568,320],[667,375],[768,1024],[1024,768],[1366,768],[1920,1080]]){
   await page.setViewportSize({width,height});
+  // Isolated CSS fixture. The mounted controller is exercised in wow-chat-dock.
+  await page.locator('.wf-chat').evaluate((app,compact)=>app.toggleAttribute('data-compact-chat',compact),width<1200);
   const stats=await page.evaluate(()=>{
    const side=document.querySelector('.wf-chat-side'),search=side.querySelector('input').getBoundingClientRect();
    const buttons=[...document.querySelectorAll('.wf-chat-dock button,.wf-chat-sections button')].filter(node=>node.offsetWidth);
    return [side.scrollWidth<=side.clientWidth+1,search.right<=side.getBoundingClientRect().right+1,buttons.length,
     buttons.every(b=>b.offsetHeight>=44&&b.offsetWidth>=44&&b.scrollHeight<=b.clientHeight+1&&b.scrollWidth<=b.clientWidth+1)];
   });
-  assert.deepEqual(stats,[true,true,width<720?5:2,true],String(width));
+  assert.deepEqual(stats,[true,true,width<1200?5:2,true],String(width));
  }
  await page.setViewportSize({width:375,height:667});
+ await page.locator('.wf-chat').evaluate(app=>app.toggleAttribute('data-compact-chat',true));
  await page.locator('input').focus();
  await page.evaluate(()=>document.getElementById('page-chat').style.setProperty('--wf-chat-keyboard-space','240px'));
  assert.equal(await page.locator('.wf-chat-dock').isVisible(),false);

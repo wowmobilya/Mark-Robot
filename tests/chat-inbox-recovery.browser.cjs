@@ -47,9 +47,11 @@ for(const mode of ['manual','online']){
     await page.locator('[data-msg="64"]').waitFor();
     assert.equal(await page.evaluate(()=>rechecks),2);
     assert.equal(await page.locator('.wf-chat-side').isVisible(),false);
-    await page.locator('.wf-chat-pane-toggle').tap();
+    assert.equal(await page.locator('.wf-chat-pane-toggle').isVisible(),false);
+    await page.locator('.wf-chat-head .wf-chat-back').tap();
     await page.locator('.wf-chat-room').first().waitFor();
-    await page.locator('.wf-chat-pane-pin').tap();
+    assert.equal(await page.locator('.wf-chat-pane-pin').isVisible(),false);
+    await page.locator('.wf-chat-dock').waitFor();
     await screenshot(page,'recovered-'+mode);
     assert.equal(await page.evaluate(()=>requestLog.some(r=>r.action==='chat.send')),false);
   });
