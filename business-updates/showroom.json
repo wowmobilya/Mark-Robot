@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markshowroom",
-  "versionName": "1.0.87",
-  "versionCode": 88,
-  "sha256": "3b6c2cfaaff247df8d7903a0d3183708b8989bcee2e403564be10704df57e30b",
-  "size": 98360160,
-  "url": "/business-updates/releases/mark-showroom-88.apk",
+  "versionName": "1.0.88",
+  "versionCode": 89,
+  "sha256": "2ef4510f216576f8b9c5126d2daed0b9a15284698f483183aca5a2140fdff745",
+  "size": 98367036,
+  "url": "/business-updates/releases/mark-showroom-89.apk",
   "channel": "test",
   "notes": {
-    "en": "WOW Robot appears on the home screen only for company owners verified online. Search the guide in five languages for quick help with models, the cart and proformas. Type or speak on supported devices. Review drafts before use.",
-    "ar": "يظهر واو ربوت في الرئيسية لصاحب الشركة فقط بعد التحقق عبر الإنترنت. ابحث بسرعة في الدليل بخمس لغات عن الموديلات والسلة والبروفرما. اكتب سؤالك أو اسأل بصوتك على الأجهزة الداعمة، وراجع المسودات قبل استخدامها.",
-    "tr": "WOW Robot ana ekranda yalnızca çevrimiçi doğrulanan şirket sahiplerine görünür. Beş dildeki rehberde modeller, sepet ve proformalar hakkında hızlıca bilgi bulun. Yazarak veya desteklenen cihazlarda sesle sorun. Taslakları kullanmadan önce inceleyin.",
-    "fr": "WOW Robot apparaît sur l’accueil uniquement pour les propriétaires d’entreprise vérifiés en ligne. Retrouvez vite des conseils sur les modèles, le panier et les factures pro forma dans le guide en cinq langues. Écrivez ou dictez sur les appareils compatibles. Relisez les brouillons avant utilisation.",
-    "ru": "WOW Robot доступен на главном экране только владельцам компаний после онлайн-проверки. В справочнике на пяти языках легко найти подсказки по моделям, корзине и счетам-проформам. Пишите или говорите, если устройство поддерживает голосовой ввод. Проверяйте черновики перед использованием."
+    "en": "Type “Open cart” to open the page directly. WOW Robot understands more wording in five languages and checks your permissions first.",
+    "ar": "اكتب «افتح السلة» لفتح الصفحة مباشرة. يفهم واو ربوت صيغًا أكثر بخمس لغات ويتحقق من صلاحيتك أولًا.",
+    "tr": "Sayfayı doğrudan açmak için “Sepeti aç” yazın. WOW Robot beş dilde daha fazla ifadeyi anlar ve önce yetkinizi kontrol eder.",
+    "fr": "Tapez « Ouvre le panier » pour accéder à la page. WOW Robot reconnaît plus de formulations en cinq langues et vérifie vos droits.",
+    "ru": "Введите «Открой корзину», чтобы открыть раздел. WOW Robot понимает больше команд на пяти языках и сначала проверяет права."
   }
 }

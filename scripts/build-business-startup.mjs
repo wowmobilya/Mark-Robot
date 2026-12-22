@@ -166,7 +166,7 @@ export function buildBusinessStartup(root, chat=false, lazy=new Map(), managemen
     if(!html.includes(anchor))throw Error('Missing WOW Management entry');
     html=html.replace(anchor,'<link rel="stylesheet" href="platform/assistant/guide-call.css?v=804">'+
       '<script src="platform/assistant/guide-call.js?v=804" defer></script>'+
-      '<link rel="stylesheet" href="management/robot-drafts.css?v=803"><script src="management/robot-drafts.js?v=804" defer></script><script src="management/suite-index.js?v=804" defer></script><script src="management/guide.js?v=804" defer></script>'+
+      '<link rel="stylesheet" href="management/robot-drafts.css?v=803"><script src="management/robot-drafts.js?v=804" defer></script><script src="management/suite-index.js?v=804" defer></script><script src="management/guide.js?v=805" defer></script>'+
       (management?'':'<script src="management/owner-entry.js?v=804" defer></script>')+anchor);
   }
   const release=html.match(/src="app-updates\.js\?v=(\d+)" defer data-release="\1"/)?.[1];

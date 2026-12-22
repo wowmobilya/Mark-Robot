@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markaccounting",
-  "versionName": "1.0.93",
-  "versionCode": 94,
-  "sha256": "54e445acf95adab4053a1834846dabb4b4c9cba3b077d09593c95703f99e6afd",
-  "size": 98378260,
-  "url": "/business-updates/releases/mark-accounting-94.apk",
+  "versionName": "1.0.94",
+  "versionCode": 95,
+  "sha256": "03467ef89a54d2363baf2d9c53d44cf9e536d78fe380febf56b2825126e428ca",
+  "size": 98385136,
+  "url": "/business-updates/releases/mark-accounting-95.apk",
   "channel": "test",
   "notes": {
-    "en": "WOW Robot appears on the home screen only for company owners verified online. Search the guide in five languages for quick help with invoices, payments and payroll. Type or speak on supported devices. Review drafts before use.",
-    "ar": "يظهر واو ربوت في الرئيسية لصاحب الشركة فقط بعد التحقق عبر الإنترنت. ابحث بسرعة في الدليل بخمس لغات عن الفواتير والدفعات والرواتب. اكتب سؤالك أو اسأل بصوتك على الأجهزة الداعمة، وراجع المسودات قبل استخدامها.",
-    "tr": "WOW Robot ana ekranda yalnızca çevrimiçi doğrulanan şirket sahiplerine görünür. Beş dildeki rehberde faturalar, ödemeler ve maaşlar hakkında hızlıca bilgi bulun. Yazarak veya desteklenen cihazlarda sesle sorun. Taslakları kullanmadan önce inceleyin.",
-    "fr": "WOW Robot apparaît sur l’accueil uniquement pour les propriétaires d’entreprise vérifiés en ligne. Retrouvez vite des conseils sur les factures, les paiements et les salaires dans le guide en cinq langues. Écrivez ou dictez sur les appareils compatibles. Relisez les brouillons avant utilisation.",
-    "ru": "WOW Robot доступен на главном экране только владельцам компаний после онлайн-проверки. В справочнике на пяти языках легко найти подсказки по счетам, платежам и зарплате. Пишите или говорите, если устройство поддерживает голосовой ввод. Проверяйте черновики перед использованием."
+    "en": "Type “Open payroll” to open the page directly. WOW Robot understands more wording in five languages and checks your permissions first.",
+    "ar": "اكتب «افتح الرواتب» لفتح الصفحة مباشرة. يفهم واو ربوت صيغًا أكثر بخمس لغات ويتحقق من صلاحيتك أولًا.",
+    "tr": "Sayfayı doğrudan açmak için “Maaşları aç” yazın. WOW Robot beş dilde daha fazla ifadeyi anlar ve önce yetkinizi kontrol eder.",
+    "fr": "Tapez « Ouvre les salaires » pour accéder à la page. WOW Robot reconnaît plus de formulations en cinq langues et vérifie vos droits.",
+    "ru": "Введите «Открой зарплаты», чтобы открыть раздел. WOW Robot понимает больше команд на пяти языках и сначала проверяет права."
   }
 }

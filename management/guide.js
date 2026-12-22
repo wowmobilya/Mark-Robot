@@ -78,17 +78,17 @@
   }
   // Match a complete explicit user command. Model answers are never passed here.
   const destinations=[
-    ['companies','العملاء|الزبائن|customers|clients|musteriler|клиенты'],
-    ['products','المنتجات|الموديلات|products|urunler|produits|товары'],
-    ['invoices','الفواتير|invoices|faturalar|factures|счета'],
+    ['companies','العملاء|الزبائن|customers|clients|musteriler|musterileri|клиенты|клиентов'],
+    ['products','المنتجات|الموديلات|products|urunler|urunleri|produits|товары'],
+    ['invoices','الفواتير|invoices|faturalar|faturalari|factures|счета'],
     ['payment-management','الدفعات|اداره الدفعات|payments|odemeler|paiements|платежи'],
     ['reports','التقارير|reports|raporlar|rapports|отчеты'],
-    ['cashboxes','الصناديق|صناديق|cashboxes|kasalar|caisses|кассы'],
-    ['payroll','الرواتب|الحضور والرواتب|payroll|maaslar|salaires|зарплаты'],
-    ['cart','السله|سله المشتريات|cart|sepet|panier|корзина'],
+    ['cashboxes','الصناديق|صناديق|cashboxes|kasalar|kasalari|caisses|кассы'],
+    ['payroll','الرواتب|الحضور والرواتب|payroll|maaslar|maaslari|salaires|зарплаты'],
+    ['cart','السله|سله المشتريات|cart|sepet|sepeti|panier|корзина|корзину'],
     ['gallery','المعرض|gallery|galeri|galerie|галерея'],
     ['gallery-orders','طلبات المعرض|gallery orders|galeri siparisleri|commandes|заказы'],
-    ['settings','الاعدادات|اعدادات|settings|ayarlar|parametres|настройки'],
+    ['settings','الاعدادات|اعدادات|settings|ayarlari|ayarlar|parametres|настройки'],
     ['team','الموظفين|الموظفون|فريق العمل|employees|staff|calisanlar|employes|сотрудники'],
     ['devices','الاجهزه|اجهزه الموظفين|devices|cihazlar|appareils|устройства'],
     ['proforma','بروفرما|بروفرمه|بروفورما|مسوده بروفرما|proforma|pro forma|проформа'],
@@ -97,8 +97,8 @@
   function command(value){
     if(!value||typeof value!=='string'||value.length>100)return '';
     const q=normalize(value);
-    const target=q.match(/^(?:(?:يا واو |يا واو ربوت |لو سمحت )?(?:افتح|افتحلي|ورجيني|روح علي|خدني علي|open|show|ouvre|открои)(?: لي| صفحه| قسم| the)? (.+?)(?: لو سمحت)?|(.+) ac)$/u);
-    return target?destinations.find(([,items])=>items.split('|').includes(target[1]||target[2]))?.[0]||'':'';
+    const target=q.match(/^(?:(?:يا واو |يا واو ربوت |لو سمحت |ممكن |فيني |please )?(?:افتح|افتحلي|تفتح|تفتحلي|ورجيني|روح علي|خدني علي|خدني ل|انتقل الي|وديني علي|وديني ع|open|show|ouvre|открои)(?: لي)?(?: صفحه| قسم| the| le| la| les)? (.+?)(?: لو سمحت)?|(.+) ac)$/u);
+    return target?destinations.find(([,items])=>items.split('|').some(item=>normalize(item)===(target[1]||target[2])))?.[0]||'':'';
   }
   const guide=Object.freeze({topics,answer,command,isActive:()=>root.WFManagementDashboard?.guideActive?.()===true});
   if(typeof module!=='undefined'&&module.exports)module.exports=guide;
