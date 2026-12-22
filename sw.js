@@ -1,6 +1,6 @@
 importScripts('./install-identity.js?v=683');
 importScripts('./modules/platform/push/wow-push-sw.js?v=691');
-const CACHE_NAME = 'wow-furniture-v807-cloud';
+const CACHE_NAME = 'wow-furniture-v808-cloud';
 const urlsToCache = [
   './accounts-access.css?v=799', './accounts-access.css?v=789', './accounts-access.css?v=788',
   './accounts-access.js?v=800', './accounts-access.js?v=799', './accounts-access.js?v=798', './accounts-access.js?v=795', './accounts-access.js?v=789', './accounts-access.js?v=788',
@@ -12,8 +12,8 @@ const urlsToCache = [
   './app-permissions.css?v=788',
   './app-permissions.js?v=788',
   './install-guide.js?v=807', './install-guide.js?v=806', './install-guide.js?v=804', './install-guide.js?v=800', './install-guide.js?v=799', './install-guide.js?v=798', './install-guide.js?v=797', './install-guide.js?v=796', './install-guide.js?v=793', './install-guide.js?v=792', './install-guide.js?v=791', './install-guide.js?v=790', './install-guide.js?v=789', './install-guide.js?v=788',
-  './app-updates.js?v=807', './app-updates.js?v=806', './app-updates.js?v=805', './app-updates.js?v=804', './app-updates.js?v=803', './app-updates.js?v=802', './app-updates.js?v=801', './app-updates.js?v=800', './app-updates.js?v=799', './app-updates.js?v=798', './app-updates.js?v=797', './app-updates.js?v=796', './app-updates.js?v=795', './app-updates.js?v=794', './app-updates.js?v=793', './app-updates.js?v=792', './app-updates.js?v=791', './app-updates.js?v=790', './app-updates.js?v=789', './app-updates.js?v=788',
-  './release-notes-browser.js?v=807', './release-notes-browser.js?v=806', './release-notes-browser.js?v=805', './release-notes-browser.js?v=804', './release-notes-browser.js?v=803', './release-notes-browser.js?v=802', './release-notes-browser.js?v=801', './release-notes-browser.js?v=800', './release-notes-browser.js?v=799', './release-notes-browser.js?v=798', './release-notes-browser.js?v=797', './release-notes-browser.js?v=796', './release-notes-browser.js?v=795', './release-notes-browser.js?v=794', './release-notes-browser.js?v=793', './release-notes-browser.js?v=792', './release-notes-browser.js?v=791', './release-notes-browser.js?v=790', './release-notes-browser.js?v=789', './release-notes-browser.js?v=788',
+  './app-updates.js?v=808', './app-updates.js?v=807', './app-updates.js?v=806', './app-updates.js?v=805', './app-updates.js?v=804', './app-updates.js?v=803', './app-updates.js?v=802', './app-updates.js?v=801', './app-updates.js?v=800', './app-updates.js?v=799', './app-updates.js?v=798', './app-updates.js?v=797', './app-updates.js?v=796', './app-updates.js?v=795', './app-updates.js?v=794', './app-updates.js?v=793', './app-updates.js?v=792', './app-updates.js?v=791', './app-updates.js?v=790', './app-updates.js?v=789', './app-updates.js?v=788',
+  './release-notes-browser.js?v=808', './release-notes-browser.js?v=807', './release-notes-browser.js?v=806', './release-notes-browser.js?v=805', './release-notes-browser.js?v=804', './release-notes-browser.js?v=803', './release-notes-browser.js?v=802', './release-notes-browser.js?v=801', './release-notes-browser.js?v=800', './release-notes-browser.js?v=799', './release-notes-browser.js?v=798', './release-notes-browser.js?v=797', './release-notes-browser.js?v=796', './release-notes-browser.js?v=795', './release-notes-browser.js?v=794', './release-notes-browser.js?v=793', './release-notes-browser.js?v=792', './release-notes-browser.js?v=791', './release-notes-browser.js?v=790', './release-notes-browser.js?v=789', './release-notes-browser.js?v=788',
   './modules/account-recovery/dialog.css?v=788',
   './modules/account-recovery/dialog.js?v=790', './modules/account-recovery/dialog.js?v=788',
   './platform/login-experience.js?v=788',
@@ -608,6 +608,7 @@ const urlsToCache = [
   './platform/dashboard.js?v=800',
   './platform/assistant/guide-call.css?v=807',
   './platform/assistant/guide-help.js?v=804',
+  './platform/assistant/guide-call.js?v=808',
   './platform/assistant/guide-call.js?v=807',
   './platform/commercial-insights.css?v=775',
   './mark-help-copy.js?v=326',

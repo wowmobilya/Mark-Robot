@@ -349,3 +349,21 @@ test('Missing cashboxes use distinct company suggestions without auto-selecting 
  await choices.filter({hasText:'المعرض'}).tap();await p.locator(confirmMove).waitFor();
  assert.deepEqual(await posts(p),[]);
 });
+
+test('Watch controls need a live opted-in call and cannot undo a phone mute or approve a transaction',async t=>{
+ const p=await fixture(t,{width:390});
+ await p.locator('[data-guide=call]').tap();
+ const begin=await p.evaluate(()=>f.commands.at(-1));
+ assert.equal(begin.action,'begin');assert.equal(begin.watchAudio,true);
+ const signal=(type,id=begin.requestId)=>p.evaluate(([type,id])=>f.reply(type,{background:true,speakLocal:true,watchAudio:true},id),[type,id]);
+ await signal('begun');
+ const mute=p.locator('[data-guide=mute]');
+ await signal('watchPause','other');assert.equal(await mute.getAttribute('aria-pressed'),'false');
+ await signal('watchPause');assert.equal(await mute.getAttribute('aria-pressed'),'true');
+ await signal('watchPlay');assert.equal(await mute.getAttribute('aria-pressed'),'false');
+ await mute.tap();await signal('watchPlay');assert.equal(await mute.getAttribute('aria-pressed'),'true');
+ await p.locator('[data-guide=end]').tap();
+ const after=await p.evaluate(()=>f.commands.length);
+ await signal('watchPlay');assert.equal(await p.evaluate(()=>f.commands.length),after);
+ assert.deepEqual(await sent(p),[]);
+});

@@ -1,15 +1,15 @@
 {
   "packageName": "tr.com.wowfurniture.wowmanagement",
-  "versionCode": 50,
-  "versionName": "1.0.49",
-  "sha256": "457d4d58e4c40ac4618d6c11c6b04f06c351ac3de9ee80e744ab7f609d78c04a",
-  "size": 22799881,
+  "versionCode": 51,
+  "versionName": "1.0.50",
+  "sha256": "1947c30332d42d44f7756bd9a8d9c3e082e92f0ec214b5bf4c843e6433f97a50",
+  "size": 22828609,
   "notes": {
-    "en": "Owners can dictate accounting requests in Arabic, fill in missing details during an active call and return to the screen to confirm. Pro formas now support PDF and product photos.",
-    "ar": "أملِ طلب المحاسبة بالعربية وأكمل التفاصيل في المكالمة الجارية، ثم ارجع للشاشة للتأكيد. يدعم واو ربوت للمالك بروفرما PDF مع صور المنتجات المطابقة.",
-    "tr": "Şirket sahipleri muhasebe işlemlerini Arapça söyleyebilir, görüşmede eksikleri tamamlayıp ekranda onaylayabilir. Proforma PDF dosyalarına eşleşen ürün fotoğrafları eklenir.",
-    "fr": "Les propriétaires peuvent dicter en arabe, compléter les détails pendant un appel actif et revenir à l’écran pour confirmer. La pro forma PDF affiche les photos des articles identifiés.",
-    "ru": "Владелец может продиктовать операцию на арабском, уточнить детали во время звонка и вернуться на экран для подтверждения. Проформа PDF включает фото найденных товаров."
+    "en": "A five-column widget for chat, typing and voice. Hold and drag to widen an older one. In a call request, choose My watch to save a background or try Bluetooth call audio on Android 12+. Device support varies.",
+    "ar": "بطاقة بخمس خانات للمحادثة والكتابة والصوت. اضغط مطوّلًا واسحب لتوسيع القديمة. عند طلب مكالمة اختر «ساعتي» لحفظ الخلفية أو تجربة الصوت عبر بلوتوث على أندرويد 12 فأحدث، حسب دعم جهازك.",
+    "tr": "Sohbet, yazı ve ses için beş sütunlu widget. Eskisini genişletmek için basılı tutup sürükleyin. Android 12 ve üzeri cihazlarda arama penceresinden Saatim’i seçerek arka planı kaydedin veya desteklenen Bluetooth arama sesini deneyin.",
+    "fr": "Widget sur cinq colonnes. Maintenez puis étirez le précédent. Dans la demande d’appel, choisissez Ma montre pour enregistrer le fond ou tester les appels Bluetooth sous Android 12 ou plus, selon l’appareil.",
+    "ru": "Виджет на пять столбцов. Чтобы растянуть старый, удерживайте и потяните за края. В окне вызова выберите «Мои часы», чтобы сохранить фон или проверить звук звонка по Bluetooth на совместимых устройствах Android 12 и новее."
   },
-  "url": "https://markrobot.wowfurniture.com.tr/wow-management-updates/releases/wow-management-50.apk"
+  "url": "https://markrobot.wowfurniture.com.tr/wow-management-updates/releases/wow-management-51.apk"
 }
