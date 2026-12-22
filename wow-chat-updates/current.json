@@ -1,14 +1,14 @@
 {
   "packageName": "tr.com.wowfurniture.wowchat",
-  "versionCode": 86,
-  "versionName": "1.0.85",
+  "versionCode": 87,
+  "versionName": "1.0.86",
   "size": 19403416,
-  "sha256": "9e9525ea5b8e1e96b1f86cf0cb5e0ac5e2fdfecc21cea2c113d3903c5b500f69",
+  "sha256": "3ec6f40e2f64b2bb3d7c6ca6dbb7022dd0b1628e02ff5eefbe83daccf5f2cc82",
   "notes": {
-    "en": "On wider touch tablets, rotating the screen keeps chats and the new conversation screen full size. The bottom bar stays available when browsing chats.",
-    "ar": "على شاشات التابلت الأعرض تبقى المحادثات وإضافة محادثة بملء الشاشة عند التدوير، ويظل الشريط السفلي متاحًا في قائمة المحادثات.",
-    "tr": "Geniş dokunmatik tabletlerde ekranı döndürdüğünüzde sohbetler ve yeni sohbet ekranı tam boy kalır. Alt çubuk sohbet listesinde görünür.",
-    "fr": "Sur les tablettes tactiles plus larges, les discussions et la création de conversation restent en plein écran après rotation. La barre du bas reste visible dans la liste.",
-    "ru": "На широких сенсорных планшетах чат и создание беседы остаются на весь экран при повороте. В списке чатов доступна нижняя панель."
+    "en": "On short landscape tablets the inbox controls share two rows so the last conversation fits above the bottom bar.",
+    "ar": "في الوضع العرضي على التابلت، تنتظم أدوات القائمة في صفّين لتظهر آخر محادثة كاملة فوق الشريط السفلي.",
+    "tr": "Yatay konumda ekran yüksekliği azaldığında araçlar iki sıraya yerleşir ve son sohbet alt çubuğun üzerinde tam görünür.",
+    "fr": "En paysage sur tablette, les commandes tiennent sur deux lignes pour afficher la dernière discussion en entier au-dessus de la barre du bas.",
+    "ru": "В альбомном режиме на невысоком экране планшета кнопки занимают два ряда, и последний чат виден целиком над нижней панелью."
   }
 }

@@ -1403,3 +1403,18 @@ html[data-wf-chat-app] #page-chat .wf-chat[data-compact-chat] .wf-chat-back {dis
   }
 }
 @keyframes wow-people-enter {from {opacity:.75;translate:0 8px}}
+
+/* A short tablet can lose a complete inbox row to the browser and system bars.
+   Reuse the phone's landscape grouping without changing desktop or portrait. */
+@media screen and (min-width:720px) and (max-width:1366px) and (max-height:640px) and (orientation:landscape) {
+  html[data-wf-chat-app] #page-chat .wf-chat[data-compact-chat][data-screen=rooms] .wf-chat-sidebar-tools {
+    display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);
+    align-items:center;gap:6px 12px;padding-block:calc(6px + env(safe-area-inset-top,0px)) 5px;
+  }
+  html[data-wf-chat-app] #page-chat .wf-chat[data-compact-chat] .wf-chat-sidebar-tools > * {min-inline-size:0}
+  html[data-wf-chat-app] #page-chat .wf-chat[data-compact-chat] .wf-chat-inbox-heading {grid-area:1/1}
+  html[data-wf-chat-app] #page-chat .wf-chat[data-compact-chat] .wf-chat-sidebar-tools .wf-calling-shortcuts {grid-area:1/2}
+  html[data-wf-chat-app] #page-chat .wf-chat[data-compact-chat] .wf-chat-room-search {grid-area:2/1}
+  html[data-wf-chat-app] #page-chat .wf-chat[data-compact-chat] .wf-chat-filters {grid-area:2/2}
+  html[data-wf-chat-app] #page-chat .wf-chat[data-compact-chat] .wf-chat-connection-line {grid-column:1/-1}
+}

@@ -1,11 +1,11 @@
 importScripts('./install-identity.js?v=683');
 importScripts('./modules/platform/push/wow-push-sw.js?v=691');
-const CACHE_NAME = 'wow-furniture-v815-cloud';
+const CACHE_NAME = 'wow-furniture-v816-cloud';
 const urlsToCache = [
   './chat/brand.css?v=637',
-  './app-updates.js?v=815',
-  './release-notes-browser.js?v=815',
-  './install-guide.js?v=815',
+  './app-updates.js?v=816',
+  './release-notes-browser.js?v=816',
+  './install-guide.js?v=816',
   './management/dashboard.js?v=813',
   './modules/chat/video-effects.js?v=813',
   './modules/chat/realtime-channel.js?v=813',
@@ -24,7 +24,7 @@ const urlsToCache = [
   './modules/customer-auth/workspace.js?v=792',
   './app-permissions.css?v=788',
   './app-permissions.js?v=788',
-  './modules/chat/styles.css?v=815', './accounts-access.css?v=812', './account-statement.css?v=812', './management/dashboard.css?v=812',
+  './modules/chat/styles.css?v=816', './accounts-access.css?v=812', './account-statement.css?v=812', './management/dashboard.css?v=812',
   './modules/account-recovery/dialog.css?v=788',
   './modules/account-recovery/dialog.js?v=790',
   './platform/login-experience.js?v=788',

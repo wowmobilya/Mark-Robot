@@ -252,10 +252,21 @@ async function mockPeople(p){
 test(engine.name()+' WOW Chat tablet dock stays accessible in both orientations',async t=>{
   const {p,errors,writes}=await launch(t,'ar');
   await mockPeople(p);
-  for(const [width,height] of [[777,1164],[1164,777],[800,1280],[1280,800],[1366,854]]){
+  for(const [width,height] of [[1138,541],[777,1164],[1164,777],[800,1280],[1280,800],[1366,854]]){
     await p.setViewportSize({width,height});
     await p.locator('.wf-chat[data-compact-chat] .wf-chat-dock').waitFor();
     assert.equal(await p.locator('.wf-chat-main').isVisible(),false);
+    if(width===1138 && height===541){
+      const list=p.locator('.wf-chat-rooms');
+      await list.locator('.wf-chat-room[data-room-id]').last().waitFor();
+      const roomFits=await list.evaluate(el=>{
+        const row=el.querySelector('.wf-chat-room[data-room-id]').getBoundingClientRect();
+        const dock=document.querySelector('.wf-chat-dock').getBoundingClientRect();
+        const box=el.getBoundingClientRect();
+        return box.height>=row.height && row.top>=box.top-1 && row.bottom<=dock.top+1;
+      });
+      assert(roomFits,'a complete chat row fits above the dock on short landscape tablets');
+    }
     const dialog=p.locator('#page-chat dialog.wf-collab-dialog[open]');
     for(let i=0;i<2;i++){
       await p.locator('.wf-chat-inbox-heading button.wf-chat-icon:visible').first().tap();
