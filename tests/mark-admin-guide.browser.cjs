@@ -40,6 +40,13 @@ async function fixture(t,mode='local',lang='ar',width=360,engine=chromium,useApp
   await p.evaluate(({mode,lang,useAppDefault})=>{
     // Existing installations can keep original-only answers regardless of the new default.
     if(!useAppDefault)localStorage.setItem('wow.guide.replyVoice.'+(mode.startsWith('owner')?'owner.temporary':'founder'),'original');
+    if(mode==='adminDevice'||mode==='ownerDevice'){
+      window.actions=[];
+      window.WowRobotWatch={postMessage:kind=>{
+        actions.push([kind,WFMarkGuideCall.watchAllowed(kind),WFMarkGuideCall.watchAllowed(kind)]);
+        queueMicrotask(()=>WowRobotWatch.onmessage?.({data:kind==='output'?'opened':'posted'}));
+      }};
+    }
     const fake=window.fake={utterances:[],listens:[],sent:[],native:[],active:true,aborts:0,stops:0,online:true};
     Object.defineProperty(navigator,'onLine',{get:()=>fake.online});
     const fakeGlobal=(k,value)=>Object.defineProperty(window,k,{value,configurable:true});
@@ -450,4 +457,60 @@ for(const mode of ['adminDevice','ownerDevice'])test('Generated Arabic voice pla
   await p.evaluate(()=>{fake.reply('listening');fake.reply('transcript',{text:'توقف'});});
   await phase(p,'speaking');await action(p,'end');await phase(p,'ended');
   assert(await p.evaluate(()=>fake.native.at(-1).end&&!fake.utterances.length));
+});
+
+test('Widget activates only one native call, never on a draft or after closing',async t=>{
+  const p=await fixture(t,'adminDevice');
+  assert.equal(await p.evaluate(()=>WFMarkGuideCall.startTypingFromWidget()&&document.activeElement.matches('.mg-input')),true);
+  await p.locator('.mg-input').fill('keep this');
+  const talk=()=>p.evaluate(()=>WFMarkGuideCall.startFromWidget());
+  assert.ok(await talk());
+  assert.equal(await p.evaluate(()=>fake.native.length),0);
+  await p.locator('.mg-input').fill('');
+  assert.ok(await talk());assert.ok(await talk());
+  assert.deepEqual(await p.evaluate(()=>fake.native.map(x=>x.action)),['begin']);
+  await p.evaluate(()=>view.dispose());assert.equal(await talk(),false);
+});
+
+for(const mode of ['adminDevice','ownerDevice'])test('Watch alerts require a scoped one-shot event, audio picker is separate '+mode,async t=>{
+  const p=await fixture(t,mode,'ar',320);
+  assert.equal(await p.evaluate(()=>WFMarkGuideCall.watchAllowed('ready')),false);
+  await action(p,'info');
+  await p.locator('[data-device=watch]').tap();
+  await p.locator('[data-device=test]').tap();
+  await p.locator('[data-device=output]').tap();
+  assert.deepEqual(await p.evaluate(()=>actions),[['test',true,false],['output',true,false]]);
+  await action(p,'info');
+  await p.evaluate(()=>fake.wait=true);
+  await p.locator('.mg-input').fill('example private message');await action(p,'send');
+  await p.waitForFunction(()=>fake.finish!==undefined);
+  await p.evaluate(()=>{
+    Object.defineProperty(document,'hidden',{configurable:true,value:true});document.dispatchEvent(new Event('visibilitychange'));
+    fake.finish({answer:'private answer'});
+  });
+  await p.waitForFunction(()=>actions.length===3,null,{timeout:3000});
+  assert.deepEqual(await p.evaluate(()=>actions.at(-1)),['ready',true,false]);
+  assert.equal(await p.evaluate(()=>fake.native.some(x=>x.action==='begin')),false);
+  await p.evaluate(()=>view.dispose());
+  assert.equal(await p.evaluate(()=>WFMarkGuideCall.watchAllowed('test')),false);
+});
+
+for(const mode of ['native','ownerVoice'])test('Standalone hang-up commands release the active call locally, including in background '+mode,async t=>{
+  const p=await fixture(t,mode,'ar',390);
+  await p.evaluate(()=>window.WowRobotCalls={postMessage(){}});
+  for(const text of ['سكّر','لو سمحت أغلق المكالمة','أغلق!','يا واو ربوت سكر الخط','Hang up','Kapat']){
+    await action(p,'call');
+    await p.evaluate(text=>{
+      fake.reply('begun',{background:true});fake.reply('listening');
+      Object.defineProperty(document,'hidden',{value:true,configurable:true});document.dispatchEvent(new Event('visibilitychange'));
+      const id=fake.native.at(-1).requestId;
+      fake.reply('transcript',{text});fake.reply('transcript',{text:'late'},id);
+      delete document.hidden;document.dispatchEvent(new Event('visibilitychange'));
+    },text);
+    await phase(p,'ended');
+    assert.deepEqual(await p.evaluate(()=>[fake.sent.length,fake.native.at(-1).end,view.allowBackground()]),[0,true,false]);
+  }
+  await action(p,'call');
+  await p.evaluate(()=>{fake.reply('begun',{background:true});fake.reply('listening');fake.reply('transcript',{text:'اكتب للموظف سكّر الباب'});});
+  assert.equal(await p.evaluate(()=>fake.sent[0].question),'اكتب للموظف سكّر الباب');
 });

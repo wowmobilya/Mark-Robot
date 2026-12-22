@@ -7,7 +7,7 @@
   const labels={
     pin:['إضافة إلى الشاشة الرئيسية','Add to Home screen','Ana ekrana ekle','Ajouter à l’accueil','На главный экран'],
     pinRequest:['راجع طلب الإضافة على هاتفك.','Review the prompt on your phone.','Telefondaki isteği inceleyin.','Vérifiez la demande sur le téléphone.','Проверьте запрос на телефоне.'],
-    pinUnavailable:['تعذّرت إضافة الاختصار.','Shortcut unavailable.','Kısayol eklenemedi.','Raccourci indisponible.','Ярлык недоступен.'],
+    pinUnavailable:['تعذّرت الإضافة. جرّب من قائمة الأدوات في شاشة هاتفك.','Try adding it from your phone’s widgets.','Ana ekranın widget listesinden eklemeyi deneyin.','Essayez depuis la liste des widgets.','Попробуйте добавить из списка виджетов.'],
     guide:['واو ربوت','WOW Robot','WOW Robot','WOW Robot','WOW Robot'],
     close:['إغلاق','Close','Kapat','Fermer','Закрыть'],
     calculators:['أدوات الفريق','Team tools','Ekip araçları','Outils d’équipe','Инструменты команды'],
@@ -160,17 +160,18 @@
         },()=>closeGuide(view));
       }
       view.handle?.setChecking?.(pending);
+      if(!pending)view.refreshPin?.();
     }
-    // Native launcher only requests the existing guide. Never enqueue a
-    // conversation, speech command or login. A newer user gesture wins.
+    // The launcher can target the guide or request one call. A newer gesture cancels it.
     let shortcutTicket=0;
     const cancelShortcut=()=>{shortcutTicket++;};
     for(const event of ['pointerdown','keydown','visibilitychange'])doc.addEventListener(event,cancelShortcut,true);
     root.addEventListener('pagehide',cancelShortcut);
-    openShortcut=()=>{
+    openShortcut=(talk=false)=>{
       const account=access(),key=session()?.key;
       if(doc.hidden||account?.isRevalidating?.()||!scope||scope!==key)return false;
-      const busy=()=>guide||doc.querySelector('dialog[open],#sidebar.open,.modal-ov.open,.delete-modal-ov.open,.wf-restore-ov.open');
+      const existing=talk?guide:null;
+      const busy=()=>guide!==existing||doc.querySelector('dialog[open]:not(#wowOwnerGuide),#sidebar.open,.modal-ov.open,.delete-modal-ov.open,.wf-restore-ov.open');
       if(busy()||!canManage()||!account?.appAllowed?.('management'))return true;
       const ticket=++shortcutTicket,deadline=Date.now()+15000;
       const valid=()=>ticket===shortcutTicket&&Date.now()<deadline&&!doc.hidden&&!busy()&&
@@ -181,7 +182,18 @@
       Promise.resolve().then(()=>valid()?account.refresh():Promise.reject()).then(()=>{
         if(!valid())return;
         if(!home.classList.contains('active')&&root.showPage?.('dashboard',false)===false)return;
-        if(valid()&&guideScope())showGuide();
+        if(!valid()||!guideScope())return;
+        if(!existing)showGuide();
+        if(!talk||!guide||existing&&existing!==guide)return;
+        const view=guide,gesture=shortcutTicket,until=Math.min(deadline,Date.now()+2400);
+        function deliver(){
+          if(gesture!==shortcutTicket||guide!==view||doc.hidden||!view.dialog.open||
+            Date.now()>=until||account!==access()||key!==scope||session()?.key!==key||
+            view.scope!==guideScope()||account.isRevalidating())return;
+          const handled=talk==='type'?root.WFMarkGuideCall?.startTypingFromWidget?.():root.WFMarkGuideCall?.startFromWidget?.();
+          if(!handled)setTimeout(deliver,100);
+        }
+        deliver();
       }).catch(()=>{ /* Use the application's existing access and connectivity feedback. */ });
       return true;
     };
@@ -192,21 +204,53 @@
       pin.setAttribute('aria-label',text('pin'));pin.title=text('pin');
       pin.append(icon('install'),node('span','mg-label',text('pin')));
       const state=node('span','mg-note');state.hidden=true;state.setAttribute('role','status');
-      let timer;
+      state.dataset.pinState='';
+      let timer,hideNote,probe,fallback,disposed=false,known=false;
+      pin.hidden=true;
+      const visible=()=>!disposed&&!doc.hidden&&active()&&view.dialog.open;
+      function check(){
+        if(!visible())return;
+        try{port.postMessage('status');}catch{/* Older app builds only understand pin. */}
+        if(!known){clearTimeout(fallback);fallback=setTimeout(()=>{if(visible()&&!known)pin.hidden=false;},800);}
+      }
+      function returned(){
+        clearTimeout(probe);
+        if(!visible())return;
+        check();
+        probe=setTimeout(check,700);
+      }
       const reply=event=>{
-        if(!active()||!['requested','unavailable'].includes(event.data))return;
+        if(!visible())return;
+        const value=event.data;
+        if(value==='placed'||value==='absent'){
+          known=true;clearTimeout(fallback);
+          pin.hidden=value==='placed';
+          if(pin.hidden){clearTimeout(timer);pin.disabled=false;state.hidden=true;}
+          return;
+        }
+        if(!['requested','unavailable'].includes(value)||pin.hidden)return;
         clearTimeout(timer);pin.disabled=false;
-        caption(state,text(event.data==='requested'?'pinRequest':'pinUnavailable'));state.hidden=false;
+        caption(state,text(value==='requested'?'pinRequest':'pinUnavailable'));state.hidden=false;
+        clearTimeout(hideNote);hideNote=setTimeout(()=>{state.hidden=true;},4500);
+        if(value==='requested')returned();
       };
       port.onmessage=reply;
       pin.onclick=event=>{
-        if(!event.isTrusted||!active()||pin.disabled||doc.hidden)return;
+        if(!event.isTrusted||!visible()||pin.hidden||pin.disabled)return;
         state.hidden=true;pin.disabled=true;
-        timer=setTimeout(()=>{if(active())pin.disabled=false;},3000);
+        timer=setTimeout(()=>{pin.disabled=false;returned();},3500);
         try{port.postMessage('pin');}catch{reply({data:'unavailable'});}
       };
-      view.stopPin=()=>{clearTimeout(timer);if(port.onmessage===reply)port.onmessage=null;};
+      view.refreshPin=returned;
+      view.stopPin=()=>{
+        disposed=true;
+        for(const handle of [timer,hideNote,probe,fallback])clearTimeout(handle);
+        if(port.onmessage===reply)port.onmessage=null;
+        root.removeEventListener('focus',returned);doc.removeEventListener('visibilitychange',returned);
+      };
       intro.append(pin,state);
+      root.addEventListener('focus',returned);doc.addEventListener('visibilitychange',returned);
+      returned();
     }
     function showGuide(){
       cancelShortcut();
@@ -240,6 +284,15 @@
           }
         };
         view.handle=root.WFMarkGuide.mount({host,language:lang,mode:'owner',active,local,delivery,
+          navigate(route){
+            if(!active()||doc.hidden||!canManage()||!['team','devices'].includes(route))return false;
+            closeGuide(view);
+            if(key===guideScope()&&canManage()){
+              if(route==='team')open('management',false,'team');
+              else open('management',true);
+            }
+            return true;
+          },
           preferenceScope:session().workspaceId+'.'+session().actor.id,
           retaining:()=>guide===view&&view.paused&&dialog.open&&dialog.isConnected&&key===guideScope(true),
           async ask({question,history,lang:language,requestId,voice},signal){
@@ -608,5 +661,5 @@
     if(doc.readyState==='loading'||!root.WFPush)doc.addEventListener('DOMContentLoaded',connect,{once:true});else connect();
     update();return update;
   }
-  root.WFManagementDashboard=Object.freeze({mount,artwork,openRobotShortcut:()=>openShortcut?.()===true,guideActive:()=>currentGuide?.()===true,back:()=>returnToApps?.(),canKeepPicker:picker=>canKeepPicker?.(picker)});
+  root.WFManagementDashboard=Object.freeze({mount,artwork,openRobotShortcut:mode=>openShortcut?.(mode==='type'?'type':mode===true)===true,guideActive:()=>currentGuide?.()===true,back:()=>returnToApps?.(),canKeepPicker:picker=>canKeepPicker?.(picker)});
 })(window);

@@ -184,9 +184,6 @@
   :is(#content,body) .mg-window .mg-guide .mg-shortcuts{padding-block-start:5px}
 }
 
-.mg-guide .mg-credit,.mg-guide .mg-answer[data-credit]::before{display:block;color:var(--mc-sub);font-size:.76rem;line-height:1.5;font-weight:600}
-.mg-guide .mg-credit{text-align:center}
-.mg-guide .mg-answer[data-credit]::before{content:attr(data-credit);margin-block-end:.28rem}
 
 /* The same lightweight drawing as the WOW Chat wallpaper, using the current brand palette. */
 :is(#content,body) .mg-window .mg-stage{
@@ -239,7 +236,7 @@
 /* Keep the face clear. Chat artwork appears only behind an active transcript. */
 :is(#content,body) .mg-window .mg-guide .mg-stage:has(.mg-intro .mg-avatar),
 :is(#content,body) .mg-window .mg-guide.mg-in-call .mg-stage{background-image:none}
-:is(#content,body) .mg-window .mg-guide .mg-intro:has(.mg-avatar):has([data-owner-pin]){
+:is(#content,body) .mg-window .mg-guide .mg-intro:has(.mg-avatar):has([data-owner-pin]:not([hidden])){
   grid-template-rows:minmax(0,1fr) auto auto;align-content:stretch
 }
 :is(#content,body) .mg-window .mg-guide .mg-intro .mg-avatar{align-self:center}
@@ -256,3 +253,42 @@
 .mg-guide .mg-sound-list [aria-pressed=true]::before{content:'';display:block;flex:none;width:9px;height:5px;border:solid currentColor;border-width:0 0 2px 2px;transform:rotate(-45deg) translateY(-1px)}
 @keyframes mgRead{0%,100%{transform:scaleY(1)}35%{transform:scaleY(1.8)}60%{transform:scaleY(1.2)}85%{transform:scaleY(1.55)}}
 @media(prefers-reduced-motion:no-preference){html:not([data-wf-motion=reduced]) .mg-guide[data-local-voice=active] .mg-mouth{transform-box:fill-box;transform-origin:center;animation:mgRead .55s ease-in-out infinite}}
+
+:is(#content,body) .mg-window .mg-guide .mg-intro [data-owner-pin][hidden],
+:is(#content,body) .mg-window .mg-guide.mg-in-call .mg-intro [data-owner-pin],
+:is(#content,body) .mg-window .mg-guide.mg-in-call .mg-intro [data-pin-state]{display:none}
+:is(#content,body) .mg-window .mg-guide .mg-row{overflow-wrap:anywhere;unicode-bidi:plaintext}
+:is(#content,body) .mg-window .mg-guide .mg-intro [data-owner-pin]{text-wrap:balance;max-inline-size:100%;min-block-size:46px}
+
+.mg-guide .mg-companion{display:grid;gap:8px;border-block-start:1px solid var(--mc-line);padding-block:12px 6px;margin-block-start:10px}
+.mg-guide .mg-companion-row{display:flex;gap:8px;flex-wrap:wrap}
+:is(#content,body) .mg-window .mg-companion .mg-btn:not([hidden]){min-block-size:46px;min-inline-size:0;max-inline-size:none;flex:1 1 auto;white-space:normal;font-size:.88rem;line-height:1.35;padding:8px 10px}
+:is(#content,body) .mg-window .mg-companion .mg-btn[aria-pressed=true]{background:var(--mg-fill);border-color:var(--mc-meter);color:var(--mc-meter)}
+.mg-guide .mg-companion-state{font-size:.86rem;color:var(--mc-sub);line-height:1.5}
+
+/* Use each workspace's current accent, paper and foreground. */
+#wowOwnerGuide.wow-suite-window{
+  --mc-panel:var(--card,var(--wow-paper,#fff));--mc-soft:var(--bg,var(--mk-tint,#edf4fa));
+  --mc-ink:var(--text,var(--mk-ink,#192e43));--mc-sub:var(--text2,var(--mc-ink));
+  --mc-line:var(--border,var(--mk-line,#c3d2df));--mc-meter:var(--mk-ink,var(--primary,#185382));
+  --mc-strong:var(--mk-fill,var(--primary,#185382));--mc-on:#fff;
+  --mc-focus:var(--mc-meter);--mc-stop:#ae293e;--mk-edge:var(--mc-line);
+  color:var(--mc-ink);font:inherit;
+}
+#wowOwnerGuide.wow-suite-window .ms-close{font:normal 1.6rem/1 system-ui}
+#wowOwnerGuide .wow-suite-talk{background:var(--mc-strong);color:var(--mc-on);min-width:44px;min-height:44px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+#wowOwnerGuide .wow-suite-talk svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8}
+:is(#mkWork,#page-chat) .wow-suite-robot{
+  box-sizing:border-box;display:flex;align-items:center;justify-content:flex-start;gap:.65rem;
+  inline-size:100%;min-width:0;min-height:46px;padding:5px 12px;
+  font:inherit;font-weight:700;line-height:1.35;color:var(--text,var(--mk-ink,#183a52));
+  border:1px solid var(--border,var(--mk-line,#d5dfe9));border-radius:16px;
+  background:var(--card,var(--wow-paper,#fff));cursor:pointer;touch-action:manipulation
+}
+.wow-suite-robot img{border-radius:10px;object-fit:contain}
+.wow-suite-arrow{margin-inline-start:auto;font:normal 1.35rem/1 system-ui;opacity:.7}
+.wow-suite-robot:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+@media(prefers-reduced-motion:no-preference){
+  :is(#mkWork,#page-chat) .wow-suite-robot{transition:transform 120ms ease-out}
+  :is(#mkWork,#page-chat) .wow-suite-robot:active{transform:scale(.987)}
+}

@@ -1,14 +1,14 @@
 {
   "packageName": "tr.com.wowfurniture.markrobot.admin",
-  "versionCode": 32,
-  "versionName": "1.0.31",
-  "sha256": "db85e164c6fae6787ac23770801c8a340bbda687537abb5ac992ec3976f2d31b",
-  "size": 1611376,
+  "versionCode": 33,
+  "versionName": "1.0.32",
+  "sha256": "6b42cd011597ff47cded14a21476b0202cb48db753b92bae6f809cb7f77b23af",
+  "size": 1628152,
   "releaseNotes": {
-    "ar": "أصبح اسم مساعد إدارة مارك «مارك ربوت»، من تطوير المهندس معتز بالله حاج شعبان. جرّب ستة أصوات ذكية للمكالمات عبر الإنترنت أو اختر صوت الهاتف المثبّت. يبقى الرد ظاهرًا كتابةً. الصوت الافتراضي Verse بلهجة شامية عند اختيار العربية.",
-    "en": "The Mark Admin assistant developed by Engineer Moataz Bellah Haj Shaban is now called Mark Robot. Preview six AI voices for online calls, or use an installed phone voice. Replies also appear in writing. Verse is the default for new calls.",
-    "tr": "Mühendis Moataz Bellah Haj Shaban’ın geliştirdiği Mark Yönetim asistanının yeni adı Mark Robot. Çevrimiçi görüşmeler için altı yapay zekâ sesini dinleyin veya telefondaki bir sesi seçin. Yanıtlar ekranda da kalır. Yeni aramalarda varsayılan ses Verse.",
-    "fr": "L’assistant de Mark Admin, développé par l’ingénieur Moataz Bellah Haj Shaban, s’appelle désormais Mark Robot. Écoutez six voix de synthèse pour les appels en ligne ou choisissez une voix installée sur le téléphone. Les réponses restent à l’écran. Verse est la voix par défaut.",
-    "ru": "Помощник Mark Admin, разработанный инженером Моатазом Беллахом Хадж Шаабаном, теперь называется Mark Robot. Прослушайте шесть голосов ИИ для онлайн-звонков или выберите голос телефона. Текст ответов остаётся на экране. По умолчанию выбран голос Verse."
+    "en": "Mark Robot — Tap the widget to type a command or start speaking. Its add button hides once placed. Try a private watch notification and select an audio output on supported phones. No repeated signatures. To end an active robot call, say “سكّر” or “أغلق” in Arabic.",
+    "ar": "مارك ربوت — من بطاقة الشاشة الرئيسية اكتب أمرك أو ابدأ مكالمة. يختفي زر الإضافة عند وضع البطاقة. جرّب تنبيه الساعة دون محتوى المحادثة، واختر مخرج الصوت على الهواتف المدعومة. الردود بلا توقيع متكرّر. لإنهاء مكالمة الروبوت الجارية، قل «سكّر» أو «أغلق».",
+    "tr": "Mark Robot — Ana ekran widget’ından komut yazın veya sesli görüşme başlatın. Widget eklendiğinde ekleme düğmesi gizlenir. İçeriksiz saat bildirimini deneyin ve desteklenen telefonlarda ses çıkışını seçin. İmza tekrarlanmaz. Robotla görüşmeyi bitirmek için Arapça “سكّر” veya “أغلق” deyin.",
+    "fr": "Mark Robot — Écrivez une commande ou appelez depuis le widget. Le bouton d’ajout disparaît après installation. Testez une alerte discrète sur la montre et choisissez la sortie audio sur les téléphones compatibles. Plus de signature répétée. Pour terminer l’appel avec le robot, dites « سكّر » ou « أغلق » en arabe.",
+    "ru": "Mark Robot — Вводите команду или начинайте разговор с виджета. После установки кнопка добавления исчезнет. Проверьте оповещение на часах без текста беседы и выберите аудиовыход на совместимом телефоне. Подпись не повторяется. Чтобы завершить разговор с роботом, скажите по-арабски «سكّر» или «أغلق»."
   }
 }

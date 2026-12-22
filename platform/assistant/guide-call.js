@@ -25,7 +25,6 @@
   }
   const locales=['ar','en','tr','fr','ru'];
   const labels={
-    creatorCredit:['تطوير المهندس معتز بالله حاج شعبان','Developed by engineer Moataz Billah Haj Shaaban','Geliştiren mühendis Moataz Billah Haj Shaaban','Développé par l’ingénieur Moataz Billah Haj Shaaban','Разработчик — инженер Муатаз Биллах Хадж Шаабан'],
     info:['عن واو ربوت والخصوصية','About WOW Robot and privacy','WOW Robot ve gizlilik','À propos et confidentialité','О помощнике и конфиденциальности'],
     sentTo:['تم الإرسال إلى','Sent to','Gönderildi','Envoyé à','Отправлено'],
     listenSample:['سماع عيّنة بالعربي','Preview in Arabic','Arapça dinle','Écouter en arabe','Послушать на арабском'],
@@ -72,6 +71,7 @@
     thinking:['أفكّر…','Thinking…','Düşünüyorum…','Réflexion…','Думаю…'],
     speaking:['واو ربوت يتحدث','WOW Robot is speaking','WOW Robot konuşuyor','WOW Robot parle','WOW Robot говорит'],
     muted:['الميكروفون مكتوم','Microphone muted','Mikrofon kapalı','Micro coupé','Микрофон выключен'],
+    voiceHub:['المكالمة في إدارة واو','Call in WOW Management','WOW Yönetim’de ara','Appel dans WOW Gestion','Звонок в WOW Управление'],
     text:['الصوت غير متاح. يمكنك الكتابة.','Voice unavailable. You can type.','Ses kullanılamıyor. Yazabilirsiniz.','Voix indisponible. Écrivez votre question.','Голос недоступен. Можно написать.'],
     denied:['لم يُسمح بالميكروفون. يمكنك الكتابة.','Microphone not permitted. You can type.','Mikrofon izni yok. Yazabilirsiniz.','Micro non autorisé. Écrivez votre question.','Нет доступа к микрофону. Можно написать.'],
     ended:['انتهت المكالمة','Call ended','Arama bitti','Appel terminé','Звонок завершён'],
@@ -164,19 +164,19 @@
     }
     return {avatar,track,rest};
   }
-  let activeSession=null,pausedSession=null;
-  function mount({host,language,active,ask,local,mode,retaining,delivery,preferenceScope}){
+  let activeSession=null,pausedSession=null,widgetTarget=null,watchTarget=null;
+  function mount({host,language,active,ask,local,mode,retaining,delivery,preferenceScope,navigate,companionVoice=false}){
     const owner=mode==='owner';
     const code=String(typeof language==='function'?language():language).split('-')[0];
     const lang=locales.includes(code)?code:'en',idx=locales.indexOf(lang);
     const t=key=>labels[!owner&&key==='title'?'founderTitle':!owner&&key==='info'?'founderInfo':!owner&&key==='speaking'?'founderSpeaking':key][idx],locale=['ar-SA','en-US','tr-TR','fr-FR','ru-RU'][idx];
     const root=node('section','mg-guide'),head=node('div','mg-head'),name=node('div','mg-name');
     const portrait=markPortrait(),status=node('span','mg-status'),meter=node('span','mg-meter');
-    const notice=node('small','mg-note',t('recorded')+' '+t('note')),controls=node('div','mg-controls');
+    const notice=node('small','mg-note',(companionVoice?'':t('recorded')+' ')+t('note')),controls=node('div','mg-controls');
     const log=node('div','mg-log'),form=node('form','mg-form'),input=node('input','mg-input');
     const consent=node('div','mg-consent'),dialog=host.closest('dialog');
     const bridge=window.MarkAdminVoice?.postMessage?window.MarkAdminVoice:null;
-    const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+    const Recognition=companionVoice?null:window.SpeechRecognition||window.webkitSpeechRecognition;
     const history=[];
     const button=(key,click,iconOnly=false)=>{
       const item=node('button','mg-btn mg-'+key);
@@ -209,7 +209,7 @@
     const storedVoice='wow.guide.replyVoice.'+(owner?'owner.'+(preferenceScope||'temporary'):'founder');
     const approvedSamples={"fable":"c46991b58132fa415311ff2a115e5384347f76ee4f0803ed204c49a5b89bd50b","alloy":"11b313885d861a697faf509a28b0a096af15a06c72805c3d66857298c934851d","cedar":"ede4d6d52bb497ad4ca4b258d58c0d8332803da2a1527d70cabdd5e11af67497","verse":"bf73f7800a2e88d3cc9f28679629cb563405b3b51ea1244b1c4632ed962c1bc6","ash":"0e99f72ab59f36e3ea6a88a07d2463fed778622610260f70fbba8bcc7ce9be14","onyx":"130e4d683dc17defd80a20a760bccd90667013baae6169f9b8d36d6071704c0b"};
     const onlineVoices=Object.keys(approvedSamples);
-    const choices=['original',...(bridge&&window.WowRobotCalls?.postMessage?['device']:[]),...(Engine?onlineVoices:[])];
+    const choices=companionVoice?['original']:['original',...(bridge&&window.WowRobotCalls?.postMessage?['device']:[]),...(Engine?onlineVoices:[])];
     const isOnlineVoice=()=>onlineVoices.includes(chosen);
     const preferred='verse';
     let chosen=choices.includes(preferred)?preferred:'original',speakingLocal=false,voiceFailed=false,canRead=false;
@@ -286,12 +286,12 @@
     root.lang=lang;root.dir=lang==='ar'?'rtl':'ltr';root.setAttribute('aria-label',t('title'));
     status.setAttribute('role','status');meter.setAttribute('aria-hidden','true');
     for(let i=0;i<5;i++)meter.append(node('i',''));
-    log.setAttribute('role','log');log.setAttribute('aria-live','polite');log.tabIndex=0;
+    log.setAttribute('role','log');log.setAttribute('aria-live','polite');log.tabIndex=0;log.setAttribute('aria-label',t('title'));
     const stage=node('div','mg-stage'),intro=node('div','mg-intro');
     const drafts=owner&&window.WOWRobotDrafts?.mount?window.WOWRobotDrafts:null;
     let pendingDraft=null,editor=null,shortcuts,closeQuick=()=>false;
     let stopSample=()=>{},sampleButton;
-    const credit=node('small','mg-credit',t('creatorCredit')),details=node('div','mg-info-box');
+    const details=node('div','mg-info-box');
     details.id='mg-robot-info-'+(owner?'owner':'founder');details.hidden=true;
     if(available&&choices.length>1){
       const set=node('div','mg-sound-options'),row=node('div','mg-sound-list');
@@ -350,7 +350,77 @@
       }
       showVoice();set.append(soundLabel,row,note,sampleButton);details.append(set);
     }
-    details.append(credit,notice);
+
+    const devices=window.WowRobotWatch;
+    let companion=null;
+    if(devices?.postMessage){
+      const setting=storedVoice.replace('replyVoice','watchReady');
+      const words={
+        watch:['تنبيه الساعة','Watch alerts','Saat bildirimi','Alerte montre','Часы'],
+        test:['تجربة التنبيه','Test alert','Bildirim dene','Tester','Проверить'],
+        output:['صوت السيارة والسماعات','Car and speaker audio','Araç ve hoparlör sesi','Sortie voiture et audio','Аудиовыход и автомобиль'],
+        ready:['تنبيه عند جاهزية الرد بالخلفية، دون محتوى المحادثة.','A private alert when a reply is ready in the background.','Arka plandaki yanıt için içeriksiz uyarı.','Notification discrète quand la réponse est prête en arrière-plan.','Оповещение о готовом ответе в фоне без текста переписки.'],
+        sync:['لساعة هواوي، فعّل إشعارات التطبيق في «الصحة من هواوي».','For Huawei, enable app notifications in Huawei Health.','Huawei için uygulama bildirimlerini Huawei Sağlık içinde açın.','Sur Huawei, activez les notifications dans Huawei Santé.','Включите уведомления приложения в Huawei Health.'],
+        posted:['نشر الهاتف التنبيه. تأكّد من ظهوره على الساعة.','Phone alert posted. Check your watch.','Bildirim telefonda gösterildi. Saatinizi kontrol edin.','Notification publiée. Vérifiez la montre.','Уведомление отправлено на телефон. Проверьте часы.'],
+        blocked:['فعّل إشعارات التطبيق في إعدادات الهاتف أولًا.','Allow app notifications on your phone first.','Önce telefonunuzda uygulama bildirimlerine izin verin.','Autorisez les notifications sur le téléphone.','Разрешите уведомления на телефоне.'],
+        unavailable:['تعذّرت التجربة الآن. حاول بعد قليل.','Test unavailable. Try again shortly.','Kısa bir süre sonra tekrar deneyin.','Réessayez dans un instant.','Повторите попытку позже.'],
+        manual:['وأنت متوقّف، اختر سماعات السيارة من مخرج الوسائط في الهاتف.','While parked, choose the car in the phone’s media output menu.','Park halindeyken telefonun medya çıkışında aracınızı seçin.','À l’arrêt, choisissez la voiture dans les sorties audio du téléphone.','На стоянке выберите автомобиль в меню вывода звука телефона.'],
+        on:['مفعّل','On','Açık','Activée','Вкл.'],off:['متوقّف','Off','Kapalı','Désactivée','Выкл.']
+      };
+      const label=k=>words[k][idx],group=node('div','mg-companion'),row=node('div','mg-companion-row');
+      const help=node('small','mg-note',label('ready')+' '+label('sync')),result=node('span','mg-companion-state');
+      result.setAttribute('role','status');result.hidden=true;
+      const control=(key,path)=>{
+        const item=node('button','mg-btn');item.type='button';item.dataset.device=key;
+        const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),p=document.createElementNS(ns,'path');
+        svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');p.setAttribute('d',path);svg.append(p);item.append(svg,node('span','mg-label',label(key)));
+        return item;
+      };
+      const toggle=control('watch','M8 5l1-3h6l1 3M8 19l1 3h6l1-3M5 9q0-4 4-4h6q4 0 4 4v6q0 4-4 4H9q-4 0-4-4ZM12 9v3l2 1');
+      const test=control('test',paths.tone),out=control('output','M3 11l2-6h14l2 6v8h-3v-2H6v2H3ZM4 11h16M6 14h2M16 14h2');
+      let opted=false,permit='',pending='',expiry,timer;
+      try{opted=localStorage.getItem(setting)==='on';}catch{}
+      const state=()=>{toggle.setAttribute('aria-pressed',String(opted));toggle.querySelector('span').textContent=label('watch')+' · '+label(opted?'on':'off');};
+      state();
+      const done=event=>{
+        const kind=pending;
+        if(!kind||disposed)return;
+        clearTimeout(timer);permit=pending='';test.disabled=out.disabled=false;
+        if(kind==='ready'||!mounted()||document.hidden)return;
+        const code=event.data;
+        result.hidden=kind==='output'&&code==='opened';
+        result.textContent=result.hidden?'':label(kind==='output'?'manual':['posted','blocked'].includes(code)?code:'unavailable');
+      };
+      devices.onmessage=done;
+      function issue(kind){
+        if(disposed||pending||!mounted()||checking)return;
+        if(kind==='ready'?!opted||!document.hidden:document.hidden||details.hidden)return;
+        permit=pending=kind;expiry=performance.now()+3000;
+        test.disabled=out.disabled=true;
+        timer=setTimeout(()=>done({data:'unavailable'}),4000);
+        try{devices.postMessage(kind);}catch{done({data:'unavailable'});}
+      }
+      toggle.onclick=e=>{
+        if(!e.isTrusted||!live()||details.hidden)return;
+        opted=!opted;state();result.hidden=true;
+        try{localStorage.setItem(setting,opted?'on':'off');}catch{}
+      };
+      test.onclick=e=>{if(e.isTrusted)issue('test');};
+      out.onclick=e=>{if(e.isTrusted)issue('output');};
+      row.append(toggle,test);group.append(row,help,out,result);details.append(group);
+      companion={
+        allow:kind=>{
+          if(!permit||kind!==permit||performance.now()>expiry||!mounted()||checking)return false;
+          permit='';
+          return kind==='ready'?opted&&document.hidden:!document.hidden&&!details.hidden&&document.hasFocus();
+        },
+        ready:()=>issue('ready'),
+        dispose:()=>{clearTimeout(timer);permit=pending='';if(devices.onmessage===done)devices.onmessage=null;}
+      };
+      watchTarget=companion;
+    }
+
+    details.append(notice);
     const info=button('info',()=>{stopSample();if(sampleButton)sampleButton.hidden=inCall||!isOnlineVoice()||!enabled();details.hidden=!details.hidden;info.setAttribute('aria-expanded',String(!details.hidden));if(!details.hidden)stage.scrollTop=0;},true);
     if(choices.length>1){
       info.title=t('voices')+' · '+info.title;
@@ -365,11 +435,12 @@
     input.setAttribute('aria-label',t('hint'));input.autocomplete='off';input.enterKeyHint='send';
     intro.append(portrait.avatar,consent);stage.append(details,intro,log);
     form.append(input,send);root.append(head,stage,controls,form);host.append(root);
-    if(drafts){
+    const tips=!owner&&window.WFMarkGuideHelp?.topics?.(lang)?.filter(x=>['create-company','owner-invite','devices','server-health'].includes(x.id));
+    if(drafts||tips?.length){
       shortcuts=node('div','mg-shortcuts');
       const panel=node('div','mg-choices');
       const toggle=button('quick',()=>setQuick(panel.hidden));
-      panel.id='wowOwnerQuickChoices';panel.hidden=true;
+      panel.id=owner?'wowOwnerQuickChoices':'markGuideQuickChoices';panel.hidden=true;
       toggle.setAttribute('aria-expanded','false');toggle.setAttribute('aria-controls',panel.id);
       function setQuick(open){
         panel.hidden=!open;toggle.setAttribute('aria-expanded',String(open));
@@ -379,7 +450,15 @@
         if(panel.hidden)return false;
         setQuick(false);return true;
       };
-      for(const key of ['proforma','team','group','employee']){
+      if(tips?.length)for(const topic of tips){
+        const choice=node('button','mg-btn',topic.title);choice.type='button';choice.dataset.help=topic.id;
+        choice.onclick=()=>{
+          if(!live()||inCall||request||editor)return;
+          setQuick(false);line('question',topic.title);line('answer',topic.answer);toggle.focus({preventScroll:true});
+        };
+        panel.append(choice);
+      }
+      if(drafts)for(const key of ['proforma','team','group','employee']){
         const choice=button(key,()=>{
           setQuick(false);
           const draft=key==='proforma'?{kind:key}:{kind:'message',recipient:key==='team'?t('teamName'):''};
@@ -397,7 +476,7 @@
       root.insertBefore(shortcuts,form);
       dialog?.addEventListener('cancel',cancelReview,true);
     }
-    if(!drafts)details.append(chime);
+    if(!shortcuts)details.append(chime);
     function cancelReview(event){
       if(event.target===dialog&&closeQuick()){
         event.preventDefault();event.stopImmediatePropagation();
@@ -465,6 +544,7 @@
     function phase(key){
       root.classList.toggle('mg-in-call',inCall);root.dataset.phase=key;status.textContent=t(key==='listening'&&voiceFailed?'unavailableAudio':written&&key==='listening'?'written':key);
       if(isOnlineVoice()&&['ready','speaking'].includes(key))status.textContent=t('aiReply')+' · '+chosen[0].toUpperCase()+chosen.slice(1);
+      if(companionVoice&&key==='text')status.textContent=t('voiceHub');
       const busy=key==='thinking',talking=key==='speaking';
       if(editor||busy||inCall||!consent.hidden)closeQuick();
       if(shortcuts)shortcuts.hidden=!!editor||busy||inCall||!consent.hidden;
@@ -482,8 +562,7 @@
     }
     function line(kind,text){
       const row=node('div','mg-row mg-'+kind,text);row.dir='auto';
-      if(kind==='answer')row.dataset.credit=t('creatorCredit');
-      log.append(row);while(log.childElementCount>6)log.firstChild.remove();
+      log.append(row);while(log.childElementCount>40)log.firstChild.remove();
       placePortrait();intro.hidden=consent.hidden;stage.scrollTop=stage.scrollHeight;
     }
     function post(action,options={}){
@@ -654,14 +733,27 @@
         r.start();
       }catch{finish('text');}
     }
+    // Stop phrases are local commands only for a final recognition turn.
+    // Never search inside dictated messages or treat a typed sentence as a hang-up.
+    function endCommand(text){
+      const s=String(text||'').normalize('NFKD').toLowerCase().replace(/[\p{M}ـ]/gu,'')
+        .replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+      return /^(?:(?:لو سمحت |من فضلك )?(?:يا (?:واو|مارك|روبوت|ربوت|واو ربوت|مارك ربوت) )?(?:سكر|اغلق|اقفل|انهي|انه|وقف|نهي|انها[ء]?)(?: (?:المكالمه|المكالمة|الاتصال|الخط|المحادثة|المحادثه|الميكروفون|الميكرفون))?(?: لو سمحت| من فضلك| شكرا)?|(?:please )?(?:hang up|end (?:the )?call|stop listening|close)(?: please)?|(?:aramayi |gorusmeyi )?(?:kapat|bitir)|raccroche|termine l appel|заверши звонок|положи трубку)$/u.test(s);
+    }
     function hear(text){
       if(!live()||!inCall||muted)return;
       if(!String(text||'').trim())return failure('silence');
+      if(endCommand(text))return finish('ended');
       silent=0;void submit(text);
     }
     async function submit(value){
       const question=String(value||'').trim().slice(0,400);
       if(!question||editor||request||!live()||startingCall)return;
+      if(owner&&!document.hidden){
+        const target=window.WOWOwnerGuide?.command?.(question);
+        if(drafts&&(target==='proforma'||target==='message'))return review({kind:target});
+        if(target&&navigate?.(target)===true)return;
+      }
       cancelTurn();consent.hidden=true;phase('thinking');watch();
       line('question',question);
       const mark=generation,controller=request=new AbortController();
@@ -687,7 +779,7 @@
           if(answer)line('answer',answer.slice(0,800));
           if(document.hidden){
             // Stop capture now, display the private editor only after return.
-            finish('review');pendingDraft=draft;watch();ring();
+            finish('review');pendingDraft=draft;watch();ring();companion?.ready();
           }else{review(draft);if(editor)ring();}
         }else finish('draftError');
         return;
@@ -698,6 +790,7 @@
       if(!answer){finish('error');if(!input.value)input.value=question;return;}
       answer=answer.slice(0,800);line('answer',offline?t('local')+' · '+answer:answer);
       if(!offline){history.push({question,answer});if(history.length>2)history.shift();}
+      if(document.hidden&&!offline)companion?.ready();
       const calls=!owner&&lang==='ar'&&(clip==='calls'||answer===callsText);
       written=true;voiceFailed=false;
       if(voiceRequest&&inCall&&audio&&!muted&&enabled()){
@@ -715,7 +808,7 @@
       }else next();
     }
     form.onsubmit=e=>{
-      e.preventDefault();if(editor||request||!live()||!input.value.trim())return;
+      e.preventDefault();if(editor||request||startingCall||e.isComposing||!live()||!input.value.trim())return;
       prepareBell();const text=input.value;input.value='';void submit(text);
     };
     function message(event){
@@ -770,17 +863,38 @@
       stopSample();if(bell){void bell.close().catch(()=>{});bell=null;}pendingDraft=null;
       disposed=true;finish('ended');closeReview();warm.abort();bytes=null;history.length=0;input.value='';log.replaceChildren();root.remove();
       dialog?.removeEventListener('cancel',cancelReview,true);
+      if(widgetTarget===widgetStart)widgetTarget=null;
+      if(watchTarget===companion)watchTarget=null;
+      companion?.dispose();
       if(bridge?.onmessage===message)bridge.onmessage=null;
       viewport?.removeEventListener('resize',fitKeyboard);viewport?.removeEventListener('scroll',fitKeyboard);
       window.removeEventListener('blur',blur);window.removeEventListener('pagehide',dispose);
       window.removeEventListener('wf-robot-preferences',preferencesChanged);
       document.removeEventListener('visibilitychange',hidden);dialog?.removeEventListener('close',dispose);
     }
+    // Same start path as the Call button. A launcher gesture must never queue
+    // behind a message, a private draft, a second call or an access check.
+    function widgetStart(typing=false){
+      if(!typing&&(!bridge||!window.WowRobotCalls?.postMessage)||!live()||document.hidden||
+        !document.hasFocus()||checking||host.inert||!dialog?.open||!root.getClientRects().length)return false;
+      if(editor||pendingDraft||request||inCall||activeSession||!consent.hidden)return true;
+      if(typing){
+        closeQuick();stopSample();details.hidden=true;info.setAttribute('aria-expanded','false');
+        input.focus({preventScroll:true});
+        return document.activeElement===input;
+      }
+      if(input.value.trim())return true;
+      if(!details.hidden){details.hidden=true;info.setAttribute('aria-expanded','false');}
+      start(false);
+      return true;
+    }
     if(bridge)bridge.onmessage=message;
+    widgetTarget=widgetStart;
     window.addEventListener('blur',blur);window.addEventListener('pagehide',dispose);
     window.addEventListener('wf-robot-preferences',preferencesChanged);
     document.addEventListener('visibilitychange',hidden);dialog?.addEventListener('close',dispose);
     phase(available?'ready':'text');return {dispose,awaitingPermission,allowBackground,setChecking};
   }
+  window.WFMarkGuideCall=Object.freeze({startFromWidget:()=>widgetTarget?.()===true,startTypingFromWidget:()=>widgetTarget?.(true)===true,watchAllowed:kind=>watchTarget?.allow(kind)===true});
   window.WFMarkGuide=Object.freeze({mount,callsText,callActive:key=>activeSession?.(key)===true,callPaused:key=>pausedSession?.(key)===true});
 })();

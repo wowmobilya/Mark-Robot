@@ -1,7 +1,8 @@
 /* WOW Management owner guide. Drafts live in the open card only. */
 (function (root) {
   'use strict';
-  if (root.WFAndroidEdition?.management !== true) return;
+  const supported=()=>root.WFAndroidEdition?.management===true||root.WFMarkChatApp===true||['showroom','accounting'].includes(root.WFBusinessApp);
+  if (!supported()) return;
   const languages = ['ar','en','tr','fr','ru'];
   const labels = {
     proforma:['مسودة بروفرما','Proforma draft','Proforma taslağı','Brouillon de facture pro forma','Черновик проформы'],
@@ -77,7 +78,7 @@
     const noop={dispose(){}};
     if (!host || typeof active!=='function' || !['proforma','message'].includes(draft?.kind)) return noop;
     const isOwner=()=>{
-      try { return root.WFAndroidEdition?.management===true && active()===true; }
+      try { return supported() && active()===true; }
       catch { return false; }
     };
     if (!isOwner()) return noop;

@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markaccounting",
-  "versionName": "1.0.92",
-  "versionCode": 93,
-  "sha256": "0f1e0348a7cc47656d6719d8e80bef4c897766431b8fd0d5971e16c715e5b73d",
-  "size": 98322600,
-  "url": "/business-updates/releases/mark-accounting-93.apk",
+  "versionName": "1.0.93",
+  "versionCode": 94,
+  "sha256": "54e445acf95adab4053a1834846dabb4b4c9cba3b077d09593c95703f99e6afd",
+  "size": 98378260,
+  "url": "/business-updates/releases/mark-accounting-94.apk",
   "channel": "test",
   "notes": {
-    "en": "The sign-in form loads before sync tools. Simultaneous checks for the same account now share a request before it is sent.",
-    "ar": "يظهر نموذج الدخول قبل تحميل أدوات المزامنة. نجمع طلبات التحقق المتزامنة للحساب نفسه قبل إرسالها.",
-    "tr": "Giriş formu eşitleme araçlarından önce yüklenir. Aynı hesap için eşzamanlı kontroller gönderilmeden önce birleştirilir.",
-    "fr": "Le formulaire de connexion se charge avant les outils de synchronisation. Les vérifications simultanées du même compte sont regroupées avant envoi.",
-    "ru": "Форма входа загружается до средств синхронизации. Одновременные проверки одного аккаунта объединяются до отправки."
+    "en": "WOW Robot appears on the home screen only for company owners verified online. Search the guide in five languages for quick help with invoices, payments and payroll. Type or speak on supported devices. Review drafts before use.",
+    "ar": "يظهر واو ربوت في الرئيسية لصاحب الشركة فقط بعد التحقق عبر الإنترنت. ابحث بسرعة في الدليل بخمس لغات عن الفواتير والدفعات والرواتب. اكتب سؤالك أو اسأل بصوتك على الأجهزة الداعمة، وراجع المسودات قبل استخدامها.",
+    "tr": "WOW Robot ana ekranda yalnızca çevrimiçi doğrulanan şirket sahiplerine görünür. Beş dildeki rehberde faturalar, ödemeler ve maaşlar hakkında hızlıca bilgi bulun. Yazarak veya desteklenen cihazlarda sesle sorun. Taslakları kullanmadan önce inceleyin.",
+    "fr": "WOW Robot apparaît sur l’accueil uniquement pour les propriétaires d’entreprise vérifiés en ligne. Retrouvez vite des conseils sur les factures, les paiements et les salaires dans le guide en cinq langues. Écrivez ou dictez sur les appareils compatibles. Relisez les brouillons avant utilisation.",
+    "ru": "WOW Robot доступен на главном экране только владельцам компаний после онлайн-проверки. В справочнике на пяти языках легко найти подсказки по счетам, платежам и зарплате. Пишите или говорите, если устройство поддерживает голосовой ввод. Проверяйте черновики перед использованием."
   }
 }

@@ -2,15 +2,15 @@
    founder console. No session data, typed questions or answers are stored. */
 (function(root){
   'use strict';
-  if(root.document&&!root.WFAndroidEdition?.management)return;
+  if(root.document&&!root.WFAndroidEdition?.management&&!(root.WFMarkChatApp===true||['showroom','accounting'].includes(root.WFBusinessApp)))return;
   const languages=['ar','en','tr','fr','ru'];
   const catalog=[
     ['creator',/^(?:(?:يا واو |يا واو ربوت |واو ربوت )?(?:مين|من)(?: هو| اللي| الذي| يلي| هو اللي)? (?:طورك|برمجك|عملك|علمك|صنعك|صممك|مبرمجك|مطورك|(?:المهندس )?معتز|(?:صاحب|مبرمج|موسس|مطور|صمم|طور|برمج) (?:برنامج )?(?:مارك|واو))|who (?:made you|taught you|designed you|developed you|programmed you|created you|is moataz|founded mark)|seni kim|moataz kim|qui (?:t a (?:cree|developpe|appris|programme)|est moataz)|кто (?:тебя|такои моатаз|создал тебя))(?: |$)/u,
-      ['مين طوّرك؟','المهندس معتز بالله حاج شعبان هو مؤسّس مارك روبوت ومصمّمه ومطوّره. إله فضل كبير بتطوير إرشادات البرامج حتى تلاقي اللي بتحتاجه بسهولة.'],
-      ['Who developed you?','Engineer Moataz Bellah Haj Shaban founded, designed and developed Mark Robot. His work refining the in-app guides helps you find the right steps.'],
-      ['Seni kim geliştirdi?','Mühendis Moataz Bellah Haj Shaban, Mark Robot’un kurucusu, tasarımcısı ve geliştiricisidir. Özenle geliştirdiği uygulama rehberleri işinizi kolaylaştırır.'],
-      ['Qui t’a développé ?','L’ingénieur Moataz Bellah Haj Shaban a fondé, conçu et développé Mark Robot. Son travail sur les guides vous aide à trouver les bonnes étapes.'],
-      ['Кто тебя разработал?','Инженер Моатаз Беллах Хадж Шаабан — основатель, дизайнер и разработчик Mark Robot. Благодаря его работе над подсказками в приложениях проще находить нужные действия.']],
+      ['مين طوّرك؟','المهندس معتز بالله حاج شعبان هو مؤسّس مارك ربوت. صمّمني وطوّرني وعلّمني كيف أساعدك باستخدام البرامج.'],
+      ['Who developed you?','Engineer Moataz Bellah Haj Shaban founded Mark Robot. He designed and developed me and taught me how to guide you through the apps.'],
+      ['Seni kim geliştirdi?','Mark Robot’un kurucusu Mühendis Moataz Bellah Haj Shaban beni tasarladı, geliştirdi ve uygulamalarda size nasıl yardımcı olacağımı öğretti.'],
+      ['Qui t’a développé ?','Moataz Bellah Haj Shaban, ingénieur et fondateur de Mark Robot, m’a conçu, développé et appris à vous guider dans les applications.'],
+      ['Кто тебя разработал?','Инженер Моатаз Беллах Хадж Шаабан основал Mark Robot. Он создал и усовершенствовал меня и научил помогать вам в приложениях.']],
     ['employee-invite',/دعوه|باركود|رمز الموظف|رابط الموظف|ادعو|ابعث رابط|invite|invitation|employee link|qr|davet|приглаш|приглас/u,
       ['دعوة موظف','من «الفريق» افتح حساب الموظف ثم «دعوة الموظف». شارك الرمز أو الرابط معه وحده، وتحقّق من التطبيقات المسموحة له قبل المشاركة.'],
       ['Invite an employee','In Team, open the employee account and choose Invite employee. Check the allowed apps and share the code or link only with that employee.'],
@@ -69,12 +69,38 @@
   function answer(question,language){
     if(typeof question!=='string'||question.length>400)return '';
     const q=normalize(question),i=locale(language);
+    const match=root.WOWSuiteHelp?.lookup(question,languages[i-2],true)?.[0];
+    if(match)return match.answer;
     if(!q||/(?:^| )(?:كم|قديش|اديش|رصيد|مين عنده|today|how much|how many|combien|сколько)(?: |$)/u.test(q))return '';
     if(/رساله|مسوده|اكتب|اكتبلي|اكتبي|بروفرما|بروفورما|فاتوره اوليه|فاتوره مبدئيه|مسج|ابعت|ابعث|ارسل|pro ?forma|draft|compose|write|message|send|mesaj|taslak|mail|brouillon|redig|сообщен|черновик|напиши|проформа/u.test(q))return '';
     for(const row of catalog)if(normalize(row[i][0])===q)return row[i][1];
     return catalog.find(row=>row[1].test(q))?.[i][1]||'';
   }
-  const guide=Object.freeze({topics,answer,isActive:()=>root.WFManagementDashboard?.guideActive?.()===true});
+  // Match a complete explicit user command. Model answers are never passed here.
+  const destinations=[
+    ['companies','العملاء|الزبائن|customers|clients|musteriler|клиенты'],
+    ['products','المنتجات|الموديلات|products|urunler|produits|товары'],
+    ['invoices','الفواتير|invoices|faturalar|factures|счета'],
+    ['payment-management','الدفعات|اداره الدفعات|payments|odemeler|paiements|платежи'],
+    ['reports','التقارير|reports|raporlar|rapports|отчеты'],
+    ['cashboxes','الصناديق|صناديق|cashboxes|kasalar|caisses|кассы'],
+    ['payroll','الرواتب|الحضور والرواتب|payroll|maaslar|salaires|зарплаты'],
+    ['cart','السله|سله المشتريات|cart|sepet|panier|корзина'],
+    ['gallery','المعرض|gallery|galeri|galerie|галерея'],
+    ['gallery-orders','طلبات المعرض|gallery orders|galeri siparisleri|commandes|заказы'],
+    ['settings','الاعدادات|اعدادات|settings|ayarlar|parametres|настройки'],
+    ['team','الموظفين|الموظفون|فريق العمل|employees|staff|calisanlar|employes|сотрудники'],
+    ['devices','الاجهزه|اجهزه الموظفين|devices|cihazlar|appareils|устройства'],
+    ['proforma','بروفرما|بروفرمه|بروفورما|مسوده بروفرما|proforma|pro forma|проформа'],
+    ['message','رساله جديده|مسوده رساله|new message|yeni mesaj|nouveau message|новое сообщение']
+  ];
+  function command(value){
+    if(!value||typeof value!=='string'||value.length>100)return '';
+    const q=normalize(value);
+    const target=q.match(/^(?:(?:يا واو |يا واو ربوت |لو سمحت )?(?:افتح|افتحلي|ورجيني|روح علي|خدني علي|open|show|ouvre|открои)(?: لي| صفحه| قسم| the)? (.+?)(?: لو سمحت)?|(.+) ac)$/u);
+    return target?destinations.find(([,items])=>items.split('|').includes(target[1]||target[2]))?.[0]||'':'';
+  }
+  const guide=Object.freeze({topics,answer,command,isActive:()=>root.WFManagementDashboard?.guideActive?.()===true});
   if(typeof module!=='undefined'&&module.exports)module.exports=guide;
   else root.WOWOwnerGuide=guide;
 })(typeof window==='undefined'?globalThis:window);

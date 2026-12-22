@@ -10,11 +10,11 @@
 
   // Platform dashboard, company setup and owner activation.
   add('creator','',
-    ['مين طوّر مارك ربوت؟','المهندس معتز بالله حاج شعبان هو مؤسّس مارك ربوت ومصمّمه ومطوّره. اهتمّ بتفاصيل شغلك اليومي حتى أقدر أرشدك خطوة بخطوة داخل إدارة مارك.'],
-    ['Who developed Mark Robot?','Engineer Moataz Bellah Haj Shaban founded, designed and developed Mark Robot. His work shaping and refining Mark’s in-app guidance makes everyday tasks easier to follow.'],
-    ['Mark Robot’u kim geliştirdi?','Mühendis Moataz Bellah Haj Shaban, Mark Robot’un kurucusu, tasarımcısı ve geliştiricisidir. Uygulama içindeki Mark rehberini özenle geliştirerek adımları takip etmeyi kolaylaştırdı.'],
-    ['Qui a développé Mark Robot ?','L’ingénieur Moataz Bellah Haj Shaban a fondé, conçu et développé Mark Robot. Il a façonné et amélioré les conseils de Mark pour vous guider pas à pas dans le logiciel.'],
-    ['Кто разработал Mark Robot?','Инженер Моатаз Беллах Хадж Шаабан — основатель, дизайнер и разработчик Mark Robot. Благодаря его работе над подсказками Марка в приложении проще разобраться даже с новыми задачами.']);
+    ['مين طوّر مارك ربوت؟','المهندس معتز بالله حاج شعبان هو مؤسّس مارك ربوت. صمّمني وطوّرني وعلّمني كيف أساعدك باستخدام البرامج.'],
+    ['Who developed Mark Robot?','Engineer Moataz Bellah Haj Shaban founded Mark Robot. He designed and developed me and taught me how to guide you through the apps.'],
+    ['Mark Robot’u kim geliştirdi?','Mark Robot’un kurucusu Mühendis Moataz Bellah Haj Shaban beni tasarladı, geliştirdi ve uygulamalarda size nasıl yardımcı olacağımı öğretti.'],
+    ['Qui a développé Mark Robot ?','Moataz Bellah Haj Shaban, ingénieur et fondateur de Mark Robot, m’a conçu, développé et appris à vous guider dans les applications.'],
+    ['Кто разработал Mark Robot?','Инженер Моатаз Беллах Хадж Шаабан основал Mark Robot. Он создал и усовершенствовал меня и научил помогать вам в приложениях.']);
 
   add('create-company','اضيف شركة|بضيف شركة|اضافة شركة|بدي ضيف شركة|سجل شركة|بسجل شركة|انشئ شركة|انشاء شركة|اعمل شركة|شركة جديدة|افتح شركة|add a company|create a company|new company|company creation|şirket ekle|yeni şirket|şirket oluştur|créer une société|ajouter une société|nouvelle entreprise|создать компанию|добавить компанию|новую компанию',
     ['إضافة شركة','من الرئيسية اختر «إضافة شركة» واكتب الاسم. حدّد الباقة أو اختر «تحديد الباقة لاحقًا»، ثم اضغط «إنشاء شركة». شارك رابط الإعداد مع المالك فقط.'],

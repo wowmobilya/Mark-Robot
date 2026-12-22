@@ -1,14 +1,14 @@
 {
   "packageName": "tr.com.wowfurniture.wowchat",
-  "versionCode": 77,
-  "versionName": "1.0.76",
-  "size": 19165848,
-  "sha256": "5136674fa78d832a158d19b068b616f0cbdfd43035cc027ebc3d594a98d41995",
+  "versionCode": 78,
+  "versionName": "1.0.77",
+  "size": 19284632,
+  "sha256": "78ccc788080058e6b643562f4e3675880789bb9592d20948cdeddb5b69a12385",
   "notes": {
-    "en": "A smaller sign-in page loads first. Chat reuses previews when reconnecting or switching between All and Unread.",
-    "ar": "تظهر صفحة دخول أخف أولًا. يقلّ تكرار تجهيز معاينات المحادثات عند عودة الاتصال والتبديل بين «الكل» و«غير المقروءة».",
-    "tr": "Önce daha küçük bir giriş sayfası yüklenir. Yeniden bağlanırken veya Tümü ile Okunmamış arasında geçiş yaparken önizlemeler yeniden kullanılır.",
-    "fr": "Une page de connexion allégée s’affiche en premier. Les aperçus sont réutilisés à la reconnexion et lors du passage de Toutes à Non lues.",
-    "ru": "Сначала загружается облегчённая форма входа. При повторном подключении и переключении между всеми и непрочитанными чатами превью используются повторно."
+    "en": "WOW Robot appears on the home screen only for company owners verified online. Search the guide in five languages for quick help with groups, files and polls. Type or speak on supported devices. Review drafts before use.",
+    "ar": "يظهر واو ربوت في الرئيسية لصاحب الشركة فقط بعد التحقق عبر الإنترنت. ابحث بسرعة في الدليل بخمس لغات عن المجموعات والملفات واستطلاعات الرأي. اكتب سؤالك أو اسأل بصوتك على الأجهزة الداعمة، وراجع المسودات قبل استخدامها.",
+    "tr": "WOW Robot ana ekranda yalnızca çevrimiçi doğrulanan şirket sahiplerine görünür. Beş dildeki rehberde gruplar, dosyalar ve anketler hakkında hızlıca bilgi bulun. Yazarak veya desteklenen cihazlarda sesle sorun. Taslakları kullanmadan önce inceleyin.",
+    "fr": "WOW Robot apparaît sur l’accueil uniquement pour les propriétaires d’entreprise vérifiés en ligne. Retrouvez vite des conseils sur les groupes, les fichiers et les sondages dans le guide en cinq langues. Écrivez ou dictez sur les appareils compatibles. Relisez les brouillons avant utilisation.",
+    "ru": "WOW Robot доступен на главном экране только владельцам компаний после онлайн-проверки. В справочнике на пяти языках легко найти подсказки по группам, файлам и опросам. Пишите или говорите, если устройство поддерживает голосовой ввод. Проверяйте черновики перед использованием."
   }
 }

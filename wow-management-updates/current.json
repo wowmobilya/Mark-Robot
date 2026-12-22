@@ -1,15 +1,15 @@
 {
   "packageName": "tr.com.wowfurniture.wowmanagement",
-  "versionCode": 47,
-  "versionName": "1.0.46",
-  "sha256": "3ea04a9a30a9402e0028e57e58b76b53deb28518c1ff187c65f401c444082bcc",
-  "size": 22500369,
+  "versionCode": 48,
+  "versionName": "1.0.47",
+  "sha256": "440d36090b43f05ed78b7990c437b7c0269cf2fdf74ae2fc730f688bc2410e46",
+  "size": 22582793,
   "notes": {
-    "en": "In WOW Robot, preview six AI voices for online calls or use an installed phone voice. With WOW Chat access, review a message to an employee, team or group before confirming delivery. Verse is the default for new calls.",
-    "ar": "في «واو ربوت» من تطوير المهندس معتز بالله حاج شعبان، جرّب ستة أصوات ذكية للمكالمات عبر الإنترنت أو اختر صوت الهاتف. مع صلاحية واو شات، راجع رسالتك لموظف أو فريق أو مجموعة قبل تأكيد الإرسال. الصوت الافتراضي Verse بلهجة شامية عند اختيار العربية.",
-    "tr": "WOW Robot’ta çevrimiçi aramalar için altı yapay zekâ sesini dinleyin veya telefonun sesini seçin. WOW Chat erişiminiz varsa çalışana, ekibe ya da gruba iletinizi göndermeden önce kontrol edip onaylayın. Yeni aramalarda varsayılan ses Verse.",
-    "fr": "Dans WOW Robot, écoutez six voix de synthèse pour les appels en ligne ou choisissez la voix du téléphone. Avec l’accès à WOW Chat, relisez le message destiné à un employé, à une équipe ou à un groupe avant de confirmer l’envoi. Verse est la voix par défaut.",
-    "ru": "В WOW Robot прослушайте шесть голосов ИИ для онлайн-звонков или выберите голос телефона. Если у вас есть доступ к WOW Chat, проверьте сообщение сотруднику, команде или группе перед подтверждением отправки. По умолчанию выбран голос Verse."
+    "en": "WOW Robot — Tap the widget to type a command or start speaking. Its add button hides once placed. Try a private watch notification and select an audio output on supported phones. No repeated signatures. To end an active robot call, say “سكّر” or “أغلق” in Arabic.",
+    "ar": "واو ربوت — من بطاقة الشاشة الرئيسية اكتب أمرك أو ابدأ مكالمة. يختفي زر الإضافة عند وضع البطاقة. جرّب تنبيه الساعة دون محتوى المحادثة، واختر مخرج الصوت على الهواتف المدعومة. الردود بلا توقيع متكرّر. لإنهاء مكالمة الروبوت الجارية، قل «سكّر» أو «أغلق».",
+    "tr": "WOW Robot — Ana ekran widget’ından komut yazın veya sesli görüşme başlatın. Widget eklendiğinde ekleme düğmesi gizlenir. İçeriksiz saat bildirimini deneyin ve desteklenen telefonlarda ses çıkışını seçin. İmza tekrarlanmaz. Robotla görüşmeyi bitirmek için Arapça “سكّر” veya “أغلق” deyin.",
+    "fr": "WOW Robot — Écrivez une commande ou appelez depuis le widget. Le bouton d’ajout disparaît après installation. Testez une alerte discrète sur la montre et choisissez la sortie audio sur les téléphones compatibles. Plus de signature répétée. Pour terminer l’appel avec le robot, dites « سكّر » ou « أغلق » en arabe.",
+    "ru": "WOW Robot — Вводите команду или начинайте разговор с виджета. После установки кнопка добавления исчезнет. Проверьте оповещение на часах без текста беседы и выберите аудиовыход на совместимом телефоне. Подпись не повторяется. Чтобы завершить разговор с роботом, скажите по-арабски «سكّر» или «أغلق»."
   },
-  "url": "https://markrobot.wowfurniture.com.tr/wow-management-updates/releases/wow-management-47.apk"
+  "url": "https://markrobot.wowfurniture.com.tr/wow-management-updates/releases/wow-management-48.apk"
 }

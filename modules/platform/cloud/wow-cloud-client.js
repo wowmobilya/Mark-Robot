@@ -184,6 +184,8 @@
       if(app==='chat')return root.WFMarkChatApp===true&&!root.WFBusinessApp&&/\bWowChatAndroid\/1\b/.test(ua)?app:null;
       return app&&root.WFBusinessApp===app&&!root.WFMarkChatApp&&/\bAndroidBusiness\/1\b/.test(ua)?app:null;
     };
+    const guideSurface=()=>root.WFAndroidEdition?.management===true||!!(target&&target===nativeTarget()&&
+      root.WFAccountAccess?.appAllowed?.(target)===true&&root.WFAccountAccess?.appAllowed?.('management')===true);
     const target=nativeTarget(),manualOnly='wf_wow_manual_login_v1:'+JSON.stringify([config.endpoint,target]);
     // WebView may use its default HTTP User-Agent even though the document
     // has the app's configured marker. Bind the hint to the trusted top frame.
@@ -887,7 +889,7 @@
       const assertNotCancelled=()=>{if(options.signal?.aborted)throw requestCancelled();};
       assertNotCancelled();
       expire();const expected=generation;
-      if(action==='guide.owner'&&(options.authenticated===false||identity?.currentAccount?.role!=='owner'||!uuid(workspaceId)||root.WFAndroidEdition?.management!==true))throw failure('ACCESS_DENIED',403);
+      if(action==='guide.owner'&&(options.authenticated===false||identity?.currentAccount?.role!=='owner'||!uuid(workspaceId)||!guideSurface()))throw failure('ACCESS_DENIED',403);
       if(action==='accounts.purgeEmployee'&&options.purge!==purgeIntent)throw failure('CONFIRMATION_REQUIRED',403);
       if(action==='team.redeem'||action==='team.issue'&&(options.authenticated===false||!uuid(payload?.accountId)||Object.keys(payload).length!==1))
         throw failure('ACCESS_DENIED',403);
@@ -904,7 +906,7 @@
         await options.assertAuthorized?.();
         assertNotCancelled();
         checkGeneration(expected);
-        if(action==='guide.owner'&&(!session||identity?.currentAccount?.role!=='owner'||identity.currentAccount.status!=='active'||!uuid(workspaceId)||expected===signingOutGeneration))throw failure('ACCESS_DENIED',403);
+        if(action==='guide.owner'&&(!guideSurface()||!session||identity?.currentAccount?.role!=='owner'||identity.currentAccount.status!=='active'||!uuid(workspaceId)||expected===signingOutGeneration))throw failure('ACCESS_DENIED',403);
         if(action==='team.issue'&&(!session||identity.currentAccount?.role!=='owner'||identity.currentAccount.status!=='active'||
           identity.currentAccount.id===payload.accountId||expected===signingOutGeneration||!uuid(workspaceId)))
           throw Object.assign(failure('ACCESS_DENIED',403),{local:true});

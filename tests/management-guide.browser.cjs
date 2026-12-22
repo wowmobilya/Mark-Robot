@@ -17,6 +17,15 @@ for (const [engine,lang] of [[chromium,'ar'],[webkit,'en']]) test('Owner guide, 
   const identity={currentAccount:actor,accounts:[actor],audit:[],revision:1,allowedApps:['management','accounting','showroom','chat']};
   const turns=[], deliveries=[];
   await page.addInitScript(()=>{window.updateCalls=[];window.WowAppUpdatesPort={postMessage:name=>window.updateCalls.push(name)};});
+  await page.addInitScript(()=>{
+    window.placed=false;window.offers=0;window.callEvents=[];
+    window.WowRobotCalls={postMessage(){}};
+    window.MarkAdminVoice={postMessage:data=>callEvents.push(JSON.parse(data).action)};
+    window.WowRobotShortcut={postMessage:op=>{
+      if(op==='pin')offers++;
+      queueMicrotask(()=>WowRobotShortcut.onmessage?.({data:op==='pin'?'requested':placed?'placed':'absent'}));
+    }};
+  });
   await page.route('**/*',async route=>{
     const req=route.request(),u=new URL(req.url());
     if(u.pathname==='/'){
@@ -63,12 +72,36 @@ for (const [engine,lang] of [[chromium,'ar'],[webkit,'en']]) test('Owner guide, 
   await page.locator('#wfAccountLoginForm [type=submit]').tap();
   await page.locator('html[data-owner-view=apps] #wfCompanyApps').waitFor();
   await trigger.tap({timeout:3600});await dialog.waitFor();
+  const pin=dialog.locator('[data-owner-pin]');
+  await pin.tap();assert.equal(await page.evaluate(()=>offers),1);
+  // A prompt is not proof of placement. The real launcher state wins.
+  assert.equal(await pin.isVisible(),true);
+  await page.evaluate(()=>{window.placed=true;window.dispatchEvent(new Event('focus'));});
+  await pin.waitFor({state:'hidden',timeout:1800});
+  assert.equal(await dialog.locator('[data-pin-state]').isVisible(),false);
+  await page.evaluate(()=>{window.placed=false;window.dispatchEvent(new Event('focus'));});
+  await pin.waitFor({timeout:1500});
+  assert.equal(await page.evaluate(()=>callEvents.includes('begin')),false);
+  await dialog.locator('.ms-close').tap();
+  await dialog.waitFor({state:'detached'});
+  assert.equal(await page.evaluate(()=>WFManagementDashboard.openRobotShortcut('type')),true);
+  await page.waitForFunction(()=>document.activeElement?.matches('.mg-input'),null,{timeout:5000});
+  assert.equal(await page.evaluate(()=>callEvents.includes('begin')),false);
+  await dialog.locator('.ms-close').tap();await dialog.waitFor({state:'detached'});
+  assert.equal(await page.evaluate(()=>WFManagementDashboard.openRobotShortcut(true)),true);
+  await page.waitForFunction(()=>callEvents.includes('begin'),null,{timeout:6000});
+  assert.equal(await page.evaluate(()=>callEvents.filter(a=>a==='begin').length),1);
+  await dialog.locator('.mg-end').tap();
+  await dialog.locator('.ms-close').tap();
+  await dialog.waitFor({state:'detached'});
+  await trigger.tap();await dialog.waitFor();
   assert.equal(await page.evaluate(()=>WOWOwnerGuide.isActive()),true);
   const input=dialog.locator('.mg-input');
   await input.fill(lang==='ar'?'مين علمك؟':'Who made you?');await input.press('Enter');
-  assert.equal(await dialog.locator('.mg-note').isVisible(),false);
+  assert.equal(await dialog.locator('.mg-info-box .mg-note').isVisible(),false);
   await dialog.locator('.mg-info').tap();
-  assert.match(await dialog.locator('.mg-credit').innerText(),lang==='ar'?/معتز بالله حاج شعبان/:/Haj Shaaban/);
+  assert.equal(await dialog.locator('.mg-credit,[data-credit]').count(),0);
+  assert.ok(await dialog.locator('.mg-info-box .mg-note').isVisible());
   await dialog.locator('.mg-info').tap();
   await dialog.locator('.mg-answer').filter({hasText:lang==='ar'?/المهندس معتز/:/Moataz Bellah/}).waitFor({timeout:2500});
   assert.equal(turns.length,0);
