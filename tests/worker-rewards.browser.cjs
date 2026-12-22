@@ -148,15 +148,18 @@ for (const [engine, app, width, lang, role] of [
     await page.locator('#wfAccountLoginForm [type=submit]').tap();
     await page.locator('html[data-wf-account-state=ready]').waitFor();
     if (role === 'employee') {
-      await page.locator('.wf-chat-rewards-entry').waitFor();
+      // Touch tablets use the same bottom navigation as phones.
+      const dock = page.locator('.wf-chat[data-compact-chat] .wf-chat-dock');
+      const rewards = dock.locator('[data-tab=rewards]');
+      await rewards.waitFor();
       await page.locator('[data-reward-notice]').getByRole('button',{name:'My progress'}).tap();
       await panel.getByText(eventMemo, {exact:true}).waitFor();
       await action('back').tap();
       await action('close').tap();
-      await page.locator('.wf-chat-status-entry').tap();
+      await dock.locator('[data-tab=status]').tap();
       await page.locator('#wow-chat-status [data-action=add]').waitFor();
       await page.locator('#wow-chat-status [data-action=close]').tap();
-      await page.locator('.wf-chat-rewards-entry').tap();
+      await rewards.tap();
       await panel.locator('.wr-standings').waitFor();
     } else if (app === 'chat') {
       if (role === 'delegate') {
@@ -209,7 +212,13 @@ for (const [engine, app, width, lang, role] of [
     }
     const setQuery = async value => {
       if (width < 720) return search.fill(value);
-      // Tablets default to the app's own keyboard dialog.
+      // Chat uses system input on touch tablets. Accounting keeps its own keyboard.
+      if (app === 'chat') {
+        await search.tap();
+        assert.equal(await search.evaluate(el => el === document.activeElement && !el.readOnly), true);
+        assert.equal(await page.locator('#wfTouchKeyboard[open]').count(), 0);
+        return search.fill(value);
+      }
       await search.tap();
       const pad = page.locator('#wfTouchKeyboard');
       await pad.waitFor();
@@ -440,8 +449,8 @@ test('Chat dock keeps calls, status and rewards reachable across locales and syn
     await page.context().setOffline(false);
     await dock.locator('[data-tab=status]:enabled').waitFor();
     await page.setViewportSize({width:1280,height:800});
-    await page.locator('.wf-chat-status-entry').waitFor();
-    await page.locator('.wf-chat-rewards-entry').press('Enter');
+    await status.waitFor();
+    await dock.locator('[data-tab=rewards]').press('Enter');
     await page.locator('#wfWorkerRewards .wr-mood').waitFor();
     assert.deepEqual(errors,[]);
     await page.close();
