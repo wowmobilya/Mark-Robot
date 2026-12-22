@@ -22,6 +22,18 @@ for (const lang of ['ar', 'en']) {
     const field = page.locator('.wf-chat-composer textarea');
     const draft = lang === 'ar' ? 'رسالة' : 'Draft';
     await field.fill(draft);
+    const toggle=page.locator('.wf-chat-pane-toggle'),pin=page.locator('.wf-chat-pane-pin');
+    assert.equal(await page.locator('.wf-chat-side').isVisible(),false);
+    await toggle.tap();await pin.tap();
+    assert.equal(await pin.getAttribute('aria-pressed'),'true');
+    assert.equal(await page.evaluate(()=>localStorage.getItem('wf.chat.pinInbox.v1')),'1');
+    await toggle.tap();
+    assert.equal(await page.locator('.wf-chat-side').isVisible(),false);
+    await toggle.tap();await pin.tap();
+    await page.setViewportSize({width:390,height:800});
+    assert.equal(await page.locator('.wf-chat-side').isVisible(),false);
+    assert.equal(await toggle.isVisible(),false);
+    assert.equal(await field.inputValue(),draft);
     for (const [width, height, size] of [[720, 1024, 24], [834, 1194, 22], [1024, 768, 24], [960, 320, 24], [768, 1024, 16]]) {
       await page.setViewportSize({ width, height });
       await page.evaluate(size => {

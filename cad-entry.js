@@ -19,7 +19,7 @@
  const runtimeStyles=runtimeTemplate?.content.querySelector('link[rel=stylesheet]');
  let entryState='',entryTicket=0;
  async function loadRuntime(){
-   const {loadCadRuntime}=await import(new URL('modules/cad/runtime-loader.mjs?v=480',assetBase));
+   const {loadCadRuntime}=await import(new URL('modules/cad/runtime-loader.mjs?v=813',assetBase));
    return loadCadRuntime();
  }
  function showEntryState(state){

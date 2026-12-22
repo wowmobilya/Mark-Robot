@@ -1,14 +1,14 @@
 {
   "packageName": "tr.com.wowfurniture.markrobot.admin",
-  "versionCode": 36,
-  "versionName": "1.0.35",
-  "sha256": "534904463691af2fe006b0989c588b2478424250a915cf563af9a2a8a24b477b",
+  "versionCode": 37,
+  "versionName": "1.0.36",
+  "sha256": "cf221303962f336146112c24efcc86cf36d54c679fdaaf0fabb6076db171dd1a",
   "size": 1632248,
   "releaseNotes": {
-    "ar": "تظهر أدوات الإدارة والإعدادات جنبًا إلى جنب عند اتساع النافذة. تتكيّف الأزرار مع عرض كل عمود وحجم الخط، ويبقى شريط التحديث في المنتصف على الأجهزة اللوحية.",
-    "en": "Admin tools and settings appear side by side in wide windows. Buttons adapt to column width and text size, and the update bar stays centered on tablets.",
-    "tr": "Geniş pencerelerde yönetim araçları ve ayarlar yan yana görünür. Düğmeler sütun genişliğine ve yazı boyutuna uyum sağlar. Tabletlerde güncelleme çubuğu ortalanır.",
-    "fr": "Les outils et les réglages apparaissent côte à côte dans les fenêtres larges. Les boutons s’adaptent à la largeur des colonnes et à la taille du texte. La barre de mise à jour reste centrée sur tablette.",
-    "ru": "В широком окне инструменты управления и настройки видны рядом. Кнопки подстраиваются под ширину столбца и размер текста. На планшете панель обновления остаётся по центру."
+    "ar": "عند تعذر فتح لوحة الإدارة يتحرر عارض الصفحة وتبقى إعادة المحاولة متاحة. يتوقف طلب فحص الإصدار عند إغلاق الشاشة دون قطع تنزيل بدأته.",
+    "en": "A failed dashboard releases its viewer and keeps Retry available. Closing the screen cancels its version check without interrupting your download.",
+    "tr": "Panel açılamazsa görüntüleyici kapatılır ve yeniden deneyebilirsiniz. Ekranı kapatmak indirmeyi kesmeden sürüm kontrolünü durdurur.",
+    "fr": "Si le tableau ne se charge pas, la vue se ferme et vous pouvez réessayer. Fermer cet écran arrête la vérification de version et préserve le téléchargement.",
+    "ru": "При ошибке открытия панели окно просмотра освобождается, можно повторить попытку. Закрытие экрана отменяет проверку версии без прерывания загрузки."
   }
 }

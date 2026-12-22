@@ -346,6 +346,14 @@
     function caption(el,label){
       if(el.textContent!==label)el.textContent=label;
     }
+    let nameFrame=null;
+    function scheduleNameMeasure(){
+      if(nameFrame!==null)return;
+      nameFrame=root.requestAnimationFrame(()=>{
+        nameFrame=null;
+        if(!doc.hidden&&title.isConnected)measureName();
+      });
+    }
     function measureName(){
       if(!title.clientWidth)return;
       const expanded=title.getAttribute('aria-expanded')==='true';
@@ -633,7 +641,7 @@
         title.removeAttribute('aria-expanded');title.textContent=name;
         // Avoid forcing style/layout midway through the owner update. Equal
         // box sizes can mask a new overflow from ResizeObserver.
-        if(root.ResizeObserver)root.requestAnimationFrame(measureName);
+        if(root.ResizeObserver)scheduleNameMeasure();
       }
       attr(title,'dir','auto');
       caption(verified.lastChild,t('adminBadge'));
@@ -650,7 +658,11 @@
     new MutationObserver(update).observe(home,{attributes:true,attributeFilter:['class']});
     root.addEventListener('offline',update);
     root.addEventListener('online',update);
-    doc.addEventListener('visibilitychange',update);
+    doc.addEventListener('visibilitychange',()=>{
+      if(doc.hidden&&nameFrame!==null){root.cancelAnimationFrame(nameFrame);nameFrame=null;}
+      update();
+      if(!doc.hidden&&root.ResizeObserver)scheduleNameMeasure();
+    });
     returnToApps=()=>{
       if(!selected||!home.classList.contains('active')||
          doc.querySelector('dialog[open],#wfSubscriptionDialog[open],details[open]:focus-within,.modal-ov.open,#sidebar.open,.delete-modal-ov.open,.wf-restore-ov.open'))return false;

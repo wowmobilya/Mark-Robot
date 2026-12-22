@@ -1811,7 +1811,7 @@
           }finally{trigger?.removeAttribute('aria-busy');}
         }
         async function createEditor(models){
-          const {mountBedroomStudio}=await import(new URL('modules/cad/bedroom-studio.mjs?v=599',scriptBase));
+          const {mountBedroomStudio}=await import(new URL('modules/cad/bedroom-studio.mjs?v=813',scriptBase));
           if(!current())return null;
           bedroomStudio=mountBedroomStudio({host:bedroomHost,lang,t,core,entry3D,showroom:bedroomCatalog,modelChoices:models,onLeaveEditor:stopWardrobeExports,
             apply:(parts,name)=>{if(current()&&insertTemplate('templates',{},parts,name))previewSelectedPart(3);},

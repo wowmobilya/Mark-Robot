@@ -19,6 +19,8 @@
   let alive=true,socket=null,joinRef=null,joined=false,userId='',workspaceId='',epoch=0;
   let timer=null,heartbeat=null,authTimer=null,handshake=null,cancelConnect=null,sequence=0,backoff=0,connectPromise=null,generation=0;
   const pending=new Map(),presences=new Map();
+  const validMeta=item=>item&&typeof item.phx_ref==='string'&&item.phx_ref.length>0;
+  const metas=record=>Array.isArray(record?.metas)?record.metas.filter(validMeta):[];
   const wsReady=()=>socket&&socket.readyState===1;
   const pulse=value=>{try{onStatus(value);}catch(_){}};
   function clear(){
@@ -33,13 +35,14 @@
   const push=(event,payload,ack=false,channelTopic='realtime:'+topic)=>{
    if(!wsReady())return Promise.reject(err('REALTIME_DISCONNECTED'));
    const ref=String(++sequence),frame={topic:channelTopic,event,payload,ref,join_ref:channelTopic==='phoenix'?null:joinRef};
-   if(JSON.stringify(frame).length>30000)return Promise.reject(err('REALTIME_PAYLOAD_TOO_LARGE'));
+   const encoded=JSON.stringify(frame);
+   if(encoded.length>30000)return Promise.reject(err('REALTIME_PAYLOAD_TOO_LARGE'));
    let result=Promise.resolve();
    if(ack)result=new Promise((resolve,reject)=>{
     const timeout=root.setTimeout(()=>{pending.delete(ref);reject(err('REALTIME_ACK_TIMEOUT'));},8000);
     pending.set(ref,{resolve,reject,timeout});
    });
-   try{socket.send(JSON.stringify(frame));}
+   try{socket.send(encoded);}
    catch(_){
     const item=pending.get(ref);
     if(item){pending.delete(ref);root.clearTimeout(item.timeout);item.reject(err('REALTIME_DISCONNECTED'));}
@@ -75,17 +78,24 @@
     try{onBroadcast(message.payload);}catch(_){}
    }
    if(msg.event==='presence_state'&&msg.payload&&typeof msg.payload==='object'){
-    presences.clear();for(const [key,records] of Object.entries(msg.payload))if(Array.isArray(records?.metas)&&records.metas.length)presences.set(key,records.metas);
+    presences.clear();
+    for(const [key,records] of Object.entries(msg.payload)){
+     const entries=metas(records);
+     if(entries.length)presences.set(key,entries);
+    }
     try{onPresence([...presences.entries()].map(([key,entries])=>({key,entries})));}catch(_){}
    }
    if(msg.event==='presence_diff'){
     for(const [key,entries] of Object.entries(msg.payload?.joins||{}))
-      if(Array.isArray(entries?.metas)){
-      const previous=presences.get(key)||[],incoming=entries.metas;
-      presences.set(key,[...previous.filter(p=>!incoming.some(n=>n.phx_ref===p.phx_ref)),...incoming]);
-     }
+    {
+     const incoming=metas(entries);
+     if(!incoming.length)continue;
+     const refs=new Set(incoming.map(item=>item.phx_ref));
+     const previous=presences.get(key)||[];
+     presences.set(key,[...previous.filter(item=>!refs.has(item.phx_ref)),...incoming]);
+    }
     for(const [key,left] of Object.entries(msg.payload?.leaves||{})){
-     const previous=presences.get(key)||[],gone=new Set((left?.metas||[]).map(m=>m.phx_ref));
+     const previous=presences.get(key)||[],gone=new Set(metas(left).map(m=>m.phx_ref));
      const remaining=previous.filter(m=>!gone.has(m.phx_ref));if(remaining.length)presences.set(key,remaining);else presences.delete(key);
     }
     try{onPresence([...presences.entries()].map(([key,entries])=>({key,entries})));}catch(_){}
@@ -134,7 +144,13 @@
     userId=data.userId;workspaceId=data.workspaceId;epoch=data.sessionVersion;
     const url=new URL(origin.href);url.protocol='wss:';url.pathname='/realtime/v1/websocket';
     url.searchParams.set('apikey',data.publishableKey);url.searchParams.set('vsn','1.0.0');
-    const ws=new root.WebSocket(url.href);socket=ws;pulse('connecting');
+    let ws;
+    try{ws=new root.WebSocket(url.href);}
+    catch{
+     if(alive&&attempt===generation){pulse('disconnected');schedule();}
+     throw err('REALTIME_CONNECTION_FAILED');
+    }
+    socket=ws;
     return new Promise((resolve,reject)=>{
      let resolved=false;
      cancelConnect=reason=>{if(!resolved){resolved=true;reject(reason);}};
@@ -144,6 +160,8 @@
       if(denied(reason)){pulse('denied');stop();}else disconnect();
      };
      handshake=root.setTimeout(()=>fail(err('REALTIME_CONNECTION_FAILED')),12000);
+     pulse('connecting');
+     if(!alive||socket!==ws)return;
      ws.onmessage=event=>{if(alive&&socket===ws)receive(event);};
      ws.onerror=()=>fail(err('REALTIME_CONNECTION_FAILED'));
      ws.onclose=()=>{if(alive&&socket===ws)fail(err('REALTIME_CONNECTION_FAILED'));};
@@ -164,7 +182,9 @@
        await result;
        if(!alive||socket!==ws)return;
        joined=true;resolved=true;cancelConnect=null;backoff=0;
-       root.clearTimeout(handshake);handshake=null;pulse('connected');track();
+       root.clearTimeout(handshake);handshake=null;pulse('connected');
+       if(!alive||socket!==ws){reject(err('REALTIME_DISCONNECTED'));return;}
+       track();
        // A mobile handoff can leave a TCP socket open locally but unreachable.
        // Require a server heartbeat acknowledgment before trusting that socket.
        heartbeat=root.setInterval(()=>push('heartbeat',{},true,'phoenix').catch(()=>{if(alive&&socket===ws)disconnect();}),20000);
@@ -183,6 +203,7 @@
    return push('broadcast',{type:'broadcast',event:'call',payload:value},true);
   }
   function stop(){
+   if(!alive)return;
    alive=false;generation++;
    if(joined&&wsReady())push('presence',{type:'presence',event:'untrack',payload:{}},false).catch(()=>{});
    root.removeEventListener?.('online',resume);disconnect(false);

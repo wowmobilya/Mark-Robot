@@ -1343,3 +1343,22 @@ html[data-wf-chat-app] .wow-tone-status {margin:0;text-align:center;color:var(--
     background:var(--wow-primary);color:var(--wow-on-primary);
   }
 }
+
+/* Keep the same live editor when the tablet list opens or closes. */
+#page-chat .wf-chat :is(button.wf-chat-pane-toggle,button.wf-chat-pane-pin) {display:none}
+@media (min-width:720px) and (min-height:501px), (min-width:951px) {
+  html[data-wf-chat-app] #page-chat .wf-chat:is([data-inbox-pane=list],[data-inbox-pane=chat]) {
+    grid-template-columns:minmax(0,1fr);
+  }
+  html[data-wf-chat-app] #page-chat .wf-chat[data-inbox-pane=list] > .wf-chat-main,
+  html[data-wf-chat-app] #page-chat .wf-chat[data-inbox-pane=chat] > .wf-chat-side {display:none}
+  html[data-wf-chat-app] #page-chat .wf-chat :is(button.wf-chat-pane-toggle,button.wf-chat-pane-pin) {
+    display:inline-flex;align-items:center;justify-content:center;min-inline-size:44px;
+  }
+  html[data-wf-chat-app] #page-chat .wf-chat .wf-chat-pane-pin[aria-pressed=true] {
+    color:var(--primary);background:color-mix(in srgb,currentColor 14%,transparent);
+  }
+  html[data-wf-chat-app] #page-chat .wf-chat .wf-chat-pane-pin[aria-pressed=true] svg {fill:currentColor}
+  html[data-wf-chat-app] #page-chat:dir(rtl) .wf-chat-pane-toggle svg {transform:scaleX(-1)}
+  html[data-wf-chat-app] #page-chat .wf-chat[data-inbox-pane=list] .wf-chat-side {border-inline-end:0}
+}

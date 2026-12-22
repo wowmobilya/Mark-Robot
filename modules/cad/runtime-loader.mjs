@@ -5,6 +5,27 @@ const globals={
 };
 const styleFiles=new Set(['cad-workspace.css','cad-photo-ui.css','cad-vector-ui.css']);
 let loading=null;
+function waitForAsset(node,insert,valid){
+  return new Promise((resolve,reject)=>{
+    let timer;
+    const complete=()=>{
+      clearTimeout(timer);
+      node.removeEventListener('load',loaded);
+      node.removeEventListener('error',failed);
+    };
+    function failed(){
+      complete();node.remove();reject(Error('CAD_RUNTIME_UNAVAILABLE'));
+    }
+    function loaded(){
+      if(!valid()){failed();return;}
+      complete();resolve();
+    }
+    node.addEventListener('load',loaded);
+    node.addEventListener('error',failed);
+    timer=setTimeout(failed,30000);
+    try{insert();}catch{failed();}
+  });
+}
 export function loadCadRuntime(){
   if(loading)return loading;
   const template=document.getElementById('cad-runtime-scripts');
@@ -22,29 +43,25 @@ export function loadCadRuntime(){
   });
   const links=Array.from(template.parentNode.querySelectorAll('link[rel=stylesheet]'));
   const attachedStyles=styles.map(url=>links.find(node=>node.href===url));
-  const styleLoads=styles.map((url,index)=>new Promise((resolve,reject)=>{
+  const styleLoads=styles.map((url,index)=>{
     let link=attachedStyles[index];
-    if(link?.sheet){resolve();return;}
+    if(link?.sheet)return Promise.resolve();
     const attach=!link;
     if(attach){
       link=document.createElement('link');
       link.rel='stylesheet';link.href=url;attachedStyles[index]=link;
     }
-    link.addEventListener('load',resolve,{once:true});
-    link.addEventListener('error',()=>{link.remove();reject(Error('CAD_RUNTIME_UNAVAILABLE'));},{once:true});
-    if(attach){
+    return waitForAsset(link,()=>{
+      if(!attach)return;
       const next=attachedStyles.slice(index+1).find(node=>node?.parentNode===template.parentNode);
       template.parentNode.insertBefore(link,next||template);
-    }
-  }));
-  const loads=scripts.filter(item=>!globalThis[item.name]).map(({url,name})=>new Promise((resolve,reject)=>{
+    },()=>true);
+  });
+  const loads=scripts.filter(item=>!globalThis[item.name]).map(({url,name})=>{
     const script=document.createElement('script');
-    // Download together, execute in dependency order.
     script.async=false;script.src=url.href;
-    script.onload=()=>{if(globalThis[name])resolve();else{script.remove();reject(Error('CAD_RUNTIME_UNAVAILABLE'));}};
-    script.onerror=()=>{script.remove();reject(Error('CAD_RUNTIME_UNAVAILABLE'));};
-    document.head.append(script);
-  }));
+    return waitForAsset(script,()=>document.head.append(script),()=>!!globalThis[name]);
+  });
   loading=Promise.allSettled([...styleLoads,...loads]).then(results=>{
     if(results.some(result=>result.status==='rejected'))throw Error('CAD_RUNTIME_UNAVAILABLE');
     template.dataset.cadRuntimeReady='true';

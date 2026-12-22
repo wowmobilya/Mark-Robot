@@ -182,7 +182,7 @@ export function buildBusinessStartup(root, chat=false, lazy=new Map(), managemen
     (tag,url)=>excluded.has(url.split('?')[0])?'':tag);
   // Defer the signed guide until the workspace loads.
   {
-    const anchor='<script src="management/dashboard.js?v=807" defer></script>';
+    const anchor='<script src="management/dashboard.js?v=813" defer></script>';
     if(!html.includes(anchor))throw Error('Missing WOW Management entry');
     html=html.replace(anchor,'<link rel="stylesheet" href="platform/assistant/guide-call.css?v=807">'+
       '<script src="platform/assistant/guide-call.js?v=809" defer></script>'+
@@ -265,7 +265,10 @@ export function buildBusinessStartup(root, chat=false, lazy=new Map(), managemen
     if(!type)throw Error('Unknown asset type '+file);
     if(!offsets.has(file)){
       const bytes=generated.get(file)||read(file);
-      if(!native&&onDemand.has(file)&&!generated.has(file)){
+      // Keep the parser and first sign-in form resident. Large deferred
+      // closures can be read once from signed APK assets, then released.
+      const deferredBoot=generated.has(file)&&file.startsWith('__wow_business__/boot-')&&bytes.length>=128*1024;
+      if(!native&&(deferredBoot||onDemand.has(file)&&!generated.has(file))){
         offsets.set(file,[type,storeAsset(file,path.extname(file),bytes),bytes.length]);
       }else{
         offsets.set(file,[type,offset,bytes.length]);

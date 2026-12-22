@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markaccounting",
-  "versionName": "1.0.99",
-  "versionCode": 100,
-  "sha256": "592e0d1fcaf712428a00270608270d959181b6a90e32c70036b9d08d0352894f",
-  "size": 98428920,
-  "url": "/business-updates/releases/mark-accounting-100.apk",
+  "versionName": "1.0.100",
+  "versionCode": 101,
+  "sha256": "e79ffae35f0c320c710e77d1725fd5ebaa81136c66bb51c2179302befe07efb5",
+  "size": 98439384,
+  "url": "/business-updates/releases/mark-accounting-101.apk",
   "channel": "test",
   "notes": {
-    "en": "Roomier tablet sign-in. Preview, print and export buttons share the available space in account statements.",
-    "ar": "حقول دخول أوسع على التابلت. تتوزع أزرار معاينة كشف الحساب وطباعته وتصديره حسب طول النص في كل لغة.",
-    "tr": "Tablette daha geniş giriş alanları. Ekstre önizleme, yazdırma ve dışa aktarma düğmeleri metnin uzunluğuna uyum sağlar.",
-    "fr": "Connexion plus aérée sur tablette. Les boutons d’aperçu, d’impression et d’export du relevé s’adaptent à leur libellé.",
-    "ru": "Увеличены поля входа на планшетах. Ширина кнопок просмотра, печати и экспорта выписки зависит от длины подписи."
+    "en": "Large scripts load from the signed app as needed, keeping the sign-in screen lighter even offline.",
+    "ar": "تُقرأ ملفات العمل الكبيرة عند الحاجة من التطبيق الموقّع لتخفيف الذاكرة عند فتح شاشة الدخول حتى دون إنترنت.",
+    "tr": "Büyük dosyalar gerektiğinde imzalı uygulamadan okunur. Giriş ekranı çevrimdışıyken de daha az bellek kullanır.",
+    "fr": "Les fichiers volumineux sont lus à la demande dans l’application signée pour alléger la connexion, même hors ligne.",
+    "ru": "Крупные файлы загружаются из подписанного приложения по мере необходимости. Экран входа занимает меньше памяти даже без сети."
   }
 }

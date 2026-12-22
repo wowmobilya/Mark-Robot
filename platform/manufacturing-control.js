@@ -112,7 +112,7 @@
      retry.onclick=()=>{if(stillCurrent())mountView();};
      area.append(status,retry);
      current={updateLanguage(){status.textContent=w(retry.hidden?'loading':'error');retry.textContent=w('retry');}};
-     import(new URL('../modules/cad/runtime-loader.mjs?v=480',assetBase))
+     import(new URL('../modules/cad/runtime-loader.mjs?v=813',assetBase))
        .then(module=>{if(stillCurrent())return module.loadCadRuntime();})
        .then(()=>{if(stillCurrent())current=root.WFCadWorkspace.mount(area,{language,adapter:bridge});})
        .catch(()=>{if(stillCurrent()){status.textContent=w('error');retry.hidden=false;}});

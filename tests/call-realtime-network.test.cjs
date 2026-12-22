@@ -6,7 +6,7 @@ const vm=require('node:vm');
 
 const source=readFileSync(join(__dirname,'../modules/chat/realtime-channel.js'),'utf8');
 const flush=async()=>{for(let n=0;n<12;n++)await Promise.resolve();};
-function fixture(){
+function fixture(onStatus){
  let now=0,sequence=0,credentialError=null,changedIdentity=false;
  const tasks=new Map(),listeners=new Map(),sockets=[],statuses=[],broadcasts=[];
  const timer=(fn,delay,repeat=0)=>{const id=++sequence;tasks.set(id,{fn,at:now+delay,repeat});return id;};
@@ -35,7 +35,7 @@ function fixture(){
    sessionVersion:changedIdentity?2:1,accessToken:'memory-only-test-token',publishableKey:'public-fixture-key',projectUrl:'https://fixture.supabase.invalid'};
  };
  const client=context.WFCallRealtime.create({topic:'wow-call:44444444-4444-4444-8444-444444444444',credentials,
-  onStatus:state=>statuses.push(state),onBroadcast:payload=>broadcasts.push(payload)});
+  onStatus:state=>{statuses.push(state);onStatus?.(state,client);},onBroadcast:payload=>broadcasts.push(payload)});
  async function tick(ms){
   const end=now+ms;
   for(let guard=0;guard<1000;guard++){
@@ -47,7 +47,7 @@ function fixture(){
   now=end;await flush();
  }
  async function connect(){const pending=client.connect();await flush();sockets.at(-1).open();await pending;return sockets.at(-1);}
- return {client,context,sockets,statuses,broadcasts,listeners,tick,connect,flush,
+ return {client,context,sockets,tasks,statuses,broadcasts,listeners,tick,connect,flush,
   setCredentialError:value=>{credentialError=value;},changeIdentity:()=>{changedIdentity=true;}};
 }
 
@@ -117,4 +117,29 @@ test('a synchronous join send failure is handled and leaves no orphan acknowledg
  const f=fixture(),pending=f.client.connect().catch(error=>error.code);await f.flush();
  f.sockets[0].failJoinSend=true;f.sockets[0].open();await pending;
  await f.tick(2000);f.sockets.at(-1).open();await f.flush();assert.equal(f.client.isConnected(),true);f.client.stop();
+});
+
+test('synchronous disposal from status callbacks cannot leave a heartbeat or join timer behind',async()=>{
+ for(const state of ['connecting','connected']){
+  const f=fixture((status,client)=>{if(status===state)client.stop();});
+  const pending=f.client.connect();await f.flush();
+  if(state==='connected')f.sockets[0].open();
+  await assert.rejects(pending,{code:'REALTIME_DISCONNECTED'});
+  assert.equal(f.tasks.size,0);assert.equal(f.listeners.size,0);
+  assert(f.sockets[0].closed);await f.tick(60000);assert.equal(f.sockets.length,1);
+ }
+});
+test('a failed socket constructor recovers once and malformed presence records are ignored',async()=>{
+ const f=fixture(),Socket=f.context.WebSocket;
+ f.context.WebSocket=class {constructor(){throw Error('temporary');}};
+ await assert.rejects(f.client.connect(),{code:'REALTIME_CONNECTION_FAILED'});
+ f.context.WebSocket=Socket;await f.tick(2000);
+ const ws=f.sockets[0];ws.open();await f.flush();
+ const send=(event,payload)=>ws.onmessage({data:JSON.stringify({topic:ws.frames[0].topic,event,payload})});
+ send('presence_state',{a:{metas:[null,{}, {phx_ref:'1'}]}});
+ send('presence_diff',{joins:{a:{metas:[null,{phx_ref:'2'}]}},leaves:{a:{metas:'bad'}}});
+ assert.equal(f.client.presence()[0].entries.length,2);
+ send('presence_diff',{leaves:{a:{metas:[null,{phx_ref:'1'}]}}});
+ assert.equal(f.client.presence()[0].entries[0].phx_ref,'2');
+ f.client.stop();assert.equal(f.tasks.size,0);
 });

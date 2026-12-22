@@ -20,7 +20,14 @@ async function startup(){
     'assets/wow-reward-50.jpg','assets/wow-reward-100.jpg','assets/wow-reward-ivory.webp','assets/wow-furniture-logo.svg',
     'vendor/zxing-browser.min.js?v=26','vendor/pdfjs/pdf.min.mjs','vendor/pdfjs/pdf.worker.min.mjs'])assert(index['/'+file],file);
   assert(lazy.size>500);
-  assert(pack.length<13400000,'Keep deferred tools out of the Flutter startup buffer');
+  assert(pack.length<8000000,'Keep deferred tools out of the Flutter startup buffer');
+  const boots=Object.entries(index).filter(([url,entry])=>url.startsWith('/__wow_business__/boot-')&&entry[2]>=128*1024);
+  assert(boots.length>0);
+  for(const [url,[,key,length]] of boots){
+    const bytes=lazy.get(key);
+    assert.equal(bytes?.length,length,url);
+    assert.equal(key,'wow-static/'+require('node:crypto').createHash('sha256').update(bytes).digest('hex')+'.js');
+  }
   for(const url of ['/vendor/pdfjs/pdf.worker.min.mjs','/vendor/pdfjs/pdf.min.mjs',
     '/vendor/zxing-browser.min.js?v=26','/assets/wow-reward-100.jpg','/developer-portrait.jpg',
     '/accounting/icon-512.png','/showroom/icon-512.png','/modules/finance/workspace.js?v=783']){

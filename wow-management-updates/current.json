@@ -1,15 +1,15 @@
 {
   "packageName": "tr.com.wowfurniture.wowmanagement",
-  "versionCode": 55,
-  "versionName": "1.0.54",
-  "sha256": "475bf5a42a59b9bc45a8ad6e7a734a4c2388e0cc27507984f7b05de0b53bf08e",
-  "size": 22844993,
+  "versionCode": 56,
+  "versionName": "1.0.55",
+  "sha256": "8623925590c61701440beec9908d612791cf82caa3ffbd2bcc0b47929a6e3ef9",
+  "size": 22787649,
   "notes": {
-    "en": "Larger sign-in fields and a tablet layout that adapts company tools and workspace cards to the available width and height.",
-    "ar": "حقول دخول أوسع على التابلت. تنتظم أدوات الشركة في صفّين عند ضيق المساحة، وتصبح بطاقات التطبيقات أقصر في الوضع الأفقي.",
-    "tr": "Tablette geniş giriş alanları. Dar alanlarda şirket araçları iki sıra, yatay görünümde uygulama kartları daha kısa.",
-    "fr": "Champs de connexion élargis sur tablette. Les outils passent sur deux lignes si nécessaire et les cartes sont plus compactes en paysage.",
-    "ru": "На планшетах поля входа стали шире. При нехватке места инструменты занимают два ряда, а в альбомном режиме карточки стали компактнее."
+    "en": "Repeated title updates share a single layout check per frame. Hidden dashboards stop pending measurements. Watch calls reuse artwork and check audio support on older devices.",
+    "ar": "عند تغيّر اسم الحساب بسرعة يُقاس العنوان مرة واحدة في الإطار، وتتوقف القياسات المعلّقة عند إخفاء لوحة الإدارة. تُعاد الاستفادة من صورة المكالمة ويُفحص دعم صوت الساعة على الأجهزة الأقدم.",
+    "tr": "Başlık art arda değiştiğinde kare başına bir kez ölçülür. Panel gizlendiğinde bekleyen ölçüm iptal edilir. Saat aramaları aynı görseli kullanır ve eski cihazlarda ses desteği kontrol edilir.",
+    "fr": "Les changements de titre sont regroupés en une mesure par image. Les mesures en attente cessent quand le tableau est masqué. Les appels sur montre réutilisent l’image et vérifient la compatibilité audio sur les anciens appareils.",
+    "ru": "При частых изменениях заголовок измеряется один раз за кадр. Скрытая панель отменяет отложенные измерения. При звонках на часы изображение используется повторно, а на старых устройствах проверяется поддержка звука."
   },
-  "url": "https://markrobot.wowfurniture.com.tr/wow-management-updates/releases/wow-management-55.apk"
+  "url": "https://markrobot.wowfurniture.com.tr/wow-management-updates/releases/wow-management-56.apk"
 }

@@ -1,14 +1,14 @@
 {
   "packageName": "tr.com.wowfurniture.wowchat",
-  "versionCode": 83,
-  "versionName": "1.0.82",
-  "size": 19509912,
-  "sha256": "f8afcd1ccb56a903710712bd26f1245e7548e1a4828ed1b86005da64f3959c67",
+  "versionCode": 84,
+  "versionName": "1.0.83",
+  "size": 19456664,
+  "sha256": "2bb047cb9a404c39c743d0817bcfaaee2068aad9d4868cb7b4288d689eb5a40a",
   "notes": {
-    "en": "More writing space with large text. Scroll chats independently of the message box on tablets, even in short windows.",
-    "ar": "مساحة أوسع لكتابة الرسالة عند تكبير الخط. مرّر قائمة الدردشات مع بقاء حقل الكتابة في مكانه حتى في النوافذ القصيرة.",
-    "tr": "Büyük yazıda daha geniş mesaj alanı. Kısa pencerelerde bile sohbet listesini mesaj alanından bağımsız kaydırın.",
-    "fr": "Plus de place pour écrire en gros caractères. La liste défile sans déplacer le champ de saisie, même dans une fenêtre basse.",
-    "ru": "Больше места для ввода при крупном шрифте. Список чатов прокручивается независимо от поля сообщения даже при малой высоте окна."
+    "en": "Open, close or pin the tablet chat list. Access is rechecked when you reconnect. Calls recover from interruptions and release camera effects when closed.",
+    "ar": "افتح قائمة المحادثات أو أغلقها أو ثبّتها على التابلت. يُعاد التحقق من الوصول عند عودة الاتصال، وتتعافى المكالمات من الانقطاع وتتوقف مؤثرات الكاميرا عند الإغلاق.",
+    "tr": "Tablette sohbet listesini açın, kapatın veya sabitleyin. Bağlantı geri geldiğinde erişim doğrulanır. Aramalar yeniden bağlanır, kapanınca kamera efektleri durur.",
+    "fr": "Ouvrez, fermez ou épinglez les discussions sur tablette. L’accès est vérifié à la reconnexion. Les appels se reconnectent et les effets caméra s’arrêtent à la fermeture.",
+    "ru": "На планшете можно открыть, скрыть или закрепить список чатов. При подключении доступ проверяется снова. Звонки восстанавливают связь, при закрытии эффекты камеры отключаются."
   }
 }

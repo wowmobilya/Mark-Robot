@@ -36,6 +36,31 @@ export function roomPhotoSettings(view,key,period,colors){
     orbit:theta+'rad '+phi+'rad '+radius+'m',target:[x,y,z].map(v=>v+'m').join(' '),fov:view.getFieldOfView(),lighting};
 }
 
+// Limit each worker to one photo. Cached texture buffers stay owned by the
+// editor, while the generated GLB transfers back without another copy.
+export async function buildStillGeometry(parts,maps,room,signal,fallback){
+  signal.throwIfAborted();
+  if(typeof Worker!=='function')return fallback();
+  let worker;
+  try{worker=new Worker(new URL('./bedroom-still-worker.mjs?v=813',import.meta.url),{type:'module'});}
+  catch{return fallback();}
+  try{
+    const result=await whileActive(new Promise((resolve,reject)=>{
+      worker.onmessage=({data})=>data?.geometry?resolve(data):reject(Error('PHOTO_RENDER'));
+      worker.onmessageerror=()=>reject(Error('PHOTO_RENDER'));
+      worker.onerror=event=>{event.preventDefault();resolve(null);};
+      try{worker.postMessage({parts,maps,room});}catch{resolve(null);}
+    }),signal);
+    signal.throwIfAborted();
+    if(!result)return fallback();
+    if(room){room.bounds=result.bounds;room.finish=result.finish;}
+    return result.geometry;
+  }finally{
+    worker.onmessage=worker.onmessageerror=worker.onerror=null;
+    worker.terminate();
+  }
+}
+
 export async function withStudioCamera(parts,core,doc,signal,roomPhoto,width,height,capture) {
   const [,render]=await whileActive(Promise.all([
     import('../../mark-designer/web/vendor/model-viewer-4.4.0/model-viewer.min.js'),
@@ -51,7 +76,9 @@ export async function withStudioCamera(parts,core,doc,signal,roomPhoto,width,hei
     const {loadBedroomRoomMaps}=await import('./bedroom-room.mjs?v=595');
     architecture={maps:await loadBedroomRoomMaps(signal,roomPhoto.key,undefined,render.roomFinishFromParts(parts)),preset:roomPhoto.key,period:roomPhoto.period,colors:roomPhoto.colors};
   }
-  const glb=render.makeRealisticWardrobeGlb(parts,core,new Map(maps),false,architecture,{panelLighting:!!roomPhoto});
+  const glb=await buildStillGeometry(parts,maps,architecture,signal,()=>
+    render.makeRealisticWardrobeGlb(parts,core,new Map(maps),false,architecture,{panelLighting:!!roomPhoto}));
+  signal.throwIfAborted();
   const model=doc.createElement('model-viewer');
   const src=URL.createObjectURL(new Blob([glb],{type:'model/gltf-binary'}));
   try{
