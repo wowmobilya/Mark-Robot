@@ -205,6 +205,59 @@ test('a reconnect during a stalled first launch waits for that read to fail befo
   assert.equal(attempts,2);
 });
 
+test('an interrupted shell read that never settles is retired promptly after reconnect, without overlapping reads',async t=>{
+  const page=await (await launch(t)).newPage({serviceWorkers:'block'});
+  await page.addInitScript(()=>{
+    window.reads=[];
+    const realFetch=window.fetch.bind(window);
+    window.fetch=(url,options)=>{
+      if(url!=='/index.html')return realFetch(url,options);
+      const row={referrer:options.referrerPolicy};
+      window.reads.push(row);
+      if(reads.length===1)return new Promise((_,reject)=>{
+        options.signal.addEventListener('abort',()=>{row.aborted=true;reject(Error('aborted'));});
+      });
+      if(!reads[0].aborted)throw Error('overlap');
+      return Promise.resolve(new Response('<html><body id="wf-owner-activation-bootstrap">Recovered</body></html>',
+        {headers:{'Content-Type':'text/html'}}));
+    };
+  });
+  await page.route('**/*',route=>new URL(route.request().url()).pathname==='/chat/'?
+    route.fulfill({path:path.resolve(__dirname,'../chat/index.html')}):route.abort());
+  await page.goto('https://wow-entry.test/chat/?open=fixture#join');
+  await page.evaluate(()=>{
+    window.dispatchEvent(new Event('offline'));
+    for(let i=0;i<8;i++)window.dispatchEvent(new Event('online'));
+  });
+  await page.getByText('Recovered',{exact:true}).waitFor({timeout:4500});
+  assert.deepEqual(await page.evaluate(()=>window.reads),[{referrer:'no-referrer',aborted:true},{referrer:'no-referrer'}]);
+});
+
+test('chat reconciles a restored permission on foreground and keeps a focused sign-out button stable on unchanged denials',async t=>{
+  const page=await (await launch(t)).newPage();
+  await page.setContent('<html lang="en" data-wf-account-state="ready"><body><main id="page-chat"></main></body></html>');
+  await page.evaluate(()=>{
+    window.WFMarkChatApp=true;window.allowed=false;window.navigation=0;
+    window.WFAccountAccess={canRoute:()=>allowed,actor:()=>({id:'owner'}),hasAccounts:()=>true};
+    window.showPage=()=>{navigation++;document.querySelector('main').classList.add('active');};
+  });
+  await page.addScriptTag(script('chat/app.js'));
+  const note=page.locator('#wf-mark-chat-access');
+  await note.locator('button').focus();
+  const stable=await page.evaluate(()=>{
+    const original=document.activeElement;
+    for(let i=0;i<5;i++)dispatchEvent(new Event('wf-account-access-change'));
+    return original.isConnected&&original===document.activeElement;
+  });
+  assert.equal(stable,true);
+  await page.evaluate(()=>{allowed=true;dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true}));});
+  assert.equal(await note.count(),0);
+  assert.equal(await page.evaluate(()=>navigation),1);
+  await page.evaluate(()=>{allowed=false;document.dispatchEvent(new Event('visibilitychange'));});
+  assert.equal(await note.isVisible(),true);
+  assert.equal(await page.evaluate(()=>navigation),1);
+});
+
 // Freeze just the composer debounce. Even a task already taken off the timer
 // queue must not write after a decision or a subsequent edit.
 async function conflictingDraft(t,{mine='Here',other='There',lang='en',width=390,mentions=[],beforeOpen=null}={}){

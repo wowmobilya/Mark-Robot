@@ -125,10 +125,19 @@ for(const [engine,webAndroid,iosInstalled=false] of [[chromium,false],[webkit,fa
   assert.equal(requests.includes('auth.customerOptions'),false,'a normal login does not probe email recovery');
   if(webAndroid||iosInstalled){
     const actions=page.locator('.wf-login-visitor .wf-customer-auth-actions button').last();
-    await actions.tap();
+    const recoverCustomer=async()=>{
+      const before=requests.filter(x=>x==='auth.customerOptions').length;
+      await actions.tap();
+      const recovery=page.locator('#wowRecovery[open]');
+      await recovery.waitFor();
+      assert.equal(requests.filter(x=>x==='auth.customerOptions').length,before,'account recovery waits for an explicit customer choice');
+      await recovery.getByRole('button',{name:'لديّ حساب زبون'}).tap();
+      await recovery.waitFor({state:'detached'});
+    };
+    await recoverCustomer();
     await page.locator('.wf-login-visitor .wf-customer-auth [role=status]').filter({hasText:'غير مفعّلة'}).waitFor({timeout:4200});
     assert.equal(await page.locator('#wfAccountLoginUsername').isVisible(),true);
-    await actions.tap();
+    await recoverCustomer();
     await page.locator('.wf-customer-auth-form input[type=email]').waitFor({timeout:4200});
     await actions.tap();
     await page.locator('#wfAccountLoginUsername').waitFor({timeout:4200});

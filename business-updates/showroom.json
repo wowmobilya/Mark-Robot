@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markshowroom",
-  "versionName": "1.0.90",
-  "versionCode": 91,
-  "sha256": "ac648daee59e2e40505d822c5070591cefcb2205c573101d470ab9b82b971ab1",
-  "size": 98409704,
-  "url": "/business-updates/releases/mark-showroom-91.apk",
+  "versionName": "1.0.91",
+  "versionCode": 92,
+  "sha256": "58a55ff737b8255ef6884b97bc8a2e943667fc7f13a4f372a7c5c2ffacf111e6",
+  "size": 98409604,
+  "url": "/business-updates/releases/mark-showroom-92.apk",
   "channel": "test",
   "notes": {
-    "en": "See matching product photos in a pro forma. Review quantities and prices, then save a PDF or confirm delivery.",
-    "ar": "شاهد صور المنتجات المطابقة في البروفرما. راجع الكميات والأسعار، ثم احفظ ملف PDF أو أكّد الإرسال.",
-    "tr": "Proformada eşleşen ürünlerin fotoğraflarını görün. Miktar ve fiyatları kontrol ettikten sonra PDF kaydedin veya gönderimi onaylayın.",
-    "fr": "Retrouvez les photos des produits identifiés dans la pro forma. Vérifiez les quantités et les prix, puis enregistrez le PDF ou confirmez l’envoi.",
-    "ru": "Смотрите фото найденных товаров в проформе. Проверьте количество и цены, сохраните PDF или подтвердите отправку."
+    "en": "Opening the showroom avoids a duplicate notification check. Simultaneous requests for the same bundled media share one read.",
+    "ar": "أزلنا الفحص المكرّر للإشعارات عند فتح المعرض. تُقرأ الوسائط المضمّنة مرة واحدة عند طلبها بالتزامن.",
+    "tr": "Galeri açılırken bildirimler iki kez kontrol edilmez. Aynı yerleşik medya eşzamanlı isteklerde bir kez okunur.",
+    "fr": "À l’ouverture, les notifications sont vérifiées une seule fois. Les demandes simultanées du même média intégré partagent une lecture.",
+    "ru": "При открытии уведомления не проверяются дважды. Параллельные запросы одного встроенного медиафайла используют одно чтение."
   }
 }

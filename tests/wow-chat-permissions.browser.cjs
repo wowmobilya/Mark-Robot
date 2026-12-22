@@ -45,6 +45,23 @@ async function setup(t,engine,android,lang){
   return page;
 }
 const sheet='#wfChatAccess',primary=sheet+'>button';
+test('returning while the old Android settings response is in flight rechecks once without re-prompting',async t=>{
+  const page=await setup(t,chromium,true,'en');
+  await page.evaluate(()=>{window.hold='settings';});
+  await page.getByText('Phone settings',{exact:true}).tap();
+  await page.waitForFunction(()=>!!window.resume);
+  await page.evaluate(()=>{
+    // An old OS reply was queued before a permission was withdrawn.
+    const micro=state.microphone;
+    state.microphone=false;
+    for(let i=0;i<6;i++)document.dispatchEvent(new Event('visibilitychange'));
+    state.microphone=micro;resume();state.microphone=false;
+  });
+  await page.locator(sheet+'[aria-busy=false]').waitFor();
+  assert.deepEqual(await page.evaluate(()=>calls),['status','settings','status']);
+  assert.equal(await page.locator('[data-permission=microphone]').getAttribute('data-state'),'allow');
+});
+
 test('Android requests only missing grants, handles refusal, settings and explicit push binding',async t=>{
   const page=await setup(t,chromium,true,'ar');
   await page.getByText(/بطارية واو شات/).waitFor();

@@ -1,15 +1,15 @@
 {
   "packageName": "tr.com.wowfurniture.wowmanagement",
-  "versionCode": 52,
-  "versionName": "1.0.51",
-  "sha256": "4538febc72d8c68b7aa24dbc663aacdfa3ea84ebe8fb5da42ba0103ca3d394e1",
-  "size": 22836801,
+  "versionCode": 53,
+  "versionName": "1.0.52",
+  "sha256": "3fccc9baffb406002d2b27ccc42fb9096b33548a7eb0530b1d1a178d49ea3bea",
+  "size": 22832705,
   "notes": {
-    "en": "On Android 12+, choose My watch and Wait for Play before selecting your Bluetooth call device. Use the watch’s phone music controls within two minutes. Play resumes the muted session, Pause holds it. Compatibility varies. No watch app is required.",
-    "ar": "على أندرويد 12 فأحدث، اختر «ساعتي» وفعّل «انتظر زر التشغيل» ثم اختر جهاز المكالمات. من مشغّل موسيقى الهاتف على الساعة اضغط تشغيل خلال دقيقتين، أو إيقاف مؤقت للكتم. يختلف الدعم حسب الجهاز ولا يلزم تطبيق ساعة.",
-    "tr": "Android 12 ve üzeri için Saatim bölümünde Oynat ile başlat seçeneğini açıp Bluetooth arama cihazını seçin. İki dakika içinde saatin telefon müziği ekranından Oynat’a dokunun. Duraklat ile sesi kapatın. Cihaz desteği değişir. Saat uygulaması gerekmez.",
-    "fr": "Sous Android 12 ou plus, choisissez Ma montre, puis Attendre la lecture et le périphérique d’appel. Lancez la lecture sous deux minutes via les commandes musicales du téléphone sur la montre. Pause coupe le micro. Selon compatibilité, sans application sur la montre.",
-    "ru": "На Android 12 и новее откройте «Мои часы», выберите «Ждать нажатия ▶» и устройство для звонков. Включите музыку телефона кнопкой ▶ на часах в течение двух минут. Пауза выключает микрофон. Поддержка зависит от устройства. Приложение для часов не требуется."
+    "en": "The app recovers if the initial screen stops responding. Background update checks no longer repeat notification key setup.",
+    "ar": "يُعاد فحص جاهزية شاشة الدخول إذا تأخّر ردّها. وفحص التحديث الدوري أخفّ، دون تكرار تجهيز مفتاح الإشعارات.",
+    "tr": "Giriş ekranından yanıt gecikirse hazır olma durumu yeniden kontrol edilir. Güncelleme denetimleri artık bildirim anahtarını tekrar hazırlamaz.",
+    "fr": "Si la connexion tarde à s’afficher, l’application vérifie à nouveau l’écran. Les recherches de mise à jour ne préparent plus la clé de notification à chaque passage.",
+    "ru": "Если экран входа не отвечает, приложение повторяет проверку готовности. При проверках обновлений ключ уведомлений больше не подготавливается заново."
   },
-  "url": "https://markrobot.wowfurniture.com.tr/wow-management-updates/releases/wow-management-52.apk"
+  "url": "https://markrobot.wowfurniture.com.tr/wow-management-updates/releases/wow-management-53.apk"
 }

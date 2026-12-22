@@ -1,14 +1,14 @@
 {
   "packageName": "tr.com.wowfurniture.wowchat",
-  "versionCode": 80,
-  "versionName": "1.0.79",
+  "versionCode": 81,
+  "versionName": "1.0.80",
   "size": 19501720,
-  "sha256": "ca9ad38bdbf167eb78c724a033e87884466cc93165e6de4e58ef70245cf6ad5b",
+  "sha256": "422dbbfb423df7b3e5b2b263dd77987f1b3e688b3676bac61432453f320801da",
   "notes": {
-    "en": "Confirm the customer before sending the pro forma as text or with a PDF. An unverified delivery stays marked for review.",
-    "ar": "تأكّد من الزبون ثم أكّد إرسال البروفرما كنص أو مع ملف PDF. إذا غاب إيصال الإرسال تظهر لك الحاجة للمراجعة.",
-    "tr": "Proformayı metin veya PDF ekiyle göndermeden önce müşteriyi doğrulayın. Doğrulanamayan gönderiler için uyarı alırsınız.",
-    "fr": "Confirmez le destinataire de la pro forma, en texte seul ou avec PDF. Un envoi sans accusé de réception reste à vérifier.",
-    "ru": "Подтвердите получателя проформы и отправьте текст или текст с PDF. Если отправка не подтверждена, появится предупреждение."
+    "en": "Chat recovers from a stalled connection at launch. Permission checks after returning from Settings ignore outdated replies.",
+    "ar": "يتعافى فتح الدردشة عند تعلّق الاتصال، ويتجاهل التطبيق ردود الصلاحيات القديمة بعد الرجوع من الإعدادات.",
+    "tr": "Açılışta takılan bağlantı yeniden denenir. Ayarlardan dönünce eski izin yanıtları yok sayılır.",
+    "fr": "Au démarrage, la discussion reprend après un blocage réseau. Les réponses d’autorisation périmées sont ignorées au retour des réglages.",
+    "ru": "Чат восстанавливает соединение при зависании запуска и игнорирует устаревшие ответы о разрешениях после возврата из настроек."
   }
 }

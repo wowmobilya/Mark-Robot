@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markaccounting",
-  "versionName": "1.0.96",
-  "versionCode": 97,
-  "sha256": "a0b0581b57328c678d65a7a8e7e15262829de805ff3dc832f91251fdb715097d",
-  "size": 98427804,
-  "url": "/business-updates/releases/mark-accounting-97.apk",
+  "versionName": "1.0.97",
+  "versionCode": 98,
+  "sha256": "547a53acb667b57b793fca2dc60066a87c12e655bf7d6363055194140d5ea68a",
+  "size": 98427704,
+  "url": "/business-updates/releases/mark-accounting-98.apk",
   "channel": "test",
   "notes": {
-    "en": "Review credit sales, paid purchases recorded as supplier expenses, receipts, payments and transfers before posting. Confirm the account to view its statement.",
-    "ar": "راجع البيع الآجل والشراء المدفوع كمصروف للمورّد وسندات القبض والصرف والحوالات قبل التسجيل. أكّد الحساب لعرض كشفه.",
-    "tr": "Vadeli satışları, tedarikçi gideri olarak kaydedilen peşin alımları, tahsilatları, ödemeleri ve kasa aktarımlarını kayıttan önce inceleyin. Ekstre için hesabı onaylayın.",
-    "fr": "Vérifiez les ventes à crédit, les achats réglés en dépenses fournisseur, les encaissements, les paiements et les transferts avant validation. Confirmez le compte pour voir son relevé.",
-    "ru": "Проверяйте продажи в кредит, оплаченные покупки как расходы поставщику, поступления, выплаты и переводы между кассами. Подтвердите счёт для просмотра выписки."
+    "en": "The sign-in screen checks fewer items when you return. Simultaneous requests for the same bundled file share a single read.",
+    "ar": "عند الرجوع إلى تسجيل الدخول، يفحص التطبيق العناصر الظاهرة أولًا. ويقرأ الملف المضمّن مرة واحدة إذا طلبته عدة أجزاء في الوقت نفسه.",
+    "tr": "Giriş ekranına dönünce önce görünür alanlar kontrol edilir. Aynı uygulama dosyası eşzamanlı isteklerde bir kez okunur.",
+    "fr": "Au retour à la connexion, les contrôles visibles sont vérifiés en premier. Les demandes simultanées du même fichier intégré partagent une seule lecture.",
+    "ru": "При возврате ко входу сначала проверяются видимые элементы. Один встроенный файл читается один раз для одновременных запросов."
   }
 }

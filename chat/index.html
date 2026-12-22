@@ -58,21 +58,31 @@
 <script>
 // Use the installed shell if the service worker took control during launch.
 // Slow links may still be making progress well after ten seconds.
-window.wowReadEntry=async()=>{
+window.wowReadEntry=async link=>{
   const controller=new AbortController();
   const deadline=setTimeout(()=>controller.abort(),60000);
   let idle;
+  // On a radio handoff the old socket can remain open without delivering any
+  // more bytes. Give it a short grace period. Progress restores the normal
+  // budget and duplicate "online" events cannot postpone the deadline.
+  link.recheck=()=>{link.recheck=null;watchDelay(2000);};
+  link.transient=false;
   function watchDelay(ms){
     clearTimeout(idle);
     idle=setTimeout(()=>controller.abort(),ms);
   }
   try{
     watchDelay(20000);
-    const response=await fetch('/index.html',{credentials:'same-origin',cache:'no-cache',redirect:'error',
+    const response=await fetch('/index.html',{credentials:'same-origin',cache:'no-cache',redirect:'error',referrerPolicy:'no-referrer',
       headers:{'X-WOW-Business-Shell':'1'},signal:controller.signal});
-    if(response.status!==200||!/^text\/html\b/i.test(response.headers.get('content-type')||''))return null;
+    if(response.status!==200||!/^text\/html\b/i.test(response.headers.get('content-type')||'')){
+      link.transient=[408,500,502,503,504].includes(response.status)&&!response.headers.get('retry-after');
+      controller.abort();
+      return null;
+    }
     if(!response.body?.getReader||!window.TextDecoder){
       clearTimeout(idle);
+      link.recheck=null; // No visibility into partial progress in this mode.
       return await response.text();
     }
     const reader=response.body.getReader(),decoder=new TextDecoder();
@@ -86,11 +96,11 @@ window.wowReadEntry=async()=>{
         watchDelay(15000);
       }
     }
-  }catch{return null;}
-  finally{clearTimeout(idle);clearTimeout(deadline);}
+  }catch{link.transient=true;return null;}
+  finally{clearTimeout(idle);clearTimeout(deadline);link.recheck=null;}
 };
-window.wowEntryOffline=navigator.onLine===false;
-window.wowEntryRequest=window.wowReadEntry();
+window.wowEntryLink={offline:navigator.onLine===false};
+window.wowEntryRequest=window.wowReadEntry(window.wowEntryLink);
 try {
   if (localStorage.getItem('wf_theme') === 'dark') {
     document.documentElement.dataset.theme = 'dark';
@@ -150,15 +160,21 @@ try {
   logo?.addEventListener('load',revealLogo,{once:true});revealLogo();
 
   const read=window.wowReadEntry,first=window.wowEntryRequest;
-  let wasOffline=window.wowEntryOffline;
-  delete window.wowReadEntry;delete window.wowEntryRequest;delete window.wowEntryOffline;
-  let busy=false,finished=false,recovered=false;
+  const link=window.wowEntryLink;
+  delete window.wowReadEntry;delete window.wowEntryRequest;delete window.wowEntryLink;
+  let busy=false,finished=false,recovered=false,returned=false;
   function recover(){
-    if(finished||busy||recovered||document.hidden||navigator.onLine===false)return;
+    if(finished||recovered||document.hidden||navigator.onLine===false)return;
+    if(busy){
+      returned=true;
+      if(link.offline)link.recheck?.();
+      return;
+    }
+    if(!link.transient)return;
     recovered=true;
     openEntry();
   }
-  function offlineDuringRead(){wasOffline=true;}
+  function offlineDuringRead(){link.offline=true;}
   function onReturn(event){if(event.persisted)recover();}
   // Only retry a failed, public shell read. Never reload an initialized workspace.
   window.addEventListener?.('offline',offlineDuringRead);
@@ -168,7 +184,8 @@ try {
   retry.onclick=()=>openEntry();
   async function openEntry(request){
     if(finished||busy)return;
-    if(!request)wasOffline=navigator.onLine===false;
+    if(!request)link.offline=navigator.onLine===false;
+    returned=false;
     busy=true;retry.hidden=true;state.textContent='';main.setAttribute?.('aria-busy','true');
     const waiting=setTimeout(()=>{
       const slow={
@@ -181,7 +198,7 @@ try {
       state.textContent=slow[lang]||slow.en;
     },4500);
     try{
-      const shell=await (request||read());
+      const shell=await (request||read(link));
       if(!shell?.includes('id="wf-owner-activation-bootstrap"')||!/<\/html>\s*$/i.test(shell))throw Error('SHELL_UNAVAILABLE');
       // Leave the parser before document.open, without waiting on the decorative
       // icon, brand font or a frame that can be suspended in a background tab.
@@ -203,10 +220,10 @@ try {
         tr:'Çevrimdışısınız. Bağlantı geri geldiğinde tekrar deneyeceğiz.',
         ru:'Нет сети. Попробуем ещё раз, когда связь восстановится.'
       };
-      state.textContent=!recovered&&navigator.onLine===false?(offline[lang]||offline.en):copy[1];
+      state.textContent=link.transient&&!recovered&&navigator.onLine===false?(offline[lang]||offline.en):copy[1];
       retry.hidden=false;
       // The radio may have come back before the failed fetch settled.
-      if(wasOffline&&navigator.onLine===true)recover();
+      if((link.offline||returned)&&navigator.onLine===true)recover();
     }
   }
   await openEntry(first);

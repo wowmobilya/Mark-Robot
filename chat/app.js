@@ -49,8 +49,17 @@
     let note=doc.getElementById('wf-mark-chat-access');
     if(!denied){note?.remove();return;}
     doc.documentElement.classList.remove('wf-booting');
-    if(!note){note=doc.createElement('section');note.id='wf-mark-chat-access';note.setAttribute('role','status');doc.body.append(note);}
-    const words=copy(),text=doc.createElement('p'),signOut=doc.createElement('button');text.textContent=words[2];signOut.type='button';signOut.textContent=words[3];signOut.onclick=()=>account.requestLock();note.replaceChildren(text,signOut);
+    if(!note){
+      note=doc.createElement('section');note.id='wf-mark-chat-access';note.setAttribute('role','status');
+      const signOut=doc.createElement('button');signOut.type='button';
+      signOut.onclick=()=>root.WFAccountAccess?.requestLock?.();
+      note.append(doc.createElement('p'),signOut);doc.body.append(note);
+    }
+    // Foreground verification may emit the same decision repeatedly. Preserve
+    // focus and an in-progress tap, including during language changes.
+    const words=copy(),[text,signOut]=note.children;
+    if(text.textContent!==words[2])text.textContent=words[2];
+    if(signOut.textContent!==words[3])signOut.textContent=words[3];
   }
   // The standalone shell hides all other routes, including the default dashboard.
   // A route request rejected during foreground verification must be retried only
@@ -66,8 +75,9 @@
     return true;
   }
   root.WOWChatResume=Object.freeze({repair});
-  root.addEventListener('pageshow',repair);
-  doc.addEventListener('visibilitychange',repair);
+  function resume(){if(!doc.hidden){access();repair();}}
+  root.addEventListener('pageshow',resume);
+  doc.addEventListener('visibilitychange',resume);
   function ready(){
     name();access();
     const url=new URL(location.href);
@@ -246,7 +256,7 @@
     const test=appleWeb&&pushText('test')?add('button',pushText('test'),actions):null;
     if(test)test.hidden=true;
     const start=add('button',w[5]);
-    let state={},busy=false,failed=false,pending='',checked=false,testRequested=false;
+    let state={},busy=false,failed=false,pending='',checked=false,testRequested=false,refreshPending=false;
     const blocked=new Set(),missing=new Set();
     const linked=snap=>state.notifications&&snap?.status==='enabled'&&snap.bound;
     function requestable(name){
@@ -320,7 +330,15 @@
       if(busy||!live())return;
       busy=true;failed=false;paint();
       try{await task();}catch{failed=true;}
-      finally{pending='';busy=false;if(current())paint();}
+      finally{
+        pending='';busy=false;
+        // A permissions result can predate the trip to Settings. Fold foreground
+        // events into one quiet read, never another permission request.
+        if(refreshPending&&live()){
+          refreshPending=false;
+          run(inspect);
+        }else if(current())paint();
+      }
     }
     async function inspect(){
       if(port)state=await request('status');
@@ -421,7 +439,11 @@
     const calls=doc.querySelector('.wf-calling');
     if(calls)guard.observe(calls,{attributes:true,attributeFilter:['class']});
     root.addEventListener('wf-account-access-change',guardAccess,{signal});
-    doc.addEventListener('visibilitychange',()=>{if(live())run(inspect);},{signal});
+    doc.addEventListener('visibilitychange',()=>{
+      if(!live())return;
+      refreshPending=busy;
+      if(!busy)run(inspect);
+    },{signal});
     const unsubscribe=push?.subscribe?.(()=>{if(current()&&!busy)paint();});
     d.onclose=()=>{
       session.abort();guard.disconnect();unsubscribe?.();d.remove();

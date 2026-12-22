@@ -128,6 +128,10 @@ for(const locale of ['ar','en'])test('WOW Chat Android pack '+locale+' opens off
   await finish();
   await p.waitForFunction(()=>document.querySelector('.wf-chat-composer textarea')?.value==='');
   await p.locator('.wf-chat-back').tap();
+  // Clearing the composer precedes dispatch from the durable outbox. Keep
+  // navigating immediately, then wait for the intercepted send itself. The
+  // exact count is checked here and again after the remaining interactions.
+  for(let i=0;i<100&&!sent.length;i++)await new Promise(resolve=>setTimeout(resolve,10));
   assert.equal(sent.length,1);
   assert.equal(sent[0].text??sent[0].payload?.text,'New draft');
   await p.locator('.wf-chat-dock [data-tab=status]').tap();
