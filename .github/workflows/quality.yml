@@ -107,6 +107,9 @@ jobs:
       - name: Install browsers for the four WOW apps
         id: engines_ready
         run: npx playwright install --with-deps chromium webkit
+      - name: Verify founder identity and owner-only robot entry points
+        timeout-minutes: 3
+        run: node --test --test-concurrency=1 tests/mark-robot-identity.browser.cjs tests/suite-homes.browser.cjs
       - name: Verify accounting, showroom, management and chat interactions
         timeout-minutes: 6
         run: >-
