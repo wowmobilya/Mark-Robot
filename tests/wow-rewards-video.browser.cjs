@@ -139,9 +139,16 @@ for(const engine of [chromium,webkit])test('WOW Chat protected reward guide · '
     assert.equal(await viewer.getAttribute('data-role'),role);
     assert.equal(await viewer.locator('small').first().innerText(),locales[lang]);
     const fit=async()=>{
-      assert.ok(await viewer.evaluate(el=>el.matches(':modal')&&el.scrollWidth<=el.clientWidth+1&&
+      assert.ok(await viewer.evaluate((el,tablet)=>{
+        const box=el.getBoundingClientRect();
+        const fits=tablet
+          ? el.matches('section') && !el.closest('.wr-viewer:modal') &&
+            Math.abs(box.x)<1 && Math.abs(box.y)<1 &&
+            Math.abs(box.width-innerWidth)<1 && Math.abs(box.height-innerHeight)<1
+          : el.matches(':modal');
+        return fits&&el.scrollWidth<=el.clientWidth+1&&
         el.scrollHeight<=el.clientHeight+1&&el.querySelector('video').clientHeight>100&&
-        Array.from(el.querySelectorAll('button:not([hidden])')).every(b=>b.offsetHeight>=44)));
+        Array.from(el.querySelectorAll('button:not([hidden])')).every(b=>b.offsetHeight>=44);},Math.min(width,height)>=600));
     };
     await fit();
     assert.equal(await viewer.evaluate(el=>getComputedStyle(el).direction),lang==='ar'?'rtl':'ltr');
@@ -390,4 +397,55 @@ test('Chat rewards switch follows touch, handles short flicks and respects both 
     assert.equal(await segments.evaluate(el=>el.style.getPropertyValue('--wr-slide')),'');
   }
   assert.deepEqual(state.requests,[]);
+});
+
+
+test('Tablet guide uses the existing rewards page, handles rotation and returns to standings',async t=>{
+  const state=await fixture(t),browser=await chromium.launch();
+  t.after(()=>browser.close());
+  const page=await browser.newPage({hasTouch:true,isMobile:true,viewport:{width:711,height:968},
+    screen:{width:711,height:1138},locale:'ar',reducedMotion:'reduce'});
+  page.setDefaultTimeout(6000);
+  await open(page,state.url,'ar');
+  const trigger=action(page,'videoGuide'), screen=page.locator('section.wr-viewer');
+  await trigger.tap();await watch(page);
+  await action(page,'playVideo').tap();
+  await action(page,'playVideo').tap();
+  await page.locator('section.wr-viewer[data-playing-only]').waitFor();
+  await screen.locator('video').tap();
+  await page.locator('section.wr-viewer:not([data-playing-only])').waitFor();
+  await action(page,'playVideo').tap();
+  const before=await screen.locator('video').evaluate(v=>v.currentTime);
+  for(const [width,height] of [[711,968],[1138,541],[777,1164],[1164,777],[1280,800]]){
+    await page.setViewportSize({width,height});
+    await page.waitForFunction(()=>document.querySelector('.wr-viewer')?.offsetWidth===innerWidth);
+    assert.equal(await page.locator('dialog.wr-viewer').count(),0);
+    assert.deepEqual(await screen.boundingBox(),{x:0,y:0,width,height});
+    assert.deepEqual(await screen.locator('video').boundingBox(),{x:0,y:0,width,height});
+    assert.equal(await page.locator('.wr-layout').isVisible(),false);
+    assert.equal(await screen.evaluate(el=>getComputedStyle(el).animationName),'none');
+    assert.ok(await screen.evaluate(el=>[...el.querySelectorAll('button')].filter(b=>b.offsetWidth).every(b=>{
+      const r=b.getBoundingClientRect();
+      return r.width>=44&&r.height>=44&&r.left>=0&&r.top>=0&&r.right<=innerWidth&&r.bottom<=innerHeight&&
+        b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+    })));
+    const frame=await screen.locator('video').evaluate(v=>[getComputedStyle(v).objectFit,v.paused,Math.round(v.currentTime*10)]);
+    assert.deepEqual(frame,['contain',true,Math.round(before*10)]);
+    if(process.env.WOW_GUIDE_PREVIEW)await page.screenshot({path:path.join(process.env.WOW_GUIDE_PREVIEW,'guide-'+width+'x'+height+'.png')});
+  }
+  assert.equal(state.requests.length,1);
+  await page.locator('#wfWorkerRewards').evaluate(d=>d.dispatchEvent(new Event('cancel',{cancelable:true})));
+  await screen.waitFor({state:'detached'});
+  assert.ok(await trigger.evaluate(b=>b===document.activeElement));
+  assert.equal(await page.locator('.wr-layout').isVisible(),true);
+  await trigger.tap();await action(page,'closeVideo').tap();
+  await screen.waitFor({state:'detached'});
+  assert.equal(await page.locator('#wfWorkerRewards[data-guide-screen]').count(),0);
+  const desktop=await browser.newPage({viewport:{width:1280,height:800},hasTouch:false});
+  await open(desktop,state.url,'en');await action(desktop,'videoGuide').click();
+  const popup=desktop.locator('dialog.wr-viewer:modal');
+  await popup.waitFor({timeout:4500});
+  assert.ok((await popup.boundingBox()).width<1280);
+  await desktop.keyboard.press('Escape');
+  await popup.waitFor({state:'detached'});
 });

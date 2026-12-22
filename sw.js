@@ -1,11 +1,11 @@
 importScripts('./install-identity.js?v=683');
 importScripts('./modules/platform/push/wow-push-sw.js?v=691');
-const CACHE_NAME = 'wow-furniture-v816-cloud';
+const CACHE_NAME = 'wow-furniture-v817-cloud';
 const urlsToCache = [
   './chat/brand.css?v=637',
-  './app-updates.js?v=816',
-  './release-notes-browser.js?v=816',
-  './install-guide.js?v=816',
+  './app-updates.js?v=817',
+  './release-notes-browser.js?v=817',
+  './install-guide.js?v=817',
   './management/dashboard.js?v=813',
   './modules/chat/video-effects.js?v=813',
   './modules/chat/realtime-channel.js?v=813',
@@ -37,7 +37,7 @@ const urlsToCache = [
   './management/status-settings.js?v=785',
   './chat/team-card.css?v=814', './modules/communications/customer-automation.js?v=738', './modules/communications/customer-automation.css?v=738', './modules/finance/piecework-scan.js?v=768', './modules/finance/production-sync.js?v=772', './modules/finance/team-ledger.js?v=772', './modules/finance/company-books.js?v=784', './modules/finance/company-books.css?v=784', './modules/finance/company-books-offline.js?v=779', './modules/finance/company-switch.js?v=779', './modules/finance/company-switch.css?v=776', './modules/finance/cnc-reader.css?v=775', './modules/finance/cnc-dxf.js?v=775', './modules/finance/cnc-reader.js?v=775', './modules/finance/piecework-worker.js?v=775', './modules/business-apps/robot.css?v=775', './modules/business-apps/furniture-fairs.css?v=786', './modules/business-apps/furniture-fairs.js?v=786', './assets/noto-animated-emoji/thumbs-up.webp', './assets/noto-animated-emoji/red-heart.webp', './assets/noto-animated-emoji/tears-of-joy.webp', './assets/noto-animated-emoji/party-popper.webp', './modules/business-apps/robot.js?v=774', './modules/business-apps/robot-catalog.js?v=774', './subscription-workspace.js?v=794', './modules/finance/piecework-scan.css?v=768', './modules/finance/team-ledger.css?v=770', './modules/finance/piecework-worker.css?v=770',
   './modules/chat/status-transport.js?v=728', './modules/chat/status.js?v=763', './modules/chat/status.js?v=760', './modules/chat/status.css?v=738',
-  './worker-rewards.js?v=760', './worker-rewards.css?v=738', './modules/chat/settings.js?v=774',
+  './worker-rewards.js?v=817', './worker-rewards.css?v=817', './modules/chat/settings.js?v=774',
   './modules/chat/workspace.js?v=815', './modules/chat/workspace.js?v=783', './modules/chat/workspace.js?v=765', './modules/chat/workspace.js?v=760',
   './modules/chat/call-ui.js?v=760', './modules/chat/call-ui.css?v=768', './ui-motion.css?v=797', './ui-motion.css?v=789',
   './subscription-entry.css?v=716', './owner-invite.js?v=771', './subscription-entry.js?v=760',
