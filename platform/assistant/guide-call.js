@@ -279,7 +279,7 @@
       if(remote&&(!watchAudio||!callId||!live()||held()||(!hold&&!watchPaused)))return;
       muted=hold;watchPaused=remote&&hold;mute.setAttribute('aria-pressed',String(muted));
       if(playback||speakingLocal||['starting','listening','muted'].includes(root.dataset.phase)){cancelTurn();next();}
-      if(watchAudio&&callId)try{post('watchState',{requestId:callId,paused:muted});}catch{finish('ended');}
+      if(watchAudio&&callId)try{post('watchState',{requestId:callId,paused:muted,byWatch:watchPaused});}catch{finish('ended');}
     }
     const mute=button('mute',()=>setMuted(!muted),true);
     const sound=button('audio',()=>{
@@ -779,7 +779,7 @@
       if(bridge&&window.WowRobotCalls?.postMessage){
         startingCall=true;callId=id();activeSession=ongoing;pausedSession=paused;phase('starting');
         timeout=setTimeout(()=>{if(startingCall)finish('ended');},60000);
-        try{post('begin',{requestId:callId,...(owner?{watchAudio:true}:{})});}catch{finish('ended');}
+        try{post('begin',{requestId:callId,...(owner?{watchAudio:true,watchStandby:true}:{})});}catch{finish('ended');}
         return;
       }
       beginListening();
@@ -935,6 +935,12 @@
         clearTimeout(timeout);startingCall=permissionPending=false;
         background=msg.background===true;canRead=msg.speakLocal===true;
         watchAudio=owner&&msg.watchAudio===true&&background&&canRead;
+        if(watchAudio&&msg.watchStandby===true){
+          muted=watchPaused=true;
+          mute.setAttribute('aria-pressed','true');phase('muted');
+          return;
+        }
+        mute.setAttribute('aria-pressed','false');
         return beginListening();
       }
       if(!nativeId||msg?.requestId!==nativeId)return;

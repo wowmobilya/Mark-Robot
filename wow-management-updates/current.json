@@ -1,15 +1,15 @@
 {
   "packageName": "tr.com.wowfurniture.wowmanagement",
-  "versionCode": 51,
-  "versionName": "1.0.50",
-  "sha256": "1947c30332d42d44f7756bd9a8d9c3e082e92f0ec214b5bf4c843e6433f97a50",
-  "size": 22828609,
+  "versionCode": 52,
+  "versionName": "1.0.51",
+  "sha256": "4538febc72d8c68b7aa24dbc663aacdfa3ea84ebe8fb5da42ba0103ca3d394e1",
+  "size": 22836801,
   "notes": {
-    "en": "A five-column widget for chat, typing and voice. Hold and drag to widen an older one. In a call request, choose My watch to save a background or try Bluetooth call audio on Android 12+. Device support varies.",
-    "ar": "بطاقة بخمس خانات للمحادثة والكتابة والصوت. اضغط مطوّلًا واسحب لتوسيع القديمة. عند طلب مكالمة اختر «ساعتي» لحفظ الخلفية أو تجربة الصوت عبر بلوتوث على أندرويد 12 فأحدث، حسب دعم جهازك.",
-    "tr": "Sohbet, yazı ve ses için beş sütunlu widget. Eskisini genişletmek için basılı tutup sürükleyin. Android 12 ve üzeri cihazlarda arama penceresinden Saatim’i seçerek arka planı kaydedin veya desteklenen Bluetooth arama sesini deneyin.",
-    "fr": "Widget sur cinq colonnes. Maintenez puis étirez le précédent. Dans la demande d’appel, choisissez Ma montre pour enregistrer le fond ou tester les appels Bluetooth sous Android 12 ou plus, selon l’appareil.",
-    "ru": "Виджет на пять столбцов. Чтобы растянуть старый, удерживайте и потяните за края. В окне вызова выберите «Мои часы», чтобы сохранить фон или проверить звук звонка по Bluetooth на совместимых устройствах Android 12 и новее."
+    "en": "On Android 12+, choose My watch and Wait for Play before selecting your Bluetooth call device. Use the watch’s phone music controls within two minutes. Play resumes the muted session, Pause holds it. Compatibility varies. No watch app is required.",
+    "ar": "على أندرويد 12 فأحدث، اختر «ساعتي» وفعّل «انتظر زر التشغيل» ثم اختر جهاز المكالمات. من مشغّل موسيقى الهاتف على الساعة اضغط تشغيل خلال دقيقتين، أو إيقاف مؤقت للكتم. يختلف الدعم حسب الجهاز ولا يلزم تطبيق ساعة.",
+    "tr": "Android 12 ve üzeri için Saatim bölümünde Oynat ile başlat seçeneğini açıp Bluetooth arama cihazını seçin. İki dakika içinde saatin telefon müziği ekranından Oynat’a dokunun. Duraklat ile sesi kapatın. Cihaz desteği değişir. Saat uygulaması gerekmez.",
+    "fr": "Sous Android 12 ou plus, choisissez Ma montre, puis Attendre la lecture et le périphérique d’appel. Lancez la lecture sous deux minutes via les commandes musicales du téléphone sur la montre. Pause coupe le micro. Selon compatibilité, sans application sur la montre.",
+    "ru": "На Android 12 и новее откройте «Мои часы», выберите «Ждать нажатия ▶» и устройство для звонков. Включите музыку телефона кнопкой ▶ на часах в течение двух минут. Пауза выключает микрофон. Поддержка зависит от устройства. Приложение для часов не требуется."
   },
-  "url": "https://markrobot.wowfurniture.com.tr/wow-management-updates/releases/wow-management-51.apk"
+  "url": "https://markrobot.wowfurniture.com.tr/wow-management-updates/releases/wow-management-52.apk"
 }

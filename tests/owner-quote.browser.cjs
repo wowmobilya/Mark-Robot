@@ -350,6 +350,24 @@ test('Missing cashboxes use distinct company suggestions without auto-selecting 
  assert.deepEqual(await posts(p),[]);
 });
 
+test('Opt-in watch standby does not recognize speech until Play on this owner call',async t=>{
+ const p=await fixture(t,{width:390});
+ await p.locator('[data-guide=call]').tap();
+ const begin=await p.evaluate(()=>f.commands.at(-1));
+ assert.equal(begin.watchStandby,true);
+ const signal=(type,id=begin.requestId)=>p.evaluate(([type,id])=>f.reply(type,{background:true,speakLocal:true,watchAudio:true,watchStandby:true},id),[type,id]);
+ await signal('begun');
+ await p.evaluate(()=>f.hide(true));
+ await signal('watchPlay','stale');await p.waitForTimeout(300);
+ assert.equal(await p.evaluate(()=>f.listens.length),0);
+ await signal('watchPlay');await signal('watchPlay');
+ await p.waitForFunction(()=>f.listens.length===1,null,{timeout:3200});
+ await signal('watchPause');
+ assert.equal(await p.evaluate(()=>f.commands.filter(a=>a.action==='watchState').at(-1).byWatch),true);
+ await signal('ended');await signal('watchPlay');await p.waitForTimeout(300);
+ assert.equal(await p.evaluate(()=>f.listens.length),1);
+ assert.deepEqual(await sent(p),[]);
+});
 test('Watch controls need a live opted-in call and cannot undo a phone mute or approve a transaction',async t=>{
  const p=await fixture(t,{width:390});
  await p.locator('[data-guide=call]').tap();
