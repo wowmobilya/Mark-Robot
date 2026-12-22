@@ -2,7 +2,8 @@
 (()=>{
   'use strict';
   const words={
-    ask:["واو ربوت","WOW Robot","WOW Robot","WOW Robot","WOW Robot"],
+    ask:["مارك ربوت","Mark Robot","Mark Robot","Mark Robot","Mark Robot"],
+    guideTitle:["محادثة مع مارك ربوت","Talk to Mark Robot","Mark Robot ile konuş","Parler à Mark Robot","Поговорить с Mark Robot"],
     assistant:["مساعد الإدارة","Admin assistant","Yönetim asistanı","Assistant de gestion","Помощник администратора"],
     local:["أفهم طلبك على جهازك. أراجع البيانات معك قبل أي تعديل.","I process requests on this device and ask before any change.","İsteği bu cihazda yorumlar, değiştirmeden önce onayınızı isterim.","Je traite la demande sur cet appareil et demande votre accord avant toute modification.","Обрабатываю запросы на устройстве и запрашиваю подтверждение перед изменениями."],
     question:["شو حابب تعرف أو تغيّر؟","What should I check or change?","Neyi kontrol etmek istersiniz?","Que voulez-vous vérifier ?","Что хотите проверить?"],

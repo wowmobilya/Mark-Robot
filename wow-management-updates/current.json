@@ -1,15 +1,15 @@
 {
   "packageName": "tr.com.wowfurniture.wowmanagement",
-  "versionCode": 46,
-  "versionName": "1.0.45",
-  "sha256": "c47a038e5fe2582144037d57428f6ff6fc23e87181a0a0d1cf4fc32a3fde3d68",
-  "size": 21509137,
+  "versionCode": 47,
+  "versionName": "1.0.46",
+  "sha256": "3ea04a9a30a9402e0028e57e58b76b53deb28518c1ff187c65f401c444082bcc",
+  "size": 22500369,
   "notes": {
-    "en": "WOW Robot, the Mark assistant developed by Engineer Moataz Bellah Haj Shaban, now keeps your conversation on return. Voice pauses while your account is checked. End calls from the notification. Review drafts in Quick actions.",
-    "ar": "إضافة مساعد مارك باسم «واو ربوت»، من تطوير المهندس معتز بالله حاج شعبان. تبقى المحادثة عند العودة لنفس الحساب ويتوقف الاستماع مؤقتًا أثناء التحقق. أنهِ المكالمة من الإشعار، وراجع البروفرما والرسائل من «خيارات سريعة» مع نغمة إنجاز اختيارية.",
-    "tr": "Mühendis Moataz Bellah Haj Shaban’ın geliştirdiği Mark asistanı WOW Robot aynı hesaba dönünce konuşmayı korur. Doğrulama sırasında dinleme durur. Bildirimden aramayı bitirin. Hızlı seçeneklerden proforma ve mesajları inceleyin.",
-    "fr": "WOW Robot, l’assistant Mark développé par l’ingénieur Moataz Bellah Haj Shaban, conserve la conversation au retour sur le même compte. L’écoute est suspendue pendant la vérification. Raccrochez depuis la notification et relisez vos brouillons dans les actions rapides.",
-    "ru": "WOW Robot, помощник Mark от инженера Моатаза Беллаха Хадж Шаабана, сохраняет разговор при возврате в тот же аккаунт. Во время проверки микрофон приостановлен. Завершайте вызов из уведомления и проверяйте черновики в быстрых действиях."
+    "en": "In WOW Robot, preview six AI voices for online calls or use an installed phone voice. With WOW Chat access, review a message to an employee, team or group before confirming delivery. Verse is the default for new calls.",
+    "ar": "في «واو ربوت» من تطوير المهندس معتز بالله حاج شعبان، جرّب ستة أصوات ذكية للمكالمات عبر الإنترنت أو اختر صوت الهاتف. مع صلاحية واو شات، راجع رسالتك لموظف أو فريق أو مجموعة قبل تأكيد الإرسال. الصوت الافتراضي Verse بلهجة شامية عند اختيار العربية.",
+    "tr": "WOW Robot’ta çevrimiçi aramalar için altı yapay zekâ sesini dinleyin veya telefonun sesini seçin. WOW Chat erişiminiz varsa çalışana, ekibe ya da gruba iletinizi göndermeden önce kontrol edip onaylayın. Yeni aramalarda varsayılan ses Verse.",
+    "fr": "Dans WOW Robot, écoutez six voix de synthèse pour les appels en ligne ou choisissez la voix du téléphone. Avec l’accès à WOW Chat, relisez le message destiné à un employé, à une équipe ou à un groupe avant de confirmer l’envoi. Verse est la voix par défaut.",
+    "ru": "В WOW Robot прослушайте шесть голосов ИИ для онлайн-звонков или выберите голос телефона. Если у вас есть доступ к WOW Chat, проверьте сообщение сотруднику, команде или группе перед подтверждением отправки. По умолчанию выбран голос Verse."
   },
-  "url": "https://markrobot.wowfurniture.com.tr/wow-management-updates/releases/wow-management-46.apk"
+  "url": "https://markrobot.wowfurniture.com.tr/wow-management-updates/releases/wow-management-47.apk"
 }

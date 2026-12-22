@@ -2,6 +2,15 @@
    business records. The query selects a preview, never a URL, a request or a write. */
 (()=>{
   'use strict';
+  function guideRequest({question,lang,requestId,history,voice}){
+    // Only the current guide conversation can contribute context. Never pass
+    // local command previews, company selections or audio back to the server.
+    const pairs=Array.isArray(history)?history.slice(-2).filter(pair=>
+      typeof pair?.question==='string'&&pair.question.trim()&&pair.question.length<=400&&
+      typeof pair.answer==='string'&&pair.answer.trim()&&pair.answer.length<=800
+    ).map(({question,answer})=>({question,answer})):[];
+    return {question,lang,requestId,history:pairs,...(['fable','alloy','cedar','verse','ash','onyx'].includes(voice)?{voice}:{})};
+  }
   const intents=[
     ['expired','companies','warning','اشتراك منتهي اشتراكاتهم منتهية انتهى اشتراكه خلص منتهيه expired overdue aboneliği bitti süresi dolmuş expiré échéance просроченные истекли'],
     ['soon','companies','time','اشتراك قرب ينتهي باقي أيام تجديد بتنتهي قريب تنتهي قريبا soon expiring renewal yenileme bitiyor yakında bientôt renouveler скоро заканчивается'],
@@ -74,7 +83,7 @@
     root.append(dialog);
     const control=window.WFMarkPanel?.mount({node,mark,dialog,head,explain,close,notice,box,results,options,dismiss,update,live,language,t,access});
     // Keep help strictly separate from action selection, command previews and writes.
-    const guideTitle=['محادثة مع واو ربوت','Talk to WOW Robot','WOW Robot ile konuş','Parler à WOW Robot','Поговорить с WOW Robot'][['ar','en','tr','fr','ru'].indexOf(language)]||'Talk to WOW Robot';
+    const guideTitle=t('guideTitle');
     const guideDialog=node('dialog','ms-dialog mg-window'),guideHost=node('div','mg-host');
     const guideClose=mark(node('button','ms-close'),'close'),guideLink=mark(node('button','mg-entry',guideTitle),'sparkles');
     guideClose.setAttribute('aria-label',t('close'));guideDialog.setAttribute('aria-label',guideTitle);
@@ -95,16 +104,20 @@
         mounted=window.WFMarkGuide.mount({host:guideHost,language,active:visible,local,
           async ask(turn,signal){
             if(!visible()||signal.aborted)throw Error('INACTIVE');
-            const {question,lang}=turn;
-            if(lang==='ar'&&/(?:استهلاك|تكلفة|تكلفه|حدود|دقائق|دقايق|تمرير).{0,16}(?:مكالم|اتصال)|(?:مكالم|اتصال).{0,20}(?:دقائق|دقايق|استهلاك|تمرير)/u.test(question)){
-              return {answer:window.WFMarkGuide.callsText,clip:'calls'};
+            const request=guideRequest(turn);
+            const {question,lang,voice}=request;
+            if(!voice){
+              if(lang==='ar'&&/(?:استهلاك|تكلفة|تكلفه|حدود|دقائق|دقايق|تمرير).{0,16}(?:مكالم|اتصال)|(?:مكالم|اتصال).{0,20}(?:دقائق|دقايق|استهلاك|تمرير)/u.test(question)){
+                return {answer:window.WFMarkGuide.callsText,clip:'calls'};
+              }
+              const answer=local(question,lang);
+              const short=question.trim().split(/\s+/u).length<=6;
+              if(answer&&(short||window.WFMarkGuideHelp.topics(lang).some(t=>t.title===question||(t.id==='creator'&&t.answer===answer))))return {answer};
             }
-            const answer=local(question,lang);
-            const short=question.trim().split(/\s+/u).length<=6;
-            if(answer&&(short||window.WFMarkGuideHelp.topics(lang).some(t=>t.title===question||(t.id==='creator'&&t.answer===answer))))return {answer};
-            const reply=await access.request('guide.ask',turn,()=>visible()&&!signal.aborted,signal);
-            if(!visible()||signal.aborted||typeof reply?.answer!=='string'||reply.answer.length>800)throw Error('NO_ANSWER');
-            return {answer:reply.answer};
+            const reply=await access.request('guide.ask',request,()=>visible()&&!signal.aborted,signal);
+            if(!visible()||signal.aborted)throw Error('INACTIVE');
+            if(typeof reply?.answer!=='string'||!reply.answer.trim()||reply.answer.length>800)throw Error('NO_ANSWER');
+            return {answer:reply.answer,...(voice&&typeof reply.speech==='string'?{speech:reply.speech}:{})};
           }
         });
         guideClose.focus({preventScroll:true});

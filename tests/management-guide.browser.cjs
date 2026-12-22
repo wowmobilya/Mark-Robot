@@ -15,7 +15,7 @@ for (const [engine,lang] of [[chromium,'ar'],[webkit,'en']]) test('Owner guide, 
     name:'Fixture Employee Name',username:'fixture_login',status:'active',sessionVersion:1,
     permissions:['chat.view','chat.edit','invoices.view','products.view','finance.view','reports.view']};
   const identity={currentAccount:actor,accounts:[actor],audit:[],revision:1,allowedApps:['management','accounting','showroom','chat']};
-  const turns=[];
+  const turns=[], deliveries=[];
   await page.addInitScript(()=>{window.updateCalls=[];window.WowAppUpdatesPort={postMessage:name=>window.updateCalls.push(name)};});
   await page.route('**/*',async route=>{
     const req=route.request(),u=new URL(req.url());
@@ -24,6 +24,8 @@ for (const [engine,lang] of [[chromium,'ar'],[webkit,'en']]) test('Owner guide, 
       // The packaged Android shell may inject the management guide separately.
       if(!html.includes('management/guide.js'))html=html.replace('<script src="management/dashboard.js',
         '<link rel="stylesheet" href="/platform/assistant/guide-call.css"><script defer src="/platform/assistant/guide-call.js"></script><script defer src="/management/guide.js"></script><script src="management/dashboard.js');
+      if(!html.includes('management/robot-drafts.js'))html=html.replace('<script src="management/dashboard.js',
+        '<link rel="stylesheet" href="/management/robot-drafts.css"><script defer src="/management/robot-drafts.js"></script><script src="management/dashboard.js');
       return route.fulfill({contentType:'text/html',body:html});
     }
     if(u.origin!==origin)return route.abort();
@@ -35,6 +37,9 @@ for (const [engine,lang] of [[chromium,'ar'],[webkit,'en']]) test('Owner guide, 
         name:i===83?'آخر عضو':('Name'.repeat(12)+' '+i),canView:true,canPost:true,canEdit:true}))}});
     if(u.pathname==='/mark-admin-guide'||u.pathname==='/wow-cloud'||u.pathname==='/mark-subscriptions'){
       const {action}=req.postDataJSON();
+      if(action==='chat.people')return route.fulfill({json:{ok:true,people:[]}});
+      if(action==='chat.rooms')return route.fulfill({json:{ok:true,rooms:[{kind:'group',id:'f59c9fe1-536f-4de3-bbf7-91d460790004',name:'Assembly'}]}});
+      if(action==='chat.send'){deliveries.push(req.postDataJSON());return route.fulfill({json:{ok:true,id:'123'}});}
       if(action==='guide.owner'){
         turns.push(req.postDataJSON());
         return route.fulfill({json:{ok:true,answer:'remote fixture'}});
@@ -78,6 +83,16 @@ for (const [engine,lang] of [[chromium,'ar'],[webkit,'en']]) test('Owner guide, 
   await input.fill('General workflow help');await input.press('Enter');
   await dialog.getByText(/remote fixture/).waitFor({timeout:3000});
   assert.equal(turns.length,1);assert.ok(!JSON.stringify(turns[0]).includes('fixture_login'));
+  await dialog.locator('.mg-quick').tap();
+  await dialog.locator('.mg-group').tap();
+  await dialog.locator('[data-draft-field=text]').fill('راجع الطلب');
+  await dialog.locator('[data-draft-action=chat]').tap({timeout:2500});
+  await dialog.locator('.mg-draft-roster button').filter({hasText:'Assembly'}).tap({timeout:3500});
+  assert.equal(deliveries.length,0);
+  await dialog.locator('[data-draft-action=send]').tap();
+  await dialog.locator('.mg-answer').filter({hasText:'Assembly'}).waitFor({timeout:3500});
+  assert.equal(deliveries.length,1);assert.equal(deliveries[0].text,'راجع الطلب');
+  assert.equal(deliveries[0].roomId,'f59c9fe1-536f-4de3-bbf7-91d460790004');
   // Returning to a verified owner may pause commands but never wipes the
   // conversation, starts input, or resubmits a question.
   const pause=await page.evaluate(()=>{

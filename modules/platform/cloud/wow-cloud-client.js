@@ -724,7 +724,7 @@
 
       const status=action==='workerRewards.guide'||/^chat\.status\.(list|media|post|view|viewers|delete|feedback|settings|configure|restrict)$/.test(action);
       const publishing=action==='chat.status.post';
-      const timeout=controller?setTimeout(()=>controller.abort(),action==='chat.parts.put'?150000:publishing?90000:15000):null;
+      const timeout=controller?setTimeout(()=>controller.abort(),action==='chat.parts.put'?150000:publishing?90000:action==='guide.owner'&&payload.voice?24000:15000):null;
       let response,body;
       try{
         const subscriptions=['subscription.apply','subscription.reply','subscription.request','subscription.status','subscription.members.list','subscription.members.set','subscription.orderMail.get','subscription.orderMail.set'].includes(action);

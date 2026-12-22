@@ -162,11 +162,11 @@ export function buildBusinessStartup(root, chat=false, lazy=new Map(), managemen
     (tag,url)=>excluded.has(url.split('?')[0])?'':tag);
   // Owner guidance ships in the signed Management workspace only, after login assets.
   if(management){
-    const anchor='<script src="management/dashboard.js?v=802" defer></script>';
+    const anchor='<script src="management/dashboard.js?v=803" defer></script>';
     if(!html.includes(anchor))throw Error('Missing WOW Management entry');
-    html=html.replace(anchor,'<link rel="stylesheet" href="platform/assistant/guide-call.css?v=801">'+
-      '<script src="platform/assistant/guide-call.js?v=802" defer></script>'+
-      '<link rel="stylesheet" href="management/robot-drafts.css?v=800"><script src="management/robot-drafts.js?v=800" defer></script><script src="management/guide.js?v=800" defer></script>'+anchor);
+    html=html.replace(anchor,'<link rel="stylesheet" href="platform/assistant/guide-call.css?v=803">'+
+      '<script src="platform/assistant/guide-call.js?v=803" defer></script>'+
+      '<link rel="stylesheet" href="management/robot-drafts.css?v=803"><script src="management/robot-drafts.js?v=803" defer></script><script src="management/guide.js?v=800" defer></script>'+anchor);
   }
   const release=html.match(/src="app-updates\.js\?v=(\d+)" defer data-release="\1"/)?.[1];
   if (!release || !fs.readFileSync(path.join(root,'sw.js'),'utf8').includes('wow-furniture-v'+release+'-cloud'))
@@ -210,6 +210,7 @@ export function buildBusinessStartup(root, chat=false, lazy=new Map(), managemen
   }
   files.add('management/icon-192.png');
   if(management)files.add('assets/mark-chat-doodles.svg?v=293');
+  if(management)for(const voice of ['fable','alloy','cedar','verse','ash','onyx'])files.add('assets/robot-voice-preview/'+voice+'.mp3');
   if(management)for(const n of [1,2,3])files.add('assets/mark-server-guide/ar-'+n+'.mp3');
   // These files are normally inserted by the owner shell as it is parsed.
   // Keep the management login independent of the browser cache and the network.

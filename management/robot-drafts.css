@@ -46,6 +46,13 @@
 .mg-guide .mg-draft select {padding-inline-end:24px}
 .mg-guide .mg-draft [aria-invalid=true] {outline:2px solid var(--mc-stop)}
 .mg-guide .mg-draft-review {padding:12px;border-radius:16px;background:var(--mg-fill)}
+.mg-guide .mg-draft-roster {display:grid;grid-template-columns:minmax(0,1fr);gap:6px;max-height:clamp(9rem,32dvh,22rem);overflow:auto;overscroll-behavior:contain;padding:3px}
+.mg-guide .mg-draft-roster:empty,.mg-guide .mg-draft-review > .mg-status:empty {display:none}
+:is(#content,body) dialog .mg-guide .mg-draft-roster button.mg-btn:not([hidden]) {background:var(--mc-panel);border-radius:13px;justify-content:start;text-align:start}
+.mg-guide .mg-draft-roster bdi,.mg-guide .mg-draft-to {min-width:0;overflow-wrap:anywhere}
+.mg-guide .mg-draft-to {padding:9px 12px;border-radius:13px;font-weight:700;background:var(--mc-panel);color:var(--mc-ink)}
+.mg-guide .mg-draft :is(button,input,textarea,select):focus-visible {outline:2px solid var(--mc-meter);outline-offset:1px}
+.mg-guide .mg-draft [data-draft-action=chat] {flex-basis:100%}
 .mg-guide .mg-draft-preview {margin:0;text-align:start;white-space:pre-wrap;overflow-wrap:anywhere;user-select:text}
 .mg-guide .mg-draft-paper {position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;border:none}
 @container (min-width:32rem) {
@@ -59,6 +66,6 @@
   .mg-guide .mg-draft-item {grid-template-areas:"name" "qty" "price" "amount" "remove"}
 }
 @media(prefers-reduced-motion:no-preference) {
-  html:not([data-wf-motion=reduced]) .mg-guide .mg-draft-item {animation:mg-draft-in .14s ease-out}
+  html:not([data-wf-motion=reduced]) .mg-guide :is(.mg-draft-item,.mg-draft-review:not([hidden]),.mg-draft-to) {animation:mg-draft-in .14s ease-out}
 }
 @keyframes mg-draft-in {from{transform:translateY(3px);opacity:.65}}

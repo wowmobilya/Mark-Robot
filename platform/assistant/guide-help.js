@@ -10,7 +10,7 @@
 
   // Platform dashboard, company setup and owner activation.
   add('creator','',
-    ['مين طوّر مارك روبوت؟','المهندس معتز بالله حاج شعبان هو مؤسّس مارك روبوت ومصمّمه ومطوّره. بعنايته بتفاصيل الشغل اليومي طوّر إرشادات واو ربوت حتى يوصّلك للخطوات اللي بتحتاجها بسهولة.'],
+    ['مين طوّر مارك ربوت؟','المهندس معتز بالله حاج شعبان هو مؤسّس مارك ربوت ومصمّمه ومطوّره. اهتمّ بتفاصيل شغلك اليومي حتى أقدر أرشدك خطوة بخطوة داخل إدارة مارك.'],
     ['Who developed Mark Robot?','Engineer Moataz Bellah Haj Shaban founded, designed and developed Mark Robot. His work shaping and refining Mark’s in-app guidance makes everyday tasks easier to follow.'],
     ['Mark Robot’u kim geliştirdi?','Mühendis Moataz Bellah Haj Shaban, Mark Robot’un kurucusu, tasarımcısı ve geliştiricisidir. Uygulama içindeki Mark rehberini özenle geliştirerek adımları takip etmeyi kolaylaştırdı.'],
     ['Qui a développé Mark Robot ?','L’ingénieur Moataz Bellah Haj Shaban a fondé, conçu et développé Mark Robot. Il a façonné et amélioré les conseils de Mark pour vous guider pas à pas dans le logiciel.'],
@@ -184,7 +184,7 @@
   const privateOrLive=/(?:^| )(?:كم|قديش|اديش|رصيد|رصيدي|رقم|شو حاله|شو وضع|شو اخبار|مين عنده|كم باقي|حاليا|اليوم|الان|هلق|how many|how much|right now|today|my balance|combien|aujourd hui|actuellement|kac|bugun|сколько|сегодня|сейчас)(?: |$)/u;
   function answer(question,lang){
     if(typeof question!=='string'||question.length>320||/[\p{N}@<>]|https?:|www\./iu.test(question))return '';
-    const query=normalize(question).replace(/^(?:(?:يا واو ر(?:و)?بوت|واو ر(?:و)?بوت|يا مارك|مارك|لو سمحت|من فضلك|مرحبا|اهلا|انت|please|hey mark|bonjour|пожалуиста) )+/u,'');
+    const query=normalize(question).replace(/^(?:(?:(?:يا )?(?:واو رو?بوت|مارك(?: رو?بوت)?)|لو سمحت|من فضلك|مرحبا|اهلا|انت|please|hey mark(?: robot)?|mark robot(?! u )|bonjour|пожалуиста) )+/u,'');
     if(!query||privateOrLive.test(query))return '';
     const index=locale(lang);
     if(creatorQuestions.some(pattern=>pattern.test(query)))return creator.copy[index][1];

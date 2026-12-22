@@ -225,19 +225,35 @@
       try{
         dialog.showModal();
         const local=root.WOWOwnerGuide.answer;
-        view.handle=root.WFMarkGuide.mount({host,language:lang,mode:'owner',active,local,
+        const chat=()=>active()&&!doc.hidden&&access()?.appAllowed?.('chat')===true&&
+          session()?.client?.can?.('chat.view')===true&&session()?.client?.can?.('chat.edit')===true;
+        const delivery={
+          allowed:chat,
+          async request(action,payload){
+            function assertAuthorized(){
+              if(!chat()||!['chat.people','chat.rooms','chat.direct','chat.send'].includes(action))throw Error('ACCESS_DENIED');
+            }
+            assertAuthorized();
+            const result=await session().client.request(action,payload,{assertAuthorized});
+            assertAuthorized();
+            return result;
+          }
+        };
+        view.handle=root.WFMarkGuide.mount({host,language:lang,mode:'owner',active,local,delivery,
+          preferenceScope:session().workspaceId+'.'+session().actor.id,
           retaining:()=>guide===view&&view.paused&&dialog.open&&dialog.isConnected&&key===guideScope(true),
-          async ask({question,history,lang:language,requestId},signal){
+          async ask({question,history,lang:language,requestId,voice},signal){
             function assertAuthorized(){
               if(signal?.aborted||!active())throw Object.assign(Error('ACCESS_DENIED'),{code:'ACCESS_DENIED'});
             }
             assertAuthorized();
-            const answer=local(question,language);
+            const spoken=['fable','alloy','cedar','verse','ash','onyx'].includes(voice);
+            const answer=!spoken&&local(question,language);
             if(answer)return {answer};
-            const turn={question,lang:language,requestId,history:history.slice(-2).map(({question,answer})=>({question,answer}))};
+            const turn={question,lang:language,requestId,...(spoken?{voice}:{}),history:history.slice(-2).map(({question,answer})=>({question,answer}))};
             const result=await session().client.request('guide.owner',turn,{signal,assertAuthorized});
             assertAuthorized();
-            return {answer:result?.answer,...(result?.draft?{draft:result.draft}:{})};
+            return {answer:result?.answer,...(spoken&&typeof result?.speech==='string'?{speech:result.speech}:{}),...(result?.draft?{draft:result.draft}:{})};
           }});
         pinControl(host,view,active);
         // Existing offline tools remain reachable without a duplicate launcher.

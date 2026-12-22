@@ -1,14 +1,14 @@
 {
   "packageName": "tr.com.wowfurniture.markrobot.admin",
-  "versionCode": 31,
-  "versionName": "1.0.30",
-  "sha256": "a756f73d8e12f7d43238e3c76523c8e3638ba868aaa6f487ba0a4ed59d3fb51b",
-  "size": 1607280,
+  "versionCode": 32,
+  "versionName": "1.0.31",
+  "sha256": "db85e164c6fae6787ac23770801c8a340bbda687537abb5ac992ec3976f2d31b",
+  "size": 1611376,
   "releaseNotes": {
-    "ar": "إضافة مساعد مارك باسم «واو ربوت»، من تطوير المهندس معتز بالله حاج شعبان. أضف اختصاره إلى الشاشة الرئيسية وافتحه بعد تسجيل الدخول. بعد موافقتك تستمر المكالمة عند إطفاء الشاشة ويمكنك إنهاؤها من الإشعار. تُسمع الإجابة بتسجيلها الأصلي إن توفّر، وإلا تظهر كتابةً.",
-    "en": "WOW Robot, the Mark assistant developed by Engineer Moataz Bellah Haj Shaban, has a Home screen shortcut. Sign in to use it. With your permission, calls continue with the screen off. End them from the notification. Answers use original recordings when available and text otherwise.",
-    "tr": "Mühendis Moataz Bellah Haj Shaban’ın geliştirdiği Mark asistanı WOW Robot için ana ekran kısayolu ekleyin. Oturum açtıktan sonra izninizle ekran kapalıyken de görüşebilir, bildirimden bitirebilirsiniz. Yanıtın özgün ses kaydı varsa çalınır, yoksa metin gösterilir.",
-    "fr": "Ajoutez à l’accueil WOW Robot, l’assistant Mark développé par l’ingénieur Moataz Bellah Haj Shaban. Connectez-vous pour l’utiliser. Avec votre accord, l’appel continue écran éteint. Raccrochez depuis la notification. Si la réponse possède un enregistrement original, il est lu. Sinon, elle s’affiche en texte.",
-    "ru": "Добавьте на главный экран WOW Robot, помощника Mark от инженера Моатаза Беллаха Хадж Шаабана. Войдите в аккаунт. С вашего согласия разговор продолжается с выключенным экраном. Завершите его из уведомления. Если есть оригинальная запись ответа, она воспроизводится. Иначе выводится текст."
+    "ar": "أصبح اسم مساعد إدارة مارك «مارك ربوت»، من تطوير المهندس معتز بالله حاج شعبان. جرّب ستة أصوات ذكية للمكالمات عبر الإنترنت أو اختر صوت الهاتف المثبّت. يبقى الرد ظاهرًا كتابةً. الصوت الافتراضي Verse بلهجة شامية عند اختيار العربية.",
+    "en": "The Mark Admin assistant developed by Engineer Moataz Bellah Haj Shaban is now called Mark Robot. Preview six AI voices for online calls, or use an installed phone voice. Replies also appear in writing. Verse is the default for new calls.",
+    "tr": "Mühendis Moataz Bellah Haj Shaban’ın geliştirdiği Mark Yönetim asistanının yeni adı Mark Robot. Çevrimiçi görüşmeler için altı yapay zekâ sesini dinleyin veya telefondaki bir sesi seçin. Yanıtlar ekranda da kalır. Yeni aramalarda varsayılan ses Verse.",
+    "fr": "L’assistant de Mark Admin, développé par l’ingénieur Moataz Bellah Haj Shaban, s’appelle désormais Mark Robot. Écoutez six voix de synthèse pour les appels en ligne ou choisissez une voix installée sur le téléphone. Les réponses restent à l’écran. Verse est la voix par défaut.",
+    "ru": "Помощник Mark Admin, разработанный инженером Моатазом Беллахом Хадж Шаабаном, теперь называется Mark Robot. Прослушайте шесть голосов ИИ для онлайн-звонков или выберите голос телефона. Текст ответов остаётся на экране. По умолчанию выбран голос Verse."
   }
 }

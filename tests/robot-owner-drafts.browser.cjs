@@ -44,7 +44,7 @@ for (const engine of [chromium,firefox,webkit]) test('Private, editable WOW Robo
       await page.evaluate(({language,draft})=>{
         window.controller?.dispose();
         document.documentElement.dir=language==='ar'?'rtl':'ltr';
-        window.controller=WOWRobotDrafts.mount({host:document.querySelector('.mg-editor'),draft,language:()=>language,active:()=>window.current});
+        window.controller=WOWRobotDrafts.mount({host:document.querySelector('.mg-editor'),draft,language:()=>language,active:()=>window.current,delivery:window.delivery});
       },{language,draft});
     }
     const field=key=>page.locator('[data-draft-field="'+key+'"]');
@@ -98,6 +98,7 @@ for (const engine of [chromium,firefox,webkit]) test('Private, editable WOW Robo
     assert.equal((await events()).length,2);
     await page.setViewportSize({width:820,height:820});
     await mount('en',{kind:'message',recipient:'Team A',text:'Review tomorrow'});
+    assert.equal(await action('chat').count(),0);
     await action('share').click();
     assert.equal((await events()).length,2);
     await field('text').fill('Revised');
@@ -119,6 +120,116 @@ for (const engine of [chromium,firefox,webkit]) test('Private, editable WOW Robo
     assert.equal(await page.locator('.mg-draft-manual').inputValue(),'Bonjour');
     await page.evaluate(()=>{window.current=false;dispatchEvent(new Event('wf-cloud-session-change'));});
     assert.equal(await page.locator('.mg-draft').count(),0);
+    // No external transport. A suggested recipient is not a destination.
+    await page.evaluate(()=>{
+      window.current=true;
+      window.allowed=false;
+      const id=i=>'f59c9fe1-536f-4de3-bbf7-91d46079000'+i;
+      if (!crypto.randomUUID) {
+        let sequence=0;
+        Object.defineProperty(crypto,'randomUUID',{value:()=>id(++sequence)});
+      }
+      window.calls=[];window.sent=[];
+      window.roster=[
+        {name:'Owner',username:'owner',owner:true,id:id(0)},
+        {name:'Maya',username:'maya1',owner:false,id:id(1)},
+        {name:'Maya',username:'maya2',owner:false,id:id(2)},
+        {name:'Customer',role:'customer',username:'buyer',owner:false,id:id(3)}
+      ];
+      window.rooms=[{kind:'group',id:id(4),name:'Assembly'},{kind:'team',id:id(5),name:''},{kind:'direct',name:'Buyer',id:id(6)}];
+      window.delivery={
+        allowed:()=>window.allowed,
+        request:async(action,payload)=>{
+          window.calls.push([action,payload]);
+          if(action==='chat.people'&&payload.staffOnly===true)return {people:window.roster.filter(p=>p.username.includes(payload.query))};
+          if(action==='chat.rooms')return {rooms:window.rooms};
+          if(action==='chat.direct')return {roomId:id(7)};
+          if(action==='chat.send'){
+            if(window.defer)return new Promise(resolve=>window.complete=resolve);
+            if(window.badReceipt)return {queued:true,id:'123'};
+            return {id:'998877'};
+          }
+          throw Error(action);
+        },
+        onSent:info=>window.sent.push(info)
+      };
+    });
+    const sample={kind:'message',recipient:'Maya',text:'  جاهز للشحن  '};
+    const recipients=page.locator('.mg-destination');
+    const calls=action=>page.evaluate(action=>window.calls.filter(([name])=>name===action).map(([,data])=>data),action);
+    const sent=()=>page.evaluate(()=>window.sent);
+    await mount('ar',sample);
+    assert.equal(await action('chat').count(),0);
+    await page.evaluate(()=>window.allowed=true);
+    await mount('en',{kind:'proforma'});
+    assert.equal(await action('chat').count(),0);
+    await page.setViewportSize({width:320,height:720});
+    for (const lang of ['en','tr','ru','fr','ar']) {
+      await mount(lang,sample);
+      await action('chat').click();
+      await recipients.first().waitFor();
+      assert.equal(await recipients.count(),4);
+      assert.equal(await page.locator('.mg-draft').evaluate(n=>n.scrollWidth<=n.clientWidth+1),true,lang);
+      await action('cancel').click();
+    }
+    assert.deepEqual(await calls('chat.send'),[]);
+    await action('chat').click();
+    await field('search').fill('maya2');
+    await recipients.filter({hasText:'@maya2'}).click();
+    assert.match(await page.locator('.mg-draft-to').textContent(),/@maya2/);
+    assert.deepEqual(await calls('chat.direct'),[]);
+    await field('text').fill('راجع الطلب');
+    assert.equal(await action('send').count(),0);
+    await action('chat').click();
+    await recipients.filter({hasText:'@maya2'}).click();
+    await page.evaluate(()=>window.roster[2].name='Changed');
+    await action('send').click();
+    assert.deepEqual(await calls('chat.direct'),[]);
+    assert.deepEqual(await sent(),[]);
+    await action('chat').click();
+    await recipients.filter({hasText:'@maya1'}).click();
+    await page.evaluate(()=>window.badReceipt=true);
+    await action('send').click();
+    assert.deepEqual(await calls('chat.direct'),[{targetId:'f59c9fe1-536f-4de3-bbf7-91d460790001'}]);
+    assert.deepEqual(await sent(),[]);
+    await page.evaluate(()=>window.badReceipt=false);
+    await action('send').click();
+    const [first,second]=await calls('chat.send');
+    assert.equal(first.roomId,'f59c9fe1-536f-4de3-bbf7-91d460790007');
+    assert.equal(first.draftRevision,null);
+    assert.match(first.requestId,/^[a-f0-9-]{36}$/i);
+    assert.deepEqual(first,second);
+    assert.deepEqual(await sent(),[{kind:'message',text:'راجع الطلب',recipient:'Maya · @maya1'}]);
+    assert.equal(await action('chat').isVisible(),false);
+    await field('recipient').fill('Maya');
+    await action('chat').click();
+    await recipients.filter({hasText:'@maya1'}).click();
+    assert.equal(await action('send').count(),0);
+    assert.equal((await calls('chat.send')).length,2);
+    await field('text').fill('مرحبا');
+    await action('chat').click();
+    await recipients.filter({hasText:'Assembly'}).click();
+    await action('send').click();
+    const group=(await calls('chat.send')).at(-1);
+    assert.equal(group.roomId,'f59c9fe1-536f-4de3-bbf7-91d460790004');
+    assert.notEqual(group.requestId,first.requestId);
+    assert.equal((await sent()).length,2);
+    await mount('en',sample);
+    await action('chat').click();
+    await recipients.filter({hasText:'Company team'}).click();
+    await page.evaluate(()=>window.allowed=false);
+    await action('send').click();
+    assert.equal((await calls('chat.send')).length,3);
+    await page.evaluate(()=>{window.allowed=true;window.defer=true;});
+    await mount('en',sample);
+    await action('chat').click();
+    await recipients.filter({hasText:'Company team'}).click();
+    await action('send').click();
+    assert.equal(await action('send').isDisabled(),true);
+    assert.equal((await calls('chat.send')).at(-1).roomId,'f59c9fe1-536f-4de3-bbf7-91d460790005');
+    await page.evaluate(()=>{window.current=false;dispatchEvent(new Event('wf-cloud-session-change'));window.complete({id:'456'});});
+    assert.equal(await page.locator('.mg-draft').count(),0);
+    assert.equal((await sent()).length,2);
     assert.deepEqual(errors,[]);
     assert.deepEqual(requests,[]);
   } finally {

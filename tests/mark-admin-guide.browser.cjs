@@ -4,7 +4,7 @@ const assert=require('node:assert/strict');
 const path=require('node:path');
 const {chromium,webkit}=require('playwright');
 const root=path.resolve(__dirname,'..');
-async function fixture(t,mode='local',lang='ar',width=360,engine=chromium){
+async function fixture(t,mode='local',lang='ar',width=360,engine=chromium,useAppDefault=false){
   const browser=await engine.launch();
   t.after(()=>browser.close());
   const p=await browser.newPage({viewport:{width,height:740},hasTouch:true,serviceWorkers:'block',
@@ -14,6 +14,7 @@ async function fixture(t,mode='local',lang='ar',width=360,engine=chromium){
   t.after(()=>assert.deepEqual(errors,[]));
   await p.route('**/*',r=>{
     const u=new URL(r.request().url());
+    if(/^\/assets\/robot-voice-preview\/[a-z]+\.mp3$/.test(u.pathname))return r.fulfill({path:path.join(root,u.pathname)});
     if(u.pathname==='/platform/')return r.fulfill({contentType:'text/html',body:`<!doctype html>
       <html data-wf-mark-admin lang="${lang}" dir="${lang==='ar'?'rtl':'ltr'}" data-theme="${lang==='ar'?'dark':'light'}">
       <meta charset="utf-8"><meta name=viewport content="width=device-width,initial-scale=1">
@@ -36,7 +37,9 @@ async function fixture(t,mode='local',lang='ar',width=360,engine=chromium){
     await p.addStyleTag({path:path.join(root,'management/robot-drafts.css')});
     await p.addScriptTag({path:path.join(root,'management/robot-drafts.js')});
   }
-  await p.evaluate(({mode,lang})=>{
+  await p.evaluate(({mode,lang,useAppDefault})=>{
+    // Existing installations can keep original-only answers regardless of the new default.
+    if(!useAppDefault)localStorage.setItem('wow.guide.replyVoice.'+(mode.startsWith('owner')?'owner.temporary':'founder'),'original');
     const fake=window.fake={utterances:[],listens:[],sent:[],native:[],active:true,aborts:0,stops:0,online:true};
     Object.defineProperty(navigator,'onLine',{get:()=>fake.online});
     const fakeGlobal=(k,value)=>Object.defineProperty(window,k,{value,configurable:true});
@@ -70,7 +73,8 @@ async function fixture(t,mode='local',lang='ar',width=360,engine=chromium){
       getVoices:()=>[{lang,localService:true}],speak:u=>fake.utterances.push(u),
       cancel(){fake.stops++;fake.utterances.at(-1)?.onend();}
     });
-    if(mode==='native'||mode==='ownerVoice'){
+    if(mode==='ownerDevice'||mode==='adminDevice')window.WowRobotCalls={postMessage(){}};
+    if(['ownerDevice','adminDevice','native','ownerVoice'].includes(mode)){
       window.MarkAdminVoice={postMessage:value=>fake.native.push(JSON.parse(value))};
       fake.reply=(type,extra={},id=fake.native.at(-1).requestId)=>MarkAdminVoice.onmessage({data:JSON.stringify({type,...extra,requestId:id})});
     }
@@ -89,6 +93,7 @@ async function fixture(t,mode='local',lang='ar',width=360,engine=chromium){
     window.view=WFMarkGuide.mount({host:document.querySelector('#host'),mode:mode.startsWith('owner')?'owner':mode,language:lang,active:()=>fake.active,
       async ask(data,signal){
         fake.sent.push(data);fake.signal=signal;
+        if(fake.speech&&data.voice)return {answer:'قياس',speech:fake.speech};
         if(fake.wait)return new Promise(resolve=>{fake.finish=resolve;});
         if(fake.unavailable)throw Error('internal service details');
         if(fake.draft)return {answer:'review',draft:fake.draft};
@@ -96,7 +101,7 @@ async function fixture(t,mode='local',lang='ar',width=360,engine=chromium){
         return {answer:'<b>ok</b> '+data.question};
       },
       local:question=>'local '+question});
-  },{mode,lang});
+  },{mode,lang,useAppDefault});
   await p.evaluate(()=>document.fonts.ready);
   assert(await p.evaluate(()=>document.querySelector('dialog').scrollWidth<=document.querySelector('dialog').clientWidth+1));
   assert(await p.evaluate(()=>{
@@ -384,4 +389,65 @@ test('chime only on a completed answer and switch off without another submission
   await send('test');assert.equal(await p.evaluate(()=>fake.tones),2);
   await action(p,'tone');await send('again');
   assert.deepEqual(await p.evaluate(()=>[fake.tones,fake.sent.length]),[2,2]);
+});
+
+for(const mode of ['ownerDevice','adminDevice'])test('Spoken replies wait for explicit selection and completion '+mode,async t=>{
+  const p=await fixture(t,mode,'ar',320);
+  assert.equal(await p.locator('.mg-name strong').textContent(),mode==='ownerDevice'?'واو ربوت':'مارك ربوت');
+  await action(p,'info');
+  const phone=p.locator('[data-sound=device]');
+  assert.equal(await phone.getAttribute('aria-pressed'),'false');
+  await phone.click();
+  assert.equal(await phone.getAttribute('aria-pressed'),'true');
+  assert(await p.evaluate(()=>document.querySelector('.mg-guide').scrollWidth<=innerWidth+1));
+  await action(p,'call');
+  await p.evaluate(()=>{fake.reply('begun',{background:true,speakLocal:true});fake.reply('listening');fake.reply('transcript',{text:'سؤال'});});
+  await phase(p,'speaking');
+  const first=await p.evaluate(()=>fake.native.at(-1));
+  assert.equal(first.action,'speakLocal');assert.match(first.text,/سؤال/);
+  assert.equal(await p.evaluate(()=>fake.sent[0].voice),undefined);
+  await p.evaluate(()=>fake.reply('speaking'));
+  assert.equal(await p.locator('.mg-guide').getAttribute('data-local-voice'),'active');
+  await action(p,'mute');
+  assert.equal(await p.evaluate(()=>fake.native.at(-1).action),'speakLocal');
+  await p.evaluate(()=>fake.reply('spoken'));
+  await phase(p,'muted');
+  await action(p,'mute');
+  await p.waitForFunction(()=>fake.native.filter(c=>c.action==='listen').length===2);
+  await p.evaluate(old=>{fake.reply('spoken',{},old);fake.reply('listening');fake.reply('transcript',{text:'متابعة'});},first.requestId);
+  await phase(p,'speaking');
+  assert.equal(await p.evaluate(()=>fake.sent[1].history[0].question),'سؤال');
+  await p.evaluate(()=>fake.reply('speechUnavailable'));
+  await p.waitForFunction(()=>fake.native.filter(c=>c.action==='listen').length===3);
+  await p.evaluate(()=>fake.reply('listening'));
+  assert.match(await p.locator('.mg-status').first().textContent(),/تعذّر/);
+  await p.evaluate(()=>fake.reply('transcript',{text:'التالي'}));await phase(p,'speaking');
+  const id=await p.evaluate(()=>fake.native.at(-1).requestId);
+  await action(p,'end');await p.evaluate(id=>fake.reply('spoken',{},id),id);
+  assert.equal(await p.evaluate(()=>fake.native.at(-1).end),true);
+});
+
+for(const mode of ['adminDevice','ownerDevice'])test('Generated Arabic voice plays a real MP3 before listening again '+mode,async t=>{
+  const p=await fixture(t,mode,'ar',360,chromium,true);
+  await p.addScriptTag({path:path.join(root,'voice-loudness.js')});
+  const sample=require('node:fs').readFileSync(path.join(root,'assets/robot-voice-preview/verse.mp3'));
+  await p.evaluate(mp3=>{
+    fake.speech=mp3;
+    const start=AudioBufferSourceNode.prototype.start;
+    fake.sources=[];
+    AudioBufferSourceNode.prototype.start=function(...args){fake.sources.push(this.buffer.duration);return start.apply(this,args);};
+  },sample.toString('base64'));
+  await action(p,'info');assert.equal(await p.locator('[data-sound=verse]').getAttribute('aria-pressed'),'true');await action(p,'listenSample');
+  await p.waitForFunction(()=>fake.sources.length===1);
+  assert.equal(await p.evaluate(()=>fake.sent.length),0);
+  await action(p,'info');await action(p,'call');
+  await p.evaluate(()=>{fake.reply('begun',{background:true,speakLocal:true});fake.reply('listening');fake.reply('transcript',{text:'سؤال'});});
+  await phase(p,'speaking');
+  await p.waitForFunction(()=>fake.sources.length===2);
+  assert.equal(await p.evaluate(()=>fake.sent[0].voice),'verse');
+  assert(await p.evaluate(()=>fake.sources.every(n=>n>4)&&fake.native.filter(c=>c.action==='listen').length===1));
+  await p.waitForFunction(()=>fake.native.filter(c=>c.action==='listen').length===2,null,{timeout:16000});
+  await p.evaluate(()=>{fake.reply('listening');fake.reply('transcript',{text:'توقف'});});
+  await phase(p,'speaking');await action(p,'end');await phase(p,'ended');
+  assert(await p.evaluate(()=>fake.native.at(-1).end&&!fake.utterances.length));
 });
