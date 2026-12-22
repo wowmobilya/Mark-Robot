@@ -35,7 +35,7 @@ function compactLoginScript(source){
 // Keep the real account lock, its listeners, and its form in one document.
 // Only the initial APK GET uses this path. The parser can display the form
 // before it has a second parcel containing the noncritical workspace.
-function entryFirst(html, read, files, generated, release, chat) {
+function entryFirst(html, read, files, generated, release, chat, native) {
   // Keep device identity proof and offline grants in the first parcel.
   // The business record sync engine, install guide and permission UI belong
   // to the workspace. Preserve their original deferred order before init.
@@ -51,6 +51,17 @@ function entryFirst(html, read, files, generated, release, chat) {
   const first=[];
   const css=['modules/account-recovery/dialog.css','accounts-access.css','subscription-entry.css','chat/brand.css','chat/access.css','wow-dialog.css',
     'modules/business-apps/apps.css'];
+  // Management signs in before subscription-workspace.css arrives. Reuse
+  // its own palette (including dark mode), not the shared Chat fallback.
+  let ownerPalette='';
+  if(native&&!chat){
+    const styles=read('subscription-workspace.css').toString().replaceAll('\r\n','\n');
+    const start=styles.indexOf('@media screen {\n  html[data-wow-edition=management] {');
+    const end=styles.indexOf('\n}',start);
+    if(start<0||end<0)throw Error('Review management entry palette');
+    ownerPalette=styles.slice(start,end+2);
+    if(!ownerPalette.includes('--login-button:')||/<\/style/i.test(ownerPalette))throw Error('Invalid management entry palette');
+  }
   const critical=css.map(file=>{
     // Normalize the way the HTML parser does, so Windows checkouts share the same entry budget.
     const source=read(file).toString().replaceAll('\r\n','\n');
@@ -99,10 +110,19 @@ function entryFirst(html, read, files, generated, release, chat) {
     '<script>(()=>{document.documentElement.classList.add("wf-booting");'+
     'document.addEventListener("DOMContentLoaded",()=>document.getElementById("wfEarlyLook")?.remove(),{once:true});})();</script>';
   const cover=source.slice(body,end);
+  const parcel='<script id="wfWorkspaceParcel" src="'+name+'" onerror="window.WFStartupCover?.show();window.WFStartupCover?.fail()"></script>';
+  // Use the same trusted parser continuation for all launches. Only a real,
+  // already-built sign-in form may get priority over parsing the workspace.
+  // Preserve parser order and DOMContentLoaded, including early form edits.
+  const continuation=native?'<script>(()=>{const login=!location.search&&!location.hash&&'+
+    'document.documentElement.dataset.wfAccountState==="locked"&&'+
+    'document.querySelector("#wfAccountLock:not([hidden]) #wfAccountLoginUsername");'+
+    'document.write(login?'+JSON.stringify(parcel.replace(name,name+'?entry=1')).replaceAll('<','\\u003c')+':'+
+    JSON.stringify(parcel).replaceAll('<','\\u003c')+');})();</script>':parcel;
   return head+warm+'<style id="wfEarlyLook">*{box-sizing:border-box}body{margin:0}'+critical+
-    '</style></head>'+cover+first.join('\n')+
+    ownerPalette+'</style></head>'+cover+first.join('\n')+
     (chat?'<script>window.WFAccountAccess?.prepareBusinessEntry?.()</script>':'')+
-    '<script id="wfWorkspaceParcel" src="'+name+'" onerror="window.WFStartupCover?.show();window.WFStartupCover?.fail()"></script>';
+    continuation;
 }
 
 // WebView serializes each intercepted resource through the platform channel.
@@ -225,7 +245,7 @@ export function buildBusinessStartup(root, chat=false, lazy=new Map(), managemen
     'app-icon-192.png?v=224','app-icon-512.png?v=224','favicon-32.png?v=224','manifest.json?v=276',
     'assets/mark-face.svg','vendor/motion-15.0.2/dom-mini.js'])files.add(url);
   const generated=new Map();
-  generated.set('index.html',Buffer.from(entryFirst(html,read,files,generated,release,chat)));
+  generated.set('index.html',Buffer.from(entryFirst(html,read,files,generated,release,chat,native)));
   const types={'.mp3':'audio/mpeg','.webp':'image/webp','.svg':'image/svg+xml','.json':'application/json','.css':'text/css','.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.woff2':'font/woff2','.png':'image/png','.jpg':'image/jpeg','.webmanifest':'application/manifest+json'};
   const data=[],index={},offsets=new Map();
   // Flutter resolves these assets locally on first use, even without a connection.
@@ -273,6 +293,10 @@ export function buildBusinessStartup(root, chat=false, lazy=new Map(), managemen
       const key=storeAsset(file,ext,bytes);
       for(const url of urls)index[url]=[mime[ext],key,bytes.length];
     }
+  }
+  if(native){
+    const parcel='/__wow_business__/workspace-'+release+'.js';
+    index[parcel+'?entry=1']=index[parcel];
   }
   const header=Buffer.from(JSON.stringify(index)),length=Buffer.alloc(4);
   length.writeUInt32BE(header.length);

@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markshowroom",
-  "versionName": "1.0.91",
-  "versionCode": 92,
-  "sha256": "58a55ff737b8255ef6884b97bc8a2e943667fc7f13a4f372a7c5c2ffacf111e6",
-  "size": 98409604,
-  "url": "/business-updates/releases/mark-showroom-92.apk",
+  "versionName": "1.0.92",
+  "versionCode": 93,
+  "sha256": "3a4245e073257eb147148108060eabef6d71a427051aba4ce0e02e9f82a6f676",
+  "size": 98409656,
+  "url": "/business-updates/releases/mark-showroom-93.apk",
   "channel": "test",
   "notes": {
-    "en": "Opening the showroom avoids a duplicate notification check. Simultaneous requests for the same bundled media share one read.",
-    "ar": "أزلنا الفحص المكرّر للإشعارات عند فتح المعرض. تُقرأ الوسائط المضمّنة مرة واحدة عند طلبها بالتزامن.",
-    "tr": "Galeri açılırken bildirimler iki kez kontrol edilmez. Aynı yerleşik medya eşzamanlı isteklerde bir kez okunur.",
-    "fr": "À l’ouverture, les notifications sont vérifiées une seule fois. Les demandes simultanées du même média intégré partagent une lecture.",
-    "ru": "При открытии уведомления не проверяются дважды. Параллельные запросы одного встроенного медиафайла используют одно чтение."
+    "en": "The app prepares its large local file index in the background and skips unnecessary checks behind the opening screen. Back and dialog closing skip repeated full-page searches in long lists.",
+    "ar": "صار التطبيق يجهّز فهرس الملفات المحلية الكبيرة في الخلفية ويتخطّى الفحوص غير الضرورية أثناء ظهور شاشة البداية. خفّفنا فحص القوائم الطويلة عند الرجوع وإغلاق النوافذ.",
+    "tr": "Uygulama büyük yerel dosya dizinini arka planda hazırlar ve açılış ekranının arkasındaki gereksiz kontrolleri atlar. Geri dönerken ve pencereleri kapatırken uzun listeler tekrar tekrar taranmaz.",
+    "fr": "L’application prépare le grand index de fichiers locaux en arrière-plan et évite les vérifications inutiles au démarrage. Le retour et la fermeture des fenêtres nécessitent moins de recherches dans les longues listes.",
+    "ru": "Большой индекс локальных файлов готовится в фоне. При запуске выполняется меньше лишних проверок. При возврате и закрытии окон сократилось число проверок длинных списков."
   }
 }

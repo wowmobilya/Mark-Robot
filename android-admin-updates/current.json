@@ -1,14 +1,14 @@
 {
   "packageName": "tr.com.wowfurniture.markrobot.admin",
-  "versionCode": 34,
-  "versionName": "1.0.33",
-  "sha256": "59eeeb0ee351c0e194ded5969d90d8ec80b84740be6c43ec47ac6ccd9cdc6fbd",
+  "versionCode": 35,
+  "versionName": "1.0.34",
+  "sha256": "26bc471be90b673359ef262b8509a48ad2addcdf4677c7d1fd5c464613edf7ed",
   "size": 1628152,
   "releaseNotes": {
-    "ar": "عند إعادة المحاولة يستكمل التحديث التنزيل إذا كان الخادم يدعم ذلك. فتح برنامج الموظفين أخف، ولا يفتح المتصفّح مرتين عند الرجوع.",
-    "en": "Retry resumes a partial update when supported by the server. Opening the employee app is more responsive and returning no longer opens the browser twice.",
-    "tr": "Yeniden denediğinizde sunucu destekliyorsa güncelleme kaldığı yerden indirilir. Çalışan uygulaması daha hızlı açılır ve dönüşte tarayıcı iki kez açılmaz.",
-    "fr": "Si le serveur le permet, le téléchargement reprend lors du nouvel essai. L’ouverture de l’application des employés est plus fluide et le navigateur ne s’ouvre plus deux fois au retour.",
-    "ru": "При повторной попытке загрузка обновления продолжается, если это поддерживает сервер. Приложение сотрудников открывается быстрее, а браузер больше не запускается дважды при возврате."
+    "ar": "يفتح اختصار مارك ربوت المساعد مباشرةً، وتظهر الرئيسية عند الرجوع. قلّلنا فحوص البطاقة المتكرّرة عند التنقّل، وصارت نسبة التنزيل أدقّ ولا تصل إلى 100٪ قبل اكتماله.",
+    "en": "The Mark Robot shortcut opens the assistant directly. Go back to see Home. Returning now triggers fewer widget checks, and download progress only shows 100% once all bytes arrive.",
+    "tr": "Mark Robot kısayolu doğrudan asistanı açar. Geri dönünce ana ekran görünür. Dönüşte yinelenen widget kontrolleri azaldı. İndirme tamamlanmadan %100 gösterilmez.",
+    "fr": "Le raccourci Mark Robot ouvre directement l’assistant. Au retour, l’accueil vérifie moins souvent le widget. La progression affiche 100 % uniquement à la fin du téléchargement.",
+    "ru": "Ярлык Mark Robot сразу открывает помощника. При возврате на главный экран приложение реже проверяет виджет. Теперь индикатор показывает 100 % только после завершения загрузки."
   }
 }

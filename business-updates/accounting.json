@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markaccounting",
-  "versionName": "1.0.97",
-  "versionCode": 98,
-  "sha256": "547a53acb667b57b793fca2dc60066a87c12e655bf7d6363055194140d5ea68a",
-  "size": 98427704,
-  "url": "/business-updates/releases/mark-accounting-98.apk",
+  "versionName": "1.0.98",
+  "versionCode": 99,
+  "sha256": "0240031d4f0a2161bce845ff0140051c2b78117a6869e2abc48ed7d75714a211",
+  "size": 98427752,
+  "url": "/business-updates/releases/mark-accounting-99.apk",
   "channel": "test",
   "notes": {
-    "en": "The sign-in screen checks fewer items when you return. Simultaneous requests for the same bundled file share a single read.",
-    "ar": "عند الرجوع إلى تسجيل الدخول، يفحص التطبيق العناصر الظاهرة أولًا. ويقرأ الملف المضمّن مرة واحدة إذا طلبته عدة أجزاء في الوقت نفسه.",
-    "tr": "Giriş ekranına dönünce önce görünür alanlar kontrol edilir. Aynı uygulama dosyası eşzamanlı isteklerde bir kez okunur.",
-    "fr": "Au retour à la connexion, les contrôles visibles sont vérifiés en premier. Les demandes simultanées du même fichier intégré partagent une seule lecture.",
-    "ru": "При возврате ко входу сначала проверяются видимые элементы. Один встроенный файл читается один раз для одновременных запросов."
+    "en": "The app prepares its large local file index in the background and skips unnecessary checks behind the opening screen. Back and dialog closing skip repeated full-page searches in long lists.",
+    "ar": "صار التطبيق يجهّز فهرس الملفات المحلية الكبيرة في الخلفية ويتخطّى الفحوص غير الضرورية أثناء ظهور شاشة البداية. خفّفنا فحص القوائم الطويلة عند الرجوع وإغلاق النوافذ.",
+    "tr": "Uygulama büyük yerel dosya dizinini arka planda hazırlar ve açılış ekranının arkasındaki gereksiz kontrolleri atlar. Geri dönerken ve pencereleri kapatırken uzun listeler tekrar tekrar taranmaz.",
+    "fr": "L’application prépare le grand index de fichiers locaux en arrière-plan et évite les vérifications inutiles au démarrage. Le retour et la fermeture des fenêtres nécessitent moins de recherches dans les longues listes.",
+    "ru": "Большой индекс локальных файлов готовится в фоне. При запуске выполняется меньше лишних проверок. При возврате и закрытии окон сократилось число проверок длинных списков."
   }
 }

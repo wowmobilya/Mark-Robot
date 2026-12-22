@@ -1,15 +1,15 @@
 {
   "packageName": "tr.com.wowfurniture.wowmanagement",
-  "versionCode": 53,
-  "versionName": "1.0.52",
-  "sha256": "3fccc9baffb406002d2b27ccc42fb9096b33548a7eb0530b1d1a178d49ea3bea",
-  "size": 22832705,
+  "versionCode": 54,
+  "versionName": "1.0.53",
+  "sha256": "c35ddad7966b1c2bddb953f625ee30aa6fdafbfee8da6e0888cad5fc1f55ec4b",
+  "size": 22836801,
   "notes": {
-    "en": "The app recovers if the initial screen stops responding. Background update checks no longer repeat notification key setup.",
-    "ar": "يُعاد فحص جاهزية شاشة الدخول إذا تأخّر ردّها. وفحص التحديث الدوري أخفّ، دون تكرار تجهيز مفتاح الإشعارات.",
-    "tr": "Giriş ekranından yanıt gecikirse hazır olma durumu yeniden kontrol edilir. Güncelleme denetimleri artık bildirim anahtarını tekrar hazırlamaz.",
-    "fr": "Si la connexion tarde à s’afficher, l’application vérifie à nouveau l’écran. Les recherches de mise à jour ne préparent plus la clé de notification à chaque passage.",
-    "ru": "Если экран входа не отвечает, приложение повторяет проверку готовности. При проверках обновлений ключ уведомлений больше не подготавливается заново."
+    "en": "The sign-in form gets priority at startup. Bundled files share one reader where supported, without reopening the app package for each file. Navigation and update checks skip redundant page scans.",
+    "ar": "تأخذ شاشة الدخول الأولوية عند الفتح، ويقرأ التطبيق الملفات المحلية دون إعادة فتح الحزمة لكل ملف على الأجهزة المدعومة. خفّفنا فحوص الصفحة المتكرّرة عند التنقّل والتحقّق من التحديثات.",
+    "tr": "Açılışta giriş ekranına öncelik verilir. Desteklenen cihazlarda her dosya için uygulama paketi yeniden açılmaz. Gezinme ve güncelleme kontrolleri sırasında gereksiz sayfa taramaları azaltıldı.",
+    "fr": "Le formulaire de connexion est prioritaire. Sur les appareils compatibles, une seule ouverture du paquet suffit pour lire les fichiers locaux. La navigation et la recherche de mises à jour évitent les vérifications répétées de la page.",
+    "ru": "При запуске приоритет получает экран входа. На совместимых устройствах пакет открывается один раз для чтения локальных файлов. При навигации и поиске обновлений стало меньше повторных проверок страницы."
   },
-  "url": "https://markrobot.wowfurniture.com.tr/wow-management-updates/releases/wow-management-53.apk"
+  "url": "https://markrobot.wowfurniture.com.tr/wow-management-updates/releases/wow-management-54.apk"
 }

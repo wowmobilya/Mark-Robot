@@ -35,33 +35,57 @@
   // document on every unrelated card, button or panel visibility change.
   // Reconcile the actual layers once per mutation batch, before paint.
   const layers='.modal-ov,.deliver-modal-ov,.delete-modal-ov,.wf-restore-ov,#wfUnifiedShareOverlay';
-  const surfaces='dialog,#wfHomeDock,#wfAppUpdate';
-  const watched=layers+','+surfaces;
+  const surfaces='dialog[open],#wfHomeDock[open],#wfAppUpdate';
+  const watched=':is('+layers+').open,'+surfaces;
   const modalSelector=window.CSS?.supports?.('selector(:modal)')?'dialog:modal':'dialog[open]';
   const shown=':is('+layers+').open:not([hidden]):not([aria-hidden=true])';
+  // Keep only possible covers. A change to one dialog must not scan every
+  // invoice, product or chat message again. Read the final DOM of the batch.
+  const covers=new Set();
   function syncLayers(){
-    root.toggleAttribute('data-wf-dock-layer',!!document.querySelector(shown));
-    let home=false,modal=false;
-    for(const surface of document.querySelectorAll('body :is(dialog[open],#wfHomeDock[open],#wfAppUpdate)')){
-      if(surface.hidden||surface.getAttribute('aria-hidden')==='true')continue;
+    let home=false,modal=false,layer=false;
+    for(const surface of covers){
+      if(!document.body.contains(surface)||!surface.matches(watched)){
+        covers.delete(surface);
+        continue;
+      }
+      if(surface.matches(shown))layer=true;
+      if(!surface.matches(surfaces)||surface.hidden||surface.getAttribute('aria-hidden')==='true')continue;
       home=true;
-      if(surface.id!=='wfSettingsDialog'&&surface.matches(modalSelector)){modal=true;break;}
+      if(surface.id!=='wfSettingsDialog'&&surface.matches(modalSelector))modal=true;
     }
+    root.toggleAttribute('data-wf-dock-layer',layer);
     root.toggleAttribute('data-wf-home-covered',home);
     root.toggleAttribute('data-wf-dock-modal',modal);
   }
-  const touchesLayer=node=>node.nodeType===1&&(node.matches(watched)||node.querySelector(watched));
+  function collect(node){
+    if(node.nodeType!==1)return;
+    if(node.matches(watched))covers.add(node);
+    if(node.childElementCount)for(const child of node.querySelectorAll(watched))covers.add(child);
+  }
   new MutationObserver(records=>{
+    let changed=false,removed=false;
     for(const record of records){
-      if(record.type==='attributes'
-         ?record.target.matches(record.attributeName==='class'?layers:watched)
-         :Array.prototype.some.call(record.addedNodes,touchesLayer)||
-          Array.prototype.some.call(record.removedNodes,touchesLayer)){
-        syncLayers();
-        return;
+      if(record.type==='attributes'){
+        const el=record.target;
+        if(!covers.has(el)&&!el.matches(watched))continue;
+        covers.add(el);
+        changed=true;
+      }else{
+        if(record.removedNodes.length)removed=true;
+        for(const node of record.addedNodes){
+          const size=covers.size;
+          collect(node);
+          if(covers.size!==size)changed=true;
+        }
       }
     }
-  }).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['class','hidden','aria-hidden','open']});
+    if(removed&&!changed){
+      for(const item of covers)if(!document.body.contains(item)){changed=true;break;}
+    }
+    if(changed)syncLayers();
+  }).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['class','hidden','aria-hidden','open','id']});
+  collect(document.body);
   syncLayers();
   const compact=window.matchMedia('(max-width:1024px)');
   const touch=()=>window.navigator.maxTouchPoints>0||window.matchMedia('(pointer:coarse)').matches;
