@@ -69,3 +69,24 @@
   html:not([data-wf-motion=reduced]) .mg-guide :is(.mg-draft-item,.mg-draft-review:not([hidden]),.mg-draft-to) {animation:mg-draft-in .14s ease-out}
 }
 @keyframes mg-draft-in {from{transform:translateY(3px);opacity:.65}}
+
+/* The current quote stays inside the conversation and scrolls above the call controls. */
+.mg-guide .mg-quote{margin:12px auto 4px;width:100%;max-width:39rem;gap:10px}
+.mg-guide .mg-quote-summary{display:grid;min-width:0;gap:8px}
+.mg-guide .mg-quote-name{font-weight:700;font-size:1.06em}
+.mg-guide .mg-quote-line{min-width:0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;
+  align-items:center;border-radius:14px;padding:10px 12px;background:var(--mg-fill);font-variant-numeric:tabular-nums}
+.mg-guide .mg-quote-line bdi:first-child{font-weight:700}
+.mg-guide .mg-quote-line bdi:nth-child(2){grid-column:1;justify-self:start;font-size:.92em;color:var(--mc-mute,var(--mc-ink))}
+.mg-guide .mg-quote-line bdi:last-child{grid-column:2;grid-row:1/3;font-weight:700;max-width:13ch;direction:ltr}
+.mg-guide .mg-quote .mg-draft-to{background:var(--mg-fill);font-size:1em}
+.mg-guide .mg-quote .mg-draft-roster{max-height:min(24dvh,14rem)}
+.mg-guide .mg-quote .mg-draft-roster:empty{display:none}
+.mg-guide .mg-quote .mg-quote-status{color:var(--mc-ink);white-space:normal;line-height:1.65;font-size:.94em}
+.mg-guide .mg-quote .mg-draft-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.mg-guide .mg-quote .mg-draft-actions .mg-btn{min-width:0;white-space:normal;line-height:1.5;overflow-wrap:anywhere}
+.mg-guide .mg-quote :is([data-quote=send],[data-quote=retry]){grid-column:1/-1}
+.mg-guide .mg-draft [data-draft-action=reviewQuote]{flex-basis:100%}
+@media(prefers-reduced-motion:no-preference){
+  html:not([data-wf-motion=reduced]) .mg-guide .mg-quote{animation:mg-draft-in .14s ease-out}
+}

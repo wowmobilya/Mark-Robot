@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markshowroom",
-  "versionName": "1.0.88",
-  "versionCode": 89,
-  "sha256": "2ef4510f216576f8b9c5126d2daed0b9a15284698f483183aca5a2140fdff745",
-  "size": 98367036,
-  "url": "/business-updates/releases/mark-showroom-89.apk",
+  "versionName": "1.0.89",
+  "versionCode": 90,
+  "sha256": "080fa733a396a0fb2884f73217cebe1b13f06bdede43f83c95d5cf03bce4fe50",
+  "size": 98376384,
+  "url": "/business-updates/releases/mark-showroom-90.apk",
   "channel": "test",
   "notes": {
-    "en": "Type “Open cart” to open the page directly. WOW Robot understands more wording in five languages and checks your permissions first.",
-    "ar": "اكتب «افتح السلة» لفتح الصفحة مباشرة. يفهم واو ربوت صيغًا أكثر بخمس لغات ويتحقق من صلاحيتك أولًا.",
-    "tr": "Sayfayı doğrudan açmak için “Sepeti aç” yazın. WOW Robot beş dilde daha fazla ifadeyi anlar ve önce yetkinizi kontrol eder.",
-    "fr": "Tapez « Ouvre le panier » pour accéder à la page. WOW Robot reconnaît plus de formulations en cinq langues et vérifie vos droits.",
-    "ru": "Введите «Открой корзину», чтобы открыть раздел. WOW Robot понимает больше команд на пяти языках и сначала проверяет права."
+    "en": "Prepare a pro forma step by step. Check the products and quantities in the draft before sharing it.",
+    "ar": "جهّز البروفرمة خطوة بخطوة، وراجع المنتجات والكميات في المسودة قبل مشاركتها.",
+    "tr": "Proformayı adım adım hazırlayın. Paylaşmadan önce taslaktaki ürünleri ve miktarları kontrol edin.",
+    "fr": "Préparez une facture pro forma étape par étape. Vérifiez les produits et les quantités avant de partager le brouillon.",
+    "ru": "Создайте счёт-проформу по шагам. Перед отправкой проверьте товары и их количество."
   }
 }

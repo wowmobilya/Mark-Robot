@@ -162,12 +162,12 @@ export function buildBusinessStartup(root, chat=false, lazy=new Map(), managemen
     (tag,url)=>excluded.has(url.split('?')[0])?'':tag);
   // Defer the signed guide until the workspace loads.
   {
-    const anchor='<script src="management/dashboard.js?v=804" defer></script>';
+    const anchor='<script src="management/dashboard.js?v=806" defer></script>';
     if(!html.includes(anchor))throw Error('Missing WOW Management entry');
-    html=html.replace(anchor,'<link rel="stylesheet" href="platform/assistant/guide-call.css?v=804">'+
-      '<script src="platform/assistant/guide-call.js?v=804" defer></script>'+
-      '<link rel="stylesheet" href="management/robot-drafts.css?v=803"><script src="management/robot-drafts.js?v=804" defer></script><script src="management/suite-index.js?v=804" defer></script><script src="management/guide.js?v=805" defer></script>'+
-      (management?'':'<script src="management/owner-entry.js?v=804" defer></script>')+anchor);
+    html=html.replace(anchor,'<link rel="stylesheet" href="platform/assistant/guide-call.css?v=806">'+
+      '<script src="platform/assistant/guide-call.js?v=806" defer></script>'+
+      '<link rel="stylesheet" href="management/robot-drafts.css?v=806"><script src="management/robot-drafts.js?v=806" defer></script><script src="management/suite-index.js?v=804" defer></script><script src="management/guide.js?v=805" defer></script>'+
+      (management?'':'<script src="management/owner-entry.js?v=806" defer></script>')+anchor);
   }
   const release=html.match(/src="app-updates\.js\?v=(\d+)" defer data-release="\1"/)?.[1];
   if (!release || !fs.readFileSync(path.join(root,'sw.js'),'utf8').includes('wow-furniture-v'+release+'-cloud'))

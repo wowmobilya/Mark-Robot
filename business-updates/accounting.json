@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markaccounting",
-  "versionName": "1.0.94",
-  "versionCode": 95,
-  "sha256": "03467ef89a54d2363baf2d9c53d44cf9e536d78fe380febf56b2825126e428ca",
-  "size": 98385136,
-  "url": "/business-updates/releases/mark-accounting-95.apk",
+  "versionName": "1.0.95",
+  "versionCode": 96,
+  "sha256": "a7e6e29774750ab249c6d417517476d72b172b9c43910089aa881657feb9604e",
+  "size": 98394480,
+  "url": "/business-updates/releases/mark-accounting-96.apk",
   "channel": "test",
   "notes": {
-    "en": "Type “Open payroll” to open the page directly. WOW Robot understands more wording in five languages and checks your permissions first.",
-    "ar": "اكتب «افتح الرواتب» لفتح الصفحة مباشرة. يفهم واو ربوت صيغًا أكثر بخمس لغات ويتحقق من صلاحيتك أولًا.",
-    "tr": "Sayfayı doğrudan açmak için “Maaşları aç” yazın. WOW Robot beş dilde daha fazla ifadeyi anlar ve önce yetkinizi kontrol eder.",
-    "fr": "Tapez « Ouvre les salaires » pour accéder à la page. WOW Robot reconnaît plus de formulations en cinq langues et vérifie vos droits.",
-    "ru": "Введите «Открой зарплаты», чтобы открыть раздел. WOW Robot понимает больше команд на пяти языках и сначала проверяет права."
+    "en": "Tell WOW Robot which customer needs a pro forma. Review the items and total before confirming the next step.",
+    "ar": "حدّد لواو ربوت الزبون المطلوب، وراجع بنود البروفرمة والمجموع قبل تأكيد الخطوة التالية.",
+    "tr": "WOW Robot’a müşteriyi belirtin. Onaylamadan önce proforma kalemlerini ve toplamı inceleyin.",
+    "fr": "Indiquez le client à WOW Robot. Vérifiez les articles et le total avant de confirmer la suite.",
+    "ru": "Назовите клиента WOW Robot. Проверьте позиции счёта-проформы и итоговую сумму перед подтверждением."
   }
 }

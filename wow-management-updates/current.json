@@ -1,15 +1,15 @@
 {
   "packageName": "tr.com.wowfurniture.wowmanagement",
-  "versionCode": 48,
-  "versionName": "1.0.47",
-  "sha256": "440d36090b43f05ed78b7990c437b7c0269cf2fdf74ae2fc730f688bc2410e46",
-  "size": 22582793,
+  "versionCode": 49,
+  "versionName": "1.0.48",
+  "sha256": "8ea7495a9a4aac3d4fa29759bde29a7b65147ef1ce2bc40ca7254db237b8cd37",
+  "size": 22697481,
   "notes": {
-    "en": "WOW Robot — Tap the widget to type a command or start speaking. Its add button hides once placed. Try a private watch notification and select an audio output on supported phones. No repeated signatures. To end an active robot call, say “سكّر” or “أغلق” in Arabic.",
-    "ar": "واو ربوت — من بطاقة الشاشة الرئيسية اكتب أمرك أو ابدأ مكالمة. يختفي زر الإضافة عند وضع البطاقة. جرّب تنبيه الساعة دون محتوى المحادثة، واختر مخرج الصوت على الهواتف المدعومة. الردود بلا توقيع متكرّر. لإنهاء مكالمة الروبوت الجارية، قل «سكّر» أو «أغلق».",
-    "tr": "WOW Robot — Ana ekran widget’ından komut yazın veya sesli görüşme başlatın. Widget eklendiğinde ekleme düğmesi gizlenir. İçeriksiz saat bildirimini deneyin ve desteklenen telefonlarda ses çıkışını seçin. İmza tekrarlanmaz. Robotla görüşmeyi bitirmek için Arapça “سكّر” veya “أغلق” deyin.",
-    "fr": "WOW Robot — Écrivez une commande ou appelez depuis le widget. Le bouton d’ajout disparaît après installation. Testez une alerte discrète sur la montre et choisissez la sortie audio sur les téléphones compatibles. Plus de signature répétée. Pour terminer l’appel avec le robot, dites « سكّر » ou « أغلق » en arabe.",
-    "ru": "WOW Robot — Вводите команду или начинайте разговор с виджета. После установки кнопка добавления исчезнет. Проверьте оповещение на часах без текста беседы и выберите аудиовыход на совместимом телефоне. Подпись не повторяется. Чтобы завершить разговор с роботом, скажите по-арабски «سكّر» или «أغلق»."
+    "en": "Company owners can ask WOW Robot by voice to prepare a pro forma, complete missing details and review the recipient before confirming delivery.",
+    "ar": "بصفتك مالك الشركة، اطلب من واو ربوت بصوتك تجهيز بروفرمة، وأكمل التفاصيل الناقصة وراجع المستلم قبل تأكيد الإرسال.",
+    "tr": "Şirket sahibi olarak WOW Robot’tan sesli komutla proforma hazırlamasını isteyin. Eksikleri tamamlayın ve göndermeyi onaylamadan önce alıcıyı kontrol edin.",
+    "fr": "En tant que propriétaire, demandez à WOW Robot de préparer une facture pro forma à la voix. Complétez les détails et vérifiez le destinataire avant de confirmer l’envoi.",
+    "ru": "Владелец компании может голосом попросить WOW Robot подготовить счёт-проформу, уточнить детали и проверить получателя перед подтверждением отправки."
   },
-  "url": "https://markrobot.wowfurniture.com.tr/wow-management-updates/releases/wow-management-48.apk"
+  "url": "https://markrobot.wowfurniture.com.tr/wow-management-updates/releases/wow-management-49.apk"
 }

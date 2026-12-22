@@ -14,7 +14,8 @@ for (const [engine,lang] of [[chromium,'ar'],[webkit,'en']]) test('Owner guide, 
   const actor={id:'49d48a70-2922-423a-bdeb-7c3eddfd7c40',role:'owner',
     name:'Fixture Employee Name',username:'fixture_login',status:'active',sessionVersion:1,
     permissions:['chat.view','chat.edit','invoices.view','products.view','finance.view','reports.view']};
-  const identity={currentAccount:actor,accounts:[actor],audit:[],revision:1,allowedApps:['management','accounting','showroom','chat']};
+  const customer={...actor,id:'49d48a70-2922-423a-bdeb-7c3eddfd7c42',role:'customer',name:'أحمد',username:'ahmed22'};
+  const identity={currentAccount:actor,accounts:[actor,customer],audit:[],revision:1,allowedApps:['management','accounting','showroom','chat']};
   const turns=[], deliveries=[];
   await page.addInitScript(()=>{window.updateCalls=[];window.WowAppUpdatesPort={postMessage:name=>window.updateCalls.push(name)};});
   await page.addInitScript(()=>{
@@ -46,7 +47,8 @@ for (const [engine,lang] of [[chromium,'ar'],[webkit,'en']]) test('Owner guide, 
         name:i===83?'آخر عضو':('Name'.repeat(12)+' '+i),canView:true,canPost:true,canEdit:true}))}});
     if(u.pathname==='/mark-admin-guide'||u.pathname==='/wow-cloud'||u.pathname==='/mark-subscriptions'){
       const {action}=req.postDataJSON();
-      if(action==='chat.people')return route.fulfill({json:{ok:true,people:[]}});
+      if(action==='chat.people')return route.fulfill({json:{ok:true,people:[{id:customer.id,username:customer.username,owner:false}]}});
+      if(action==='chat.direct')return route.fulfill({json:{ok:true,roomId:'f59c9fe1-536f-4de3-bbf7-91d460790015'}});
       if(action==='chat.rooms')return route.fulfill({json:{ok:true,rooms:[{kind:'group',id:'f59c9fe1-536f-4de3-bbf7-91d460790004',name:'Assembly'}]}});
       if(action==='chat.send'){deliveries.push(req.postDataJSON());return route.fulfill({json:{ok:true,id:'123'}});}
       if(action==='guide.owner'){
@@ -126,6 +128,10 @@ for (const [engine,lang] of [[chromium,'ar'],[webkit,'en']]) test('Owner guide, 
   await dialog.locator('.mg-answer').filter({hasText:'Assembly'}).waitFor({timeout:3500});
   assert.equal(deliveries.length,1);assert.equal(deliveries[0].text,'راجع الطلب');
   assert.equal(deliveries[0].roomId,'f59c9fe1-536f-4de3-bbf7-91d460790004');
+  await input.fill('جهز بروفرمة لأحمد فيها طاولتين بسعر ٧٥ دولار وابعثها بعد ما أكدلك');await input.press('Enter');
+  const confirm=dialog.locator('[data-quote=send]');
+  await confirm.waitFor();
+  assert.equal(deliveries.length,1);
   // Returning to a verified owner may pause commands but never wipes the
   // conversation, starts input, or resubmits a question.
   const pause=await page.evaluate(()=>{
@@ -142,6 +148,15 @@ for (const [engine,lang] of [[chromium,'ar'],[webkit,'en']]) test('Owner guide, 
   await dialog.getByText(/remote fixture/).waitFor({timeout:1500});
   assert.equal(await dialog.locator('.mg-host').evaluate(el=>el.inert),false);
   assert.equal(turns.length,1);
+  await confirm.waitFor();
+  assert.equal(await dialog.locator('.mg-draft-total').innerText(),'150.00 USD');
+  assert.equal(deliveries.length,1);
+  if(process.env.QUOTE_PROOFS)await page.screenshot({animations:'disabled',path:path.join(process.env.QUOTE_PROOFS,'management-review-'+lang+'.png')});
+  await confirm.tap();
+  await dialog.locator('.mg-quote').waitFor({state:'detached'});
+  assert.equal(deliveries.length,2);
+  assert.equal(deliveries[1].roomId,'f59c9fe1-536f-4de3-bbf7-91d460790015');
+  assert.match(deliveries[1].text,/150\.00 USD/);
   // Simulate a changed identity between a response and the dashboard listener.
   // Every stale decision must fail synchronously even before the event arrives.
   const rejected=await page.evaluate(()=>{

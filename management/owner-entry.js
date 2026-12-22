@@ -8,10 +8,10 @@
   const label=(...list)=>list[['ar','en','tr','fr','ru'].indexOf(lang())]||list[1];
   const home=()=>doc.getElementById(chat?'page-chat':'page-dashboard');
   const access=()=>root.WFAccountAccess,session=()=>root.WFCloud?.getSnapshot?.();
-  function identity(){
+  function identity(retaining=false){
     const service=access(),state=session(),actor=state?.currentAccount;
     if(html.dataset.wfAccountState!=='ready'||!home()?.classList.contains('active')||
-        !service||service.service!==root.WFCloud||service.isRevalidating?.()!==false||
+        !service||service.service!==root.WFCloud||(!retaining&&service.isRevalidating?.()!==false)||
         !state?.authenticated||state.mode!=='remote'||state.offlineVerified||!state.workspaceId||
         !actor?.id||actor.id!==state.userId||actor.role!=='owner'||actor.status!=='active'||
         root.navigator.onLine===false||!service.appAllowed?.(app)||!service.appAllowed?.('management'))return '';
@@ -25,7 +25,7 @@
   function close(current=view){
     if(!current||current!==view)return;
     view=null;
-    current.handle?.dispose();
+    clearTimeout(current.deadline);current.handle?.dispose();
     if(current.dialog.open)current.dialog.close();
     current.dialog.remove();
     if(button?.isConnected&&current.key===identity())button.focus({preventScroll:true});
@@ -37,7 +37,7 @@
     dialog.id='wowOwnerGuide';dialog.setAttribute('aria-label',button.title);
     exit.type='button';exit.setAttribute('aria-label',label('إغلاق','Close','Kapat','Fermer','Закрыть'));
     dialog.append(exit,host);doc.body.append(dialog);
-    const item=view={key,dialog};
+    const item=view={key,dialog,host,paused:false};
     const active=()=>view===item&&dialog.isConnected&&dialog.open&&key===identity();
     exit.onclick=()=>close(item);
     dialog.addEventListener('close',()=>close(item),{once:true});
@@ -46,8 +46,10 @@
       const local=root.WOWOwnerGuide.answer,state=session();
       const allowed=()=>active()&&!doc.hidden&&access().appAllowed('chat')===true&&
         root.WFCloud.can?.('chat.view')===true&&root.WFCloud.can?.('chat.edit')===true;
-      const delivery={allowed,async request(action,data){
+      const delivery={allowed,customers:root.WOWRobotDrafts?.customerDirectory?.(root.WFCloud,state.workspaceId,state.userId,allowed),
+        async request(action,data,assertFresh){
         function assertAuthorized(){
+          assertFresh?.();
           if(!allowed()||!['chat.people','chat.rooms','chat.direct','chat.send'].includes(action))throw Error('ACCESS_DENIED');
         }
         assertAuthorized();
@@ -55,6 +57,7 @@
         assertAuthorized();return result;
       }};
       item.handle=root.WFMarkGuide.mount({host,mode:'owner',language:lang,active,local,delivery,
+        retaining:()=>view===item&&dialog.open&&item.paused&&key===identity(true),
         navigate(route){
           if(!active()||doc.hidden||chat||typeof root.showPage!=='function'||!access()?.canRoute?.(route))return false;
           const routes=['companies','products','invoices','payment-management','gallery-orders','settings',
@@ -91,7 +94,22 @@
   function refresh(){
     scheduled=false;
     const page=home(),key=identity();
+    // Suspend without exposing the draft until this same owner has revalidated.
+    if(view&&view.key===identity(true)&&access().isRevalidating?.()===true){
+      if(!view.paused){
+        const item=view;
+        item.paused=true;item.host.inert=true;item.host.style.visibility='hidden';
+        item.dialog.setAttribute('aria-busy','true');item.handle?.setChecking(true);
+        item.deadline=setTimeout(()=>close(item),30000);
+      }
+      return;
+    }
     if(view&&view.key!==key)close();
+    if(view?.paused){
+      clearTimeout(view.deadline);
+      view.paused=false;view.host.inert=false;view.host.style.visibility='';
+      view.dialog.removeAttribute('aria-busy');view.handle?.setChecking(false);
+    }
     if(key!==last){button?.remove();button=null;last=key;}
     if(observed!==page){
       observed=page;pageWatch.disconnect();

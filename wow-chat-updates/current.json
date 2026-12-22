@@ -1,14 +1,14 @@
 {
   "packageName": "tr.com.wowfurniture.wowchat",
-  "versionCode": 78,
-  "versionName": "1.0.77",
-  "size": 19284632,
-  "sha256": "78ccc788080058e6b643562f4e3675880789bb9592d20948cdeddb5b69a12385",
+  "versionCode": 79,
+  "versionName": "1.0.78",
+  "size": 19399320,
+  "sha256": "11313e619b5a49b016d32145b007faadfd03a8a32ecc7808846e8b0a0ef015e2",
   "notes": {
-    "en": "WOW Robot appears on the home screen only for company owners verified online. Search the guide in five languages for quick help with groups, files and polls. Type or speak on supported devices. Review drafts before use.",
-    "ar": "يظهر واو ربوت في الرئيسية لصاحب الشركة فقط بعد التحقق عبر الإنترنت. ابحث بسرعة في الدليل بخمس لغات عن المجموعات والملفات واستطلاعات الرأي. اكتب سؤالك أو اسأل بصوتك على الأجهزة الداعمة، وراجع المسودات قبل استخدامها.",
-    "tr": "WOW Robot ana ekranda yalnızca çevrimiçi doğrulanan şirket sahiplerine görünür. Beş dildeki rehberde gruplar, dosyalar ve anketler hakkında hızlıca bilgi bulun. Yazarak veya desteklenen cihazlarda sesle sorun. Taslakları kullanmadan önce inceleyin.",
-    "fr": "WOW Robot apparaît sur l’accueil uniquement pour les propriétaires d’entreprise vérifiés en ligne. Retrouvez vite des conseils sur les groupes, les fichiers et les sondages dans le guide en cinq langues. Écrivez ou dictez sur les appareils compatibles. Relisez les brouillons avant utilisation.",
-    "ru": "WOW Robot доступен на главном экране только владельцам компаний после онлайн-проверки. В справочнике на пяти языках легко найти подсказки по группам, файлам и опросам. Пишите или говорите, если устройство поддерживает голосовой ввод. Проверяйте черновики перед использованием."
+    "en": "Review the pro forma and recipient with WOW Robot. Sending requires your explicit confirmation.",
+    "ar": "راجع البروفرمة والمستلم مع واو ربوت. يتطلّب الإرسال تأكيدك الصريح.",
+    "tr": "WOW Robot ile proformayı ve alıcıyı kontrol edin. Göndermek için açık onayınız gerekir.",
+    "fr": "Vérifiez la facture pro forma et son destinataire avec WOW Robot. L’envoi nécessite votre confirmation explicite.",
+    "ru": "Проверьте счёт-проформу и получателя с WOW Robot. Для отправки нужно ваше явное подтверждение."
   }
 }
