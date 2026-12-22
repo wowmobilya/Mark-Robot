@@ -252,7 +252,7 @@ async function mockPeople(p){
 test(engine.name()+' WOW Chat tablet dock stays accessible in both orientations',async t=>{
   const {p,errors,writes}=await launch(t,'ar');
   await mockPeople(p);
-  for(const [width,height] of [[777,1164],[1164,777]]){
+  for(const [width,height] of [[777,1164],[1164,777],[800,1280],[1280,800],[1366,854]]){
     await p.setViewportSize({width,height});
     await p.locator('.wf-chat[data-compact-chat] .wf-chat-dock').waitFor();
     assert.equal(await p.locator('.wf-chat-main').isVisible(),false);

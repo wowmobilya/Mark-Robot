@@ -1,14 +1,14 @@
 {
   "packageName": "tr.com.wowfurniture.wowchat",
-  "versionCode": 85,
-  "versionName": "1.0.84",
+  "versionCode": 86,
+  "versionName": "1.0.85",
   "size": 19403416,
-  "sha256": "7bfd49bc8e8580c4d8de5e54fe750f1e6b5efae1b482cc817c077f911a9c97a0",
+  "sha256": "9e9525ea5b8e1e96b1f86cf0cb5e0ac5e2fdfecc21cea2c113d3903c5b500f69",
   "notes": {
-    "en": "On tablets, conversations open in full screen in either orientation. Switch sections from the bottom bar and type with the system keyboard.",
-    "ar": "تفتح المحادثات بملء شاشة التابلت بالطول والعرض. تنقّل من الشريط السفلي واكتب بلوحة مفاتيح الجهاز.",
-    "tr": "Tablette sohbetler her iki yönde tam ekran açılır. Alt çubuktan bölüm değiştirin ve sistem klavyesiyle yazın.",
-    "fr": "Sur tablette, les discussions occupent tout l’écran dans les deux orientations. Utilisez la barre du bas et le clavier du système.",
-    "ru": "На планшете чаты открываются на весь экран в обеих ориентациях. Доступны нижняя панель навигации и системная клавиатура."
+    "en": "On wider touch tablets, rotating the screen keeps chats and the new conversation screen full size. The bottom bar stays available when browsing chats.",
+    "ar": "على شاشات التابلت الأعرض تبقى المحادثات وإضافة محادثة بملء الشاشة عند التدوير، ويظل الشريط السفلي متاحًا في قائمة المحادثات.",
+    "tr": "Geniş dokunmatik tabletlerde ekranı döndürdüğünüzde sohbetler ve yeni sohbet ekranı tam boy kalır. Alt çubuk sohbet listesinde görünür.",
+    "fr": "Sur les tablettes tactiles plus larges, les discussions et la création de conversation restent en plein écran après rotation. La barre du bas reste visible dans la liste.",
+    "ru": "На широких сенсорных планшетах чат и создание беседы остаются на весь экран при повороте. В списке чатов доступна нижняя панель."
   }
 }

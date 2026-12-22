@@ -24,7 +24,7 @@ for (const lang of ['ar', 'en']) {
     const draft = lang === 'ar' ? 'رسالة' : 'Draft';
     await field.fill(draft);
     const toggle=page.locator('.wf-chat-pane-toggle'),pin=page.locator('.wf-chat-pane-pin');
-    for(const [width,height] of [[777,1164],[1164,777],[390,844],[844,390],[777,1164]]){
+    for(const [width,height] of [[777,1164],[1164,777],[800,1280],[1280,800],[1366,854],[390,844],[844,390],[777,1164]]){
       await page.setViewportSize({width,height});
       await page.evaluate(()=>document.documentElement.style.fontSize='21px');
       await page.locator('.wf-chat[data-compact-chat] .wf-chat-main').waitFor();
@@ -66,7 +66,7 @@ for (const lang of ['ar', 'en']) {
     assert.equal(await page.locator('.wf-chat-side').isVisible(),false);
     assert.equal(await toggle.isVisible(),false);
     assert.equal(await field.inputValue(),draft);
-    for (const [width, height, size] of [[720, 1024, 24], [834, 1194, 22], [1024, 768, 24], [960, 320, 24], [768, 1024, 16]]) {
+    for (const [width, height, size] of [[720, 1024, 24], [834, 1194, 22], [1024, 768, 24], [1280, 800, 20], [960, 320, 24], [768, 1024, 16]]) {
       await page.setViewportSize({ width, height });
       await page.evaluate(size => {
         document.documentElement.style.fontSize = size + 'px';

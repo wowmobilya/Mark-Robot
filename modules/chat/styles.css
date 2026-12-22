@@ -1377,7 +1377,7 @@ html[data-wf-chat-app] #page-chat .wf-chat[data-compact-chat] .wf-chat-back {dis
 }
 
 /* Tablet chat tasks inherit the same single-pane navigation as the inbox. */
-@media screen and (min-width:600px) and (max-width:1199px) and (any-pointer:coarse) {
+@media screen and (min-width:600px) and (max-width:1366px) and (any-pointer:coarse) {
   html[data-wf-chat-app] #page-chat dialog.wf-collab-dialog[open]:not(.wf-chat-photo-viewer) {
     position:fixed;inset:0;margin:0;box-sizing:border-box;width:100%;max-width:none;
     height:100vh;height:100dvh;max-height:calc(100dvh - var(--wf-chat-keyboard-space,0px));
