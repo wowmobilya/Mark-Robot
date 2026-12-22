@@ -272,12 +272,14 @@
         const chat=()=>active()&&!doc.hidden&&access()?.appAllowed?.('chat')===true&&
           session()?.client?.can?.('chat.view')===true&&session()?.client?.can?.('chat.edit')===true;
         const delivery={
+          ledger:{client:session().client,workspaceId:session().workspaceId,ownerId:session().actor.id,
+            allowed:()=>active()&&!doc.hidden&&root.navigator.onLine!==false&&access()?.appAllowed?.('accounting')===true},
           allowed:chat,
           customers:root.WOWRobotDrafts?.customerDirectory?.(session().client,session().workspaceId,session().actor.id,chat),
           async request(action,payload,assertFresh){
             function assertAuthorized(){
               assertFresh?.();
-              if(!chat()||!['chat.people','chat.rooms','chat.direct','chat.send'].includes(action))throw Error('ACCESS_DENIED');
+              if(!chat()||!['chat.people','chat.rooms','chat.direct','chat.send','chat.sendFile'].includes(action))throw Error('ACCESS_DENIED');
             }
             assertAuthorized();
             const result=await session().client.request(action,payload,{assertAuthorized});

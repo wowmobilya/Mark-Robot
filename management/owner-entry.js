@@ -46,11 +46,12 @@
       const local=root.WOWOwnerGuide.answer,state=session();
       const allowed=()=>active()&&!doc.hidden&&access().appAllowed('chat')===true&&
         root.WFCloud.can?.('chat.view')===true&&root.WFCloud.can?.('chat.edit')===true;
-      const delivery={allowed,customers:root.WOWRobotDrafts?.customerDirectory?.(root.WFCloud,state.workspaceId,state.userId,allowed),
+      const delivery={allowed,ledger:{client:root.WFCloud,workspaceId:state.workspaceId,ownerId:state.userId,
+        allowed:()=>active()&&!doc.hidden&&access()?.appAllowed?.('accounting')===true},customers:root.WOWRobotDrafts?.customerDirectory?.(root.WFCloud,state.workspaceId,state.userId,allowed),
         async request(action,data,assertFresh){
         function assertAuthorized(){
           assertFresh?.();
-          if(!allowed()||!['chat.people','chat.rooms','chat.direct','chat.send'].includes(action))throw Error('ACCESS_DENIED');
+          if(!allowed()||!['chat.people','chat.rooms','chat.direct','chat.send','chat.sendFile'].includes(action))throw Error('ACCESS_DENIED');
         }
         assertAuthorized();
         const result=await root.WFCloud.request(action,data,{assertAuthorized});

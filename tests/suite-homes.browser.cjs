@@ -60,7 +60,12 @@ test('WOW Robot on the three packaged Android home screens',{concurrency:3},asyn
         if(action==='guide.owner'){assert.equal(url.pathname,'/mark-admin-guide');assert.equal(req.postDataJSON().workspaceId,workspaceId);return ok({answer:'جواب من الخدمة التجريبية'});}
         if(action==='chat.people')return ok({people:[{id:customer.id,username:customer.username,owner:false}]});
         if(action==='chat.direct')return ok({roomId:'00000000-0000-4000-8000-000000000003'});
-        if(action==='chat.send')return ok({id:'42'});
+        if(action==='chat.sendFile'){
+          const file=req.postDataJSON();
+          assert.equal(file.mime,'application/pdf');assert.match(file.name,/\.pdf$/i);
+          assert.equal(Buffer.from(file.data,'base64').subarray(0,5).toString(),'%PDF-');
+          return ok({id:'42'});
+        }
         if(action==='chat.rooms')return ok({rooms:[{id:'00000000-0000-4000-8000-000000000002',kind:'group',role:'owner',name:'Fixture',unread:0}]});
         if(action==='subscription.status')return ok({subscription:{plan:'Fixture',active:true,hasAccess:true},requests:[]});
         return ok({workspaceId,changes:[],cursor:0,hasMore:false,me:actor,members:[actor],messages:[],items:[],history:[],contacts:[],total:0});
@@ -116,11 +121,19 @@ test('WOW Robot on the three packaged Android home screens',{concurrency:3},asyn
       await confirm.waitFor();
       assert.equal(await dialog.locator('.mg-draft-total').innerText(),'200.00 USD');
       assert.equal(await dialog.locator('.mg-quote-name').innerText(),'أحمد العلي');
-      assert(!events.includes('chat.send'));
+      assert(!events.some(x=>/^chat\.send/.test(x)));
       if(process.env.WOW_SUITE_PROOFS)await page.screenshot({path:path.join(process.env.WOW_SUITE_PROOFS,app+'-review.png')});
       await confirm.tap();
       await dialog.locator('.mg-quote').waitFor({state:'detached'});
-      assert.equal(events.filter(x=>x==='chat.send').length,1);
+      assert.equal(events.filter(x=>x==='chat.sendFile').length,1);
+      assert(!events.includes('chat.send'));
+      await input.fill('أوامر المحاسبة');await input.press('Enter');
+      await dialog.locator('[data-ledger=menu]').waitFor();
+      assert.equal(await dialog.locator('.mg-action-choices button').count(),6);
+      await dialog.locator('[data-ledger-action=transfer]').tap();
+      await dialog.locator('[data-ledger=transfer]').waitFor();
+      await dialog.locator('[data-ledger-action=cancel]').tap();
+      assert.equal(events.filter(x=>x==='guide.owner').length,1);
       assert.equal(events.filter(x=>x==='guide.owner').length,1);
       await page.context().setOffline(true);
       await dialog.waitFor({state:'detached'});

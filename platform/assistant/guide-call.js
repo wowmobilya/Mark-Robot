@@ -431,7 +431,7 @@
     name.append(node('strong','',t('title')),status);head.append(name,meter,info,call);
     controls.append(mute,sound,stop,end);
     consent.append(node('span','',t('provider')),allow,cancel);consent.hidden=true;
-    input.type='text';input.maxLength=400;input.placeholder=t('hint');input.dir='auto';
+    input.type='text';if(!owner)input.maxLength=400;input.placeholder=t('hint');input.dir='auto';
     input.setAttribute('aria-label',t('hint'));input.autocomplete='off';input.enterKeyHint='send';
     intro.append(portrait.avatar,consent);stage.append(details,intro,log);
     form.append(input,send);root.append(head,stage,controls,form);host.append(root);
@@ -469,6 +469,15 @@
           }
         });
         panel.append(choice);
+      }
+      if(owner&&delivery?.ledger&&window.WOWRobotActions&&window.WOWRobotSpeech){
+        const ledger=node('button','mg-btn mg-ledger-open',window.WOWRobotActions.menuLabel(lang));
+        ledger.type='button';ledger.dataset.guide='accountingActions';
+        ledger.onclick=()=>{
+          if(!live()||request||editor||inCall||quoteSession)return;
+          setQuick(false);beginQuote({kind:'menu',items:[]});
+        };
+        panel.append(ledger);
       }
       input.addEventListener('focus',closeQuick);
       stage.addEventListener('pointerdown',closeQuick);
@@ -556,11 +565,14 @@
     function beginQuote(draft){
       if(!owner||!drafts?.quoteFlow||!live()||editor||request||submittingQuote)return;
       closeQuote();cancelTurn();closeQuick();
-      quoteSession=drafts.quoteFlow({
+      const launch=draft.kind==='proforma'?drafts.quoteFlow:window.WOWRobotActions?.mount;
+      if(!launch)return;
+      quoteSession=launch({
         host:stage,draft,language:lang,delivery,scope:preferenceScope,
         active:mounted,visible:()=>!checking&&!host.inert&&document.hasFocus()&&!!host.getClientRects().length,
         voice:()=>inCall&&!muted,onPrompt:quotePrompt,
         onEdit(data){closeQuote();review(data);},
+        onNext(text){closeQuote();void submit(text);},
         onClose(message,sent){
           closeQuote();
           if(!mounted())return;
@@ -696,6 +708,7 @@
       }
     }
     function finish(reason){
+      if(submittingQuote)suspendQuote();
       cancelTurn(inCall||disposed);closeEngine();clearInterval(guard);inCall=muted=cloudVoice=false;
       resumeTurn=false;
       if(activeSession===ongoing)activeSession=pausedSession=null;
@@ -810,6 +823,12 @@
     }
     async function submit(value,spokenTurn=false){
       const question=String(value||'').trim().slice(0,400);
+      // Never truncate a dictated amount, a note or a condition into a different command.
+      if(owner&&String(value||'').trim().length>400){
+        suspendQuote();
+        const warning=['قسّم الطلب إلى جمل أقصر.','Use a shorter request.','Daha kısa bir istek söyleyin.','Raccourcissez la demande.','Сократите запрос.'][idx];
+        line('answer',warning);quotePrompt(warning);return;
+      }
       if(!question||editor||request||!live()||startingCall||submittingQuote)return;
       if(quoteSession){
         const ticket=spokenTurn&&String(value).trim().length<=400?voiceReview:null;
@@ -818,8 +837,17 @@
         quoteSession.turn(question,ticket);return;
       }
       if(owner&&drafts?.parseQuote&&drafts?.quoteFlow){
-        const prepared=drafts.parseQuote(question);
-        if(prepared){beginQuote(prepared);return;}
+        const format=/(?:\s+|^)(?:pdf|بي دي اف|بي دي إف)(?:[.!،]*)$/iu;
+        const afterTitle=/(بر[و]?ف[و]?رم[ةها]|عرض سعر|pro ?forma(?: invoice)?|quote)\s+(?:بصيغة\s+|مع\s+)?(?:ملف\s+)?(?:pdf|بي دي اف|بي دي إف)(?=\s|$)/iu;
+        const afterSend=/((?:[اأ]رسلها|[اإ]بعثها|ابعتها))\s+(?:بصيغة\s+|مع\s+)?(?:ملف\s+)?(?:pdf|بي دي اف|بي دي إف)(?= بعد |$)/iu;
+        const pdf=format.test(question)||afterTitle.test(question)||afterSend.test(question);
+        const plain=pdf?question.replace(afterTitle,'$1').replace(afterSend,'$1').replace(format,'').trim():question;
+        const prepared=drafts.parseQuote(plain);
+        if(prepared){beginQuote(pdf?{...prepared,format:'pdf'}:prepared);return;}
+        if(delivery?.ledger&&window.WOWRobotActions&&window.WOWRobotSpeech){
+          const action=window.WOWRobotActions.parse(question);
+          if(action){beginQuote(action);return;}
+        }
       }
       if(owner&&!document.hidden){
         const target=window.WOWOwnerGuide?.command?.(question);

@@ -1,15 +1,15 @@
 {
   "packageName": "tr.com.wowfurniture.wowmanagement",
-  "versionCode": 49,
-  "versionName": "1.0.48",
-  "sha256": "8ea7495a9a4aac3d4fa29759bde29a7b65147ef1ce2bc40ca7254db237b8cd37",
-  "size": 22697481,
+  "versionCode": 50,
+  "versionName": "1.0.49",
+  "sha256": "457d4d58e4c40ac4618d6c11c6b04f06c351ac3de9ee80e744ab7f609d78c04a",
+  "size": 22799881,
   "notes": {
-    "en": "Company owners can ask WOW Robot by voice to prepare a pro forma, complete missing details and review the recipient before confirming delivery.",
-    "ar": "بصفتك مالك الشركة، اطلب من واو ربوت بصوتك تجهيز بروفرمة، وأكمل التفاصيل الناقصة وراجع المستلم قبل تأكيد الإرسال.",
-    "tr": "Şirket sahibi olarak WOW Robot’tan sesli komutla proforma hazırlamasını isteyin. Eksikleri tamamlayın ve göndermeyi onaylamadan önce alıcıyı kontrol edin.",
-    "fr": "En tant que propriétaire, demandez à WOW Robot de préparer une facture pro forma à la voix. Complétez les détails et vérifiez le destinataire avant de confirmer l’envoi.",
-    "ru": "Владелец компании может голосом попросить WOW Robot подготовить счёт-проформу, уточнить детали и проверить получателя перед подтверждением отправки."
+    "en": "Owners can dictate accounting requests in Arabic, fill in missing details during an active call and return to the screen to confirm. Pro formas now support PDF and product photos.",
+    "ar": "أملِ طلب المحاسبة بالعربية وأكمل التفاصيل في المكالمة الجارية، ثم ارجع للشاشة للتأكيد. يدعم واو ربوت للمالك بروفرما PDF مع صور المنتجات المطابقة.",
+    "tr": "Şirket sahipleri muhasebe işlemlerini Arapça söyleyebilir, görüşmede eksikleri tamamlayıp ekranda onaylayabilir. Proforma PDF dosyalarına eşleşen ürün fotoğrafları eklenir.",
+    "fr": "Les propriétaires peuvent dicter en arabe, compléter les détails pendant un appel actif et revenir à l’écran pour confirmer. La pro forma PDF affiche les photos des articles identifiés.",
+    "ru": "Владелец может продиктовать операцию на арабском, уточнить детали во время звонка и вернуться на экран для подтверждения. Проформа PDF включает фото найденных товаров."
   },
-  "url": "https://markrobot.wowfurniture.com.tr/wow-management-updates/releases/wow-management-49.apk"
+  "url": "https://markrobot.wowfurniture.com.tr/wow-management-updates/releases/wow-management-50.apk"
 }

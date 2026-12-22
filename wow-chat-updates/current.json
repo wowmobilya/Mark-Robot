@@ -1,14 +1,14 @@
 {
   "packageName": "tr.com.wowfurniture.wowchat",
-  "versionCode": 79,
-  "versionName": "1.0.78",
-  "size": 19399320,
-  "sha256": "11313e619b5a49b016d32145b007faadfd03a8a32ecc7808846e8b0a0ef015e2",
+  "versionCode": 80,
+  "versionName": "1.0.79",
+  "size": 19501720,
+  "sha256": "ca9ad38bdbf167eb78c724a033e87884466cc93165e6de4e58ef70245cf6ad5b",
   "notes": {
-    "en": "Review the pro forma and recipient with WOW Robot. Sending requires your explicit confirmation.",
-    "ar": "راجع البروفرمة والمستلم مع واو ربوت. يتطلّب الإرسال تأكيدك الصريح.",
-    "tr": "WOW Robot ile proformayı ve alıcıyı kontrol edin. Göndermek için açık onayınız gerekir.",
-    "fr": "Vérifiez la facture pro forma et son destinataire avec WOW Robot. L’envoi nécessite votre confirmation explicite.",
-    "ru": "Проверьте счёт-проформу и получателя с WOW Robot. Для отправки нужно ваше явное подтверждение."
+    "en": "Confirm the customer before sending the pro forma as text or with a PDF. An unverified delivery stays marked for review.",
+    "ar": "تأكّد من الزبون ثم أكّد إرسال البروفرما كنص أو مع ملف PDF. إذا غاب إيصال الإرسال تظهر لك الحاجة للمراجعة.",
+    "tr": "Proformayı metin veya PDF ekiyle göndermeden önce müşteriyi doğrulayın. Doğrulanamayan gönderiler için uyarı alırsınız.",
+    "fr": "Confirmez le destinataire de la pro forma, en texte seul ou avec PDF. Un envoi sans accusé de réception reste à vérifier.",
+    "ru": "Подтвердите получателя проформы и отправьте текст или текст с PDF. Если отправка не подтверждена, появится предупреждение."
   }
 }

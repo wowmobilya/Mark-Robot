@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markshowroom",
-  "versionName": "1.0.89",
-  "versionCode": 90,
-  "sha256": "080fa733a396a0fb2884f73217cebe1b13f06bdede43f83c95d5cf03bce4fe50",
-  "size": 98376384,
-  "url": "/business-updates/releases/mark-showroom-90.apk",
+  "versionName": "1.0.90",
+  "versionCode": 91,
+  "sha256": "ac648daee59e2e40505d822c5070591cefcb2205c573101d470ab9b82b971ab1",
+  "size": 98409704,
+  "url": "/business-updates/releases/mark-showroom-91.apk",
   "channel": "test",
   "notes": {
-    "en": "Prepare a pro forma step by step. Check the products and quantities in the draft before sharing it.",
-    "ar": "جهّز البروفرمة خطوة بخطوة، وراجع المنتجات والكميات في المسودة قبل مشاركتها.",
-    "tr": "Proformayı adım adım hazırlayın. Paylaşmadan önce taslaktaki ürünleri ve miktarları kontrol edin.",
-    "fr": "Préparez une facture pro forma étape par étape. Vérifiez les produits et les quantités avant de partager le brouillon.",
-    "ru": "Создайте счёт-проформу по шагам. Перед отправкой проверьте товары и их количество."
+    "en": "See matching product photos in a pro forma. Review quantities and prices, then save a PDF or confirm delivery.",
+    "ar": "شاهد صور المنتجات المطابقة في البروفرما. راجع الكميات والأسعار، ثم احفظ ملف PDF أو أكّد الإرسال.",
+    "tr": "Proformada eşleşen ürünlerin fotoğraflarını görün. Miktar ve fiyatları kontrol ettikten sonra PDF kaydedin veya gönderimi onaylayın.",
+    "fr": "Retrouvez les photos des produits identifiés dans la pro forma. Vérifiez les quantités et les prix, puis enregistrez le PDF ou confirmez l’envoi.",
+    "ru": "Смотрите фото найденных товаров в проформе. Проверьте количество и цены, сохраните PDF или подтвердите отправку."
   }
 }

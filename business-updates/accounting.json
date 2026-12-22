@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markaccounting",
-  "versionName": "1.0.95",
-  "versionCode": 96,
-  "sha256": "a7e6e29774750ab249c6d417517476d72b172b9c43910089aa881657feb9604e",
-  "size": 98394480,
-  "url": "/business-updates/releases/mark-accounting-96.apk",
+  "versionName": "1.0.96",
+  "versionCode": 97,
+  "sha256": "a0b0581b57328c678d65a7a8e7e15262829de805ff3dc832f91251fdb715097d",
+  "size": 98427804,
+  "url": "/business-updates/releases/mark-accounting-97.apk",
   "channel": "test",
   "notes": {
-    "en": "Tell WOW Robot which customer needs a pro forma. Review the items and total before confirming the next step.",
-    "ar": "حدّد لواو ربوت الزبون المطلوب، وراجع بنود البروفرمة والمجموع قبل تأكيد الخطوة التالية.",
-    "tr": "WOW Robot’a müşteriyi belirtin. Onaylamadan önce proforma kalemlerini ve toplamı inceleyin.",
-    "fr": "Indiquez le client à WOW Robot. Vérifiez les articles et le total avant de confirmer la suite.",
-    "ru": "Назовите клиента WOW Robot. Проверьте позиции счёта-проформы и итоговую сумму перед подтверждением."
+    "en": "Review credit sales, paid purchases recorded as supplier expenses, receipts, payments and transfers before posting. Confirm the account to view its statement.",
+    "ar": "راجع البيع الآجل والشراء المدفوع كمصروف للمورّد وسندات القبض والصرف والحوالات قبل التسجيل. أكّد الحساب لعرض كشفه.",
+    "tr": "Vadeli satışları, tedarikçi gideri olarak kaydedilen peşin alımları, tahsilatları, ödemeleri ve kasa aktarımlarını kayıttan önce inceleyin. Ekstre için hesabı onaylayın.",
+    "fr": "Vérifiez les ventes à crédit, les achats réglés en dépenses fournisseur, les encaissements, les paiements et les transferts avant validation. Confirmez le compte pour voir son relevé.",
+    "ru": "Проверяйте продажи в кредит, оплаченные покупки как расходы поставщику, поступления, выплаты и переводы между кассами. Подтвердите счёт для просмотра выписки."
   }
 }

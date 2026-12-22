@@ -5,6 +5,14 @@
   if (!supported()) return;
   const languages = ['ar','en','tr','fr','ru'];
   const labels = {
+    attachment:['نص + ملف PDF','Text + PDF','Metin + PDF','Texte + PDF','Текст + PDF'],
+    plain:['نص فقط','Text only','Yalnız metin','Texte seul','Только текст'],
+    savePdf:['حفظ PDF','Save PDF','PDF kaydet','Enregistrer le PDF','Сохранить PDF'],
+    creating:['تجهيز ملف PDF…','Preparing PDF…','PDF hazırlanıyor…','Préparation du PDF…','Подготовка PDF…'],
+    pdfError:['تعذّر تجهيز الملف. لم يُرسل العرض.','Cannot prepare PDF. Nothing sent.','PDF hazırlanamadı. Gönderilmedi.','PDF indisponible. Aucun envoi.','Не удалось создать PDF. Отправки не было.'],
+    noPhoto:['بدون صورة','No image','Görsel yok','Sans photo','Без фото'],
+    photos:['صور المنتجات','Product images','Ürün görselleri','Images des produits','Фотографии'],
+    fetching:['عم أتحقّق من صور الأصناف…','Checking product images…','Görseller kontrol ediliyor…','Vérification des photos…','Проверка фотографий…'],
     quoteTitle:['بروفرما','Proforma','Proforma','Facture pro forma','Проформа'],
     editQuote:['تعديل ومشاركة','Edit and share','Düzenle ve paylaş','Modifier et partager','Изменить и поделиться'],
     reviewQuote:['مراجعة الإرسال','Review delivery','Gönderimi incele','Vérifier l’envoi','Проверить отправку'],
@@ -326,7 +334,10 @@
     const status=node('div','mg-status mg-quote-status'),options=node('div','mg-draft-roster'),footer=node('div','mg-draft-actions');
     box.setAttribute('aria-label',t('quoteTitle'));
     status.setAttribute('role','status');
-    box.append(summary,status,options,footer);host.append(box);
+    const pdf=root.WOWRobotPDF;
+    const format=node('div','mg-quote-format');
+    let attach=!!pdf||draft.format==='pdf',images=[],cached=null,ready=false;
+    box.append(summary,format,status,options,footer);host.append(box);
     let current=draft,quote,choice=null,recipients=[],closed=false,busy=false,revision=0,review=null;
     const valid=()=>!closed&&box.isConnected&&active();
     const foreground=()=>valid()&&visible()&&!document.hidden;
@@ -342,7 +353,40 @@
     function clearChoice(){
       revision++;review=null;choice=null;recipients=[];options.replaceChildren();footer.replaceChildren();
     }
-    function dispose(){closed=true;clearChoice();current=quote=null;box.remove();}
+    function dispose(){closed=true;clearChoice();cached=null;images=[];current=quote=null;box.remove();}
+    function formats(){
+      format.replaceChildren();
+      if(!pdf||!quote||quote.missing||!ready||busy)return;
+      for(const [key,value] of [['attachment',true],['plain',false]]){
+        const option=button(t(key),()=>{if(attach!==value){attach=value;void refresh();}});
+        option.setAttribute('aria-pressed',String(attach===value));option.dataset.quote=key;
+        format.append(option);
+      }
+      if(attach&&typeof pdf.download==='function'){
+        const save=button(t('savePdf'),async()=>{
+          if(!foreground()||!ready)return;
+          const mark=revision;
+          const check=()=>{if(!foreground()||revision!==mark)throw Error('STALE_QUOTE');};
+          save.disabled=true;const previous=status.textContent;status.textContent=t('creating');
+          try{
+            const file=await documentFor(check);check();pdf.download(file,check);status.textContent=previous;
+          }catch{if(foreground()&&revision===mark)notice(t('pdfError'),false);}
+          finally{save.disabled=false;}
+        });
+        save.dataset.quote='savePdf';format.append(save);
+      }
+    }
+    async function documentFor(assertLive){
+      assertLive();
+      if(!ready||!pdf||!attach)throw Error('PDF_UNAVAILABLE');
+      const currentQuote=quote,photos=images;
+      if(cached&&cached.text===currentQuote.text&&cached.photos===photos&&cached.file)return cached.file;
+      const file=await pdf.create({quote:currentQuote,photos,language,assertLive});
+      assertLive();
+      if(quote!==currentQuote||images!==photos)throw Error('STALE_QUOTE');
+      cached={text:quote.text,photos,file};
+      return file;
+    }
     function notice(message,announce=true,prompt=message){
       status.textContent=message;
       if(!document.hidden)host.scrollTop=host.scrollHeight;
@@ -375,7 +419,8 @@
       label.dataset.quote='recipient';
       options.replaceChildren(label);
       controls();
-      const ticket=review={person,text:quote.text,until:Date.now()+120000,revision};
+      formats();
+      const ticket=review={person,text:quote.text,attach,photos:images,until:Date.now()+120000,revision};
       const send=button(t('send'),()=>commit(ticket),true);
       send.dataset.quote='send';
       footer.prepend(send);
@@ -389,24 +434,47 @@
       header.append(node('strong','',t('quoteTitle')),node('bdi','mg-status',quote.unit));
       const who=node('bdi','mg-quote-name',quote.who||'—');
       summary.replaceChildren(header,who);
-      for(const [name,q,p,a] of quote.rows){
+      for(const [index,[name,q,p,a]] of quote.rows.entries()){
         const row=node('div','mg-quote-line');
         const units=node('bdi','',q+' × '+p);
-        units.dir='ltr';row.append(node('bdi','',name),units,node('bdi','',a||'—'));summary.append(row);
+        const title=node('span','mg-quote-model');
+        if(ready&&images[index]){
+          const thumb=node('img','mg-product-photo');thumb.src=images[index];thumb.alt=name;thumb.decoding='async';
+          title.append(thumb);
+        }
+        title.append(node('bdi','',name));
+        units.dir='ltr';row.append(title,units,node('bdi','',a||'—'));summary.append(row);
       }
       if(quote.total){
         const total=node('div','mg-draft-head');
         total.append(node('strong','',t('total')),node('bdi','mg-draft-total',quote.total));summary.append(total);
       }
+      if(ready&&attach&&images.length){
+        const count=images.filter(Boolean).length;
+        summary.append(node('small','mg-photo-count',count?t('photos')+' · '+count+' / '+images.length:t('noPhoto')));
+      }
       if(quote.note)summary.append(node('p','mg-draft-preview',quote.note));
     }
     async function refresh(announce=true,force=false) {
       if(!valid()||busy)return;
-      clearChoice();controls();quote=quotation(current,t);showSummary();
+      clearChoice();controls();quote=quotation(current,t);images=[];ready=false;formats();showSummary();
       if(quote.missing)return notice(t(quote.missing),announce);
       if(!foreground())return notice(t('waitQuote'),announce);
-      if(!canSend())return notice(t('onlyReview'),announce);
       const mark=revision;
+      if(attach&&!pdf){retryButton();return notice(t('pdfError'),announce);}
+      if(pdf){
+        const check=()=>{if(!foreground()||revision!==mark)throw Error('STALE_QUOTE');};
+        status.textContent=t('fetching');
+        try{
+          const retained=cached?.text===quote.text&&pdf.current?.(cached.photos)?cached.photos:null;
+          const loaded=retained||await pdf.photos(quote,check);
+          check();images=loaded;ready=true;showSummary();formats();
+        }catch{
+          if(foreground()&&revision===mark){retryButton();notice(t('pdfError'),announce);}
+          return;
+        }
+      }
+      if(!canSend())return notice(t('onlyReview'),announce);
       status.textContent=t('loading');
       try{
         let accounts=await delivery.customers(force);
@@ -427,7 +495,8 @@
       }catch{if(mark===revision&&foreground()){retryButton();notice(t('unavailable'),announce);}}
     }
     function pause(){
-      clearChoice();
+      clearChoice();ready=false;images=[];summary.replaceChildren();status.textContent="";
+      format.replaceChildren();
       if(!closed&&!busy)controls();
     }
     async function commit(ticket){
@@ -436,14 +505,18 @@
       const {person,text}=ticket;
       const key=ticket.revision;
       const assertLive=()=>{
-        if(!canSend()||revision!==key||ticket!==review||ticket.until<Date.now()||
+        if(!canSend()||revision!==key||ticket!==review||ticket.until<Date.now()||ticket.attach!==attach||images!==ticket.photos||
            !sameCustomer(person,choice)||ticket.text!==quotation(current,t).text)throw Error('STALE_QUOTE');
       };
       busy=true;box.setAttribute('aria-busy','true');
       footer.querySelectorAll('button').forEach(b=>b.disabled=true);
       status.textContent=t('sending');onBusy(true);
-      let dispatched=false,done=false,duplicate=false;
+      let dispatched=false,done=false,duplicate=false,creating=attach;
+      format.querySelectorAll('button').forEach(b=>b.disabled=true);
       try {
+        if(attach)status.textContent=t('creating');
+        const file=attach?await documentFor(assertLive):null;
+        creating=false;assertLive();status.textContent=t('sending');
         const accounts=await delivery.customers(true);
         assertLive();
         if(!accounts.some(p=>sameCustomer(person,p)))throw Error('CHANGED_CONTACT');
@@ -456,7 +529,7 @@
           if(found||directory.people.length<100)break;
         }
         if(!found)throw Error('UNAVAILABLE');
-        const attempt=await reserveQuote(scope,person,text);
+        const attempt=await reserveQuote(scope,person,attach?'pdf\n'+text:text);
         assertLive();
         if(attempt.already){duplicate=true;done=true;}
         else{
@@ -464,7 +537,8 @@
           assertLive();
           if(!quoteId(result?.roomId)||result.queued||result.ok===false)throw Error('NO_ROOM');
           dispatched=true;
-          const sent=await delivery.request('chat.send',{roomId:result.roomId,text,requestId:attempt.id,draftRevision:null},assertLive);
+          const sent=file?await pdf.send({file,roomId:result.roomId,text,requestId:attempt.id,delivery,assertLive})
+            :await delivery.request('chat.send',{roomId:result.roomId,text,requestId:attempt.id,draftRevision:null},assertLive);
           if(sent?.ok===false||sent?.queued||typeof sent?.id!=='string'||!/^[1-9]\d*$/.test(sent.id))throw Error('NO_RECEIPT');
           attempt.accepted();done=true;
         }
@@ -474,12 +548,12 @@
       onBusy(false);
       if(!valid())return;
       if(done){
-        onClose((duplicate?t('repeatQuote'):t('sent')+' · '+person.name+' · @'+person.username),true);
+        onClose((duplicate?t('repeatQuote'):t('sent')+(attach?' · PDF':'')+' · '+person.name+' · \u2066@'+person.username+'\u2069'),true);
         return;
       }
-      clearChoice();controls();
+      clearChoice();controls();formats();
       retryButton();
-      notice(t(dispatched?'unknown':'unavailable'));
+      notice(t(dispatched?'unknown':creating?'pdfError':'unavailable'));
     }
     function turn(text,ticket){
       if(busy||!valid())return;
@@ -492,6 +566,9 @@
         if(ticket&&ticket===review&&canSend())void commit(ticket);
         else void refresh();
         return;
+      }
+      if(/^(?:(?:ابعثها|ابعتها|ارسلها|خليها|send) )?(?:pdf|بي دي اف|ملف pdf|نص فقط|text only)$/u.test(s)){
+        attach=!/^(?:.* )?(?:نص فقط|text only)$/u.test(s);void refresh();return;
       }
       const select=s.replace(/[٠-٩۰-۹]/g,c=>String(c.charCodeAt(0)&15)).match(/^(?:اختار|اختر|اختيار|choose|select) (?:رقم )?(\d{1,2}|الاول|الثاني|الثالث)$/u);
       if(select&&foreground()&&!review&&recipients.length){

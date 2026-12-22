@@ -90,3 +90,43 @@
 @media(prefers-reduced-motion:no-preference){
   html:not([data-wf-motion=reduced]) .mg-guide .mg-quote{animation:mg-draft-in .14s ease-out}
 }
+
+/* Review amounts and destinations in the same card as the explicit approval. */
+.mg-guide .mg-quote-format,.mg-guide .mg-action-choices {
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;min-width:0;
+}
+.mg-guide :is(.mg-quote-format,.mg-action-choices):empty{display:none}
+:is(#content,body) .mg-window .mg-guide .mg-quote :is(.mg-quote-format,.mg-action-choices) button.mg-btn{
+  display:flex;justify-content:center;min-width:0;min-height:44px;max-width:100%;height:auto;
+  white-space:normal;word-break:normal;overflow-wrap:anywhere;line-height:1.45;padding:9px 7px;
+}
+:is(#content,body) .mg-window .mg-guide .mg-quote .mg-quote-format button.mg-btn[aria-pressed=true]{
+  color:var(--mc-ink);border:2px solid var(--mc-strong,currentColor);
+  background:color-mix(in srgb,var(--mc-strong) 14%,var(--mc-panel));font-weight:750;
+}
+.mg-guide :is([data-quote=savePdf],.mg-ledger-open,.mg-transaction .mg-draft-actions .mg-btn:only-child){grid-column:1/-1}
+.mg-guide :is(.mg-quote-model,.mg-transaction-item){
+  display:flex;align-items:center;gap:9px;min-inline-size:0;font-weight:650;
+}
+.mg-guide .mg-product-photo{
+  display:block;object-fit:contain;background:white;width:46px;height:46px;flex:none;
+  border:1px solid var(--mc-line);border-radius:12px;
+}
+.mg-guide .mg-transaction-row{
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:10px;align-items:baseline;
+  min-width:0;padding:4px 2px;line-height:1.6;font-variant-numeric:tabular-nums;
+}
+.mg-guide .mg-transaction-row>span{color:var(--mc-mute,var(--mc-ink))}
+.mg-guide .mg-transaction-row>bdi{justify-self:end;font-weight:650;white-space:pre-line}
+.mg-guide .mg-transaction :is(.mg-draft-total,.mg-transaction-item){
+  background:var(--mg-fill);border-radius:14px;padding:10px 12px;
+}
+.mg-guide .mg-transaction-item{flex-wrap:wrap}
+.mg-guide .mg-transaction-item bdi:first-of-type{min-width:0;flex:1 1 6rem}
+.mg-guide .mg-transaction-item bdi:last-child{font-variant-numeric:tabular-nums;font-size:.95em;margin-inline-start:auto}
+.mg-guide .mg-transaction .mg-draft-actions .mg-btn{min-height:44px;height:auto}
+@container (max-width:260px){
+  .mg-guide .mg-quote-format,.mg-guide .mg-action-choices{grid-template-columns:minmax(0,1fr)}
+  .mg-guide .mg-quote-line bdi:last-child{grid-column:1/-1;grid-row:auto;justify-self:end}
+  .mg-guide .mg-transaction-row{grid-template-columns:minmax(0,1fr);gap:0}
+}

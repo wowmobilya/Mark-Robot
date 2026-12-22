@@ -19,7 +19,7 @@ async function fixture(t,{engine=chromium,width=360,dark=false}={}){
  await p.goto('https://quote.test/');
  for(const file of ['ui-identity.css','management/dashboard.css','platform/dashboard.css','platform/admin-controls.css','platform/assistant/panel.css','platform/assistant/guide-call.css','management/robot-drafts.css'])await p.addStyleTag({path:path.join(packageDir,file)});
  await p.evaluate(()=>window.WFAndroidEdition={management:true});
- for(const file of ['management/robot-drafts.js','platform/assistant/guide-call.js'])await p.addScriptTag({path:path.join(packageDir,file)});
+ for(const file of ['management/robot-drafts.js','product-cost-core.js','management/robot-speech.js','management/robot-ledger.js','management/robot-actions.js','platform/assistant/guide-call.js'])await p.addScriptTag({path:path.join(packageDir,file)});
  await p.evaluate(()=>{
   const id=n=>'bbb00000-0000-4000-8000-00000000000'+n;
   const person=(i,name,username,role='customer')=>({id:id(i),role,name,username,status:'active',permissions:['chat.view']});
@@ -58,6 +58,33 @@ async function fixture(t,{engine=chromium,width=360,dark=false}={}){
   f.reply=(type,extra={},requestId=f.commands.at(-1).requestId)=>MarkAdminVoice.onmessage({data:JSON.stringify({requestId,type,...extra})});
   document.querySelector('dialog').showModal();
   const channel={allowed,customers:WOWRobotDrafts.customerDirectory(client,workspaceId,owner.id,allowed),request:client.request};
+  f.posts=[];f.reads=[];f.company='شركة الاختبار';f.transactions=0;
+  const company={id:78,name:'أحمد',type:'internal_retail',city:'Van'};
+  const model={id:'17',name:'طاولة',cbm:.12,packets:3};
+  const inventory={customers:[company],resources:[{id:id(7),name:'خالد',kind:'vendor',active:true}],
+    boxes:['المعرض','المصنع'].map((k,i)=>({id:id(i+8),currency:'USD',name:'صندوق '+k,active:true})),
+    statement:[{day:'2026-01-01',currency:'USD',balance:'26.70',inflow:'26.70',outflow:'0',description:'صندوق المعرض'}],
+    invoices:[{companyId:78,status:'pending',remaining:'53.80',currency:'USD'}]};
+  const rows=[['companies',company],['products',model]].map(([store,value])=>({store,value,id:value.id,revision:1,deleted:false}));
+  const finance={
+    can:()=>allowed(),getSnapshot:()=>({currentAccount:owner,workspaceId:f.uid,authenticated:true,allowedApps:['accounting','showroom']}),
+    async request(action,b,options){
+      options.assertAuthorized();
+      f.reads.push(action+' '+(b.tab||''));
+      if(action==='session.snapshot')return {workspaceId:f.uid,identity:finance.getSnapshot()};
+      if(action==='books.read')return {owner:true,first:true,firstName:f.company};
+      if(action==='finance.list')return {items:inventory[b.tab].slice(b.offset,b.offset+b.limit),more:false};
+      if(action==='gallery.snapshot')return {items:[{productId:model.id,name:model.name,hasImage:false}],hasMore:false};
+      if(action==='sync.inspect')return {ok:true,changes:b.records.map(k=>rows.find(r=>r.store===k.store&&r.id===k.id)||{...k,revision:0,deleted:true})};
+      if(!['sync.push','finance.transfer','finance.transaction'].includes(action))throw Error('unexpected');
+      options.assertAuthorized();
+      f.posts.push({action,b});
+      if(f.lose)throw Error('lost receipt');
+      if(action==='sync.push')return {ok:true,batchId:b.batchId,changes:b.operations.map(o=>({...o,revision:1,deleted:false}))};
+      return {id:b.commandId,received:b.amount};
+    }
+  };
+  channel.ledger={client:finance,workspaceId,ownerId:owner.id,allowed};
   f.handle=WFMarkGuide.mount({host:document.querySelector('.mg-host'),language:'ar',mode:'owner',active:live,
     delivery:channel,preferenceScope:workspaceId+'.'+owner.id,ask:async params=>{f.asks.push(params);return {answer:'جواب'};}});
   f.hide=v=>{Object.defineProperty(document,'hidden',{value:v,configurable:true});document.dispatchEvent(new Event('visibilitychange'));};
@@ -200,4 +227,125 @@ test('Expired consent, stale turns and ordinary assent never deliver',async t=>{
  await p.locator('[data-quote=retry]').waitFor();
  assert.equal(await p.locator(send).count(),0);
  assert.deepEqual(await sent(p),[]);
+});
+
+const confirmMove='[data-ledger-action=confirm]',cancelMove='[data-ledger-action=cancel]';
+const sale='جهز فاتورة بيع لأحمد فيها طاولتين بسعر ٧٥ دولار';
+const transfer='حوّل ٥٠ دولار من صندوق المعرض إلى صندوق المصنع';
+const receipt='سجل دفعة من أحمد ١٠٠ دولار في صندوق المعرض';
+const posts=p=>p.evaluate(()=>f.posts);
+for(const engine of [chromium,webkit])test('Owner review, full speech parser and real ledger adapter across six operations in '+engine.name(),async t=>{
+ const p=await fixture(t,{engine,width:engine===webkit?320:390,dark:engine===webkit});
+ for(const [kind,text,action] of [
+  ['sale',sale,'sync.push'],
+  ['purchase','فاتورة شراء من المورد خالد فيها ٣ طاولة بسعر ٥٠ دولار من صندوق المعرض','finance.transaction'],
+  ['receipt',receipt,'finance.transaction'],
+  ['payment','ادفع ٢٥٠ دولار لخالد من صندوق المعرض','finance.transaction'],
+  ['transfer',transfer,'finance.transfer'],
+  ['statement','كشف حساب أحمد',null]
+ ]){
+  const n=(await posts(p)).length;
+  await type(p,text);
+  const card=p.locator('[data-ledger='+kind+']');await card.waitFor();
+  await card.locator(confirmMove).waitFor();
+  assert.equal((await posts(p)).length,n);
+  assert.match(await card.innerText(),/شركة الاختبار/);
+  assert(await p.locator('.mg-stage').evaluate(s=>s.scrollWidth<=s.clientWidth+1));
+  if(!action)assert(!await p.evaluate(()=>f.reads.includes('finance.list statement')));
+  if(process.env.QUOTE_PROOFS&&['purchase','sale','transfer'].includes(kind))await p.screenshot({animations:'disabled',path:path.join(process.env.QUOTE_PROOFS,kind+'-'+engine.name()+'.png')});
+  await card.locator(confirmMove).tap();
+  if(action){
+    await card.waitFor({state:'detached'});
+    assert.equal((await posts(p)).length,n+1);
+    assert.equal((await posts(p)).at(-1).action,action);
+  }else{
+    await card.getByText('53.80 USD',{exact:true}).waitFor();
+    assert.match(await card.innerText(),/26\.70/);
+    assert.equal((await posts(p)).length,n);
+    await p.evaluate(()=>{f.hide(true);f.granted=false;f.hide(false);});
+    assert.doesNotMatch(await card.innerText(),/26\.70|53\.80/);
+    await card.locator(cancelMove).tap();
+  }
+ }
+ assert.equal(await p.evaluate(()=>f.asks.length),0);
+});
+test('Active background conversation cannot authorize a stale, wrong or generic approval',async t=>{
+ const p=await fixture(t);
+ await call(p);await say(p,transfer);
+ await p.locator(confirmMove).waitFor();
+ await say(p,'نعم');await say(p,'أكّد سند الصرف');
+ assert.equal((await posts(p)).length,0);
+ await p.evaluate(()=>f.hide(true));
+ await say(p,'أكد الحوالة');
+ assert.equal((await posts(p)).length,0);
+ await listen(p);await p.evaluate(()=>f.hide(false));await p.locator(confirmMove).waitFor();
+ await say(p,'أكّد الحوالة');assert.equal((await posts(p)).length,0);
+ await say(p,'أكّد الحوالة');await p.locator('.mg-answer').waitFor();
+ assert.equal((await posts(p)).length,1);
+ await say(p,transfer);await p.locator(confirmMove).waitFor();await say(p,'أكد الحوالة');
+ await p.locator('.mg-transaction').waitFor({state:'detached'});
+ assert.equal((await posts(p)).length,1);
+ await say(p,'سكّر');assert.equal(await p.evaluate(()=>f.handle.allowBackground()),false);
+ assert.equal(await p.evaluate(()=>f.asks.length),0);
+});
+test('No financial write after company or permission change. No typed approval. Reconcile by original UUID after lost receipt',async t=>{
+ const p=await fixture(t);
+ await type(p,receipt);await p.locator(confirmMove).waitFor();await type(p,'أكّد سند القبض');
+ await p.locator(confirmMove).waitFor();
+ await p.evaluate(()=>f.company='New');
+ await p.locator(confirmMove).tap();await p.locator('[data-ledger-action=review]').waitFor();
+ assert.equal((await posts(p)).length,0);
+ await p.locator('[data-ledger-action=review]').tap();await p.locator(confirmMove).waitFor();
+ await p.evaluate(()=>f.granted=false);
+ await p.locator(confirmMove).tap();await p.locator('[data-ledger-action=review]').waitFor();
+ assert.equal((await posts(p)).length,0);
+ await p.evaluate(()=>{f.granted=true;f.lose=true;});
+ await p.locator('[data-ledger-action=review]').tap();await p.locator(confirmMove).tap();
+ await p.locator('[data-ledger-action=review]').waitFor();
+ assert.equal((await posts(p)).length,1);
+ await p.evaluate(()=>f.lose=false);
+ await p.locator('[data-ledger-action=review]').tap();await p.locator(confirmMove).tap();
+ await p.locator('.mg-transaction').waitFor({state:'detached'});
+ const sent=await posts(p);
+ assert.equal(sent.length,2);assert(sent[0].b.commandId);assert.equal(sent[0].b.commandId,sent[1].b.commandId);
+});
+
+test('Pasted long commands never lose the last condition. A PDF instruction stays local for review',async t=>{
+ const p=await fixture(t);
+ await type(p,sale+' '.repeat(410)+'لا تسجل');
+ assert.equal((await posts(p)).length,0);assert.equal(await p.locator(confirmMove).count(),0);
+ for(const text of ['جهز بروفرمة PDF لأحمد فيها طاولتين بسعر ٧٥ دولار','جهز بروفرمة لأحمد فيها طاولتين بسعر ٧٥ دولار وابعثها PDF بعد ما أكدلك']){
+   await type(p,text);await p.locator('.mg-quote').waitFor();assert.equal(await p.locator('.mg-draft-total').innerText(),'150.00 USD');
+   assert.equal(await p.locator(send).count(),0); // PDF module intentionally absent here.
+   await p.locator('[data-quote=cancel]').tap();
+ }
+ assert.equal(await p.evaluate(()=>f.asks.length),0);
+});
+test('A changed date after an uncertain dispatch cannot silently replace the intent',async t=>{
+ const p=await fixture(t);
+ await p.evaluate(()=>{f.lose=true;});
+ await type(p,transfer);await p.locator(confirmMove).tap();
+ await p.locator('[data-ledger-action=review]').waitFor();
+ assert.equal((await posts(p)).length,1);
+ await p.evaluate(()=>{const clock=Date;window.Date=class extends clock{constructor(...a){super(...(a.length?a:[clock.now()+86400000]));}static now(){return clock.now()+86400000;}};});
+ await p.locator('[data-ledger-action=review]').tap();
+ await p.locator('.mg-quote-status').filter({hasText:'إيصال'}).waitFor();
+ assert.equal(await p.locator(confirmMove).count(),0);assert.equal((await posts(p)).length,1);
+});
+
+test('Missing cashboxes use distinct company suggestions without auto-selecting or posting',async t=>{
+ const p=await fixture(t);
+ await type(p,'حوّل ٥٠ دولار');
+ const choices=p.locator('.mg-action-choices button');
+ await choices.first().waitFor();
+ assert.equal(await choices.count(),2);
+ await choices.filter({hasText:'المعرض'}).tap();
+ await choices.first().waitFor();
+ assert.equal(await choices.count(),1);assert.match(await choices.innerText(),/المصنع/);
+ await type(p,'اختر الأول');await p.locator(confirmMove).waitFor();
+ assert.deepEqual(await posts(p),[]);
+ await p.locator(cancelMove).tap();
+ await type(p,'سجل دفعة من أحمد ١٠٠');await choices.filter({hasText:'USD'}).tap();
+ await choices.filter({hasText:'المعرض'}).tap();await p.locator(confirmMove).waitFor();
+ assert.deepEqual(await posts(p),[]);
 });
