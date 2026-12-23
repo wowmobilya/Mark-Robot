@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markshowroom",
-  "versionName": "1.0.96",
-  "versionCode": 97,
-  "sha256": "079c1b94a4a0129761b23b93a85ce89db22e9998223c2861e320ed0e4fa8855d",
-  "size": 99253834,
-  "url": "/business-updates/releases/mark-showroom-97.apk",
+  "versionName": "1.0.97",
+  "versionCode": 98,
+  "sha256": "9457ca5f8ac4f82eae3c9a267b50f52c10bf71b5ccd0980fedb18d41f2924f6e",
+  "size": 99254890,
+  "url": "/business-updates/releases/mark-showroom-98.apk",
   "channel": "test",
   "notes": {
-    "en": "Sales retries session renewal when device storage becomes available. Orders and customer records are kept in place.",
-    "ar": "يعيد تطبيق المبيعات تجديد الجلسة عند توفر التخزين على الجهاز، مع إبقاء الطلبات وسجلات العملاء في مكانها.",
-    "tr": "Satış, cihaz depolaması yeniden kullanılabildiğinde oturumu yenilemeyi tekrar dener. Sipariş ve müşteri kayıtları korunur.",
-    "fr": "La session se renouvelle dès que le stockage redevient disponible. Les commandes et les fiches clients sont conservées.",
-    "ru": "Продажи повторят обновление сеанса, когда хранилище станет доступно. Заказы и карточки клиентов сохраняются."
+    "en": "Saved sign-in survives temporary storage errors. Long fair names wrap even with larger text. More space separates statement actions on tablets.",
+    "ar": "يحافظ التطبيق على جلسة الدخول عند تعذّر قراءة التخزين مؤقتًا، وتظهر أسماء المعارض الطويلة على أكثر من سطر عند تكبير الخط. وزادت المسافة بين أزرار كشف الحساب على التابلت.",
+    "tr": "Geçici depolama hatalarında oturum korunur. Uzun fuar adları, büyük yazı tipiyle de alt satıra geçer. Tablette hesap ekstresi düğmeleri arasındaki boşluk artırıldı.",
+    "fr": "La session est conservée en cas d’erreur de stockage passagère. Les noms des salons passent à la ligne même avec un texte agrandi. Sur tablette, les boutons du relevé sont plus espacés.",
+    "ru": "При временной ошибке хранилища сеанс сохраняется. Длинные названия выставок переносятся на новую строку даже при крупном шрифте. На планшете увеличены интервалы между кнопками выписки."
   }
 }

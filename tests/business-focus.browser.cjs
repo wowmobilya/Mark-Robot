@@ -62,15 +62,11 @@ for(const [engine,width,height,lang] of [[chromium,320,640,'ar'],[webkit,820,720
       S.invoices[47].depositUSD=21;
     });
     const fill=async (field,value)=>{
-      if(width!==820)return field.fill(value);
-      await field.tap();
-      const keyboard=p.locator('#wfTouchKeyboardEditor:not([hidden])');
-      await keyboard.evaluate((el,text)=>{
-        el.setSelectionRange(0,el.value.length);
-        const data=new DataTransfer();data.setData('text/plain',text);
-        el.dispatchEvent(new ClipboardEvent('paste',{bubbles:true,cancelable:true,clipboardData:data}));
-      },value);
-      await p.locator('#wfTouchKeyboard .wf-tk-done').tap();
+      if(width===820){
+        await field.tap();
+        assert.equal(await p.locator('#wfTouchKeyboard[open]').count(),0);
+      }
+      await field.fill(value);
     };
     const co=await visit(p,'companies');
     await co.locator('.wow-range button:last-child').first().click();

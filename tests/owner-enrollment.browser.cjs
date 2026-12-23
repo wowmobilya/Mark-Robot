@@ -133,7 +133,9 @@ for(const management of [false,true])test('approval opens the verified company a
   // round trip can outlive this four-second toast on a busy runner.
   const notice=await page.waitForFunction(()=>{
     for(const node of document.querySelectorAll('#toastBox .toast.ok')){
-      if(!/تم تفعيل حسابك|Your account is active/.test(node.textContent))continue;
+      const messages={ar:'تم تفعيل حسابك',en:'Your account is active',tr:'Hesabınız etkinleştirildi',fr:'Votre compte est activé',ru:'Ваш аккаунт активирован'};
+      const expected=messages[document.documentElement.lang.split('-')[0]];
+      if(!expected||!node.textContent.includes(expected))continue;
       const style=getComputedStyle(node);
       if(node.getClientRects().length&&style.visibility==='visible')return {animation:style.animationName};
     }

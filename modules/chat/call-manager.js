@@ -927,17 +927,35 @@
    }
   }
   const neutralEffects=()=>({background:'off',skin:0});
-  let effects=null,effectSettings=neutralEffects(),effectLoad=null;
+  let effects=null,effectSettings=neutralEffects(),stagedEffect=null;
+  // Keep the camera clone and worker owned until every sender has committed.
+  // Stopping the canvas output alone cannot release the clone feeding it.
+  function disposeEffect(item){
+   if(!item||item.disposed)return;
+   item.disposed=true;
+   if(stagedEffect===item)stagedEffect=null;
+   if(item.renderer)item.renderer.close();
+   else item.controller.abort();
+   item.raw.stop();
+  }
   function releaseEffects(){
-   effectLoad?.abort();effectLoad=null;effects?.renderer.close();effects?.raw.stop();effects=null;effectSettings=neutralEffects();
+   disposeEffect(stagedEffect);disposeEffect(effects);effects=null;effectSettings=neutralEffects();
+  }
+  function commitEffect(item){
+   if(stagedEffect!==item||item.disposed)throw fail('CALL_CANCELLED');
+   stagedEffect=null;effects=item;
   }
   async function processCamera(raw,settings,check){
-   const controller=new AbortController();effectLoad=controller;let renderer;
+   const item={raw,controller:new AbortController(),renderer:null,disposed:false};
+   stagedEffect=item;
    try{
-    renderer=await root.WFCallVideoEffects.create(raw,settings,{signal:controller.signal,onFailure:()=>{if(effects?.raw===raw){cameraChanged();message(fail('VIDEO_EFFECTS_UNAVAILABLE'));}}});
-    check();return {raw,renderer};
-   }catch(error){renderer?.close();raw.stop();throw error;}
-   finally{if(effectLoad===controller)effectLoad=null;}
+    const renderer=await root.WFCallVideoEffects.create(raw,settings,{signal:item.controller.signal,onFailure:()=>{
+     if(stagedEffect===item)disposeEffect(item);
+     else if(effects===item){cameraChanged();message(fail('VIDEO_EFFECTS_UNAVAILABLE'));}
+    }});
+    if(item.disposed){renderer.close();throw fail('CALL_CANCELLED');}
+    item.renderer=renderer;check();return item;
+   }catch(error){disposeEffect(item);throw error;}
   }
   function finishCameraChange(){
    cameraChanging=false;cameraWaiter?.resolve();cameraWaiter=null;
@@ -964,16 +982,16 @@
    try{
     if(enabled){
      const raw=(prior?.raw||old).clone();candidate=await processCamera(raw,settings,check);
-     await replaceCamera(candidate.renderer.track,old,current);effects=candidate;candidate=null;
+     await replaceCamera(candidate.renderer.track,old,current);commitEffect(candidate);candidate=null;
     }else{await replaceCamera(prior.raw.clone(),old,current);effects=null;}
-    prior?.renderer.close();prior?.raw.stop();effectSettings=settings;
+    disposeEffect(prior);effectSettings=settings;
    }finally{
-    candidate?.renderer.close();candidate?.raw.stop();if(currentCall(cid,token)){finishCameraChange();cameraChanged();emit();}
+    disposeEffect(candidate);if(currentCall(cid,token)){finishCameraChange();cameraChanged();emit();}
    }
   }
   function setCameraEnabled(enabled){
    if(!enabled){
-    effects?.renderer.cancelChange?.();
+    disposeEffect(stagedEffect);effects?.renderer.cancelChange?.();
     // An explicit audio-only selection overrides any earlier restore request.
     resumeCameraSettings=null;
    }
@@ -1054,7 +1072,9 @@
     local.addTrack(next);if(previous)local.removeTrack(previous);
     next.enabled=cameraEnabled;observeLocal(next);previous?.stop();
    }catch(error){
-    next.stop();await Promise.allSettled(changes.map(async undo=>undo()));throw error;
+    next.stop();
+    if(stagedEffect?.renderer?.track===next)disposeEffect(stagedEffect);
+    await Promise.allSettled(changes.map(async undo=>undo()));throw error;
    }finally{if(stagedCamera===next)stagedCamera=null;}
   }
   async function changeCamera(flip,restoreSettings=null,automatic=false){
@@ -1100,10 +1120,13 @@
      }
      if(effects||restoreSettings&&(restoreSettings.background!=='off'||restoreSettings.skin>0)){
       const prior=effects,settings=restoreSettings||effectSettings;
-      const candidate=await processCamera(next.clone(),settings,check);
-      try{await replaceCamera(candidate.renderer.track,previous,current);effects=candidate;effectSettings=settings;}
-      catch(error){candidate.renderer.close();candidate.raw.stop();throw error;}
-      prior?.renderer.close();prior?.raw.stop();
+      // Transfer the video-only capture to the staged effect; do not keep
+      // a second live input while sender replacement or rollback is pending.
+      const raw=next.clone();next.stop();
+      const candidate=await processCamera(raw,settings,check);
+      try{await replaceCamera(candidate.renderer.track,previous,current);commitEffect(candidate);effectSettings=settings;}
+      catch(error){disposeEffect(candidate);throw error;}
+      disposeEffect(prior);
      }else await replaceCamera(next,previous,current);
      return true;
     }finally{for(const track of capture.getTracks())if(!stream.getTracks().includes(track))track.stop();}

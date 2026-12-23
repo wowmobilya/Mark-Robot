@@ -24,7 +24,7 @@ for(const [engine,width] of [[chromium,360],[webkit,820]])test('future applicati
       window.WOW_CLOUD_CONFIG={enabled:true,endpoint:origin+'/cloud',publishableKey:'fixture',productionOrigin:origin,workspaceId};
     },{origin,workspaceId,app});
     const src=file=>path.resolve(__dirname,'..',file);
-    for(const file of ['accounts-policy.js','accounts-data-policy.js','modules/platform/cloud/wow-cloud-client.js','modules/business-apps/routes.js'])
+    for(const file of ['accounts-policy.js','accounts-data-policy.js','modules/platform/cloud/installation.js','modules/platform/cloud/wow-cloud-client.js','modules/business-apps/routes.js'])
       await page.addScriptTag({path:src(file)});
     await page.evaluate(async()=>{await WFCloud.signIn({username:'user',password:'fixture',rememberDevice:false});});
     await page.addScriptTag({path:src('accounts-access.js')});

@@ -1,14 +1,14 @@
 {
   "packageName": "tr.com.wowfurniture.wowchat",
-  "versionCode": 89,
-  "versionName": "1.0.88",
-  "size": 59789976,
-  "sha256": "552bfa847b771c7109de0b2a9a7b0983102a3d89ae8ba656b5ece5d8d8f16456",
+  "versionCode": 90,
+  "versionName": "1.0.89",
+  "size": 59794072,
+  "sha256": "8f3ae92e742a76ccfeb0121fbe0c8bc5a9a67237a198708d3caff727fe1b0929",
   "notes": {
-    "en": "Raise your hand with one tap to request a turn without unmuting. Four built-in video backgrounds, natural microphone sound and improved session renewal.",
-    "ar": "ارفع يدك بلمسة واحدة لطلب الكلام دون فتح الميكروفون. أضفنا أربع خلفيات مدمجة للفيديو، وأبقينا الصوت الطبيعي وحسّنّا تجديد الجلسة.",
-    "tr": "Mikrofonu açmadan tek dokunuşla el kaldırıp söz isteyin. Dört yerleşik video arka planı, doğal mikrofon sesi ve iyileştirilmiş oturum yenileme.",
-    "fr": "Levez la main en un geste pour demander la parole sans activer le micro. Quatre fonds vidéo intégrés, son naturel et renouvellement de session amélioré.",
-    "ru": "Поднимите руку одним нажатием, чтобы попросить слово, не включая микрофон. Четыре встроенных фона для видеозвонков, естественный звук и улучшенное обновление сеанса."
+    "en": "Ending a call during a background change releases the camera and stops video processing. A temporary storage error no longer clears the saved sign-in.",
+    "ar": "عند إنهاء المكالمة أثناء تبديل الخلفية، يتوقف مسار الكاميرا ومعالجة الفيديو. تبقى جلسة الدخول محفوظة عند تعذّر قراءة التخزين مؤقتًا.",
+    "tr": "Arka plan değişirken arama sonlandırıldığında kamera ve video işleme durur. Geçici depolama hatalarında oturum korunur.",
+    "fr": "Raccrocher pendant un changement de fond libère la caméra et arrête le traitement vidéo. La session résiste aux erreurs de stockage passagères.",
+    "ru": "При завершении звонка во время смены фона камера освобождается и обработка видео прекращается. Временный сбой хранилища не удаляет сеанс."
   }
 }

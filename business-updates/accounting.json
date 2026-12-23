@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markaccounting",
-  "versionName": "1.0.101",
-  "versionCode": 102,
-  "sha256": "672506975eafd0d895e5c380deaae1b06a5662294f110939739303d43d81b7e4",
-  "size": 99271934,
-  "url": "/business-updates/releases/mark-accounting-102.apk",
+  "versionName": "1.0.102",
+  "versionCode": 103,
+  "sha256": "13aa9894ae724886acc7122f20037891be604bbb568a937dcbe77bfb51480923",
+  "size": 99272990,
+  "url": "/business-updates/releases/mark-accounting-103.apk",
   "channel": "test",
   "notes": {
-    "en": "Your saved session is protected on this device. If storage is temporarily busy after an update, the app retries without clearing your login or books.",
-    "ar": "تحسين حماية الجلسة على جهازك. عند تأخّر التخزين بعد التحديث، يُعاد التحقق دون حذف بيانات الدخول أو الدفاتر.",
-    "tr": "Kayıtlı oturum cihazda korunur. Güncellemeden sonra depolama meşgulse giriş ve defterler silinmeden yeniden denenir.",
-    "fr": "La session est protégée sur cet appareil. Si le stockage est occupé après une mise à jour, la vérification reprend sans effacer vos identifiants ni vos livres.",
-    "ru": "Сеанс защищён на устройстве. Если после обновления хранилище занято, проверка повторится без удаления данных входа и учёта."
+    "en": "A temporary storage error no longer clears a saved sign-in. Tablets use the system keyboard and long fair names wrap to another line. More space separates statement actions on tablets.",
+    "ar": "عند تعذّر قراءة التخزين مؤقتًا، يحتفظ التطبيق بجلسة الدخول. التابلت يستخدم لوحة النظام، وتلتف أسماء المعارض الطويلة إلى سطر جديد. وزادت المسافة بين أزرار كشف الحساب على التابلت.",
+    "tr": "Geçici bir depolama hatası kayıtlı oturumu artık silmez. Tabletlerde sistem klavyesi kullanılır ve uzun fuar adları alt satıra geçer. Tablette hesap ekstresi düğmeleri arasındaki boşluk artırıldı.",
+    "fr": "Une erreur de stockage passagère ne supprime plus la session enregistrée. La tablette utilise son clavier système et les noms des salons passent à la ligne. Sur tablette, les boutons du relevé sont plus espacés.",
+    "ru": "Временный сбой хранилища больше не удаляет сохранённый сеанс. На планшете используется системная клавиатура. Длинные названия выставок переносятся на новую строку. На планшете увеличены интервалы между кнопками выписки."
   }
 }

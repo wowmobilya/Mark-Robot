@@ -212,21 +212,10 @@ for (const [engine, app, width, lang, role] of [
     }
     const setQuery = async value => {
       if (width < 720) return search.fill(value);
-      // Chat uses system input on touch tablets. Accounting keeps its own keyboard.
-      if (app === 'chat') {
-        await search.tap();
-        assert.equal(await search.evaluate(el => el === document.activeElement && !el.readOnly), true);
-        assert.equal(await page.locator('#wfTouchKeyboard[open]').count(), 0);
-        return search.fill(value);
-      }
       await search.tap();
-      const pad = page.locator('#wfTouchKeyboard');
-      await pad.waitFor();
-      await page.keyboard.press('Control+a');
-      await page.keyboard.press('Backspace');
-      await page.keyboard.type(value);
-      await page.keyboard.press('Enter');
-      await pad.waitFor({state:'hidden'});
+      assert.equal(await search.evaluate(el => el === document.activeElement && !el.readOnly), true);
+      assert.equal(await page.locator('#wfTouchKeyboard[open]').count(), 0);
+      await search.fill(value);
     };
     await setQuery('Samir');
     await roster.getByText('Samir',{exact:true}).waitFor();
@@ -278,16 +267,8 @@ for (const [engine, app, width, lang, role] of [
       await action('plus').tap();
       await action('minus').tap();
       assert.equal(await reason.inputValue(),'Reviewed by manager');
-      if(width<720) await reason.fill('');
-      else {
-        await reason.tap();
-        const pad=page.locator('#wfTouchKeyboard');
-        await pad.waitFor();
-        await page.keyboard.press('Control+a');
-        await page.keyboard.press('Backspace');
-        await pad.locator('[data-action=done]:visible').first().tap();
-        await pad.waitFor({state:'hidden'});
-      }
+      await reason.fill('');
+      assert.equal(await page.locator('#wfTouchKeyboard[open]').count(),0);
       await action('correction').tap();
       assert.notEqual(await reason.inputValue(),memo);
       assert.equal(await action('award').isEnabled(),true);

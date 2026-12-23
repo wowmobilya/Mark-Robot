@@ -1,15 +1,15 @@
 {
   "packageName": "tr.com.wowfurniture.wowmanagement",
-  "versionCode": 58,
-  "versionName": "1.0.57",
-  "sha256": "6cd0536a8513a0ea79a6f4f40e8cbaf3830d6570ec3731c964e801db3fb54097",
-  "size": 22738497,
+  "versionCode": 59,
+  "versionName": "1.0.58",
+  "sha256": "6737ef2c362b82b7279e0d104547a1199410de2cfb874bae4044e15258f1fca6",
+  "size": 22746689,
   "notes": {
-    "en": "Tap iPhone to create an employee QR directly for a single allowed app, or choose between permitted apps. Blocked devices are checked before issuing. Improved session renewal.",
-    "ar": "اضغط على آيفون لإصدار رمز الموظف مباشرة إذا كان لديه تطبيق واحد، أو اختر من تطبيقاته المسموحة. يُفحص حظر الجهاز قبل الإصدار، وتحسّن تجديد الجلسة.",
-    "tr": "Tek uygulamada iPhone düğmesi doğrudan çalışan QR kodu oluşturur. Birden çok uygulama varsa seçim yapın. Cihaz engeli önceden kontrol edilir. Oturum yenileme iyileştirildi.",
-    "fr": "Touchez iPhone pour obtenir le QR du salarié ou choisir une des apps autorisées. Les appareils bloqués sont détectés avant émission. Renouvellement de session amélioré.",
-    "ru": "Нажмите iPhone для выпуска QR сотрудника. Если доступно несколько приложений, выберите нужное. Блокировка проверяется заранее. Улучшено обновление сеанса."
+    "en": "A temporary storage error no longer clears the saved sign-in. Tablets use the system keyboard.",
+    "ar": "تبقى جلسة الدخول محفوظة عند تعذّر قراءة التخزين مؤقتًا، وتُستخدم لوحة مفاتيح النظام على التابلت.",
+    "tr": "Geçici depolama hatalarında oturum korunur. Tabletlerde sistem klavyesi kullanılır.",
+    "fr": "La session est conservée en cas d’erreur de stockage passagère. La tablette utilise le clavier du système.",
+    "ru": "Временная ошибка хранилища не удаляет сохранённый сеанс. На планшетах используется системная клавиатура."
   },
-  "url": "https://markrobot.wowfurniture.com.tr/wow-management-updates/releases/wow-management-58.apk"
+  "url": "https://markrobot.wowfurniture.com.tr/wow-management-updates/releases/wow-management-59.apk"
 }

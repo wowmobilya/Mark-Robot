@@ -192,6 +192,21 @@
     let workspaceHint=config.workspaceId||'';try{workspaceHint=new URLSearchParams(root.location?.search||'').get('workspace')||workspaceHint;}catch(_){}
     let durableUsable=true,remoteStoreUsable=true,remoteContinuation=null,remoteSource=null,recovering=null;
     let deviceProtection;
+    let retryMemberRead=false,pendingMemberWrite=null,pendingOwnerWrite=null;
+    // A legacy rotation replaces a compact token with an authenticated envelope.
+    // Check the extra storage budget before sending a potentially one-use token.
+    // Never copy a credential into this temporary, non-sensitive probe.
+    function checkUpgradeSpace(token,source='local'){
+      if(instance!==nativeClient||!root.isSecureContext||protectedToken(token))return;
+      try{
+        const store=source==='session'?root.sessionStorage:root.localStorage;
+        const probe='wf_wow_session_probe:'+root.crypto.randomUUID();
+        const length=new TextEncoder().encode(token).length;
+        const extra=protectedPrefix.length+4*Math.ceil((length+28)/3)-token.length;
+        store.setItem(probe,'0'.repeat(extra+128));
+        store.removeItem(probe);
+      }catch{throw storageBusy();}
+    }
     const explicitOwner=options.mode!=='local'&&ownerRequest(root.location?.search);
     let ordinaryEntry=!options.mode;try{ordinaryEntry=ordinaryEntry&&!new URLSearchParams(root.location?.search||'').has('wf-cloud');}catch(_){ordinaryEntry=false;}
     // Older browsers can serialize rotating refresh tokens with a transactional IDB lease.
@@ -445,20 +460,25 @@
     }
     function canRememberMember(){try{return employeeEntry&&!!root.localStorage&&!!root.crypto?.randomUUID;}catch{return false;}}
     const leaseExpired=(started,active)=>now()<started||now()<active||now()-started>=SESSION_MS||now()-active>=IDLE_MS;
-    function readMember(){
+    // null is a definite absence or retirement. An unreadable logout fence
+    // must neither grant access nor be mistaken for a confirmed revocation.
+    function readMember(required=false){
       try{
-        const raw=root.localStorage?.getItem(memberKey);if(!raw)return null;
-        const row=JSON.parse(raw);
+        const raw=root.localStorage.getItem(memberKey);if(!raw)return null;
+        let row;try{row=JSON.parse(raw);}catch{return null;}
         if(uuid(row?.tag)&&root.localStorage.getItem(memberKey+':retired:'+row.tag))return null;
         if(row?.kind==='member'&&uuid(row.tag)&&uuid(row.userId)&&roles.has(row.role)&&
           Number.isSafeInteger(row.cloudVersion)&&row.cloudVersion>0&&tokenFits(row.refreshToken,4096)&&
           Number.isSafeInteger(row.started)&&row.started>=0&&row.started<=row.active&&Number.isSafeInteger(row.active))return row;
         root.localStorage.removeItem(memberKey);
-      }catch{}
+      }catch{
+        if(required)throw storageBusy();
+        return undefined;
+      }
       return null;
     }
     function clearMember(){
-      const tag=memberTag;memberTag=null;
+      const tag=memberTag;memberTag=null;retryMemberRead=false;pendingMemberWrite=null;
       if(!tag)return;
       try{
         const raw=root.localStorage.getItem(memberKey);
@@ -469,6 +489,7 @@
     function reconcileMember(){
       if(!memberTag)return;
       const saved=readMember();
+      if(saved===undefined)return;
       const a=session?identity.currentAccount:savedAccess?.account;
       if(saved?.tag!==memberTag||a&&(saved.userId!==a.id||saved.role!==a.role||saved.cloudVersion!==a.sessionVersion)){
         invalidateSession('SESSION_REVOKED');return;
@@ -498,10 +519,31 @@
       if(!memberTag)return;
       try{const row=readMember();if(row?.tag===memberTag&&row.active<lastActiveAt)root.localStorage.setItem(memberKey,JSON.stringify({...row,active:lastActiveAt}));}catch{}
     }
+    function retryMemberPersistence(){
+      const pending=pendingMemberWrite;
+      if(!pending)return;
+      if(pending.generation!==generation||pending.row.tag!==memberTag){pendingMemberWrite=null;return;}
+      const current=readMember(true);
+      if(!current||current.tag!==memberTag||current.userId!==pending.row.userId||
+        current.cloudVersion!==pending.row.cloudVersion||current.role!==pending.row.role||
+        current.refreshToken!==pending.before){
+        pendingMemberWrite=null;
+        return;
+      }
+      // Save only the encrypted result of the completed rotation. Never undo a
+      // newer activity time, changed entitlement or a different tab's logout.
+      const value={...current,refreshToken:pending.row.refreshToken,
+        started:Math.max(current.started,pending.row.started),active:Math.max(current.active,pending.row.active)};
+      try{root.localStorage.setItem(memberKey,JSON.stringify(value));}
+      catch{throw storageBusy();}
+      pendingMemberWrite=null;
+    }
     async function rotateMember(expected,renewLease=false){
       const run=async()=>{
         checkGeneration(expected);
-        let row=readMember();if(!memberTag||row?.tag!==memberTag)throw failure('AUTH_REQUIRED',401);
+        retryMemberPersistence();
+        let row=readMember(true);if(!memberTag||row?.tag!==memberTag)throw failure('AUTH_REQUIRED',401);
+        checkUpgradeSpace(row.refreshToken);
         let result;
         try{result=await transport('auth.refresh',{refreshToken:row.refreshToken});}
         catch(error){
@@ -510,7 +552,7 @@
           row=newer;result=await transport('auth.refresh',{refreshToken:row.refreshToken});
         }
         checkGeneration(expected);
-        const latest=readMember(),account=safeIdentity(result.identity).currentAccount,next=result.session;
+        const latest=readMember(true),account=safeIdentity(result.identity).currentAccount,next=result.session;
         if(!latest||latest.tag!==row.tag||result.workspaceId!==workspaceHint||account.id!==row.userId||account.role!==row.role||
           account.sessionVersion!==row.cloudVersion)
           throw failure('SESSION_REVOKED',401);
@@ -523,7 +565,13 @@
         const active=renewed?now():Math.max(latest.active,session?lastActiveAt:0);
         const saved={...latest,started:renewed?active:latest.started,active,bookAccess:account.bookAccess,
           refreshToken:latest.refreshToken===row.refreshToken?next.refresh_token:latest.refreshToken};
-        try{root.localStorage.setItem(memberKey,JSON.stringify(saved));}catch{throw failure('SESSION_STORAGE_UNAVAILABLE',503);}
+        try{root.localStorage.setItem(memberKey,JSON.stringify(saved));}
+        catch{
+          // Storage can still fill while the provider rotates the credential.
+          // Keep only a live verified session and retry the local write on resume.
+          if(!protectedToken(saved.refreshToken))throw storageBusy();
+          pendingMemberWrite={generation:expected,before:latest.refreshToken,row:saved};
+        }
         const pending=pendingActivity;
         const value=adopt({...result,session:{...next,refresh_token:saved.refreshToken}},expected,{authentication:true,memberClock:saved});
         pendingActivity=pending;return value;
@@ -533,7 +581,9 @@
     function recoverMember(){
       if(memberRecovery||session)return memberRecovery||Promise.resolve(snapshot());
       if(!canRememberMember())return Promise.resolve(snapshot());
-      const row=readMember();if(!row)return Promise.resolve(snapshot());
+      const row=readMember();retryMemberRead=row===undefined;
+      if(retryMemberRead)return recoveryFailed(storageBusy(),generation);
+      if(!row)return Promise.resolve(snapshot());
       memberTag=row.tag;
       const expected=generation;
       const verify=async()=>{
@@ -602,6 +652,7 @@
       return saved;
     }
     function clearRemoteStored(all=false){
+      pendingOwnerWrite=null;
       const previous=remoteContinuation;remoteContinuation=null;remoteSource=null;recovering=null;
       for(const kind of ['local','session']){
        let retiring=previous;
@@ -629,20 +680,23 @@
     function currentRemoteOwner(){
       if(!remoteContinuation||!remoteSource)return null;
       let raw,value,retired;
-      try{raw=remoteStorage(remoteSource)?.getItem(REMOTE_OWNER_KEY);retired=ownerIsRetired(remoteContinuation,remoteSource);}
+      try{raw=remoteStorage(remoteSource).getItem(REMOTE_OWNER_KEY);retired=ownerIsRetired(remoteContinuation,remoteSource);}
       catch(_){
         // Storage loss may keep an already verified session in memory. It must
         // never restore a not-yet-verified owner whose logout fence is unreadable.
         // Keep the original fence so a later successful read still sees logout.
         if(session)return null;
-        throw failure('AUTH_REQUIRED',401);
+        throw storageBusy();
       }
       try{value=raw?JSON.parse(raw):null;}catch(_){throw failure('AUTH_REQUIRED',401);}
       if(retired||!ownerEnvelope(value,remoteSource==='session')||value.userId!==remoteContinuation.userId||value.cloudVersion!==remoteContinuation.cloudVersion||
         (remoteContinuation.continuationId?value.continuationId!==remoteContinuation.continuationId:value.refreshToken!==remoteContinuation.refreshToken))throw failure('AUTH_REQUIRED',401);
       return value;
     }
-    function reconcileRemote(){if(ownerEntry&&remoteContinuation)try{currentRemoteOwner();}catch(error){invalidateSession(error.code);}}
+    function reconcileRemote(){
+      if(ownerEntry&&remoteContinuation)try{currentRemoteOwner();}
+      catch(error){if(error.code!=='SESSION_STORAGE_UNAVAILABLE')invalidateSession(error.code);}
+    }
     function snapshot(){
       expire();
       const saved=session?null:savedAccess,account=identity.currentAccount||saved?.account;
@@ -710,7 +764,7 @@
         if(remoteContinuation&&!latest)return;
         // Without Web Locks, another tab can finish a rotation first. Keep its
         // newer shared credential instead of overwriting it with our late reply.
-        if(latest&&latest.refreshToken!==remoteContinuation.refreshToken){remoteContinuation=latest;session.refresh_token=latest.refreshToken;return;}
+        if(latest&&latest.refreshToken!==remoteContinuation.refreshToken){pendingOwnerWrite=null;remoteContinuation=latest;session.refresh_token=latest.refreshToken;return;}
         let value;
         try{value={version:2,mode:'owner',endpoint:config.endpoint,workspaceId,userId:identity.currentAccount.id,
           cloudVersion:identity.currentAccount.sessionVersion,refreshToken:session.refresh_token,
@@ -723,10 +777,15 @@
           if(source==='local'?!durableUsable:!remoteStoreUsable)continue;
           const storage=remoteStorage(source);if(!storage)throw Error('OWNER_STORAGE');
           storage.setItem(REMOTE_OWNER_KEY,JSON.stringify(value));
-          remoteContinuation=value;remoteSource=source;
+          pendingOwnerWrite=null;remoteContinuation=value;remoteSource=source;
           if(source==='local')try{root.sessionStorage?.removeItem(REMOTE_OWNER_KEY);}catch(_){}
           return;
-        }catch(_){if(source==='local')durableUsable=false;else remoteStoreUsable=false;}
+        }catch(_){
+          if(remoteSource===source&&remoteContinuation&&protectedToken(value.refreshToken)){
+            pendingOwnerWrite={generation,source};return;
+          }
+          if(source==='local')durableUsable=false;else remoteStoreUsable=false;
+        }
         // A failed write cannot detach a previously verified logout fence.
         // First-time owners without any usable store remain memory-only.
         return;
@@ -916,6 +975,7 @@
         const sharedAdvanced=saved&&saved.refreshToken!==remoteContinuation?.refreshToken;
         const token=restore||sharedAdvanced?saved?.refreshToken:session?.refresh_token||saved?.refreshToken;
         if(saved)remoteContinuation=saved;
+        if(saved&&token)checkUpgradeSpace(token,remoteSource);
         try{return await refreshToken(token,expected,restore?saved:false);}
         catch(error){
           // Providers rotate refresh tokens. A concurrent tab without Web Locks
@@ -941,6 +1001,7 @@
       const run=async()=>{
         checkGeneration(expected);
         const row=readLinkedOwner();if(!row)throw failure('AUTH_REQUIRED',401);
+        if(row.continuationId)checkUpgradeSpace(row.refreshToken);
         try{return await refreshToken(row.refreshToken,expected,row);}
         catch(error){
           checkGeneration(expected);const newer=readLinkedOwner();
@@ -1461,6 +1522,8 @@
     }
     function canResumeAfterReload(){
       const state=snapshot(),reachable=root.navigator?.onLine!==false&&state.connection==='online';
+      // Never auto-reload while the only current rotating token is in memory.
+      if(pendingMemberWrite||pendingOwnerWrite||retryMemberRead||state.lastError==='SESSION_STORAGE_UNAVAILABLE')return false;
       if(mode==='local'){
         const local=localSnapshot();
         if(local?.currentAccount&&root.WFAccountAccess?.service?.canResumeAfterReload?.()!==true)return false;
@@ -1555,7 +1618,11 @@
     }
     if(ownerEntry){
       const resume=()=>{if(root.navigator?.onLine===false||root.document?.visibilityState==='hidden')return;
-        return ready.then(()=>{expire();if(!session&&remoteContinuation)return recoverOwner();}).catch(()=>{});};
+        return ready.then(()=>{
+          expire();
+          if(!session&&remoteContinuation)return recoverOwner();
+          if(session&&pendingOwnerWrite?.generation===generation&&pendingOwnerWrite.source===remoteSource)rememberOwner();
+        }).catch(()=>{});};
       for(const type of ['online','focus','pageshow'])root.addEventListener?.(type,resume);
       root.document?.addEventListener?.('visibilitychange',resume);
       root.addEventListener?.('storage',event=>{
@@ -1564,7 +1631,12 @@
     }else if(employeeEntry||freshTarget){
       root.addEventListener?.('storage',event=>{if(event.key===memberKey||event.key===null)reconcileMember();});
       const resume=()=>{if(root.navigator?.onLine===false||root.document?.visibilityState==='hidden')return;
-        return ready.then(()=>{expire();if(!session&&memberTag)return recoverMember();if(!session&&freshTarget)return pairOnDevice();}).catch(()=>{});};
+        return ready.then(()=>{
+          expire();
+          if(session&&pendingMemberWrite)retryMemberPersistence();
+          if(!session&&(memberTag||retryMemberRead))return recoverMember();
+          if(!session&&freshTarget)return pairOnDevice();
+        }).catch(()=>{});};
       for(const type of ['online','focus','pageshow'])root.addEventListener?.(type,resume);
       root.document?.addEventListener?.('visibilitychange',resume);
     }else if(mode==='local'){

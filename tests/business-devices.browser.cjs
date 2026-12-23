@@ -18,6 +18,7 @@ async function check(engine,app){
    try{await route.fulfill({path:file});}catch{await route.fulfill({status:404,body:''});}
  });
  await seen(page);
+ await page.addInitScript(()=>localStorage.setItem('wf_lang','ar'));
  await page.goto('https://workspace.test/'+app+'/');
  await page.locator('#mkWork').waitFor();
  await page.locator('#wfStartupCover').waitFor({state:'hidden'});

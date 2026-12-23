@@ -73,16 +73,9 @@ for(const [engine,app,width] of [[chromium,'showroom',390],[webkit,'accounting',
     await clients.locator('.csp-ext').tap();
     await p.waitForFunction(()=>document.querySelector('#coGrid').childElementCount===1);
     async function typeSearch(value){
-      if(width<600)return field.fill(value);
       await field.tap();
-      const mirror=p.locator('#wfTouchKeyboardEditor:not([hidden])');
-      await mirror.waitFor();
-      await mirror.evaluate((el,text)=>{
-        el.setSelectionRange(0,el.value.length);
-        const data=new DataTransfer();data.setData('text/plain',text);
-        el.dispatchEvent(new ClipboardEvent('paste',{bubbles:true,cancelable:true,clipboardData:data}));
-      },value);
-      await p.locator('#wfTouchKeyboard .wf-tk-done').tap();
+      assert.equal(await p.locator('#wfTouchKeyboard[open]').count(),0);
+      await field.fill(value);
     }
     await typeSearch('xyz');
     await clients.locator('.wow-no-match button').tap();

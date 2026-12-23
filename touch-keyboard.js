@@ -97,12 +97,27 @@
   globalThis.WOWChatBrand?.localize?.(copy);
   const t=key=>copy[key]?.[locales.indexOf(uiLanguage())]||key;
   function isTouchDevice() { return observedTouch||Number(global.navigator?.maxTouchPoints)>0||Number(global.navigator?.msMaxTouchPoints)>0||!!coarsePointer?.matches; }
-  // Standalone Chat and Sales tablets always use the system IME. Use the physical
-  // screen's short side in CSS pixels so rotation, split-screen and the IME
-  // cannot reactivate a saved custom keyboard or its focus interception.
-  const shortSide=Math.min(global.screen?.width||0,global.screen?.height||0);
-  if((global.WFMarkChatApp===true||global.WFBusinessApp==='showroom')&&shortSide>=600&&isTouchDevice()){
+  // Classify the device once, before installing any focus interception. A saved
+  // keyboard choice still applies on phones and desktops, never on WOW tablets.
+  function usesTabletKeyboard(){
+    const management=global.WFAndroidEdition?.management===true;
+    const standalone=global.WFMarkChatApp===true||global.WFBusinessApp==='showroom'||
+      global.WFBusinessApp==='accounting'||management;
+    if(!standalone||!isTouchDevice())return false;
+    // A touchscreen laptop with a primary mouse keeps its desktop preferences.
+    if(!management&&global.matchMedia?.('(pointer: fine) and (hover: hover)')?.matches)return false;
+    const screenWidth=global.screen?.width,screenHeight=global.screen?.height;
+    if(screenWidth>0&&screenHeight>0)return Math.min(screenWidth,screenHeight)>=600;
+    // Some WebViews omit screen dimensions. Match the wide touch layout used
+    // by the rewards player in either orientation, without tracking IME resizes.
+    const width=global.innerWidth||root.clientWidth,height=global.innerHeight||root.clientHeight;
+    const shortSide=Math.min(width,height);
+    return shortSide>=600||(shortSide>=500&&Math.max(width,height)>=951);
+  }
+  const systemOnly=usesTabletKeyboard();
+  if(systemOnly){
     root.classList.add('wf-touch-device');
+    bindFieldHandlers();
     return;
   }
   const smallTouch=global.matchMedia?.('(max-width:600px), (orientation:landscape) and (max-height:500px)');
@@ -633,33 +648,36 @@
   mountPreference(doc.getElementById('stab-language'));
   mountPreference(doc.querySelector('#wfAccountLock .wf-login-tools')||doc.querySelector('.wf-account-login'));
   smallTouch?.addEventListener?.('change',refreshChoices);
-  // Keep the scanner's existing camera lifecycle and search action. Register by
-  // ID so recreated controls retain the same behavior without new listeners.
-  global.WFTouchKeyboard.register('qblInput',{
-    action:'search',
-    onOpen(){global.qblEnableSound?.();global.qblStopCamera?.();},
-    onSubmit(){global.searchQbl?.();},
-    onClose({reason}){
-      if(!['dismiss','done'].includes(reason)||doc.hidden||global.WFTouchKeyboard.isOpen)return;
-      if(typeof QBL==='object'&&QBL.phase===1&&typeof qblDropdownOpen!=='undefined'&&!qblDropdownOpen&&global.getCurrentPage?.()==='quick-barcode')global.qblStartCamera?.();
+  bindFieldHandlers();
+  function bindFieldHandlers(){
+    // Keep the scanner's existing camera lifecycle and search action. Register by
+    // ID so recreated controls retain the same behavior without new listeners.
+    registrations.set('qblInput',{
+      action:'search',
+      onOpen(){global.qblEnableSound?.();global.qblStopCamera?.();},
+      onSubmit(){global.searchQbl?.();},
+      onClose({reason}){
+        if(!['dismiss','done'].includes(reason)||doc.hidden||active)return;
+        if(typeof QBL==='object'&&QBL.phase===1&&typeof qblDropdownOpen!=='undefined'&&!qblDropdownOpen&&global.getCurrentPage?.()==='quick-barcode')global.qblStartCamera?.();
+      }
+    });
+    const scannerInput=doc.getElementById('qblInput');
+    let nativeScanner=false;
+    scannerInput?.addEventListener('focus',()=>{
+      if(!isTouchDevice()||(!systemOnly&&intercept())||nativeScanner)return;
+      nativeScanner=true;registrations.get('qblInput')?.onOpen?.();
+    });
+    scannerInput?.addEventListener('blur',()=>{
+      if(!nativeScanner)return;
+      nativeScanner=false;registrations.get('qblInput')?.onClose?.({reason:'done'});
+    });
+    // currency-calculator.js deliberately uses a text input for partial decimals.
+    registrations.set('ccInput',{numeric:true});
+    // These apparent text fields are existing option pickers. Their separate
+    // custom-value inputs are ordinary editable fields and use the shared pad.
+    for(const id of ['prHsCode','prDesc']){
+      registrations.set(id,{picker:true});
+      const field=doc.getElementById(id);if(field&&isTouchDevice())field.readOnly=true;
     }
-  });
-  const scannerInput=doc.getElementById('qblInput');
-  let nativeScanner=false;
-  scannerInput?.addEventListener('focus',()=>{
-    if(!isTouchDevice()||intercept()||nativeScanner)return;
-    nativeScanner=true;registrations.get('qblInput')?.onOpen?.();
-  });
-  scannerInput?.addEventListener('blur',()=>{
-    if(!nativeScanner)return;
-    nativeScanner=false;registrations.get('qblInput')?.onClose?.({reason:'done'});
-  });
-  // currency-calculator.js deliberately uses a text input for partial decimals.
-  global.WFTouchKeyboard.register('ccInput',{numeric:true});
-  // These apparent text fields are existing option pickers. Their separate
-  // custom-value inputs are ordinary editable fields and use the shared pad.
-  for(const id of ['prHsCode','prDesc']){
-    global.WFTouchKeyboard.register(id,{picker:true});
-    const field=doc.getElementById(id);if(field&&isTouchDevice())field.readOnly=true;
   }
 })(typeof window!=='undefined'?window:null);

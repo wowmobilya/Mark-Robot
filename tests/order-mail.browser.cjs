@@ -145,8 +145,9 @@ for(const [engine,width,lang,role,available=true,app='showroom',legacy=false] of
   await hit(row);
   const search=panel.locator('input[type=search]');
   if(width===810){
-    await hit(search);await hit(page.locator('#wfTouchKeyboard [data-key="7"]'));
-    await hit(page.locator('#wfTouchKeyboard [data-action=done]'));
+    await hit(search);
+    assert.equal(await page.locator('#wfTouchKeyboard[open]').count(),0);
+    await search.fill('7');await hit(by('search'));
   }else{
     await search.fill('Example 7');await hit(by('search'));
   }
@@ -175,7 +176,7 @@ for(const [engine,width,lang,role,available=true,app='showroom',legacy=false] of
   assert.equal(await by('basic').getAttribute('aria-pressed'),'true');
   assert.equal(await stage('pending').getAttribute('aria-pressed'),'false');
   await hit(by('all'));await hit(by('review'));await hit(by('confirm'));await by('review').waitFor({state:'hidden'});
-  assert.equal(await panel.locator('.wom-live').getAttribute('data-mode'),'all');
+  await panel.locator('.wom-live[data-mode=all]').waitFor();
   assert.equal(writes.length,2);assert.equal(saved.mode,'all');assert.deepEqual(saved.customerIds,[]);
   conflict=true;await hit(by('off'));await hit(by('review'));await hit(by('confirm'));
   await panel.locator('.wom-editor:empty').waitFor({state:'attached'});
