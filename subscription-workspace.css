@@ -99,14 +99,14 @@ html[data-wow-owner-only] #wfHomeLayout > :not(#mkWork){display:none!important}
    Workspace palettes load later, including the optional accounting tone. */
 @media screen {
   html[data-wow-edition=management] {
-    --owner-copper:#a3593d;
+    --owner-copper:#975f4b;
     --owner-ink:#80442f;
     --owner-tint:#f8ebe4;
     --owner-line:#e6d4c9;
-    --owner-paper:#faf8f6;
-    --owner-title:#392a26;
-    --owner-copy:#6a5952;
-    --owner-field:#fdfbf9;
+    --owner-paper:color-mix(in srgb,var(--owner-copper) 3%,#fafbfc);
+    --owner-title:color-mix(in srgb,var(--owner-copper) 17%,#161d26);
+    --owner-copy:color-mix(in srgb,var(--owner-copper) 18%,#46515c);
+    --owner-field:color-mix(in srgb,var(--owner-copper) 2%,white);
     --mk-fill:var(--owner-copper)!important;
     --mk-ink:var(--owner-ink)!important;
     --mk-line:var(--owner-line)!important;
@@ -120,18 +120,18 @@ html[data-wow-owner-only] #wfHomeLayout > :not(#mkWork){display:none!important}
     --wow-primary:var(--mk-fill);
     --wow-brand-ink:var(--mk-ink);
     --wow-on-primary:#fff;
-    --wow-light:#f2c6af;
-    --wf-mobile-chrome:#7d402b;
+    --wow-light:color-mix(in srgb,var(--owner-copper) 22%,white);
+    --wf-mobile-chrome:var(--mk-active);
     accent-color:var(--mk-fill);
   }
   html[data-wow-edition=management][data-theme=dark] {
     --owner-ink:#f2bda3;
     --owner-tint:#40302a;
     --owner-line:#645048;
-    --owner-paper:#1d1b1c;
-    --owner-field:#221f20;
-    --owner-title:#fff7f1;
-    --owner-copy:#d8c9c0;
+    --owner-paper:color-mix(in srgb,var(--owner-copper) 6%,#131619);
+    --owner-field:color-mix(in srgb,var(--owner-copper) 8%,#191d21);
+    --owner-title:color-mix(in srgb,var(--owner-copper) 4%,white);
+    --owner-copy:color-mix(in srgb,var(--owner-copper) 12%,#dce0e5);
   }
   html:root[data-wow-edition=management][data-mark-app] {
     --wow-ink:var(--owner-title);
@@ -140,7 +140,7 @@ html[data-wow-owner-only] #wfHomeLayout > :not(#mkWork){display:none!important}
     --wow-soft:color-mix(in srgb,var(--mk-fill) 6%,var(--wow-paper));
     --wow-deep:var(--mk-active);
   }
-  html:root[data-wow-edition=management][data-mark-app][data-theme=dark] {--wow-paper:#292627}
+  html:root[data-wow-edition=management][data-mark-app][data-theme=dark] {--wow-paper:color-mix(in srgb,var(--owner-copper) 9%,#202428)}
   html[data-wow-edition=management][data-mark-app] body {
     --brand-primary:var(--mk-fill);
     --brand-accent:var(--mk-fill);
@@ -153,7 +153,7 @@ html[data-wow-owner-only] #wfHomeLayout > :not(#mkWork){display:none!important}
     --bg:var(--owner-paper);
     --wf-logo-tint:var(--mk-fill);
   }
-  html[data-wow-edition=management][data-mark-app][data-theme=dark] body {--card:#292627}
+  html[data-wow-edition=management][data-mark-app][data-theme=dark] body {--card:var(--wow-paper)}
   html:root[data-wow-edition=management][data-mark-app] #wfAccountLock {
     --wow-primary:var(--owner-copper);--wow-on-primary:#fff;--wow-brand-ink:var(--owner-ink);
     --wow-ink-blue:var(--mk-ink);
@@ -167,8 +167,8 @@ html[data-wow-owner-only] #wfHomeLayout > :not(#mkWork){display:none!important}
     --login-accent:var(--mk-ink);
     --login-soft:var(--mk-tint);
     --login-button:var(--mk-fill);
-    --login-luster:rgba(190,116,76,.10)!important;
-    --login-amber:rgba(225,163,130,.09)!important;
+    --login-luster:color-mix(in srgb,var(--owner-copper) 10%,transparent)!important;
+    --login-amber:color-mix(in srgb,var(--owner-copper) 9%,transparent)!important;
   }
   html[data-wow-edition=management][data-mark-app][data-theme=dark] #wfAccountLock {--login-card:var(--card)}
   html[data-wow-edition=management] #wfAccountLock #wowEntryOptions {color:var(--mk-ink)}

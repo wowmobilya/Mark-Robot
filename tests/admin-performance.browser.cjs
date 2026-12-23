@@ -91,6 +91,10 @@ for(const engine of [chromium,webkit]){
       await get('summary').tap();await rows.first().waitFor();
       assert.ok(await rows.count()<=96);
       await pager.waitFor();
+      if(lang==='ar'){
+        assert.doesNotMatch(await pager.textContent(),/[٠-٩۰-۹]/,'Arabic pager digits must be ASCII');
+        assert.match(await pager.locator('option').first().innerText(),/1\s*–\s*96/);
+      }
       assert.ok(await pager.evaluate(e=>e.offsetHeight>=44&&e.scrollWidth<=e.clientWidth+1));
       assert.equal(await rows.nth(1).locator('option[value=both]').count(),0);
       await pager.selectOption({index:await pager.locator('option').count()-1});

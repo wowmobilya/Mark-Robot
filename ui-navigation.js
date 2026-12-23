@@ -115,6 +115,7 @@
  let queued=false,controlsQueued=false,lastControlsRoot='';
  let outsideClicks=0,lastOutsideClick=0,hintTimer;
  function dismissToHome(){
+  if(pinned()){setPin(false);sidebar.dispatchEvent(new Event('wf-sidebar-dismiss'));focusTrigger();return;}
   if(window.WFWorkspaceUI){
    sidebar.dispatchEvent(new Event('wf-sidebar-dismiss'));
    // The business drawer has its own Home shortcut. Closing it must not
@@ -138,7 +139,8 @@
  window.wfDismissSidebar=dismissToHome;
  document.addEventListener('click',event=>{
   if(!compact.matches||sidebar.classList.contains('open'))return;
-  const trigger=event.target.closest?.('#desktopSidebarToggle,.wf-section-menu');
+  const trigger=event.target.closest?.('#desktopSidebarToggle,.wf-section-menu,#hamburger');
+  if(trigger&&pinned()){event.preventDefault();event.stopPropagation();returnFocus=trigger;dismissToHome();return;}
   if(trigger)returnFocus=trigger;
  },true);
  function trackOutsideClick(event){
@@ -164,7 +166,11 @@
   if(progressBar&&progressBar.style.getPropertyValue('--wf-scroll-progress')!==progress)progressBar.style.setProperty('--wf-scroll-progress',progress);
   if(root.classList.contains('wf-header-hidden'))root.classList.remove('wf-header-hidden');
  }
- function reveal(){const page=document.querySelector('.page.active');const rateHost=document.getElementById(page?.id==='page-exchange'?'wfExchangeRates':'wfDashRates');if(rates&&rateHost&&rates.parentElement!==rateHost)rateHost.append(rates);const section=!!page&&page.id!=='page-dashboard';if(root.classList.contains('wf-section-mode')!==section)root.classList.toggle('wf-section-mode',section);scheduleScroll();syncControls();}
+ function reveal(){
+  const page=document.querySelector('.page.active');
+  const fullscreen=page?.id==='page-chat'||page?.id==='page-cad';
+  if(fullscreen!==suspendPin){suspendPin=fullscreen;syncPin();}
+  const rateHost=document.getElementById(page?.id==='page-exchange'?'wfExchangeRates':'wfDashRates');if(rates&&rateHost&&rates.parentElement!==rateHost)rateHost.append(rates);const section=!!page&&page.id!=='page-dashboard';if(root.classList.contains('wf-section-mode')!==section)root.classList.toggle('wf-section-mode',section);scheduleScroll();syncControls();}
  const drawerPaths={menu:'M4 6h16M4 12h16M4 18h16',fold:'M3 7a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3z M9 4v16 M16 8l-4 4 4 4',close:'m6 6 12 12M18 6 6 18'};
  function syncControls(){
   lastControlsRoot=controlsRootState();
@@ -186,7 +192,7 @@
   syncDrawerControls();
  }
  function syncDrawerControls(toggling=false){
-  const open=compact.matches?sidebar.classList.contains('open'):!root.classList.contains('wf-sidebar-collapsed');
+  const open=compact.matches?(sidebar.classList.contains('open')||root.hasAttribute?.('data-wf-sidebar-pinned')):!root.classList.contains('wf-sidebar-collapsed');
   const inert=compact.matches&&!open;
   if(sidebar.inert!==inert)sidebar.inert=inert;
   const handle=document.getElementById('wfSidebarClose');
@@ -301,6 +307,62 @@
  const shade=document.getElementById('sideOv');
  const reduced=matchMedia('(prefers-reduced-motion:reduce)');
  let gesture=null;
+ // Keep the overlay and pinned layouts mutually exclusive. A pinned drawer
+ // is ordinary navigation: no backdrop, scroll lock or modal focus loop.
+ const pinRange=matchMedia('(min-width:960px) and (min-height:540px)');
+ const pinKey='wf_sidebar_pinned_v1_'+(window.WFBusinessApp||'management');
+ const brand=document.getElementById('wfSidebarBrand');
+ const touchWorkspace=!!(window.wfTouchWorkspace?.()&&!window.WFMarkChatApp&&brand);
+ const pinned=()=>root.hasAttribute('data-wf-sidebar-pinned');
+ let pin,preferPin=false,suspendPin=false;
+ function focusTrigger(){
+  const target=[returnFocus,document.querySelector('.page.active .wf-section-menu'),opener]
+   .find(button=>button?.getClientRects().length&&getComputedStyle(button).visibility==='visible');
+  if(target&&!document.querySelector('dialog[open],.modal-ov.open'))target.focus({preventScroll:true});
+ }
+ function syncPin(){
+  if(!pin)return;
+  const eligible=compact.matches&&pinRange.matches&&!suspendPin;
+  const dock=eligible&&preferPin;
+  const restore=pinned()&&!dock&&sidebar.contains(document.activeElement);
+  root.toggleAttribute('data-wf-touch-drawer',compact.matches);
+  root.toggleAttribute('data-wf-sidebar-pinned',dock);
+  pin.hidden=!eligible;
+  const title=({ar:['تثبيت القائمة','إلغاء تثبيت القائمة'],en:['Pin sidebar','Unpin sidebar'],
+   tr:['Menüyü sabitle','Sabitlemeyi kaldır'],fr:['Épingler le menu','Détacher le menu'],
+   ru:['Закрепить меню','Открепить меню']})[root.lang]||['Pin sidebar','Unpin sidebar'];
+  pin.title=title[Number(dock)];
+  pin.setAttribute('aria-label',title[0]);
+  pin.setAttribute('aria-pressed',String(dock));
+  if(dock&&sidebar.classList.contains('open'))window.closeSidebar();
+  syncDrawerControls(true);
+  if(restore&&compact.matches&&!sidebar.classList.contains('open'))focusTrigger();
+ }
+ function setPin(next){
+  finishSlide();
+  preferPin=next;
+  try{localStorage.setItem(pinKey,next?'1':'0');}catch(_){}
+  syncPin();
+ }
+ if(touchWorkspace){
+  try{preferPin=localStorage.getItem(pinKey)==='1';}catch(_){}
+  pin=document.createElement('button');
+  pin.type='button';
+  pin.id='wfSidebarPin';
+  pin.setAttribute('aria-controls','sidebar');
+  pin.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 3h10l-1.5 3v4l3 3v2h-13v-2l3-3V6zM12 15v6"/></svg>';
+  pin.addEventListener('click',()=>{
+   if(pin.hidden)return;
+   const wasPinned=pinned();
+   if(wasPinned)window.toggleSidebar();
+   setPin(!wasPinned);
+   pin.focus({preventScroll:true});
+  });
+  brand.append(pin);
+  pinRange.addEventListener('change',syncPin);
+  new MutationObserver(syncPin).observe(root,{attributes:true,attributeFilter:['lang']});
+  syncPin();
+ }
  function finishSlide(){
   if(!gesture)return;
   gesture.target.removeEventListener('touchmove',moveSlide);
@@ -357,7 +419,7 @@
  }
  document.addEventListener('touchstart',event=>{
   if(gesture)finishSlide();
-  if(!compact.matches||event.touches.length!==1||!shade||window.WFMarkChatApp)return;
+  if(!compact.matches||event.touches.length!==1||!shade||window.WFMarkChatApp||pinned())return;
   const open=sidebar.classList.contains('open');
   const target=event.target.closest?.(open?'#sidebar,#sideOv':'#desktopSidebarToggle,.wf-section-menu,#hamburger');
   if(!target||target.disabled||event.target.closest('input,textarea,select,[contenteditable=true],[role=slider]'))return;
@@ -391,7 +453,7 @@
  new MutationObserver(()=>{
   if(gesture&&(root.dataset.wfMotion==='reduced'||gesture.side!==((root.dir||'rtl')==='rtl'?1:-1)))finishSlide();
  }).observe(root,{attributes:true,attributeFilter:['data-wf-motion','dir']});
- compact.addEventListener('change',()=>{finishSlide();window.closeSidebar();reveal();});
+ compact.addEventListener('change',()=>{finishSlide();window.closeSidebar();syncPin();reveal();});
  document.addEventListener('keydown',event=>{
   if(document.querySelector('.wf-nav-dialog[open]')||!compact.matches||!sidebar.classList.contains('open'))return;
   if(event.key==='Escape'){
@@ -411,16 +473,22 @@
  let lastSidebarOpen=compact.matches&&sidebar.classList.contains('open');
  if(sidebar)new MutationObserver(()=>{
   const open=compact.matches&&sidebar.classList.contains('open');
+  // A section with no permitted parent may explicitly request the drawer
+  // on Back. Keep its pinned navigation non-modal and reachable.
+  if(open&&pinned()){
+   window.closeSidebar();
+   if(!document.querySelector('dialog[open],.modal-ov.open'))pin?.focus({preventScroll:true});
+   return;
+  }
   if(open===lastSidebarOpen)return;
   finishSlide();
   lastSidebarOpen=open;
   const focused=document.activeElement;
   root.classList.toggle('wf-mobile-menu-open',open);
   syncDrawerControls(true);
-  if(open)document.getElementById('wfSidebarClose')?.focus({preventScroll:true});
-  else if(compact.matches&&(sidebar.contains(focused)||focused===document.body)&&!document.querySelector('dialog[open],.modal-ov.open')){
-   const trigger=returnFocus?.getClientRects().length?returnFocus:opener;
-   if(trigger.getClientRects().length)trigger.focus({preventScroll:true});
+  if(open&&focused!==pin)document.getElementById('wfSidebarClose')?.focus({preventScroll:true});
+  else if(!open&&!pinned()&&compact.matches&&(sidebar.contains(focused)||focused===document.body)&&!document.querySelector('dialog[open],.modal-ov.open')){
+   focusTrigger();
   }
  }).observe(sidebar,{attributes:true,attributeFilter:['class']});
  new MutationObserver(scheduleControls).observe(root,{attributes:true,attributeFilter:['class','dir','lang']});
@@ -1212,26 +1280,6 @@
   };
   updatePosition();scheduleHome();
 
-  // Repeated mobile notifications should never pile up or interrupt every visit.
-  const originalToast=window.showToast;
-  if(typeof originalToast==='function'){
-    const shown=new Map();
-    window.showToast=function(message,type){
-      if(matchMedia('(max-width:1024px)').matches){
-        const key=String(type||'ok')+'|'+String(message);
-        const now=Date.now(),prev=shown.get(key)||0;
-        if(now-prev<2000)return;
-        shown.set(key,now);
-        if(shown.size>60)for(const [k,t] of shown)if(now-t>5*60*1000)shown.delete(k);
-        // Remove stale duplicates that may still be on-screen.
-        const box=document.getElementById('toastBox');
-        box?.querySelectorAll('.toast').forEach(el=>{
-          if(el.querySelector('[data-wf-toast-copy]')?.getAttribute('data-wf-toast-copy')===String(message))el.remove();
-        });
-      }
-      return originalToast.apply(this,arguments);
-    };
-  }
 })();
 
 /* Sync the mobile browser's native toolbar color with WOW light/dark surfaces.

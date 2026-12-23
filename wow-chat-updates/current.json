@@ -1,14 +1,14 @@
 {
   "packageName": "tr.com.wowfurniture.wowchat",
-  "versionCode": 91,
-  "versionName": "1.0.90",
-  "size": 59826840,
-  "sha256": "570953f961bbcc3f1e03a0f5e2aac2d4d6a81f5d4c44204aed3f85da2e9125cc",
+  "versionCode": 92,
+  "versionName": "1.0.91",
+  "size": 77292184,
+  "sha256": "db74053650c15c550cabf97b9b232399c8640ba711c799a6c714860abb8ee6e7",
   "notes": {
-    "en": "Clearer unread conversations, smoother polls and responsive tabs. The jump button no longer overlaps unread counts.",
-    "ar": "تمييز أوضح للمحادثات غير المقروءة وحركة أسلس للتصويت والتبويبات. لم يعد زر الانتقال يغطي عدّاد الرسائل.",
-    "tr": "Okunmamış sohbetler daha belirgin. Anketler ve sekmeler daha akıcı. Kaydırma düğmesi sayacı kapatmıyor.",
-    "fr": "Conversations non lues plus visibles, sondages et onglets plus fluides. Le bouton de défilement ne masque plus le compteur.",
-    "ru": "Выделили непрочитанные чаты, улучшили анимацию опросов и отклик вкладок. Кнопка прокрутки больше не закрывает счётчик."
+    "en": "Wider chat, compact search and mixed photo, video and text selection. Swipe through media and save offline. Smoother calls and a built-in rewards guide.",
+    "ar": "دردشة أوسع وبحث يتمدّد بلمسة. حدّد الصور والفيديو والنصوص معًا، وتنقّل بين الوسائط واحفظها دون اتصال. مكالمات أسلس ودليل المكافآت مضمّن.",
+    "tr": "Sohbet alanı genişledi. Kompakt arama, fotoğraf, video ve metni birlikte seçme, kaydırarak gezinme, çevrimdışı kayıt, daha akıcı aramalar ve dahili ödül rehberi.",
+    "fr": "Discussion élargie et recherche compacte. Sélection mixte de photos, vidéos et textes. Balayage, sauvegarde hors ligne, appels plus fluides et guide des primes intégré.",
+    "ru": "Больше места для чата, компактный поиск и совместный выбор фото, видео и текста. Листайте медиа и сохраняйте их офлайн. Улучшены звонки, встроен гид по наградам."
   }
 }

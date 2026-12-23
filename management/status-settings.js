@@ -159,7 +159,7 @@
       if(oldCount!==matches.length)page.replaceChildren();
       if(matches.length<=size)page.remove();
       else if(!page.length){
-        const num=new Intl.NumberFormat(language).format;
+        const num=new Intl.NumberFormat(language,{numberingSystem:'latn'}).format;
         for(let i=0;i<matches.length;i+=size){
           const range=num(i+1)+' – '+num(Math.min(i+size,matches.length))+' / '+num(matches.length);
           page.add(new Option(range,String(i)));

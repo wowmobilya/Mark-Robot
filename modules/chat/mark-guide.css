@@ -34,3 +34,14 @@ dialog.wf-mark-chat-guide[open]{display:flex;flex-direction:column;overflow:hidd
  .wf-mark-chat-guide-footer small{font-size:10px;text-align:start}
 }
 @media (prefers-reduced-motion:reduce){.wf-mark-chat-wink{animation:none}}
+
+/* This guide uses a light card, including when the surrounding page is dark. */
+html[data-wf-chat-app] .wf-mark-chat-guide button{color:var(--tone-ink,#80442f)}
+html[data-wf-chat-app] .wf-mark-chat-guide button:focus-visible{outline-color:var(--wow-primary)}
+html[data-wf-chat-app] .wf-mark-chat-guide .wf-mark-chat-topics button[aria-pressed=true],
+html[data-wf-chat-app] .wf-mark-chat-guide :is(.wf-mark-chat-avatar,.wf-mark-chat-answer){
+ background:var(--tone-soft,#f8ebe4);border-color:color-mix(in srgb,var(--wow-primary) 44%,white)
+}
+html[data-wf-chat-app] .wf-mark-chat-guide .wf-mark-chat-done{
+ background:var(--wow-primary);border-color:var(--wow-primary);color:white
+}

@@ -197,6 +197,7 @@
     }
     async function leave(close){
       if(orderMail?.saving()||accountDispose&&root.WFAccounts?.saving)return;
+      if(dialog.dataset.team==='rules'&&accountDispose?.keepOpen?.())return;
       if((close||!accountDispose)&&orderMail?.dirty()){
         orderMail.pause();
         if(!await root.WFDialog?.confirm(t('discard'))||!current()||orderMail.saving())return;
@@ -205,7 +206,7 @@
         if(slot.querySelector('[data-status=saving]'))return;
         if(slot.querySelector('[data-ca-label=discard]:not([hidden])')&&
           (!await root.WFDialog?.confirm(t('discard'))||!current()||dialog.dataset.team!=='alerts'))return;
-      }else if(accountDispose&&dialog.dataset.team!=='devices'&&root.WFAccounts.hasUnsavedChanges()){
+      }else if(accountDispose&&!['devices','rules'].includes(dialog.dataset.team)&&root.WFAccounts.hasUnsavedChanges()){
         if(root.WFAccounts.getSettingsActions()?.busy||!await root.WFDialog?.confirm(t('discard'))||!current())return;
       }
       if(close||!accountDispose||management&&showDevices===true&&dialog.dataset.team==='devices'){dispose();return;}
@@ -392,10 +393,22 @@
       return true;
     }
     let syncVisibleStaff;
+    const rulesAllowed=()=>section&&showDevices!==true&&actor.role==='owner'&&valid()&&canManage()&&
+      !stop.signal.aborted&&!client.getSnapshot().offlineVerified&&!!root.WOWRewardRules;
     function team(mode,employeeId){
       if(!valid()||!canManage()||accountDispose||writing||orderMail?.saving())return;
+      if(mode==='rules'&&!rulesAllowed())return;
       orderMail?.pause();
-      if(mode==='devices'){
+      if(mode==='rules'){
+        const active=()=>rulesAllowed()&&dialog.dataset.team==='rules'&&!slot.hidden&&body.hidden;
+        accountDispose=root.WOWRewardRules.mount({slot,language:lang(),active,back:()=>leave(false),
+          request:(action,params,signal)=>{
+            const guard=()=>active()&&!signal.aborted&&['rules','saveRules','recordEvent'].includes(action);
+            assertAuthorizedForOwner(guard);
+            return client.request('workerRewards.'+action,params,{authenticated:true,signal,
+              assertAuthorized:()=>assertAuthorizedForOwner(guard)});
+          }});
+      }else if(mode==='devices'){
         if(actor.role!=='owner')return;
         accountDispose=root.WFWorkerDevices?.mount({slot,client,key,icon,button,t,employeeId});
       }else accountDispose=mode==='alerts'?alerts():mode==='pair'?pairing(employeeId):root.WFAccounts.mountCompany(slot,{
@@ -405,7 +418,9 @@
       body.querySelector('.wf-staff-receipt')?.remove();
       const invites=body.querySelector('.wf-company-join-owner');if(invites)invites.open=false;
       clearTimeout(timer);request?.abort();review='';body.hidden=true;slot.hidden=false;
-      dialog.dataset.team=mode;heading.textContent=t(['pair','devices','alerts'].includes(mode)?mode:'users');back.hidden=false;
+      dialog.dataset.team=mode;
+      heading.textContent=mode==='rules'?root.WOWRewardRules.title(lang()):t(['pair','devices','alerts'].includes(mode)?mode:'users');
+      back.hidden=false;
       // The first form announcement ran while its host was still hidden.
       if(mode==='add')syncVisibleStaff?.();
       slot.scrollTop=0;heading.focus();
@@ -498,6 +513,7 @@
     if(activated&&!management)root.WFPieceworkWorker?.mount(body,stop.signal);
     doc.body.append(dialog);
     const managerAvailable=canManage();
+    let rulesEntry;
     if(managerAvailable){
       const manage=node('div','wf-sub-team');
       manage.append(button('add','add',()=>team('add')),button('users','users',()=>team('users')));
@@ -509,6 +525,10 @@
         manage.setAttribute('role','group');manage.setAttribute('aria-label',t('team'));
         identity.after(node('h3','wf-sub-team-label',t('team')),manage);
       }else body.append(manage);
+      if(section&&showDevices!==true&&actor.role==='owner'&&root.WOWRewardRules){
+        rulesEntry=root.WOWRewardRules.entry(lang(),()=>team('rules'));
+        manage.after(rulesEntry);
+      }
       if(section&&root.WFChatAutomation?.item&&showDevices!==true){
         alertButton=button('alerts','messages',()=>team('alerts'));
         alertButton.hidden=!mayConfigureAlerts();
@@ -1027,7 +1047,7 @@
         chatGroup();
         if(team){
           body.querySelector('.wf-sub-team-label')?.remove();
-          place('team',t('people'),t('team'),'users',[team,members,join,rewards]);
+          place('team',t('people'),t('team'),'users',[team,rulesEntry,members,join,rewards]);
         }
         place('plan',t('planLink'),t('accessPlan'),'card',[plan,mail]);
         identity.after(links,sections);
@@ -1109,7 +1129,7 @@
     root.addEventListener('online',resume,{signal});
     root.addEventListener('pagehide',dispose,{signal});
     // An approval belongs to this live owner session. Require a fresh review after a disconnect.
-    root.addEventListener('offline',()=>{orderMail?.pause();if(['devices','alerts'].includes(dialog.dataset.team))dispose();},{signal});
+    root.addEventListener('offline',()=>{orderMail?.pause();if(['devices','alerts','rules'].includes(dialog.dataset.team))dispose();},{signal});
     if(showDevices===true&&actor.role==='owner'&&managerAvailable)return reviewDevices();
     load();
   }

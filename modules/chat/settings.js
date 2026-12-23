@@ -131,7 +131,7 @@
     always:['Wi-Fi and mobile data','الواي فاي وبيانات الهاتف','Wi-Fi ve mobil veri','Wi-Fi et données mobiles','Wi-Fi и мобильная сеть'],
     detail:[
       'Visible messages only. Up to 2 MiB each and 8 MiB per chat session. Data Saver pauses automatic downloads. If Wi-Fi cannot be verified, tap to open.',
-      'للرسائل الظاهرة فقط. حتى ٢ ميبي بايت للملف و٨ ميبي بايت لجلسة الدردشة. يوقف توفير البيانات التنزيل التلقائي. عند تعذّر تأكيد الواي فاي اضغط لفتح الملف.',
+      'للرسائل الظاهرة فقط. حتى 2 ميبي بايت للملف و8 ميبي بايت لجلسة الدردشة. يوقف توفير البيانات التنزيل التلقائي. عند تعذّر تأكيد الواي فاي اضغط لفتح الملف.',
       'Yalnızca görünür mesajlar. Dosya başına 2 MiB, oturum başına 8 MiB. Veri tasarrufu otomatik indirmeyi duraklatır. Wi-Fi doğrulanamazsa açmak için dokunun.',
       'Messages visibles uniquement. 2 Mio par fichier, 8 Mio par session. L’économiseur de données interrompt les téléchargements automatiques. Si le Wi-Fi est inconnu, touchez pour ouvrir.',
       'Только видимые сообщения. До 2 МиБ на файл и 8 МиБ на сеанс. Экономия трафика приостанавливает загрузку. Если Wi-Fi не подтверждён, нажмите для открытия.'

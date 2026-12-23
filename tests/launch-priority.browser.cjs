@@ -65,7 +65,7 @@ for (const chat of [true, false]) {
         const submit = page.locator('.wf-account-login-submit');
         const buttonColor = () => submit.evaluate(el => getComputedStyle(el).backgroundColor);
         const earlyColor = await buttonColor();
-        if (!chat) assert.equal(earlyColor, 'rgb(163, 89, 61)');
+        if (!chat) assert.equal(earlyColor, 'rgb(151, 95, 75)');
         release();
         await page.waitForLoadState('domcontentloaded');
         assert.deepEqual(requests,['?entry=1']);

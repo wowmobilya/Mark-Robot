@@ -575,3 +575,108 @@
   }
   html:root body #sideOv.sidebar-overlay[data-wf-sliding] { opacity: var(--wf-slide) !important; }
 }
+
+/* Wide touch workspaces may keep the same company navigation beside the page.
+   Narrow views always use the full phone canvas and its ordinary overlay. */
+@media screen {
+  #wfSidebarPin[hidden] {display:none!important}
+  html:root[data-wf-touch-drawer] body #sidebar.sidebar:not(.wf-icon-rail):has(#wfSidebarPin:not([hidden])) {
+    --wf-pin-top:max(10px,var(--wow-safe-top,env(safe-area-inset-top,0px)));
+    padding-block-start:var(--wf-pin-top)!important;
+  }
+  html:root[data-wf-touch-drawer] body #sidebar.sidebar:has(#wfSidebarPin:not([hidden])) > #wfSidebarClose:not([hidden]) {
+    inset-block-start:calc(var(--wf-pin-top) + 10px)!important;
+  }
+  html:root[data-wf-touch-drawer] body #sidebar.sidebar:not(.wf-icon-rail) #wfSidebarBrand:has(#wfSidebarPin:not([hidden])) {
+    min-height:64px!important;
+    position:relative; padding-inline-end:102px!important;
+  }
+  #sidebar #wfSidebarBrand > #wfSidebarPin:not([hidden]) {
+    position:absolute; inset-inline-end:50px; inset-block:0; margin-block:auto;
+    width:44px; height:44px; padding:0; display:grid; place-items:center;
+    border:1px solid var(--mk-nav-line,var(--sidebar-outline));
+    border-radius:var(--wow-control-radius,var(--sidebar-row-radius));
+    color:var(--mk-nav-ink,var(--text)); background:var(--card); cursor:pointer;
+    touch-action:manipulation;
+  }
+  #wfSidebarPin svg {
+    inline-size:22px; block-size:22px; fill:none; stroke:currentColor;
+    stroke-width:1.8; stroke-linejoin:round; stroke-linecap:round;
+    transform:rotate(36deg);
+  }
+  [dir=rtl] #wfSidebarPin svg {transform:rotate(-36deg)}
+  #sidebar #wfSidebarBrand > #wfSidebarPin[aria-pressed=true] {
+    color:var(--mk-nav-ink,var(--text)); background:var(--sidebar-soft); border-color:currentColor;
+  }
+  #wfSidebarPin[aria-pressed=true] svg {transform:none; fill:currentColor}
+  #sidebar #wfSidebarPin:focus-visible {outline:2px solid currentColor; outline-offset:2px}
+  html:root[data-wf-sidebar-pinned] body aside#sidebar.sidebar:not(.wf-icon-rail) {
+    transform:none!important; pointer-events:auto!important; visibility:visible!important;
+    z-index:975!important; box-shadow:none!important;
+    border-inline-end:1px solid var(--sidebar-divider);
+  }
+  html:root[data-wf-sidebar-pinned] body #mainContent.main {
+    margin-inline:var(--wf-company-drawer-width) 0!important;
+    width:auto!important; max-width:calc(100% - var(--wf-company-drawer-width))!important;
+  }
+  html:root[data-wf-sidebar-pinned] body #wowHomeDock {
+    inset-inline-start:calc(var(--wf-company-drawer-width) + var(--edge))!important;
+  }
+  html:root[data-wf-sidebar-pinned] body :is(.navbar,#bottomNav) {
+    inset-inline:var(--wf-company-drawer-width) 0!important; width:auto!important;
+  }
+  html:root[data-wf-sidebar-pinned] body aside#sidebar.sidebar:not(.wf-icon-rail) {opacity:1!important}
+  html:root[data-wf-touch-drawer].wf-mobile-menu-open body {overflow:hidden}
+  html:root[data-wf-touch-drawer]:not([data-wf-sidebar-pinned]) body aside#sidebar:not(.open):not([data-wf-sliding]) {
+    visibility:hidden; pointer-events:none;
+  }
+  html:root[data-wf-touch-drawer] body #sideOv {
+    display:block; visibility:hidden; opacity:0; pointer-events:none;
+    backdrop-filter:none!important; -webkit-backdrop-filter:none!important;
+  }
+  html:root[data-wf-touch-drawer] body #sideOv.open {visibility:visible; opacity:1; pointer-events:auto}
+}
+@media screen and (prefers-reduced-motion:no-preference) {
+  html[data-wf-touch-drawer]:not([data-wf-motion=reduced]) #wfSidebarPin svg {
+    transition:transform 150ms var(--wf-drawer-ease,ease-out),scale 90ms ease-out;
+  }
+  html[data-wf-touch-drawer]:not([data-wf-motion=reduced]) #wfSidebarPin:active svg {scale:.91}
+  /* Opening commits the target geometry immediately, even during a reversal.
+     Slide the panel only after the controls have become inert on exit. */
+  html:root[data-wf-touch-drawer]:not([data-wf-motion=reduced]) body aside#sidebar.sidebar:not([data-wf-sliding]) {
+    opacity:0;
+    transition:transform var(--wf-drawer-close,165ms) var(--wf-drawer-ease,ease-out),opacity 105ms ease-out,
+      visibility 0s linear var(--wf-drawer-close,165ms)!important;
+  }
+  html:root[data-wf-touch-drawer]:not([data-wf-motion=reduced]) body aside#sidebar.sidebar.open:not([data-wf-sliding]) {
+    opacity:1; transition:opacity 105ms ease-out!important;
+  }
+  html:root[data-wf-touch-drawer]:not([data-wf-motion=reduced]) body #sideOv:not([data-wf-sliding]) {
+    transition:opacity var(--wf-drawer-close,165ms) var(--wf-drawer-ease,ease-out),
+      visibility 0s linear var(--wf-drawer-close,165ms)!important;
+  }
+  html:root[data-wf-touch-drawer]:not([data-wf-motion=reduced]) body #sideOv.open:not([data-wf-sliding]) {
+    transition-duration:var(--wf-drawer-open,220ms),0s!important;transition-delay:0s!important;
+  }
+}
+
+/* The Management workspace reserves the third track for section commands
+   when it has room. Keep the bell and menu in their own touch-sized tracks. */
+@container wf-operations (min-width:760px) {
+  html[data-wow-edition=management] #page-payroll > .wf-heading-row {
+    --drawer-actions:minmax(0,min(42%,17rem));
+  }
+  html[data-wow-edition=management] #mainContent #page-payroll > .wf-heading-row > .wf-ops-actions {
+    inline-size:100%!important;
+  }
+  html[data-wow-edition=management].wf-section-mode:not(.wf-speech-toolbar-active) body #mainContent .page.wf-ops-page:not(#page-dashboard) > .wf-heading-row.wf-notifications-slot:has(> .wf-ops-actions > :not([hidden])):not(:has([data-wf-shared-dock-source=back])) {
+    --drawer-slot:max(48px,var(--wf-workspace-control,48px));
+    grid-template-columns:var(--drawer-slot) minmax(0,1fr) var(--drawer-actions,fit-content(42%)) repeat(2,var(--drawer-slot))!important;
+  }
+  html[data-wow-edition=management].wf-section-mode:not(.wf-speech-toolbar-active) body #mainContent .page.wf-ops-page:not(#page-dashboard) > .wf-heading-row.wf-notifications-slot:has(> .wf-ops-actions > :not([hidden])):not(:has([data-wf-shared-dock-source=back])) > #wfNotificationsButton {
+    grid-column:4!important;
+  }
+  html[data-wow-edition=management].wf-section-mode:not(.wf-speech-toolbar-active) body #mainContent .page.wf-ops-page:not(#page-dashboard) > .wf-heading-row.wf-notifications-slot:has(> .wf-ops-actions > :not([hidden])):not(:has([data-wf-shared-dock-source=back])) > .wf-section-menu {
+    grid-column:5!important;
+  }
+}

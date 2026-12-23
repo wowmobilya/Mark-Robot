@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markaccounting",
-  "versionName": "1.0.103",
-  "versionCode": 104,
-  "sha256": "46841a972f5b286965c9e95eb55854f6b2f60a80be8b324795cf6a546b7b5190",
-  "size": 99278046,
-  "url": "/business-updates/releases/mark-accounting-104.apk",
+  "versionName": "1.0.104",
+  "versionCode": 105,
+  "sha256": "bf537e925a8cd79721dda28c79ad2777238037a08cfd335893f110685ea511ff",
+  "size": 99212966,
+  "url": "/business-updates/releases/mark-accounting-105.apk",
   "channel": "test",
   "notes": {
-    "en": "Aligned dashboard cards and clearer focus. A lost connection during sign-in is checked again when online.",
-    "ar": "انتظمت بطاقات الرئيسية وأصبح تحديد الحقول أوضح. يستأنف التطبيق التحقق عند عودة الاتصال أثناء الدخول.",
-    "tr": "Ana sayfa kartları hizalandı ve odak daha belirgin. Bağlantı geri gelince oturum yeniden kontrol edilir.",
-    "fr": "Cartes alignées et focus plus visible. La session est à nouveau vérifiée au retour du réseau.",
-    "ru": "Выровняли карточки и улучшили видимость фокуса. При возвращении сети сеанс проверяется повторно."
+    "en": "A lighter start, responsive totals, a pinnable sidebar on wide screens and clearer print settings.",
+    "ar": "دخول أخف وبطاقات مرنة وقائمة جانبية قابلة للتثبيت على الشاشات الواسعة وإعدادات طباعة أوضح.",
+    "tr": "Daha hızlı açılış, esnek kartlar, geniş ekranda sabitlenebilen menü ve net yazdırma ayarları.",
+    "fr": "Démarrage allégé, totaux adaptatifs, menu épinglable sur grand écran et impression simplifiée.",
+    "ru": "Быстрый запуск, гибкие карточки, закрепление меню на широком экране и удобная настройка печати."
   }
 }

@@ -341,6 +341,22 @@
         context?.removeEventListener?.('statechange',onAudioState);
         if(ownsContext)context?.close?.().catch?.(()=>{});}};
   })();
+  // A platform answer, a pointer and the accessibility click can reach the
+  // same invitation before the manager has published its busy state. Keep
+  // permission prompts inside the original activation, and share only that call.
+  let answering=null;
+  async function answerOnce(id){
+   if(disposed||!id||lastState?.call?.id!==id||lastState.busy)return;
+   if(answering?.id===id)return;
+   const pending=answering={id};
+   const key=callControls.get('handset')?.b;
+   key?.setAttribute('aria-busy','true');
+   try{silenceCall();return await manager.accept();}
+   finally{
+    key?.removeAttribute('aria-busy');
+    if(answering===pending)answering=null;
+   }
+  }
   function silenceCall(){silencedCallId=lastState?.call?.id||null;stopNativeRing();ringer.stop();}
   const locale=()=>{const v=typeof lang==='function'?lang():lang;return locales.includes(v)?v:'ar';};
   const t=key=>text[key][locales.indexOf(locale())];let ticking=null;
@@ -1310,41 +1326,50 @@
      const id=c.id;
      Promise.resolve().then(()=>{
       if(disposed||lastState?.call?.id!==id||!lastState.call.participants?.some(p=>p.id===api.getSession?.()?.userId&&p.status==='invited'))return;
-      silenceCall();return manager.accept();
+      return answerOnce(id);
      }).catch(reason=>reportError(reason,id));
     }
     const direct=!!caller&&!group&&api.getSession?.()?.authenticated&&messageCaller?.(c.roomId,caller.id);
     const validInvite=()=>!disposed&&lastState?.call?.id===c.id&&lastState.call.participants?.some(p=>p.id===api.getSession?.()?.userId&&p.status==='invited');
     const reject=control('reject',()=>{silenceCall();return manager.decline();},'hangup',{cls:'wf-calling-danger'});
-    const accept=control('answer',()=>{if(!validInvite()||lastState.busy)return;silenceCall();return manager.accept();},'handset',
+    const accept=control('answer',()=>{if(!validInvite())return;return answerOnce(c.id);},'handset',
       {cls:'wf-calling-accept',disabled:!!state.busy,caption:doc.documentElement.hasAttribute('data-wf-chat-app')?t('swipeAnswer'):t('answer')});
     if(!accept.onpointerdown&&doc.documentElement.hasAttribute('data-wf-chat-app')){
-     let start=null;
+     let start=null,skipTimer;
+     const clearSkip=()=>{root.clearTimeout(skipTimer);accept.removeEventListener('click',skip,true);};
      const skip=click=>{if(click.detail){click.preventDefault();click.stopImmediatePropagation();}};
      const release=()=>{
-      start=null;accept.removeAttribute('data-dragging');accept.style.removeProperty('--answer-lift');
+      start=null;accept.removeAttribute('data-dragging');accept.removeAttribute('data-ready');accept.style.removeProperty('--answer-lift');
      };
      accept.onpointerdown=e=>{
       if(!e.isPrimary||e.button!==0||accept.disabled||start)return;
-      accept.removeEventListener('click',skip,true);
-      start={id:e.pointerId,x:e.clientX,y:e.clientY};
-      accept.setPointerCapture?.(e.pointerId);
+      clearSkip();
+      start={id:e.pointerId,x:e.clientX,y:e.clientY,lift:0,max:0};
+      try{accept.setPointerCapture?.(e.pointerId);}
+      catch{release();} // Interrupted pointer. Keep ordinary taps usable.
      };
      accept.onpointermove=e=>{
       if(!start||start.id!==e.pointerId)return;
-      const lift=Math.max(0,start.y-e.clientY);
-      if(lift<3&&!accept.hasAttribute('data-dragging'))return;
-      accept.setAttribute('data-dragging','');
-      accept.style.setProperty('--answer-lift',-Math.min(52,Math.round(lift*.85))+'px');
+      const dy=start.y-e.clientY,dx=Math.abs(start.x-e.clientX),lift=Math.max(0,dy);
+      start.max=Math.max(start.max,Math.abs(dy),dx);
+      if(start.max<3)return;
+      const ready=dy>=42&&dy>dx;
+      if(accept.hasAttribute('data-ready')!==ready)accept.toggleAttribute('data-ready',ready);
+      const y=Math.min(52,Math.round(lift*.85));
+      if(y===start.lift)return;
+      start.lift=y;
+      if(!accept.hasAttribute('data-dragging'))accept.setAttribute('data-dragging','');
+      accept.style.setProperty('--answer-lift',-y+'px');
      };
      accept.onpointercancel=accept.onlostpointercapture=e=>{if(start?.id===e.pointerId)release();};
      accept.onpointerup=e=>{
       if(!start||e.pointerId!==start.id)return;
-      const dy=start.y-e.clientY,dx=Math.abs(start.x-e.clientX);release();
-      if(Math.max(dx,Math.abs(dy))<12)return;
+      const dy=start.y-e.clientY,dx=Math.abs(start.x-e.clientX),max=start.max;release();
+      // Dragging away and returning to the button is cancellation, not a tap.
+      if(Math.max(max,dx,Math.abs(dy))<12)return;
       // A drag can also produce a click. Keep keyboard activation and the next tap available.
       accept.addEventListener('click',skip,true);
-      root.setTimeout(()=>accept.removeEventListener('click',skip,true),320);
+      skipTimer=root.setTimeout(clearSkip,320);
       if(dy>=42&&dy>dx&&validInvite()&&!accept.disabled)accept.click();
      };
     }
@@ -1565,7 +1590,7 @@
     if(!binding){
      if(op!=='accept'||lastState.busy||!c.participants?.some(p=>p.id===session.userId&&p.status==='invited'))return null;
      binding={key,scope:scope(session)};
-     silenceCall();manager.accept().catch(()=>{ended=true;});
+     answerOnce(c.id).catch(()=>{ended=true;});
     }
     const active=joinedForRoute(lastState?.call);
     if(active&&op==='mic')manager.micToggle();

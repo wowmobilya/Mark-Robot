@@ -37,8 +37,22 @@
   color:inherit;padding:.6rem .82rem;min-height:44px;min-width:0;
 }
 .wf-proforma input::placeholder{color:var(--pf-secondary);opacity:1}
-.wf-proforma :is(.pf-toolbar,.pf-quick,.pf-footer,.pf-summary,.pf-editor,.pf-actions){
+.wf-proforma :is(.pf-toolbar,.pf-footer,.pf-summary,.pf-actions){
   display:flex;align-items:center;flex-wrap:wrap;gap:.5rem
+}
+.wf-proforma :is(.pf-quick,.pf-editor){
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem;align-items:stretch
+}
+.wf-proforma .pf-quick input[type=search],
+.wf-proforma .pf-editor :is(.pf-stepper,.pf-note,[data-pf-action=verify],[data-pf-action=reset]){grid-column:1/-1}
+.wf-chat-settings-form .wf-proforma .pf-editor>button{padding-inline:.35rem}
+.wf-proforma .pf-editor .pf-stepper{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:.5rem}
+.wf-proforma .pf-editor .pf-stepper input{width:100%;font-variant-numeric:tabular-nums}
+.wf-proforma .pf-editor .pf-stepper button{background:var(--pf-soft);color:var(--pf-accent)}
+.wf-chat-settings-form .wf-proforma :is(.pf-toolbar,.pf-editor,.pf-quick,.pf-footer) button{min-block-size:48px}
+.wf-proforma .pf-person label{touch-action:manipulation}
+@container proforma (min-width:42rem){
+  .wf-proforma .pf-quick{grid-template-columns:repeat(4,minmax(0,1fr))}
 }
 .wf-proforma .pf-toolbar{margin-block-end:.8rem}
 .wf-proforma .pf-toolbar button:last-child{margin-inline-start:auto}
@@ -127,18 +141,19 @@
   .wf-proforma .pf-line td:is(:first-child,.pf-ready,:last-child){grid-column:1/-1}
   .wf-proforma .pf-line td.pf-specs:not(:has(+.pf-price)){grid-column:1/-1}
   .wf-proforma .pf-line .pf-specs bdi+bdi{margin-block-start:.1rem}
-  .wf-proforma .pf-stepper{max-width:12rem}
+  .wf-proforma .pf-editor{max-inline-size:32rem;margin-inline:auto}
 }
 @container proforma (min-width:40rem) and (max-width:54rem){
   .wf-proforma table.pf-lines tbody{grid-template-columns:repeat(2,minmax(0,1fr))}
   .wf-proforma .pf-line{align-content:start}
 }
 @container proforma (max-width:39.99rem){
-  .wf-proforma .pf-toolbar input[type=search],.wf-proforma .pf-quick input[type=search]{flex-basis:100%}
-  .wf-proforma .pf-toolbar button,.wf-proforma .pf-quick button{flex:1 1 7rem}
+  .wf-proforma .pf-toolbar input[type=search]{flex-basis:100%}
+  .wf-proforma .pf-toolbar button{flex:1 1 7rem}
+  .wf-proforma .pf-quick button{padding-inline:.4rem;font-size:.85rem}
   .wf-proforma .pf-summary .pf-group{flex-basis:100%}
   .wf-proforma .pf-summary button{width:100%}
-  .wf-proforma .pf-person{grid-template-columns:repeat(3,1fr);padding:.75rem;gap:.35rem}
+  .wf-proforma .pf-person{grid-template-columns:repeat(3,minmax(0,1fr));padding:.75rem;gap:.35rem}
   .wf-proforma .pf-person bdi{grid-column:1/-1}
   .wf-proforma .pf-person label{
     flex-direction:column;justify-content:flex-start;padding:.55rem .25rem;

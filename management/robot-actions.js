@@ -19,7 +19,7 @@
     choose:['حدّد العملية أو قل طلبك كاملًا.','Choose an action or say the full request.','İşlem seçin veya isteğinizi söyleyin.','Choisissez une opération ou dictez la demande.','Выберите операцию или скажите запрос.'],
     person:['قل اسم الحساب، مثل «الزبون أحمد».','Say the account name.','Hesap adını söyleyin.','Précisez le compte.','Назовите счёт.'],
     vendor:['مين المورّد؟ قل «المورّد» وبعدها اسمه.','Say the supplier name.','Tedarikçi adını söyleyin.','Indiquez le fournisseur.','Назовите поставщика.'],
-    item:['قل الصنف والعدد وسعر القطعة، مثل «طاولتين بسعر ٧٥ دولار».','Specify item, quantity and unit price.','Ürün, adet ve birim fiyatı belirtin.','Précisez article, quantité et prix unitaire.','Назовите товар, количество и цену.'],
+    item:['قل الصنف والعدد وسعر القطعة، مثل «طاولتين بسعر 75 دولار».','Specify item, quantity and unit price.','Ürün, adet ve birim fiyatı belirtin.','Précisez article, quantité et prix unitaire.','Назовите товар, количество и цену.'],
     qty:['كم قطعة؟ قل «الكمية» والعدد.','What quantity?','Kaç adet?','Quelle quantité ?','Сколько единиц?'],
     price:['كم سعر القطعة؟ قل «السعر» والمبلغ.','What is the unit price?','Birim fiyat nedir?','Quel prix unitaire ?','Какая цена?'],
     value:['قل المبلغ والعملة.','Specify amount and currency.','Tutarı ve para birimini söyleyin.','Précisez montant et devise.','Укажите сумму и валюту.'],

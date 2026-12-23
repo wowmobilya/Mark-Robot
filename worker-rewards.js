@@ -192,8 +192,8 @@
   }
   // A fresh grant is mandatory even when the ciphertext was downloaded previously.
   // Keep the key and all clear bytes out of persistent storage and request URLs.
-  // The 732 edit uses the existing guide grants, with separate authenticated media and bookmarks.
-  const guideEdition='732',grantEdition='728';
+  // The 821 edit uses the existing guide grants, with separate authenticated media and bookmarks.
+  const guideEdition='821',grantEdition='728';
   async function guideAsset(grant,role,locale,signal){
     if(grant?.edition!==grantEdition||grant.role!==role||typeof grant.key!=='string'||
        !/^[A-Za-z0-9+/]{43}=$/.test(grant.key))throw Error('ACCESS_DENIED');
@@ -201,10 +201,13 @@
     const key=await root.crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt']);
     raw.fill(0);signal.throwIfAborted();
     const name=role+'-'+locale,url=new URL('/chat/rewards-guide/'+guideEdition+'/'+name+'.bin',root.location.origin).href;
+    // Native Chat ships both sealed audiences in its signed, random-access pack.
+    // The grant remains mandatory; skip redundant CacheStorage IO on that path.
+    const bundled=doc.documentElement.dataset.wowGuidePack===guideEdition;
     let cache,response;
     try{
-      cache=await root.caches.open('wow-chat-rewards-sealed-'+guideEdition);
-      response=await cache.match(url);
+      if(!bundled)cache=await root.caches.open('wow-chat-rewards-sealed-'+guideEdition);
+      response=await cache?.match(url);
     }catch{/* A disabled cache does not prevent authorized playback. */}
     signal.throwIfAborted();
     if(response){
@@ -949,7 +952,7 @@
       const savedScroll=body.scrollTop;
       const label=el('div'),stage=el('div','videoStage'),video=el('video'),track=el('track');
       label.append(title,el('small','muted',t('videoLanguage')));
-      video.playsInline=true;video.disablePictureInPicture=true;video.disableRemotePlayback=true;
+      video.dataset.edition=guideEdition;video.playsInline=true;video.disablePictureInPicture=true;video.disableRemotePlayback=true;
       video.setAttribute('controlslist','nodownload noremoteplayback nofullscreen');
       video.setAttribute('x-webkit-airplay','deny');video.setAttribute('aria-labelledby',title.id);
       video.draggable=false;viewer.oncontextmenu=viewer.ondragstart=event=>event.preventDefault();
@@ -1085,6 +1088,9 @@
           movieURL=URL.createObjectURL(asset.movie);video.src=movieURL;
           video.onloadedmetadata=()=>{
             if(active.aborted||!check()||!permitted())return;
+            // Only the reviewed square masters have a crop-safe central frame.
+            if(video.videoWidth===1200&&video.videoHeight===1200)stage.dataset.frame='square';
+            else delete stage.dataset.frame;
             const saved=bookmark(key);
             position=lastSave=saved&&Math.abs(saved.duration-video.duration)<.01?saved.position:0;
             ready=true;completed=false;

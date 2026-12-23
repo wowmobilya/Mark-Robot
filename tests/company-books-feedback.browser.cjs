@@ -48,6 +48,7 @@ for(const engine of [chromium,webkit])test(engine.name()+' · ledger receipts an
  await t.test('one receipt after the queue empties, no repeated heartbeat or time announcements',async()=>{
   await fit();
   assert.match(await p.locator('.cb-sync [role=status]').textContent(),/بانتظار المزامنة/);
+  assert.doesNotMatch(await p.locator('.cb-sync').innerText(),/[٠-٩۰-۹]/,'Arabic sync counts and timestamps use digits 0-9');
   await p.context().setOffline(false);
   const result=await p.evaluate(()=>{
    change({offline:false,syncing:true});

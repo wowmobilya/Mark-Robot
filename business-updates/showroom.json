@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markshowroom",
-  "versionName": "1.0.98",
-  "versionCode": 99,
-  "sha256": "c4d1cbab5a52c6ef344f1cc8275954d23800c3469d1e39c316db88a3f7da0dd9",
-  "size": 99259950,
-  "url": "/business-updates/releases/mark-showroom-99.apk",
+  "versionName": "1.0.99",
+  "versionCode": 100,
+  "sha256": "aaa35e17d34f3f9f39ef576b8424892c93187b1cc0f45e6962dbbc68c514d19b",
+  "size": 99194870,
+  "url": "/business-updates/releases/mark-showroom-100.apk",
   "channel": "test",
   "notes": {
-    "en": "Sales cards line up even with large text. Faster touch feedback and automatic session checks after reconnecting.",
-    "ar": "تتساوى بطاقات المبيعات حتى مع تكبير النص، وتستجيب الأزرار فور اللمس ويُعاد فحص الجلسة عند عودة الاتصال.",
-    "tr": "Büyük metinlerde bile satış kartları hizalı. Dokunma geri bildirimi daha hızlı. Bağlantı gelince oturum kontrol edilir.",
-    "fr": "Les cartes de vente restent alignées avec du texte agrandi. Retour tactile plus rapide et vérification de session à la reconnexion.",
-    "ru": "Карточки продаж выровнены и при крупном шрифте. Быстрый отклик кнопок и проверка сеанса при возвращении сети."
+    "en": "Faster entry, aligned dashboard cards and clearer proforma controls on phones and tablets.",
+    "ar": "دخول أسرع وبطاقات رئيسية متناسقة وتحسين أزرار البروفورما وإعداداتها على الهاتف والتابلت.",
+    "tr": "Daha hızlı giriş, hizalı kartlar ve telefon ile tablette daha net proforma araçları.",
+    "fr": "Accès accéléré, cartes alignées et commandes pro forma plus lisibles sur mobile et tablette.",
+    "ru": "Быстрый вход, ровные карточки и удобные настройки проформы на телефоне и планшете."
   }
 }

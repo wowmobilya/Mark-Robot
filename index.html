@@ -85,8 +85,8 @@ html[data-mark-app] :is(#wfStartupDetail,#wfStartupRetry){order:3;margin-block-s
 html[data-mark-app][data-wf-startup=opening] #wfStartupDetail{display:none}
 /* Chat shows one stationary, locally bundled face until its first usable frame. */
 html[data-wf-chat-app] #wfStartupCover .wf-startup-dots{display:none}
-html[data-wf-chat-app] #wfStartupCover{background:#fff;color:#09746e}
-html[data-wf-chat-app][data-theme=dark] #wfStartupCover{background:#15191e;color:#72ddd2}
+html[data-wf-chat-app] #wfStartupCover{background:#fff;color:var(--wow-brand-ink,#975f4b)}
+html[data-wf-chat-app][data-theme=dark] #wfStartupCover{background:#15191e;color:var(--wow-brand-ink,#efb89f)}
 html[data-wf-chat-app] #wfStartupCover .wf-startup-card{gap:12px}
 html[data-wf-chat-app] #wfStartupCover .wf-startup-face{inline-size:min(56vmin,244px);aspect-ratio:1}
 html[data-wf-chat-app] #wfStartupCover .wf-startup-face img{display:block;width:100%;height:auto}
@@ -94,7 +94,7 @@ html[data-wf-chat-app][data-wf-startup=failed] #wfStartupCover .wf-startup-face{
 html[data-wf-chat-app]:is([data-wf-startup=opening],[data-wf-startup=update]) #wfStartupDetail{display:none}
 html[data-wf-chat-app] #wfStartupCover strong{font:800 clamp(20px,6vw,22px)/1.4 var(--wow-font,system-ui,sans-serif)}
 
-html[data-mark-app] #wfStartupRetry{background:var(--mk-fill,#3e7c95)}
+html[data-mark-app] #wfStartupRetry{background:var(--mk-fill,#427b94)}
 @media print{#wfStartupCover{display:none!important}}
 </style>
 <script id="wf-device-locale">
@@ -279,7 +279,7 @@ html[data-wf-chat-app] #wf-mark-chat-access{max-width:32rem;margin:10dvh auto;pa
   document.documentElement.lang=lang;document.documentElement.dir=lang==='ar'?'rtl':'ltr';
   const labels={ar:['واو للمبيعات','واو للمحاسبة'],en:['WOW Sales','WOW Accounting'],fr:['WOW Ventes','WOW Comptabilité'],tr:['WOW Satış','WOW Muhasebe'],ru:['WOW Продажи','WOW Бухгалтерия']};
   document.title=labels[lang][window.WFBusinessApp==='showroom'?0:1];
-  const toneColors={cad:'#445e77',teal:'#0b756e',management:'#a3593d',ocean:'#3e7c95',cobalt:'#285a9d',forest:'#32634c'};
+  const toneColors={cad:'#4e5f6f',teal:'#0b756e',management:'#975f4b',ocean:'#427b94',cobalt:'#285a9d',forest:'#32634c'};
   const showroom=window.WFBusinessApp==='showroom';
   let tone=showroom?'ocean':'cad';
   try{
@@ -3190,13 +3190,36 @@ textarea.fc{resize:vertical;min-height:72px}
 /* ============================================================
    TOAST
 ============================================================ */
-html body #toastBox{position:fixed;top:max(12px,calc(var(--nav-h,72px) + 8px + var(--wow-safe-top,env(safe-area-inset-top,0px))));bottom:auto!important;left:auto;right:16px;z-index:40000;display:flex;flex-direction:column;gap:8px;width:min(380px,calc(100vw - 24px));max-width:calc(100vw - 24px);pointer-events:none;box-sizing:border-box}
-[dir="rtl"] body #toastBox{left:16px;right:auto}
-html body #toastBox .toast{background:var(--card);color:var(--text);border-radius:16px;border:1px solid var(--border);border-inline-start:3px solid var(--toast-accent,var(--brand-primary));padding:10px 14px;box-shadow:var(--shadow2);display:flex;align-items:center;gap:12px;font-size:13px;font-weight:600;line-height:1.7;min-width:0;max-width:100%;overflow-wrap:anywhere;pointer-events:auto;animation:toastIn .25s ease,toastOut .25s ease var(--toast-delay,3.75s) forwards}
-.toast>span{flex:1;min-width:0}.toast-close{width:44px;height:44px;flex:none;border:0;border-radius:10px;background:transparent;color:var(--text2);cursor:pointer;font:inherit;font-size:20px}.toast-close:hover{background:var(--ui-soft)}
+html body #toastBox{
+  position:fixed;top:max(12px,calc(var(--nav-h,72px) + 8px + var(--wow-safe-top,env(safe-area-inset-top,0px))));
+  bottom:auto!important;inset-inline-start:auto;inset-inline-end:max(16px,var(--wow-safe-right,env(safe-area-inset-right,0px)));
+  z-index:40000;display:flex;flex-direction:column;gap:8px;width:min(380px,calc(100vw - 24px));
+  max-width:calc(100% - 24px);pointer-events:none;box-sizing:border-box;
+}
+[dir="rtl"] body #toastBox{inset-inline-end:max(16px,var(--wow-safe-left,env(safe-area-inset-left,0px)))}
+html body #toastBox .toast{
+  display:flex;align-items:center;gap:10px;min-width:0;max-width:100%;box-sizing:border-box;
+  background:var(--card);color:var(--text);border-radius:16px;border:1px solid var(--border);
+  border-inline-start:3px solid var(--toast-accent,var(--brand-primary));padding:6px 10px;
+  box-shadow:var(--shadow2);font-size:max(.875rem,13px);font-weight:600;line-height:1.55;
+  overflow-wrap:anywhere;pointer-events:none;
+}
+#toastBox [data-wf-toast-copy]{
+  flex:1;min-inline-size:0;max-block-size:24vh;max-block-size:min(24dvh,16rem);
+  overflow:auto;overscroll-behavior:contain;unicode-bidi:plaintext;text-align:start;
+}
+#toastBox [data-wf-toast-copy][tabindex]{pointer-events:auto;touch-action:pan-y}
+#toastBox .toast-close{
+  width:44px;height:44px;flex:none;border:0;border-radius:12px;background:transparent;
+  color:var(--text);cursor:pointer;font:inherit;font-size:20px;pointer-events:auto;touch-action:manipulation;
+}
+#toastBox .toast-close:active{background:var(--ui-soft)}
+@media(hover:hover){#toastBox .toast-close:hover{background:var(--ui-soft)}}
 .toast.ok{--toast-accent:var(--green)}.toast.er,.toast.err{--toast-accent:var(--red)}.toast.in{--toast-accent:var(--brand-primary)}
-@keyframes toastIn{from{transform:translateY(-14px) scale(.98);opacity:0}to{transform:translateY(0) scale(1);opacity:1}}
-@keyframes toastOut{from{opacity:1}to{opacity:0;transform:translateY(-10px)}}
+@keyframes toastIn{from{transform:translateY(-6px);opacity:.32}to{transform:none;opacity:1}}
+@media(prefers-reduced-motion:no-preference){
+  html:not([data-wf-motion=reduced]) body #toastBox .toast{animation:toastIn .16s cubic-bezier(.2,.75,.25,1)}
+}
 @media(max-width:600px){html body #toastBox,[dir="rtl"] body #toastBox{left:12px;right:12px;width:auto}}
 @media(prefers-reduced-motion:reduce){html body #toastBox .toast{animation:none}}
 
@@ -6654,11 +6677,11 @@ button,.btn,.icon-btn,.nav-item,.tab-btn,.tg-opt,.pay-method-card{touch-action:m
 <style>html.wf-booting .navbar,html.wf-booting .main,html.wf-booting .sidebar,html.wf-booting .bottom-nav{visibility:hidden!important}</style>
 <link rel="stylesheet" href="modern-ui.css?v=47">
      <link rel="stylesheet" href="ui-identity.css?v=750">
-     <link rel="stylesheet" href="accounts-access.css?v=820">
+     <link rel="stylesheet" href="accounts-access.css?v=821">
 <link rel="stylesheet" href="modules/account-recovery/dialog.css?v=788">
      <link rel="stylesheet" href="digits.css?v=760">
-     <link rel="stylesheet" href="chat/brand.css?v=788">
-     <link rel="stylesheet" href="chat/access.css?v=820">
+     <link rel="stylesheet" href="chat/brand.css?v=821">
+     <link rel="stylesheet" href="chat/access.css?v=821">
 <link rel="stylesheet" href="accounts-settings.css?v=820">
 <link rel="stylesheet" href="subscription-entry.css?v=716">
 <link rel="stylesheet" href="member-apps.css?v=685">
@@ -6667,11 +6690,11 @@ button,.btn,.icon-btn,.nav-item,.tab-btn,.tg-opt,.pay-method-card{touch-action:m
 <link rel="stylesheet" href="modules/finance/company-books.css?v=820">
 <link rel="stylesheet" href="modules/finance/company-switch.css?v=776">
 <link rel="stylesheet" href="modules/finance/piecework-scan.css?v=768">
-<link rel="stylesheet" href="subscription-workspace.css?v=788">
+<link rel="stylesheet" href="subscription-workspace.css?v=821">
 <link rel="stylesheet" href="chat/team-card.css?v=820">
 <link rel="stylesheet" href="worker-devices.css?v=726">
-<link rel="stylesheet" href="worker-rewards.css?v=817">
-<link rel="stylesheet" href="worker-reward-entry.css?v=703">
+<link rel="stylesheet" href="worker-rewards.css?v=821">
+<link rel="stylesheet" href="worker-reward-entry.css?v=821">
 <script src="accounts-policy.js?v=450" defer></script>
 <script src="accounts-data-policy.js?v=1" defer></script>
 <script src="accounts-core.js?v=282" defer></script>
@@ -6710,9 +6733,9 @@ body:has(#page-cad.active) #mainContent{margin:0!important;padding:0!important;m
 </style><template id="cad-runtime-scripts"><link rel="stylesheet" href="cad-workspace.css?v=614"><link rel="stylesheet" href="cad-photo-ui.css?v=441"><link rel="stylesheet" href="cad-vector-ui.css?v=326"><script src="cad-core.js?v=610" defer></script><script src="cad-recipe-core.js?v=271" defer></script><script src="cad-copy.js?v=591" defer></script><script src="cad-workspace.js?v=813" defer></script><script src="cad-cloud.js?v=272" defer></script></template><script src="cad-entry.js?v=813" defer></script><script src="mark-designer-entry.js?v=709" defer></script><script src="modules/cad/smart-studio-entry.js?v=709" defer></script>
 <script src="vendor/motion-15.0.2/dom-mini.js" defer></script><script src="ui-navigation-motion.js?v=820" defer></script>
 <script src="modules/business-apps/routes.js?v=785" defer></script>
-<script src="ui-navigation.js?v=798" defer></script>
+<script src="ui-navigation.js?v=821" defer></script>
 <script src="bottomnav-fit.js?v=811" defer></script>
-<script src="context-nav.js?v=793" defer></script>
+<script src="context-nav.js?v=821" defer></script>
 <link rel="stylesheet" href="bottomnav-fit.css?v=786">
      <script src="ui-logo.js?v=4" defer></script>
 <script src="ui-settings.js?v=2" defer></script>
@@ -6727,7 +6750,7 @@ body:has(#page-cad.active) #mainContent{margin:0!important;padding:0!important;m
 <link rel="stylesheet" href="app-permissions.css?v=788">
 <link rel="stylesheet" href="location-share.css?v=391">
 <script src="device-dialog.js?v=268" defer></script>
-<script src="install-guide.js?v=820" defer></script>
+<script src="install-guide.js?v=821" defer></script>
 <script src="app-permissions.js?v=788" defer></script>
 <script src="modules/platform/permission-welcome.js?v=703" defer></script>
 <link rel="stylesheet" href="wow-language.css?v=722">
@@ -6736,7 +6759,7 @@ body:has(#page-cad.active) #mainContent{margin:0!important;padding:0!important;m
 <script src="app-identity.js?v=764" defer></script>
 <script src="mark-voice-profile.js?v=270" defer></script>
 <script src="voice-loudness.js?v=270" defer></script>
-<script src="offline-voice.js?v=12" defer></script>
+<script src="offline-voice.js?v=13" defer></script>
 <script src="reference-voice-assets.js?v=1" defer></script>
 <script src="reference-voice.js?v=268" defer></script>
 <script src="robot-settings.js?v=760" defer></script>
@@ -6744,9 +6767,9 @@ body:has(#page-cad.active) #mainContent{margin:0!important;padding:0!important;m
 <script src="accounts-settings.js?v=789" defer></script>
 <script src="member-apps.js?v=685" defer></script>
 <script src="worker-devices.js?v=771" defer></script>
-<script src="worker-rewards.js?v=817" defer></script>
+<script src="worker-rewards.js?v=821" defer></script>
 <script src="worker-reward-entry.js?v=760" defer></script>
-<link rel="stylesheet" href="management/dashboard.css?v=820">
+<link rel="stylesheet" href="management/dashboard.css?v=821">
 <script>
 if(window.WFAndroidEdition?.management){
   const files=['messages.css','calls.css','display.js','calls.js','messages.js'];
@@ -6757,14 +6780,15 @@ if(window.WFAndroidEdition?.management){
 }
 </script>
 <script src="management/dashboard.js?v=813" defer></script>
-<script src="modules/finance/company-books.js?v=820" defer></script>
+<script src="modules/finance/company-books.js?v=821" defer></script>
 <script src="modules/finance/company-books-offline.js?v=779" defer></script>
 <script src="modules/finance/company-switch.js?v=779" defer></script>
 <script src="order-mail.js?v=711" defer></script>
-<script src="management/status-settings.js?v=785" defer></script>
+<script src="management/status-settings.js?v=821" defer></script>
+<script src="management/reward-rules.js?v=821" defer></script>
 <link rel="stylesheet" href="modules/communications/customer-automation.css?v=738">
 <script src="modules/communications/customer-automation.js?v=738" defer></script>
-<link rel="stylesheet" href="modules/business-apps/robot.css?v=775"><link rel="stylesheet" href="modules/business-apps/furniture-fairs.css?v=820"><script src="modules/business-apps/furniture-fairs.js?v=786" defer></script><script src="modules/business-apps/robot.js?v=774" defer></script><script src="modules/business-apps/robot-catalog.js?v=774" defer></script><script src="subscription-workspace.js?v=820" defer></script>
+<link rel="stylesheet" href="modules/business-apps/robot.css?v=775"><link rel="stylesheet" href="modules/business-apps/furniture-fairs.css?v=820"><script src="modules/business-apps/furniture-fairs.js?v=821" defer></script><script src="modules/business-apps/robot.js?v=821" defer></script><script src="modules/business-apps/robot-catalog.js?v=821" defer></script><script src="subscription-workspace.js?v=821" defer></script>
 <script src="modules/platform/cloud/wow-cloud-settings.js?v=760" defer></script>
 <script src="support-settings.js?v=760" defer></script>
 <link rel="stylesheet" href="modules/platform/cloud/wow-cloud-settings.css?v=820">
@@ -6855,7 +6879,7 @@ if(window.WFAndroidEdition?.management){
 <script src="modules/chat/realtime-channel.js?v=813" defer></script>
  <script src="modules/chat/video-effects.js?v=818" defer></script>
  <script src="modules/chat/call-manager.js?v=819" defer></script>
- <script src="modules/chat/call-ui.js?v=818" defer></script>
+ <script src="modules/chat/call-ui.js?v=821" defer></script>
  <script src="modules/chat/call-directory.js?v=757" defer></script>
 <script src="mark-product-story.js?v=274" defer></script>
 <script src="modules/chat/production.js?v=760" defer></script>
@@ -6866,7 +6890,7 @@ if(window.WFAndroidEdition?.management){
 <script src="modules/chat/mark-guide.js?v=764" defer></script>
  <script src="modules/chat/polls.js?v=820" defer></script>
 <link rel="stylesheet" href="modules/chat/polls.css?v=820">
-<script src="modules/chat/settings.js?v=774" defer></script>
+<script src="modules/chat/settings.js?v=821" defer></script>
 <script src="ui-animated-emoji.js?v=438" defer></script>
 <script src="modules/chat/delivery.js?v=760" defer></script>
 <script src="modules/chat/work-center.js?v=615" defer></script>
@@ -6886,30 +6910,30 @@ if(window.WFAndroidEdition?.management){
 <script src="modules/chat/prep-assistant.js?v=760" defer></script>
 <script src="modules/chat/proforma.js?v=760" defer></script>
 <script src="modules/chat/phone-files.js?v=768" defer></script>
-<script src="modules/chat/camera.js?v=684" defer></script>
-<link rel="stylesheet" href="modules/chat/status.css?v=820">
+<script src="modules/chat/camera.js?v=821" defer></script>
+<link rel="stylesheet" href="modules/chat/status.css?v=821">
 <script src="modules/chat/status-transport.js?v=728" defer></script>
 <script src="modules/chat/status.js?v=820" defer></script>
-<script src="modules/chat/workspace.js?v=815" defer></script>
+<script src="modules/chat/workspace.js?v=821" defer></script>
 <script src="modules/chat/entry.js?v=771" defer></script>
-<link rel="stylesheet" href="modules/chat/styles.css?v=820">
-<link rel="stylesheet" href="modules/chat/camera.css?v=684">
+<link rel="stylesheet" href="modules/chat/styles.css?v=821">
+<link rel="stylesheet" href="modules/chat/camera.css?v=821">
 <link rel="stylesheet" href="modules/chat/stickers.css?v=820">
-<link rel="stylesheet" href="modules/chat/thread-reader.css?v=820">
+<link rel="stylesheet" href="modules/chat/thread-reader.css?v=821">
 <link rel="stylesheet" href="modules/chat/composer-tools.css?v=487">
 <link rel="stylesheet" href="modules/chat/work-center.css?v=617">
 <link rel="stylesheet" href="modules/chat/company-operations.css?v=764">
 <link rel="stylesheet" href="modules/chat/cloud-bot.css?v=617">
 <link rel="stylesheet" href="modules/chat/settings.css?v=765">
 <link rel="stylesheet" href="chat-automation.css?v=666">
-<link rel="stylesheet" href="modules/chat/proforma.css?v=672">
+<link rel="stylesheet" href="modules/chat/proforma.css?v=821">
 <link rel="stylesheet" href="modules/chat/prep-assistant.css?v=672">
-<link rel="stylesheet" href="modules/chat/production.css?v=820">
+<link rel="stylesheet" href="modules/chat/production.css?v=821">
 <link rel="stylesheet" href="modules/chat/voice-notes.css?v=820">
 <link rel="stylesheet" href="modules/chat/location.css?v=274">
-<link rel="stylesheet" href="modules/chat/mark-guide.css?v=274">
- <link rel="stylesheet" href="modules/chat/call-ui.css?v=820">
- <link rel="stylesheet" href="modules/chat/call-directory.css?v=751">
+<link rel="stylesheet" href="modules/chat/mark-guide.css?v=821">
+ <link rel="stylesheet" href="modules/chat/call-ui.css?v=821">
+ <link rel="stylesheet" href="modules/chat/call-directory.css?v=821">
 <script src="modules/communications/core.js?v=676" defer></script>
 <script src="modules/communications/whatsapp.js?v=738" defer></script>
 <script src="modules/communications/workspace.js?v=760" defer></script>
@@ -6959,22 +6983,22 @@ if(window.WFAndroidEdition?.management){
 <script src="barcode-workspace.js?v=1" defer></script>
 <script src="touch-keyboard.js?v=819" defer></script>
 <script src="developer-profile.js?v=764" defer></script>
-<script src="app-updates.js?v=820" defer data-release="820"></script>
+<script src="app-updates.js?v=821" defer data-release="821"></script>
 <link rel="stylesheet" href="release-notes.css?v=521">
-<script src="release-notes-browser.js?v=820" defer data-surface="main" data-release="820"></script>
+<script src="release-notes-browser.js?v=821" defer data-surface="main" data-release="821"></script>
 <link rel="stylesheet" href="currency-calculator.css?v=656">
 <link rel="stylesheet" href="business-ui.css?v=1">
 <link rel="stylesheet" href="smart-select.css?v=774">
 <script src="smart-select.js?v=774" defer></script>
 <link rel="stylesheet" href="modules/business-apps/date-chooser.css?v=820">
-<script src="vendor/civil-date-3.12.4.js" defer></script><script src="modules/business-apps/date-chooser.js?v=774" defer></script>
+<script src="vendor/civil-date-3.12.4.js" defer></script><script src="modules/business-apps/date-chooser.js?v=821" defer></script>
 <link rel="stylesheet" href="settings-responsive.css?v=6">
 <link rel="stylesheet" href="dashboard-visuals.css?v=756">
 <link rel="stylesheet" href="section-headings.css?v=7">
 <link rel="stylesheet" href="topbar-dock.css?v=442">
 <link rel="stylesheet" href="context-nav.css?v=6">
 <link rel="stylesheet" href="workspace-surfaces.css?v=485">
-<link rel="stylesheet" href="company-sidebar.css?v=751">
+<link rel="stylesheet" href="company-sidebar.css?v=821">
 <link rel="stylesheet" href="robot-face.css?v=10">
 <link rel="stylesheet" href="dialog-surfaces.css?v=774">
 <link rel="stylesheet" href="product-categories.css?v=1">
@@ -6987,7 +7011,7 @@ if(window.WFAndroidEdition?.management){
 <link rel="stylesheet" href="app-identity.css?v=2">
 <link rel="stylesheet" href="settings-unified.css?v=3">
 <link rel="stylesheet" href="vendor/animista/slide-bottom.css?v=487">
-<link rel="stylesheet" href="ui-motion.css?v=797">
+<link rel="stylesheet" href="ui-motion.css?v=821">
 <link rel="stylesheet" href="annual-sales.css?v=1">
 <link rel="stylesheet" href="robot-settings.css?v=5">
 <link rel="stylesheet" href="program-speech.css?v=5">
@@ -7019,19 +7043,19 @@ if(window.WFAndroidEdition?.management){
 <link rel="stylesheet" href="package-labels.css?v=5">
 <link rel="stylesheet" href="label-reprint-history.css?v=1">
 <link rel="stylesheet" href="invoice-preview.css?v=747">
-<link rel="stylesheet" href="proforma-tools.css?v=669">
+<link rel="stylesheet" href="proforma-tools.css?v=821">
 <link rel="stylesheet" href="modules/business-apps/date-fields.css?v=768">
 <link rel="stylesheet" href="daily-tasks.css?v=495">
 <link rel="stylesheet" href="purchase-planner.css?v=1">
 <link rel="stylesheet" href="procurement-followup.css?v=1">
 <link rel="stylesheet" href="review-center.css?v=1">
 <link rel="stylesheet" href="global-search.css?v=495">
-<link rel="stylesheet" href="modules/business-apps/apps.css?v=820">
-<link rel="stylesheet" href="modules/business-apps/navigation.css?v=820">
+<link rel="stylesheet" href="modules/business-apps/apps.css?v=821">
+<link rel="stylesheet" href="modules/business-apps/navigation.css?v=821">
 <link rel="stylesheet" href="modules/business-apps/sections.css?v=820">
-<link rel="stylesheet" href="modules/business-apps/home-workspace.css?v=820">
+<link rel="stylesheet" href="modules/business-apps/home-workspace.css?v=821">
 <script src="modules/business-apps/ledger.js?v=771" defer></script>
-<script src="modules/business-apps/home.js?v=796" defer></script>
+<script src="modules/business-apps/home.js?v=821" defer></script>
 <script src="modules/business-apps/sections.js?v=785" defer></script>
 </head>
 <body>
@@ -14205,26 +14229,138 @@ function wfUpdateMarketIndicators(previous={}){
    TOAST
 ============================================================ */
 function showToast(msg,type='ok'){
-  const box=document.getElementById('toastBox');if(!box)return;
-  const dialogs=[...document.querySelectorAll('dialog[open]')];
-  const report=document.getElementById('wfRobotReportSheet');
-  const target=dialogs.at(-1)||(report&&!report.hidden&&report.getAttribute('role')==='dialog'?report:document.body);
-  if(box.parentElement!==target)target.appendChild(box);
-  box.inert=false;box.setAttribute('role','status');box.setAttribute('aria-live','polite');
-  const nav=document.querySelector('.navbar'),dock=document.getElementById('wfSpeechControls');
-  const navBottom=nav?.getBoundingClientRect().bottom||72;
-  const dockBottom=dock&&!dock.hidden?dock.getBoundingClientRect().bottom:0;
-  const onPage=target===document.body;
-  box.style.position=onPage?'fixed':'absolute';
-  box.style.maxWidth=onPage?'calc(100vw - 24px)':'calc(100% - 24px)';
-  box.style.top=(onPage?Math.max(12,Math.max(navBottom,dockBottom)+10):12)+'px';
-  while(box.children.length>=2)box.firstElementChild.remove();
-  const el=document.createElement('div');el.className=`toast ${['ok','er','err','in'].includes(type)?type:'in'}`;
-  const mark=!window.WFBusinessApp && window.WFRobotExpression?.avatar(document,msg,type,0);if(mark)el.appendChild(mark);
-  const text=document.createElement('span');text.dataset.wfToastCopy=msg;text.textContent=wfUiText(msg);el.appendChild(text);
-  const close=document.createElement('button');close.type='button';close.className='toast-close';close.textContent='×';close.setAttribute('aria-label',wfUiText('Close'));close.onclick=()=>el.remove();el.appendChild(close);
-  const duration=type==='er'||type==='err'?6000:4000;el.style.setProperty('--toast-delay',(duration-250)+'ms');
-  box.appendChild(el);setTimeout(()=>el.remove(),duration);
+  const box=document.getElementById('toastBox');
+  if(!box)return;
+  const enqueue=box.wfEnqueue??=wfToastQueue(box);
+  enqueue(String(msg??''),type);
+}
+
+function wfToastQueue(box){
+  // Keep one pending ordinary status. Distinct errors retain their own turn,
+  // even during a burst of success messages or when only one row fits.
+  const active=new Map(),errors=new Map();
+  const compact=matchMedia('(max-height:480px)');
+  let status,frame=0,update=0,host,events;
+  box.setAttribute('role','status');box.setAttribute('aria-live','polite');
+  box.setAttribute('aria-relevant','additions text');
+
+  function position(){
+    frame=0;
+    const onPage=host===document.body;
+    const nav=onPage&&document.querySelector('.navbar');
+    const dock=onPage&&document.getElementById('wfSpeechControls');
+    const top=Math.max(nav?nav.getBoundingClientRect().bottom:0,dock&&!dock.hidden?dock.getBoundingClientRect().bottom:0);
+    const rows=Array.from(active.values(),({copy})=>[copy,copy.scrollHeight>copy.clientHeight+1]);
+    box.style.top=onPage?'max(' + Math.max(12,Math.round(top)+8) + 'px, var(--wow-safe-top,env(safe-area-inset-top,0px)))':'12px';
+    for(const [copy,scrolls] of rows){
+      if(scrolls!==copy.hasAttribute('tabindex')){
+        if(scrolls)copy.tabIndex=0;
+        else copy.removeAttribute('tabindex');
+      }
+    }
+  }
+  function layout(){if(!frame)frame=requestAnimationFrame(position);}
+  function attach(){
+    const report=document.getElementById('wfRobotReportSheet');
+    const next=[...document.querySelectorAll('dialog[open]')].at(-1)||
+      (report&&!report.hidden&&report.getAttribute('role')==='dialog'?report:document.body);
+    if(host!==next){
+      host?.removeEventListener('close',attach);
+      host=next;
+      if(host!==document.body)host.addEventListener('close',attach,{once:true});
+    }
+    if(box.parentElement!==host)host.appendChild(box);
+    box.inert=false;
+    box.style.position=host===document.body?'fixed':'absolute';
+    layout();
+  }
+  function remove(row){
+    clearTimeout(row.timer);active.delete(row.key);row.node.remove();
+  }
+  function reset(){
+    for(const row of active.values())remove(row);
+    errors.clear();status=null;
+    events?.abort();events=null;
+    account.disconnect();sizes.disconnect();
+    host?.removeEventListener('close',attach);host=null;
+    if(frame)cancelAnimationFrame(frame);
+    if(update)cancelAnimationFrame(update);
+    frame=update=0;
+  }
+  const account=new MutationObserver(()=>{
+    if(['locked','checking'].includes(document.documentElement.dataset.wfAccountState))reset();
+  });
+  const sizes=new ResizeObserver(layout);
+  function display(item){
+    const {msg,type,key,critical}=item;
+    const node=document.createElement('div');node.className='toast '+type;
+    const mark=!window.WFBusinessApp&&window.WFRobotExpression?.avatar(document,msg,type,0);
+    if(mark)node.append(mark);
+    const copy=document.createElement('span');
+    copy.dataset.wfToastCopy=msg;copy.textContent=wfUiText(msg);
+    if(critical)copy.setAttribute('role','alert');
+    const close=document.createElement('button');close.type='button';
+    close.className='toast-close';close.textContent='×';close.setAttribute('aria-label',wfUiText('Close'));
+    const row={key,node,copy,critical,timer:0};
+    const dismiss=()=>{if(active.get(key)===row){remove(row);drain();}};
+    const pause=()=>clearTimeout(row.timer);
+    const resume=()=>{
+      pause();
+      if(active.get(key)===row&&!node.contains(document.activeElement))
+        row.timer=setTimeout(dismiss,critical?6000:4000);
+    };
+    close.onclick=dismiss;
+    node.onfocusin=pause;node.onfocusout=()=>queueMicrotask(resume);
+    node.onpointerenter=e=>{if(e.pointerType==='mouse')pause();};
+    node.onpointerleave=e=>{if(e.pointerType==='mouse')resume();};
+    node.append(copy,close);active.set(key,row);box.append(node);resume();
+  }
+  function drain(replaceStatus=false){
+    const limit=compact.matches?1:2;
+    if((errors.size||replaceStatus===true&&status)&&active.size>=limit){
+      const ordinary=[...active.values()].find(row=>!row.critical&&!row.node.contains(document.activeElement));
+      if(ordinary)remove(ordinary);
+    }
+    while(active.size<limit&&(errors.size||status)){
+      let item;
+      if(errors.size){
+        item=errors.values().next().value;errors.delete(item.key);
+      }else{
+        item=status;status=null;
+        if(performance.now()-item.at>=4000)continue;
+      }
+      if(!events){
+        events=new AbortController();
+        const options={signal:events.signal};
+        window.addEventListener('resize',layout,options);
+        window.addEventListener('pagehide',reset,options);
+        compact.addEventListener('change',drain,options);
+        account.observe(document.documentElement,{attributes:true,attributeFilter:['data-wf-account-state']});
+        sizes.observe(box);
+      }
+      attach();display(item);
+    }
+    if(!active.size)reset();
+  }
+  return (msg,type)=>{
+    if(!msg.trim())return;
+    const critical=type==='er'||type==='err'||type==='error';
+    type=critical?(type==='err'?'err':'er'):type==='ok'?'ok':'in';
+    const key=(critical?'error':type)+'|'+msg;
+    if(active.has(key)||errors.has(key)||status?.key===key)return;
+    const item={key,msg,type,critical,at:performance.now()};
+    if(critical)errors.set(key,item);
+    else{
+      status=item;
+      // Collapse progress bursts to the newest value once per frame. An
+      // error or a focused close button always keeps its place.
+      if(active.size>=(compact.matches?1:2)){
+        if(!update)update=requestAnimationFrame(()=>{update=0;drain(true);});
+        return;
+      }
+    }
+    drain();
+  };
 }
 
 /* ============================================================
@@ -14506,8 +14642,11 @@ function wfSetSidebarCollapsed(collapsed){
   try{localStorage.setItem('wf_sidebar_collapsed',collapsed?'1':'0')}catch(_){}
   wfApplySidebarLayout();
 }
+function wfTouchWorkspace(){
+  return window.WFAndroidEdition?.management===true||['showroom','accounting'].includes(window.WFBusinessApp);
+}
 function wfCompactSidebarMedia(){
-  const tablet=window.WFBusinessApp==='showroom'?'(any-pointer:coarse)':'(hover:none) and (pointer:coarse) and (orientation:portrait)';
+  const tablet=wfTouchWorkspace()?'(any-pointer:coarse)':'(hover:none) and (pointer:coarse) and (orientation:portrait)';
   return matchMedia('(max-width:1024px), (max-width:1366px) and '+tablet);
 }
 function wfToggleDesktopSidebar(){
@@ -14516,10 +14655,10 @@ function wfToggleDesktopSidebar(){
 }
 (function wfRestoreSidebarPreference(){try{if(localStorage.getItem('wf_sidebar_collapsed')==='1')document.documentElement.classList.add('wf-sidebar-collapsed')}catch(_){}})();
 
-/* Keep the sidebar closed whenever a touch tablet enters portrait mode. */
+/* Close touch drawers on layout changes in the business apps and in portrait elsewhere. */
 (function initTabletPortraitSidebarGuard(){
   let mq;
-  try{mq=window.WFBusinessApp==='showroom'?wfCompactSidebarMedia():window.matchMedia('(hover: none) and (pointer: coarse) and (min-width: 600px) and (max-width: 1366px) and (orientation: portrait)');}
+  try{mq=wfTouchWorkspace()?wfCompactSidebarMedia():window.matchMedia('(hover: none) and (pointer: coarse) and (min-width: 600px) and (max-width: 1366px) and (orientation: portrait)');}
   catch(_){return;}
   const sync=()=>{if(mq.matches)closeSidebar();};
   if(mq.addEventListener)mq.addEventListener('change',sync);

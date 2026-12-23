@@ -561,7 +561,7 @@ for(const [engine,app,width,routes] of apps){
   test(app+' keeps the device theme bar in sync through color changes and default reset',async t=>{
     const {p,errors}=await open(t,engine,app,width,{reducedMotion:'reduce',colorScheme:'light'});
     await home(p,app,routes);
-    const ocean=app==='showroom',color=ocean?'#3e7c95':'#445e77';
+    const ocean=app==='showroom',color=ocean?'#427b94':'#4e5f6f';
     const expectChrome=async value=>p.waitForFunction(v=>
       document.querySelector('meta[name=theme-color]').content===v&&
       document.documentElement.style.getPropertyValue('--wf-mobile-chrome').trim()===v,value,{timeout:4000});
@@ -829,7 +829,7 @@ for(const engine of [chromium,webkit])test(engine.name()+' keeps the sign-in act
   for(const file of ['accounts-access.css','chat/brand.css','chat/access.css','modules/business-apps/apps.css']){
     await page.addStyleTag({path:path.join(base,file)});
   }
-  for(const [app,colour] of [['showroom','rgb(62, 124, 149)'],['accounting','rgb(68, 94, 119)']]){
+  for(const [app,colour] of [['showroom','rgb(66, 123, 148)'],['accounting','rgb(78, 95, 111)']]){
     for(const theme of ['light','dark']){
       const bg=await page.evaluate(({app,theme})=>{
         const html=document.documentElement;

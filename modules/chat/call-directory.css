@@ -109,7 +109,7 @@ html[data-theme=dark] .wf-call-directory-page{
  .wf-directory-name,.wf-directory-name strong{font-size:1rem}
 }
 :is(.wf-chat-call-chip,.wf-calling-history-row) .wf-call-redial{min-height:44px;touch-action:manipulation;white-space:normal;overflow-wrap:anywhere}
-.wf-call-directory-page .wf-directory-redial[aria-busy=true]{opacity:1;color:var(--mark-chat-on-action,#fff);background:var(--mark-chat-action,#14776c)}
+.wf-call-directory-page .wf-directory-redial[aria-busy=true]{opacity:1;color:var(--mark-chat-on-action,#fff);background:var(--mark-chat-action,#975f4b)}
 @media (prefers-reduced-motion:no-preference){
   html:not([data-wf-motion=reduced]) .wf-directory-redial[aria-busy=true] svg{animation:wf-redial-pulse .7s ease-in-out alternate 3}
 }
@@ -143,7 +143,7 @@ html[data-wf-chat-app] #page-chat .wf-chat-call-chip small {grid-column:2;grid-r
 html[data-wf-chat-app] #page-chat .wf-chat-call-chip .wf-call-redial {
  grid-column:3;grid-row:1/3;display:grid;place-items:center;min-width:44px;width:44px;height:44px;
  box-sizing:border-box;border-radius:50%;border:none;padding:0;
- color:var(--wow-brand-ink,var(--brand-primary,#0d746f));background:color-mix(in srgb,currentColor 10%,transparent)
+ color:var(--wow-brand-ink,var(--brand-primary,#80442f));background:color-mix(in srgb,currentColor 10%,transparent)
 }
 html[data-wf-chat-app] #page-chat .wf-chat-call-chip .wf-call-redial svg {
  width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linejoin:round;stroke-linecap:round

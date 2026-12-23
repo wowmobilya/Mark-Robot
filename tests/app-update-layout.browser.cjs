@@ -73,7 +73,7 @@ test('a real replacement worker waits for standalone chat approval after the inb
       const card=page.locator('#wfAppUpdate');
       await card.waitFor({state:'visible'});
       assert.equal(await page.evaluate(()=>WFAppUpdates.status().canAutoReload),false);
-      assert.equal(await card.locator('.wf-app-update-refresh').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(9, 116, 110)');
+      assert.equal(await card.locator('.wf-app-update-refresh').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(151, 95, 75)');
       await card.getByText('لاحقًا').click();
       assert.equal(await card.isVisible(),false);
       await page.evaluate(()=>WFAppUpdates.reveal());

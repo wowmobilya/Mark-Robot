@@ -32,6 +32,28 @@ function compactLoginScript(source){
   return parts.join('')+source.slice(start);
 }
 
+// The original sheets still load in full, in order, in the workspace. Keep
+// their login palette, motion, wallpaper choices and launch artwork in the
+// first document, without parsing signed-in-only layouts twice. If a sheet
+// is reorganized, fall back to the original and let the size checks flag it.
+function entryStyles(file,source){
+  let css=source;
+  if(file==='chat/access.css'){
+    const palette=source.indexOf('/* A shared palette for foreground icons');
+    const progress=source.indexOf('/* Scroll progress');
+    const pattern=source.indexOf('/* The shared pattern is only ink');
+    const options=source.indexOf('\nhtml:is([data-wf-chat-app],[data-mark-app]) .wow-paper-options{');
+    if(palette<0||progress<=palette||pattern<=progress||options<=pattern)return source;
+    css=source.slice(palette,progress)+source.slice(pattern,options);
+  }else if(file==='modules/business-apps/apps.css'){
+    const workspace=source.indexOf('\n@media screen {\n  /* Keep shared notices and tools');
+    if(workspace<0)return source;
+    css=source.slice(0,workspace);
+  }
+  const login=/#wfAccountLock|\.wf-login-|\.wow-mascot|--login-/g;
+  return css===source||css.match(login)?.length===source.match(login)?.length?css:source;
+}
+
 // Keep the real account lock, its listeners, and its form in one document.
 // Only the initial APK GET uses this path. The parser can display the form
 // before it has a second parcel containing the noncritical workspace.
@@ -64,7 +86,8 @@ function entryFirst(html, read, files, generated, release, chat, native) {
   }
   const critical=css.map(file=>{
     // Normalize the way the HTML parser does, so Windows checkouts share the same entry budget.
-    const source=read(file).toString().replaceAll('\r\n','\n');
+    const raw=read(file).toString().replaceAll('\r\n','\n');
+    const source=chat?raw:entryStyles(file,raw);
     if(/<\/style/i.test(source))throw Error('Unexpected entry style');
     return file.startsWith('chat/')?source.replaceAll('url("./','url("/chat/'):source;
   }).join('\n');
@@ -94,7 +117,7 @@ function entryFirst(html, read, files, generated, release, chat, native) {
     later.push(tag);return '';
   });
   const tail=later.join('\n')+source.slice(start,closeHead)+source.slice(end);
-  const markup=compact(tail,read,files,generated,release);
+  const markup=compact(tail,read,files,generated,release,chat);
   const name='__wow_business__/workspace-'+release+'.js';
   // A synchronous parser-inserted script continues parsing signed static HTML.
   // Never accept runtime text, and never replace a document that's already open.
@@ -128,7 +151,7 @@ function entryFirst(html, read, files, generated, release, chat, native) {
 // WebView serializes each intercepted resource through the platform channel.
 // Keep the cascade in place. Only combine self-contained deferred closures;
 // preserve script attributes, script-relative imports and independent globals.
-function compact(html, read, files, generated, release) {
+function compact(html, read, files, generated, release, chat) {
   const replacement=new Map();
   let group=[];
   function flush(){
@@ -152,12 +175,20 @@ function compact(html, read, files, generated, release) {
       n.expression.type==='CallExpression'&&['FunctionExpression','ArrowFunctionExpression'].includes(n.expression.callee.type)))){
       flush();continue;
     }
-    group.push({tag,url,js});
+    group.push({tag,url,js:chat?js:compactLoginScript(js)});
   }
   flush();
   return html.replace(/<script\b[^>]*\bsrc="[^"]+"[^>]*><\/script>/g,tag=>replacement.get(tag)??tag)
     .replace(/<link rel="stylesheet" href="([^"]+)">/g,(tag,raw)=>{
-      const url=raw.replace(/^\.\//,''),css=read(url.split('?')[0]).toString();
+      const url=raw.replace(/^\.\//,''),file=url.split('?')[0];
+      let css=read(file).toString();
+      // Resolve only static, quoted, local image/font references against the
+      // original sheet. Leave imports and unfamiliar URLs to the browser.
+      if(!chat)css=css.replace(/url\((["'])((?:\.{1,2}\/)*[a-zA-Z0-9_-][a-zA-Z0-9_/-]*\.[a-zA-Z0-9]+(?:\?v=[0-9.]+)?)\1\)/g,
+        (tag,quote,asset)=>{
+          const resolved=path.posix.join(path.posix.dirname(file),asset);
+          return resolved.startsWith('../')?tag:'url('+quote+'/'+resolved+quote+')';
+        });
       if(/@import|<\/style|url\((?!['"]?(?:data:|\/|https?:|#))/i.test(css))return tag;
       files.delete(url);
       return '<style>'+css+'</style>';
@@ -220,7 +251,7 @@ export function buildBusinessStartup(root, chat=false, lazy=new Map(), managemen
     return bytes;
   }
   // Modules loaded after permission checks, rather than in the initial HTML.
-  const secondary=['cashboxes.mjs?v=760','modules/finance/workspace.js?v=783',
+  const secondary=['cashboxes.mjs?v=760','modules/finance/workspace.js?v=821',
     'assets/wow-reward-50.jpg','assets/wow-reward-100.jpg','assets/wow-reward-ivory.webp','assets/wow-furniture-logo.svg',
     'vendor/zxing-browser.min.js?v=26','vendor/pdfjs/pdf.min.mjs','vendor/pdfjs/pdf.worker.min.mjs',
     'modules/finance/core.js?v=783','modules/files/core.js?v=760','modules/files/device-tools.css?v=656'];
@@ -233,6 +264,11 @@ export function buildBusinessStartup(root, chat=false, lazy=new Map(), managemen
   // Camera effects must be present before the first call, including offline.
   // Reuse the reviewed allowlist. The native reader opens a slice per request.
   if(chat){
+    // Only ten sealed masters are distributed. No decrypted data, keys, or
+    // grant responses enter the installer, the HTML, or the startup JS.
+    html=html.replace(/<html\b/i,'<html data-wow-guide-pack="821"');
+    for(const audience of ['owner','employee'])for(const locale of ['ar','en','fr','tr','ru'])
+      files.add('chat/rewards-guide/821/'+audience+'-'+locale+'.bin');
     const camera=JSON.parse(read('scripts/business-local-assets.json').toString('utf8'));
     for(const [file,versions] of Object.entries(camera)){
       if(!file.startsWith('vendor/mediapipe-call-1/')&&!file.startsWith('assets/call-backgrounds/')&&
@@ -258,7 +294,7 @@ export function buildBusinessStartup(root, chat=false, lazy=new Map(), managemen
     'assets/mark-face.svg','vendor/motion-15.0.2/dom-mini.js'])files.add(url);
   const generated=new Map();
   generated.set('index.html',Buffer.from(entryFirst(html,read,files,generated,release,chat,native)));
-  const types={'.wasm':'application/wasm','.tflite':'application/octet-stream','.txt':'text/plain','.mp3':'audio/mpeg','.webp':'image/webp','.svg':'image/svg+xml','.json':'application/json','.css':'text/css','.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.woff2':'font/woff2','.png':'image/png','.jpg':'image/jpeg','.webmanifest':'application/manifest+json'};
+  const types={'.bin':'application/octet-stream','.wasm':'application/wasm','.tflite':'application/octet-stream','.txt':'text/plain','.mp3':'audio/mpeg','.webp':'image/webp','.svg':'image/svg+xml','.json':'application/json','.css':'text/css','.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.woff2':'font/woff2','.png':'image/png','.jpg':'image/jpeg','.webmanifest':'application/manifest+json'};
   const data=[],index={},offsets=new Map();
   // Flutter resolves these assets locally on first use, even without a connection.
   // Match by file so every version alias shares the same immutable payload.

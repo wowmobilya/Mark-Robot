@@ -800,4 +800,13 @@ html[data-wf-motion=reduced] #wfWorkerRewards [data-reward-action=replay]{displa
     animation:wr-guide-enter 145ms ease-out;
   }
 }
+/* The centre 53% contains all text. Crop the decorative rings only.
+   On narrower screens limit both dimensions and keep the central stage anchored. */
+#wfWorkerRewards .wr-videoStage[data-frame=square] {background:#311e1b;container-type:size}
+@supports (block-size:1cqh) {
+  #wfWorkerRewards .wr-videoStage[data-frame=square] video[data-edition="821"] {
+    inset:0;margin:auto;inline-size:min(100%,180cqh);block-size:min(100%,180cqw);
+    object-fit:cover;object-position:center;background:#311e1b;
+  }
+}
 @keyframes wr-guide-enter {from {opacity:.65}}

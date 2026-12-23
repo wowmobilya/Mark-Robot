@@ -42,7 +42,7 @@ function fixture(network, storage = true) {
 test('guide media never enters the shell, direct navigation and plaintext routes are refused',async()=>{
   const f=fixture(()=>new Response('opaque'));
   assert(!f.shell.some(file=>file.includes('rewards-guide')));
-  const path=guide+'732/owner-ar.bin';
+  const path=guide+'821/owner-ar.bin';
   for(const url of [guide+'ar.mp4',guide+'ar.vtt',path+'?url=1',guide+'732/guest-ar.bin']){
     assert.equal((await f.get(url)).status,404);
   }

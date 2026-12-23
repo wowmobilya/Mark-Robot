@@ -50,6 +50,13 @@ for(const engine of [chromium,webkit])test(engine.name()+' WOW Chat invitations 
   const box=await photo.boundingBox(),title=await page.locator('#wf-call-person').boundingBox(),type=await page.locator('.wf-call-kind').boundingBox();
   const ringing=await page.locator('.wf-call-link-state').boundingBox(),minimize=await page.locator('.wf-call-collapse').boundingBox();
   assert(ringing.x+ringing.width<=minimize.x||minimize.x+minimize.width<=ringing.x,lang);
+  const route=page.locator('.wf-call-utilities [data-call-control=speaker]');
+  if(engine===chromium)assert(await route.isVisible());
+  const speaker=await route.isVisible()?await route.boundingBox():null;
+  if(speaker)for(const label of [ringing,title,type]){
+   assert(speaker.y+speaker.height<=label.y||speaker.y>=label.y+label.height||
+     speaker.x+speaker.width<=label.x||speaker.x>=label.x+label.width,'keep '+lang+' caller text clear of the speaker');
+  }
   assert(Math.abs(box.x+box.width/2-width/2)<1&&box.y>0&&type.y+type.height<box.y,lang);
   for(const selector of ['.wf-calling-accept','.wf-calling-danger']){
    const btn=page.locator(selector),bounds=await btn.boundingBox(),label=await btn.locator('.wf-call-control-label').boundingBox();
@@ -63,7 +70,7 @@ for(const engine of [chromium,webkit])test(engine.name()+' WOW Chat invitations 
     return [css('.wf-calling-panel').colorScheme,css('#wf-call-person').color,css('.wf-calling-accept .wf-call-control-label').color,
       getComputedStyle(document.querySelector('.wf-call-stage'),'::after').content];
    });
-   const ink=theme==='dark'?'rgb(248, 255, 254)':'rgb(16, 61, 61)';
+   const ink=theme==='dark'?'rgb(255, 250, 248)':'rgb(66, 38, 30)';
    assert.deepEqual(colors,[theme,ink,ink,'none']);
    if(process.env.CALL_SCREENSHOTS_DIR)await page.screenshot({path:path.join(process.env.CALL_SCREENSHOTS_DIR,'wow-invite-'+width+'-'+theme+'-'+engine.name()+'.png')});
   }
@@ -112,6 +119,11 @@ for(const engine of [chromium,webkit])test(engine.name()+' WOW Chat invitations 
  await page.mouse.up();
  await page.waitForFunction(()=>getComputedStyle(document.querySelector('.wf-calling-accept .wf-call-control-icon')).transform==='none');
  assert.deepEqual(await page.evaluate(()=>taps),['accept','chat','decline']);
+ await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x,y-65,{steps:3});
+ assert.equal(await target.getAttribute('data-ready'),'');
+ await page.mouse.move(x,y,{steps:3});await page.mouse.up();
+ assert.equal(await target.getAttribute('data-ready'),null);
+ assert.deepEqual(await page.evaluate(()=>taps),['accept','chat','decline'],'returning to the answer key cancels the drag');
  await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x,y-145,{steps:5});
  const limited=await icon.boundingBox();
  assert.ok(limited.y>=answer.y-56&&limited.y<=answer.y-45);

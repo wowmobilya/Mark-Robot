@@ -146,12 +146,14 @@ html[data-theme=dark] .wf-login-onboarding > details[data-qr-type=device] > summ
   html:not([data-wf-motion=reduced]) .wf-login-face[data-pose=username]{--gaze-x:7px;--gaze-y:6px}
   html:not([data-wf-motion=reduced]) #wfAccountLock[dir=rtl] .wf-login-face[data-pose=username]{--gaze-x:-7px}
   html:not([data-wf-motion=reduced]) .wf-login-face[data-pose=password]{--gaze-x:-8px;--gaze-y:-9px;transform:rotate(-3deg)}
-  html:not([data-wf-motion=reduced]) .wf-login-face[data-pose=checking]{animation:wf-login-think 1.45s ease-in-out infinite alternate}
-  html:not([data-wf-motion=reduced]) .wf-login-face[data-pose=error]{transform:rotate(-5deg);--gaze-y:4px}
+  /* Let the logo greet on its own layer. A single nod acknowledges submission. */
+  html:not([data-wf-motion=reduced]):not([data-wf-calm]) .wf-login-face[data-pose=checking]:not([data-entry-logo]),
+  html:not([data-wf-motion=reduced]):not([data-wf-calm]) .wf-login-face[data-pose=checking] .wow-mascot{animation:wf-login-think 420ms ease-in-out}
+  html:not([data-wf-motion=reduced]) .wf-login-face[data-pose=error]:not([data-rejected]):not([data-chat]){transform:rotate(-5deg);--gaze-y:4px}
   html:not([data-wf-motion=reduced]) .wf-login-face[data-pose=success]{transform:translateY(-4px) rotate(2deg)}
 }
 @keyframes wf-login-blink{0%,45%,48%,100%{transform:scaleY(1)}46.5%{transform:scaleY(.08)}}
-@keyframes wf-login-think{from{transform:translateY(0) rotate(-1deg)}to{transform:translateY(-4px) rotate(2deg)}}
+@keyframes wf-login-think{48%{transform:translateY(-3%) rotate(2deg)}}
 @media(max-width:880px) and (min-width:701px){
   #wfAccountLock .wf-account-login{column-gap:24px;grid-template-columns:minmax(0,.8fr) minmax(0,1.05fr)}
   #wfAccountLock .wf-login-onboarding>details>summary{gap:8px;padding-inline-start:9px}
@@ -798,11 +800,21 @@ html:is([data-wf-chat-app],[data-mark-app])[data-wf-account-state=locked] body >
 #wfAccountLock #wfAccountLoginForm .wf-account-login-submit:active:not(:disabled) {
   background:color-mix(in srgb,var(--login-button) 91%,var(--login-on-button))
 }
+/* Keep the translated busy label and reserve the arrow's original footprint. */
+#wfAccountLoginForm[aria-busy=true] .wf-account-login-submit>.wf-login-symbol{position:relative}
+#wfAccountLoginForm[aria-busy=true] .wf-account-login-submit>.wf-login-symbol>svg{visibility:hidden}
+#wfAccountLoginForm[aria-busy=true] .wf-account-login-submit>.wf-login-symbol::after{
+  content:"";position:absolute;inset:1px;border:2px solid currentColor;border-inline-end-color:transparent;border-radius:50%
+}
+@keyframes wf-entry-progress{to{transform:rotate(1turn)}}
 @keyframes wf-entry-greeting {
   from {transform:translateY(4px) scale(.94)}
   to {transform:translateY(0) scale(1)}
 }
 @media screen and (prefers-reduced-motion:no-preference) {
+  html:not([data-wf-motion=reduced]):not([data-wf-calm]) #wfAccountLoginForm[aria-busy=true] .wf-account-login-submit>.wf-login-symbol::after{
+    animation:wf-entry-progress .85s linear infinite
+  }
   html:not([data-wf-motion=reduced]):not([data-wf-calm]) #wfAccountLock[data-entry-keyboard=false] .wf-login-hero>.wf-login-face[data-entry-logo] {
     animation:wf-entry-greeting 180ms cubic-bezier(.2,.8,.24,1)
   }

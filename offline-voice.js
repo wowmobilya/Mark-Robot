@@ -212,20 +212,47 @@
     for(const voice of voices)states.set(voice.locale,initial(voice));
     const getStatus=locale=>({...states.get(localeKey(locale))||{locale:localeKey(locale),id:'',state:'unsupported',installed:false,ready:false,available:false,loaded:0,total:0,progress:0,reason:'locale-unsupported',...clearDiagnostics}});
     function set(voice,patch){const value={...getStatus(voice.locale),...patch};states.set(voice.locale,value);onChange({...value});return {...value};}
-    async function refresh(locale){
-      if(!supported)return locale?getStatus(locale):voices.map(voice=>getStatus(voice.locale));
+    async function refresh(locale,{signal}={}){
+      const status=()=>locale?getStatus(locale):voices.map(voice=>getStatus(voice.locale));
+      if(!supported||signal?.aborted)return status();
       const selected=locale?[find(locale)].filter(Boolean):voices;
+      // A download, removal or newer result must win over an earlier async probe.
+      const before=new Map(states);
+      const current=voice=>!signal?.aborted&&active?.locale!==voice.locale&&states.get(voice.locale)===before.get(voice.locale);
       try{
-        const cache=await caches.open(CACHE);
+        // An empty profile should not create a cache just to discover that it has no packs.
+        const exists=typeof caches.has!=='function'||await caches.has(CACHE);
+        if(signal?.aborted)return status();
+        const cache=exists?await caches.open(CACHE):null,checked=new Map();
+        const valid=asset=>{
+          if(!checked.has(asset))checked.set(asset,validAsset(cache,asset));
+          return checked.get(asset);
+        };
         for(const voice of selected){
-          if(active?.locale===voice.locale)continue;
-          const runtimeReady=(await Promise.all(runtimeFor(voice).map(asset=>validAsset(cache,asset)))).every(Boolean);
-          let marked=false;try{const record=await cache.match(marker(voice));const data=record?await record.json():null;marked=data?.version===VERSION&&data?.model===voice.files[0].sha256;}catch(_){}
-          const ready=marked&&runtimeReady&&(await Promise.all(voice.files.map(asset=>validAsset(cache,asset)))).every(Boolean);
-          set(voice,{state:ready?'ready':'not-installed',installed:ready,ready,available:ready,reason:'',loaded:ready?voice.bytes+voice.sharedBytes:0,total:voice.bytes+voice.sharedBytes,progress:ready?1:0,...clearDiagnostics});
+          if(!current(voice))continue;
+          // The installer writes this marker last. Never read runtime/model files
+          // for an absent, partial, stale or unrecognised installation.
+          let ready=false;
+          if(cache){
+            const record=await cache.match(marker(voice));
+            if(!current(voice))continue;
+            if(record){
+              let data;
+              try{data=await record.json();}catch(_){}
+              if(!current(voice))continue;
+              if(data?.version===VERSION&&data?.model===voice.files[0].sha256){
+                const runtimeReady=(await Promise.all(runtimeFor(voice).map(valid))).every(Boolean);
+                if(!current(voice))continue;
+                ready=runtimeReady&&(await Promise.all(voice.files.map(valid))).every(Boolean);
+              }
+            }
+          }
+          if(current(voice))set(voice,{state:ready?'ready':'not-installed',installed:ready,ready,available:ready,reason:'',loaded:ready?voice.bytes+voice.sharedBytes:0,total:voice.bytes+voice.sharedBytes,progress:ready?1:0,...clearDiagnostics});
         }
-      }catch(_){for(const voice of selected)set(voice,{state:'unsupported',ready:false,installed:false,available:false,reason:'storage-unavailable',...clearDiagnostics});}
-      return locale?getStatus(locale):voices.map(voice=>getStatus(voice.locale));
+      }catch(_){
+        for(const voice of selected)if(current(voice))set(voice,{state:'unsupported',ready:false,installed:false,available:false,reason:'storage-unavailable',...clearDiagnostics});
+      }
+      return status();
     }
     async function download(locale,options={}){
       const voice=find(locale);if(!voice)throw error('locale-unsupported');if(!supported)throw error('browser-unsupported');if(active)throw error('download-busy');checkAbort(options.signal);
@@ -710,6 +737,31 @@
     return handle;
   }
   window.WFOfflineVoice={...manager,synthesize,speak,preparePlayback,speakGenerated:(options,source)=>speak(options,source),remove:async locale=>{activeSpeech?.cancel();terminate();return manager.remove(locale);}};
-  window.addEventListener('pagehide',()=>{activeSpeech?.cancel();terminate();});
-  manager.refresh();
+  // A locked page can be replaced during sign-in or update recovery. Do not
+  // start Cache API work there, or keep reading after its document goes away.
+  let probe=null,gate=null,suspended=false;
+  function refreshWhenReady(){
+    if(suspended||probe)return;
+    const html=document.documentElement;
+    if(['checking','locked'].includes(html?.dataset?.wfAccountState)&&window.MutationObserver){
+      if(!gate){
+        gate=new window.MutationObserver(refreshWhenReady);
+        gate.observe(html,{attributes:true,attributeFilter:['data-wf-account-state']});
+      }
+      return;
+    }
+    gate?.disconnect();gate=null;
+    probe=new AbortController();
+    // Storage errors are reported as unsupported by refresh. A disposed
+    // document can also reject an event dispatched by a state listener.
+    manager.refresh(undefined,{signal:probe.signal}).catch(()=>{});
+  }
+  window.addEventListener('pagehide',()=>{
+    suspended=true;gate?.disconnect();gate=null;probe?.abort();probe=null;
+    activeSpeech?.cancel();terminate();
+  });
+  window.addEventListener('pageshow',()=>{
+    if(suspended){suspended=false;refreshWhenReady();}
+  });
+  refreshWhenReady();
 })();

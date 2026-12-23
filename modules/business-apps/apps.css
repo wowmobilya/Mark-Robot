@@ -26,7 +26,7 @@
   /* The common login draws its own palette. Resolve its tokens here so
      each business edition keeps its selected tone before and after unlock. */
   html:is([data-mark-app=accounting],[data-mark-app=showroom]):not([data-wow-edition=management]) body #wfAccountLock {
-    --wow-primary:var(--wow-accent,var(--mk-fill,#3e7c95));
+    --wow-primary:var(--wow-accent,var(--mk-fill,#427b94));
     --wow-brand-ink:var(--wow-text,var(--mk-ink,#2b647b));
     --entry-icon:var(--wow-brand-ink);
     --wow-ink-blue:var(--wow-brand-ink);
@@ -35,8 +35,8 @@
     color:var(--wow-brand-ink);
   }
   html:is([data-mark-app=accounting],[data-mark-app=showroom]:where([data-mk-tone]),[data-mark-app=mark][data-mark-workspace=accounting]) {
-    /* Midtone sampled from the top rim of the original CAD face (141,19 in cad.webp). */
-    --mk-fill:#445e77;--mk-ink:#384d60;--mk-tint:#e8edf3;--mk-line:#c6d1dc;
+    /* Opaque steel-blue sample from accounting/icon-192.png at (27,35). */
+    --mk-fill:#4e5f6f;--mk-ink:#384d60;--mk-tint:#e8edf3;--mk-line:#c6d1dc;
     --mk-button-bg:var(--mk-fill);--mk-button-text:white;--mk-button-line:var(--mk-fill);
     --mk-hover:color-mix(in srgb,var(--mk-fill) 86%,#111923);
     --mk-active:#314457;--mk-button-radius:14px;
@@ -46,22 +46,22 @@
   }
   html body .mk-work:empty,html body .mk-tools:empty,html body .mk-columns:empty {display:none!important}
   html[data-mark-app]:not([data-theme=dark]) body:where(:not(:has(#page-cad.active))) {
-    --brand-primary:var(--mk-fill,#3e7c95);--ui-accent:var(--mk-fill,#3e7c95);--ui-soft:var(--mk-tint,#eaf2f6);--bg:#f5f6f8;--card:#fff;
+    --brand-primary:var(--mk-fill,#427b94);--ui-accent:var(--mk-fill,#427b94);--ui-soft:var(--mk-tint,#eaf2f6);--bg:#f5f6f8;--card:#fff;
     background-color:#f5f6f8;
   }
   html[data-mark-app] #mainContent :is(.price-tier-btn,.pay-method-card,.tg-opt,.pm-receipt-type).sel,
   html[data-mark-app] #mainContent :is(.tab-btn,.nav-item).active,
   html[data-mark-app] #sidebar .nav-item.active {
-    background:var(--mk-fill,#3e7c95)!important;border-color:var(--mk-fill,#3e7c95)!important;color:white!important
+    background:var(--mk-fill,#427b94)!important;border-color:var(--mk-fill,#427b94)!important;color:white!important
   }
   html[data-mark-app] #mainContent :is(.price-tier-btn,.pay-method-card,.tg-opt,.pm-receipt-type).sel > span,
   html[data-mark-app] #sidebar .nav-item.active :is(span,.nav-icon){color:inherit!important}
   html[data-mark-app] #mkWork{margin-top:18px;scroll-margin-top:88px}
-  html[data-mark-app] #mkWork:focus-visible{outline:3px solid var(--mk-fill,#3e7c95);outline-offset:3px;border-radius:20px}
+  html[data-mark-app] #mkWork:focus-visible{outline:3px solid var(--mk-fill,#427b94);outline-offset:3px;border-radius:20px}
   .mk-work .mk-stock .mk-filters button::before{content:'';box-sizing:border-box;display:inline-grid;place-items:center;width:16px;height:16px;border:1.5px solid #a5c0cb;border-radius:50%;line-height:1}
-  .mk-work .mk-stock .mk-filters button[aria-pressed=true]::before{content:'✓';color:var(--mk-fill,#3e7c95);background:white;border-color:white}
+  .mk-work .mk-stock .mk-filters button[aria-pressed=true]::before{content:'✓';color:var(--mk-fill,#427b94);background:white;border-color:white}
   html body #wfHomeMetrics .stat-card[data-mk-panel] img{width:31px;height:31px;object-fit:contain}
-  .mk-work {--mk-accent:var(--mk-fill,#3e7c95);--mk-soft:var(--mk-tint,#eaf2f6);--mk-border:color-mix(in srgb,var(--border) 70%,#b4c8d1);--mk-warn:#9b4217;min-width:0;color:var(--text);line-height:1.55}
+  .mk-work {--mk-accent:var(--mk-fill,#427b94);--mk-soft:var(--mk-tint,#eaf2f6);--mk-border:color-mix(in srgb,var(--border) 70%,#b4c8d1);--mk-warn:#9b4217;min-width:0;color:var(--text);line-height:1.55}
   [data-theme=dark] .mk-work{--mk-accent:#94cfe5;--mk-soft:#1e3b47;--mk-border:#385465;--mk-warn:#ffb290}
   .mk-work{container-type:inline-size;display:grid;grid-template-columns:minmax(0,1fr);gap:15px;margin:0 auto 18px;max-width:1480px;width:100%}
   .mk-work *{box-sizing:border-box;min-inline-size:0}
@@ -79,7 +79,7 @@
   .mk-work .mk-launchers:empty{display:none}
   .mk-work .mk-launchers .mk-switch {justify-content:flex-start;gap:15px;padding:10px 18px;font-size:17px;color:var(--mk-accent)}
   .mk-work .mk-launchers img{width:54px;height:54px;object-fit:contain}
-  .mk-work .mk-banner{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:clamp(14px,2.1cqi,25px);background:var(--mk-fill,#3e7c95);color:#fff;border-radius:20px;box-shadow:var(--wow-shadow,0 3px 10px rgb(0 0 0 / .05))}
+  .mk-work .mk-banner{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:clamp(14px,2.1cqi,25px);background:var(--mk-fill,#427b94);color:#fff;border-radius:20px;box-shadow:var(--wow-shadow,0 3px 10px rgb(0 0 0 / .05))}
   .mk-banner>img{width:clamp(70px,10cqi,108px);height:auto;flex:none;filter:drop-shadow(0 2px 4px rgb(0 0 0 / .16))}
   .mk-name {flex:1 1 220px;overflow-wrap:anywhere}
   .mk-name>span{display:block;color:#ffffff;font-size:13px;margin-top:5px}
@@ -89,7 +89,7 @@
   .mk-line,.mk-line h2{flex:1;justify-content:space-between}
   .mk-work .mk-small{padding:6px 11px;color:var(--mk-accent);font-size:12px;background:var(--mk-soft);border:1px solid transparent}
   .mk-work .mk-small svg{width:17px;height:17px}
-  .mk-work .mk-primary,.mk-work [aria-pressed=true]{background:var(--mk-fill,#3e7c95);color:white;border-color:var(--mk-fill,#3e7c95)}
+  .mk-work .mk-primary,.mk-work [aria-pressed=true]{background:var(--mk-fill,#427b94);color:white;border-color:var(--mk-fill,#427b94)}
   .mk-work [aria-pressed=true] .mk-glyph{color:inherit}
   .mk-work .mk-banner .mk-primary{background:white;color:#265b72;font-size:14px}
   .mk-work .mk-banner .mk-primary .mk-glyph{color:inherit}
@@ -115,10 +115,10 @@
   .mk-work .mk-product{width:52px;height:52px;object-fit:contain;border-radius:12px}
   .mk-work .mk-empty{text-align:center;font-size:14px;padding:22px 8px}
 
-  #page-finance .wf-fin{--ops-accent:var(--mk-accent,var(--mk-fill,#3e7c95));gap:14px}
+  #page-finance .wf-fin{--ops-accent:var(--mk-accent,var(--mk-fill,#427b94));gap:14px}
   #page-finance .wf-fin-tabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,130px),1fr));gap:6px;padding:8px;background:var(--card);border:1px solid var(--border);border-radius:20px}
   #page-finance .wf-fin-tabs button.btn{min-height:46px;white-space:normal;font-weight:700;border-radius:12px}
-  #page-finance .wf-fin-tabs button.btn[aria-current=page]{background:var(--mk-fill,#3e7c95)!important;color:white!important}
+  #page-finance .wf-fin-tabs button.btn[aria-current=page]{background:var(--mk-fill,#427b94)!important;color:white!important}
   #page-finance .wf-fin-summary>span{flex:1;min-inline-size:min(100%,150px);background:var(--card);border-radius:16px}
   #page-finance .wf-fin-body{min-width:0;overflow:auto;background:var(--card);border-radius:16px;border:1px solid var(--border)}
   #page-finance .wf-fin-empty{padding:16px}
@@ -145,7 +145,7 @@
 @media screen {
   html[data-mark-app] .wow-sign-out {
     --wow-font:"WOW Alexandria","WOW Manrope",system-ui,sans-serif;
-    --wow-primary:var(--mk-button-bg,#3e7c95);--wow-brand-ink:var(--mk-fill,#326c83);
+    --wow-primary:var(--mk-button-bg,#427b94);--wow-brand-ink:var(--mk-fill,#326c83);
     --wow-paper-alpha:.075;
     --wow-faces:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='330' fill='none' stroke='black' stroke-width='1.7' stroke-linejoin='round' stroke-linecap='round'%3E%3Cg transform='translate(17 21) rotate(-12 21 17)'%3E%3Cpath d='M2 13h38L36 3H6zM5 13v21h32V13M15 34V22h12v12M12 4l-2 8m11-8v8m9-8 2 8M2 13q5 11 10 0 4 11 9 0 4 11 10 0 4 11 9 0'/%3E%3C/g%3E%3Cg transform='translate(162 21) rotate(12 17 20)'%3E%3Cpath d='M4 38V3h27v35l-5-4-4 4-5-4-4 4-4-4zM11 11h13m-13 7h7m4 0h2m-13 7h7m4 0h2'/%3E%3C/g%3E%3Cg transform='translate(85 107) rotate(9 18 18)'%3E%3Cpath d='M2 9 18 1l16 8v18l-16 8-16-8zM2 9l16 8 16-8m-16 8v18m-8-30 16 8v6'/%3E%3C/g%3E%3Cg transform='translate(228 111) rotate(-14 18 18)'%3E%3Cpath d='M2 3h18l16 16-17 17L2 20z'/%3E%3Ccircle cx='11' cy='12' r='3'/%3E%3C/g%3E%3Cg transform='translate(15 187) rotate(-7 18 18)'%3E%3Crect x='2' y='1' width='32' height='37' rx='5'/%3E%3Cpath d='M10 9h16v6H10zm1 13h1m6 0h1m6 0h1m-15 7h1m6 0h1m6 0h1'/%3E%3C/g%3E%3Cg transform='translate(166 184) rotate(10 18 18)'%3E%3Cpath d='M1 31h36M5 31V12h7v19m4 0V19h7v12m4 0V3h7v28'/%3E%3C/g%3E%3Cg transform='translate(76 264) rotate(8 18 18)'%3E%3Cpath d='M2 28V5h25v23H13m14-15h9l7 8v7h-5m-6 0h-6m-23 0h4M9 12h10m-10 6h7'/%3E%3Ccircle cx='10' cy='28' r='4'/%3E%3Ccircle cx='35' cy='28' r='4'/%3E%3C/g%3E%3Cg transform='translate(230 264) rotate(-9 18 18)'%3E%3Cpath d='M3 11h31v22H3zM10 14V9a8 8 0 1 1 16 0v5M13 24l4 4 8-9'/%3E%3C/g%3E%3Cpath d='M81 68h9m-4-4v9m159-44h10m-5-5v10m-115 23 3 6 6 3-6 3-3 6-3-6-6-3 6-3zM28 135h10m-5-5v10m181 28h9m-4-4v9m-90 54h9m-4-4v9m121-14h10m-5-5v10m-231 39h9m-4-4v9m111 18h9m-4-4v9'/%3E%3C/svg%3E");
     font-family:var(--wow-font);
@@ -259,7 +259,7 @@
   html:is([data-mark-app=showroom],[data-mark-app=accounting]) img[alt=""][src$="/assets/mark-face.svg"],
   html:is([data-mark-app=showroom],[data-mark-app=accounting]) img[alt=""][src="assets/mark-face.svg"] {content:var(--mk-app-art);object-fit:contain}
   html[data-mark-app] body #toastBox .toast {
-    --mk-status:var(--toast-accent,var(--mk-fill,#3e7c95));
+    --mk-status:var(--toast-accent,var(--mk-fill,#427b94));
     padding:3px 8px;padding-inline-start:14px;gap:10px;border-radius:var(--wow-control-radius,14px);
     border:1px solid var(--border);border-color:color-mix(in srgb,var(--mk-status) 22%,var(--card));
     background:color-mix(in srgb,var(--mk-status) 5%,var(--card));box-shadow:0 4px 14px rgb(0 0 0 / .1);
@@ -310,7 +310,7 @@
   }
   html[data-mark-app] body #mainContent #page-dashboard #wfGreetingRobot .wf-robot-report {
     min-block-size:44px;block-size:44px;border-radius:var(--mk-button-radius,9px);
-    background:var(--mk-button-bg,#3e7c95);color:var(--mk-button-text,white);border:1px solid var(--mk-button-line,#3e7c95);
+    background:var(--mk-button-bg,#427b94);color:var(--mk-button-text,white);border:1px solid var(--mk-button-line,#427b94);
   }
   @media (hover:hover) and (pointer:fine){
     html[data-mark-app] #wfGreetingRobot .mk-today button:hover {background:var(--ui-soft);border-color:var(--ui-accent)}
@@ -324,14 +324,14 @@
 @media screen {
   /* Use the management app's copper and matching contrast pairs from subscription-workspace.css. */
   html:is([data-mark-app=accounting],[data-mark-app=showroom])[data-mk-tone=management] {
-    --mk-fill:#a3593d;--mk-ink:#80442f;--mk-tint:#f8ebe4;--mk-line:#e6d4c9;--mk-active:#7d402b;--mk-hover:#914b32;
+    --mk-fill:#975f4b;--mk-ink:#80442f;--mk-tint:#f8ebe4;--mk-line:#e6d4c9;--mk-active:#7d402b;--mk-hover:#914b32;
     --wow-light:#f2c6af;--wow-deep:var(--mk-active);
   }
   html:is([data-mark-app=accounting],[data-mark-app=showroom])[data-mk-tone=management][data-theme=dark] {
     --mk-ink:#f2bda3;--mk-tint:#40302a;--mk-line:#645048;
   }
   html:is([data-mark-app=accounting],[data-mark-app=showroom])[data-mk-tone=ocean] {
-    --mk-fill:#3e7c95;--mk-ink:#2b647b;--mk-tint:#eaf2f6;--mk-line:#c8dce5;--mk-active:#29566c;
+    --mk-fill:#427b94;--mk-ink:#2b647b;--mk-tint:#eaf2f6;--mk-line:#c8dce5;--mk-active:#29566c;
   }
   html:is([data-mark-app=accounting],[data-mark-app=showroom])[data-mk-tone=ocean][data-theme=dark] {
     --mk-ink:#afe0ee;--mk-tint:#233c49;--mk-line:#415c67;

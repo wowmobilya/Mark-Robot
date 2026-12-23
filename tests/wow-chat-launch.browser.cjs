@@ -119,7 +119,7 @@ for(const [engine,webAndroid,iosInstalled=false] of [[chromium,false],[webkit,fa
   assert.equal(await page.locator('.wf-login-chat-icon').evaluate(async img=>{await img.decode();return img.naturalWidth}),192);
   const primary=async button=>assert.deepEqual(await button.evaluate(el=>{
     const css=getComputedStyle(el);return [css.backgroundColor,css.color];
-  }),['rgb(9, 116, 110)','rgb(255, 255, 255)']);
+  }),['rgb(151, 95, 75)','rgb(255, 255, 255)']);
   await primary(page.locator('.wf-account-login-submit'));
   assert.equal(await page.title(),'واو شات');
   assert.equal(requests.includes('auth.customerOptions'),false,'a normal login does not probe email recovery');

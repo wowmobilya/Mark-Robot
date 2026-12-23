@@ -162,7 +162,7 @@ for(const engine of [chromium,webkit])test(engine.name()+' signed-out device per
     await page.evaluate(v=>document.documentElement.dataset.theme=v,theme);
     await page.setViewportSize({width,height});
     const d=page.locator('#wfAppPermissions');
-    assert.equal(await d.locator('.wf-permission-action').first().evaluate(n=>getComputedStyle(n).backgroundColor),'rgb(9, 116, 110)');
+    assert.equal(await d.locator('.wf-permission-action').first().evaluate(n=>getComputedStyle(n).backgroundColor),'rgb(151, 95, 75)');
     await d.locator('[data-permission=personal-location]').scrollIntoViewIfNeeded();
     assert(await d.evaluate(node=>{
       const list=node.querySelector('.wf-permission-list'),close=node.querySelector('.wf-device-close').getBoundingClientRect();

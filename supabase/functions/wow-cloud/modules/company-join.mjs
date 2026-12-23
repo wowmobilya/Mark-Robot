@@ -74,6 +74,41 @@ export function createCompanyJoin({moduleRpc,auth,origins=[]}){
    return moduleRpc('wow_worker_rewards',op,data);
   };
  }
+ // These commands are never background jobs. Only verified actor/session IDs
+ // reach the database, which authorizes the owner and calculates each delta.
+ const points=['latePoints','absencePoints','errorPoints','qualityPoints'];
+ const common=['expectedVersion','requestId','confirmed'];
+ const ruleFields={
+  rules:[],
+  saveRules:[...common,'enabled','lateMinutes',...points,'exemptAccountIds'],
+  recordEvent:[...common,'accountId','kind','day','minutes','note','excused']
+ };
+ const invalid=()=>{throw failure('INVALID_REQUEST',422);};
+ const integer=(value,min,max)=>Number.isInteger(value)&&value>=min&&value<=max;
+ for(const [op,keys] of Object.entries(ruleFields)){
+  actions['workerRewards.'+op]=async({body,actor})=>{
+   if(Object.keys(body).some(k=>k!=='action'&&!keys.includes(k))||
+      keys.some(k=>k!=='excused'&&!Object.hasOwn(body,k)))invalid();
+   if(op!=='rules'&&(!uuid(body.requestId)||body.confirmed!==true||!integer(body.expectedVersion,0,2147483646)))invalid();
+   if(op==='saveRules'){
+    const ids=body.exemptAccountIds;
+    if(typeof body.enabled!=='boolean'||!integer(body.lateMinutes,1,1440)||
+       points.some(k=>!integer(body[k],0,1000))||!Array.isArray(ids)||ids.length>1000||
+       !ids.every(uuid)||new Set(ids.map(id=>id.toLowerCase())).size!==ids.length)invalid();
+   }
+   if(op==='recordEvent'){
+    if(!uuid(body.accountId)||!['late','unexcusedAbsence','verifiedError','quality'].includes(body.kind)||
+       typeof body.day!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(body.day)||
+       !Number.isFinite(Date.parse(body.day))||new Date(body.day).toISOString().slice(0,10)!==body.day||
+       (body.kind==='late'?!integer(body.minutes,1,1440):body.minutes!==0)||
+       typeof body.note!=='string'||!body.note.trim()||Array.from(body.note.trim()).length>240||
+       (Object.hasOwn(body,'excused')&&typeof body.excused!=='boolean'))invalid();
+   }
+   const data={userId:actor.userId,sessionId:actor.sessionId};
+   for(const k of keys)data[k]=k==='note'?body.note.trim():k==='excused'?body.excused===true:body[k];
+   return moduleRpc('wow_worker_reward_rules',op,data);
+  };
+ }
  const pair=(operation,data)=>moduleRpc('wow_device_pairing',operation,data);
  const originFor=request=>{
   const origin=request.headers.get('origin');

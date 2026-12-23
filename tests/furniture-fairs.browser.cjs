@@ -47,6 +47,7 @@ for(const engine of ['chromium','webkit'])test(engine+' · furniture fair calend
   assert.match(await detail.locator('.wf-fair-hours').textContent(),/17:00/);
   await detail.locator('.wf-fair-locate').tap();
   assert(await detail.locator('.wf-fair-clock').isVisible());
+  assert.doesNotMatch(await sheet.innerText(),/[٠-٩۰-۹]/,'Arabic fair dates, reminder tips and clocks use digits 0-9');
   assert.equal(await sheet.locator('iframe').count(),0);
   // Only the visitor can request location and opt in. The calendar stays usable offline.
   const plan=detail.locator('.wf-fair-plan');
@@ -85,6 +86,7 @@ for(const engine of ['chromium','webkit'])test(engine+' · furniture fair calend
   assert.equal(await plan.locator('.wf-fair-trip button').first().getAttribute('aria-pressed'),'true');
   await plan.locator('.wf-fair-distance').tap();
   assert.equal(await plan.locator('.wf-fair-trip button').last().getAttribute('aria-pressed'),'true');
+  assert.doesNotMatch(await plan.innerText(),/[٠-٩۰-۹]/,'Travel distances use digits 0-9');
   await page.evaluate(()=>window.deny=true);
   await plan.locator('.wf-fair-remind').tap();
   assert.match(await plan.innerText(),/إشعارات/);

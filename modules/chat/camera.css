@@ -5,11 +5,15 @@ html:has(dialog.wf-chat-camera[open]), body:has(dialog.wf-chat-camera[open]) {
   overflow:hidden;
   scrollbar-gutter:auto;
 }
+html[data-wf-chat-app] dialog.wf-chat-camera {
+  --wc-ink:#39241b;--wc-focus:#ffe0cd;
+  --wc-core:#543629;--wc-edge:#241d1a;--wc-center:#614235f2;
+}
 dialog.wf-chat-camera::backdrop { background:#070e14 }
 dialog.wf-chat-camera:not([open]), .wf-chat-camera [hidden] { display:none!important }
 dialog.wf-chat-camera[open] {
   --wc-primary:var(--wow-primary,var(--mark-chat-action,#09746e));
-  --wc-mint:#72ddd2;
+  --wc-accent:var(--tone-night,#72ddd2);
   --wc-glass:rgb(17 27 36 / 80%);
   --wc-line:1px solid rgb(230 250 255 / 16%);
   --wc-x:max(12px,env(safe-area-inset-left,0px),env(safe-area-inset-right,0px));
@@ -34,15 +38,15 @@ dialog.wf-chat-camera[open] {
 }
 .wf-chat-camera button svg { display:block;inline-size:23px;block-size:23px;flex:none;pointer-events:none }
 .wf-chat-camera button:disabled { opacity:.45;cursor:default }
-.wf-chat-camera :is(button,.wc-caption):focus-visible { outline:3px solid #adfff7;outline-offset:3px }
-.wf-chat-camera button[aria-pressed=true] { background:var(--wc-mint);color:#0a292d }
+.wf-chat-camera :is(button,.wc-caption):focus-visible { outline:3px solid var(--wc-focus,#adfff7);outline-offset:3px }
+.wf-chat-camera button[aria-pressed=true] { background:var(--wc-accent);color:var(--wc-ink,#0a292d) }
 .wf-chat-camera button:enabled:active { filter:brightness(.86) }
 
 /* Fill the viewfinder edge to edge. Keep the complete file visible in review. */
 .wf-chat-camera .wc-lens {
   position:relative;min-inline-size:0;min-block-size:0;overflow:hidden;
   grid-area:1 / 1 / -1 / -1;
-  background:radial-gradient(ellipse at center,#163c47,#0e202d 56%,#070e14);
+  background:radial-gradient(ellipse at center,var(--wc-core,#163c47),var(--wc-edge,#0e202d) 56%,#070e14);
 }
 .wf-chat-camera .wc-lens :is(.wc-live,.wc-photo,.wc-movie) {
   position:absolute;inset:0;display:block;inline-size:100%;block-size:100%;
@@ -62,7 +66,7 @@ dialog.wf-chat-camera[open] {
   position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;
   justify-content:center;justify-content:safe center;gap:16px;overflow:auto;
   padding:calc(var(--wc-t) + 50px) var(--wc-x) calc(var(--wc-b) + var(--wc-size) + var(--wc-gap) + 58px);
-  background:radial-gradient(ellipse at center,#164950f2,#102437f7 55%,#08131e);
+  background:radial-gradient(ellipse at center,var(--wc-center,#164950f2),var(--wc-edge,#102437f7) 55%,#08131e);
 }
 .wf-chat-camera .wc-message {
   max-inline-size:min(94%,28rem);margin:0;color:inherit;font-size:16px;
@@ -70,9 +74,32 @@ dialog.wf-chat-camera[open] {
 }
 .wf-chat-camera .wc-spinner {
   flex:none;inline-size:36px;block-size:36px;border:3px solid #ffffff30;
-  border-block-start-color:var(--wc-mint);border-radius:50%;
+  border-block-start-color:var(--wc-accent);border-radius:50%;
 }
-.wf-chat-camera [data-camera=retry] { padding:10px 24px;color:#0a292d;background:var(--wc-mint) }
+.wf-chat-camera:is([data-stage=loading],[data-stage=error]) .wc-bottom { display:none }
+.wf-chat-camera:is([data-stage=loading],[data-stage=error]) .wc-center {
+  padding:calc(var(--wc-t) + 60px) var(--wc-x) calc(var(--wc-b) + 12px);
+  background:radial-gradient(ellipse at 50% 42%,var(--wc-core,#113033),var(--wc-edge,#0a1b22) 58%,#070e14);
+}
+.wf-chat-camera .wc-badge {
+  display:grid;place-items:center;inline-size:66px;block-size:66px;flex:none;
+  color:var(--wc-accent);background:color-mix(in srgb,var(--wc-accent) 9%,transparent);border:var(--wc-line);border-radius:50%;
+}
+.wf-chat-camera .wc-badge svg { inline-size:32px;block-size:32px }
+.wf-chat-camera .wc-recovery {
+  display:flex;justify-content:center;align-items:center;flex-wrap:wrap;flex:none;
+  gap:10px;inline-size:min(100%,30rem);padding-block:4px;
+}
+.wf-chat-camera .wc-recovery button {
+  min-block-size:48px;max-inline-size:100%;padding:10px 18px;overflow-wrap:anywhere;
+}
+.wf-chat-camera .wc-recovery button svg { inline-size:20px;block-size:20px }
+.wf-chat-camera .wc-recovery [data-camera=retry] { color:var(--wc-ink,#0a292d);background:var(--wc-accent) }
+@media(max-height:420px) {
+  .wf-chat-camera .wc-badge { display:none }
+  .wf-chat-camera .wc-recovery { gap:8px }
+  .wf-chat-camera .wc-recovery button { padding-inline:12px }
+}
 
 /* Keep the title centered independently of device-specific torch support. */
 .wf-chat-camera .wc-top {
@@ -154,7 +181,7 @@ dialog.wf-chat-camera[open] {
   .wf-chat-camera:not([data-stage=review]) .wc-bottom {
     display:contents;
   }
-  .wf-chat-camera:not([data-stage=review]) .wc-top {
+  .wf-chat-camera:not([data-stage=review],[data-stage=loading],[data-stage=error]) .wc-top {
     padding-inline-end:calc(var(--wc-x) + var(--wc-size) + 12px);
   }
   .wf-chat-camera .wc-controls {
@@ -184,14 +211,14 @@ dialog.wf-chat-camera[open] {
   .wf-chat-camera .wc-review button span { display:none }
 }
 @media (prefers-reduced-motion:no-preference) {
-  html:not([data-wf-motion=reduced]) .wf-chat-camera .wc-spinner { animation:wc-spin .9s linear infinite }
-  html:not([data-wf-motion=reduced]) .wf-chat-camera button {
+  html:not([data-wf-motion=reduced],[data-wf-calm]) .wf-chat-camera .wc-spinner { animation:wc-spin .9s linear infinite }
+  html:not([data-wf-motion=reduced],[data-wf-calm]) .wf-chat-camera button {
     transition:background-color 150ms var(--wf-turn-ease,ease-out),color 150ms ease,opacity 120ms ease;
   }
-  html:not([data-wf-motion=reduced]) .wf-chat-camera :is(button svg,[data-camera=shutter] span) {
+  html:not([data-wf-motion=reduced],[data-wf-calm]) .wf-chat-camera :is(button svg,[data-camera=shutter] span) {
     transition:transform 160ms var(--wf-turn-ease,ease-out),border-radius 160ms ease,background-color 160ms ease;
   }
-  html:not([data-wf-motion=reduced]) .wf-chat-camera button:enabled:active svg { transform:scale(.88) }
-  html:not([data-wf-motion=reduced]) .wf-chat-camera[data-stage=live] [data-camera=shutter]:enabled:active span { transform:scale(.89) }
+  html:not([data-wf-motion=reduced],[data-wf-calm]) .wf-chat-camera button:enabled:active svg { transform:scale(.92) }
+  html:not([data-wf-motion=reduced],[data-wf-calm]) .wf-chat-camera[data-stage=live] [data-camera=shutter]:enabled:active span { transform:scale(.92) }
 }
 @keyframes wc-spin { to { transform:rotate(1turn) } }

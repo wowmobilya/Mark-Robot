@@ -18,6 +18,9 @@
  --wf-drawer-ease:var(--wf-surface-ease);
 }
 html:is([data-mark-app="showroom"],[data-mark-app="accounting"],[data-wow-edition="management"],[data-wf-chat-app]) {
+ --wf-turn-offset:3px;
+ --wf-turn-opacity:.92;
+ --wf-choice-start:.94;
  --wf-panel-start:translateY(2px);
  --wf-window-start:translateY(6px);
  --wf-settings-shift:translateY(6px);
@@ -26,10 +29,10 @@ html:is([data-mark-app="showroom"],[data-mark-app="accounting"],[data-wow-editio
  --wf-turn-time:170ms;
  --wf-appearance-time:100ms;
  --wf-appearance-step:0ms;
- --wf-window-time:200ms;
- --wf-window-close:160ms;
- --wf-drawer-open:220ms;
- --wf-drawer-close:160ms;
+ --wf-window-time:170ms;
+ --wf-window-close:115ms;
+ --wf-drawer-open:195ms;
+ --wf-drawer-close:135ms;
 }
 @keyframes wf-turn-in {
  from {opacity:var(--wf-turn-opacity);transform:var(--wf-panel-start);}
@@ -86,6 +89,14 @@ html:is([data-mark-app="showroom"],[data-mark-app="accounting"],[data-wow-editio
  html:not([data-wf-motion="reduced"]) body :is(
    dialog[open]:not(.cad-room-viewer,.wf-designer-view,.wf-calling-panel,#wfSettingsDialog,#wfDevDialog)
  ) {animation:wf-slide-in-bottom var(--wf-window-time) var(--wf-surface-ease)!important;}
+
+ /* These forms already enter through WFTurn.enter after showModal().
+    Leave the closing transition intact and the Chat tab gesture in charge. */
+ html:is([data-mark-app=accounting],[data-mark-app=showroom],[data-wow-edition=management],[data-wf-chat-app])
+ body dialog[open]:is(#wfSubscriptionDialog,#wfPieceworkPicker,#wfWorkerRewards:not([data-tab-home=true])) {
+   animation:none!important;
+   transition:none!important;
+ }
 
  html:not([data-wf-motion="reduced"]) body .modal-ov {
   --wf-modal-time:var(--wf-window-close);
@@ -584,13 +595,13 @@ html[data-wf-motion="reduced"] .wf-emoji-glyph[data-wf-emoji-playing] > span { v
   html:is([data-mark-app],[data-wf-chat-app],[data-wow-edition=management]):not([data-wf-motion=reduced])
   :where(#wfsa,#wfsaPreview,.wf-invoice-primary-actions,.wow-invoice-shortcuts,.wf-account-detail-buttons,.ca-actions,.wf-voice-sheet>header,.wf-collab-dialog>header)
   button:enabled:not([aria-disabled=true])>svg:only-of-type {
-    transition:transform .16s cubic-bezier(.22,1,.36,1);
+    transition:scale .16s cubic-bezier(.22,1,.36,1);
     transform-origin:center;
   }
   html:is([data-mark-app],[data-wf-chat-app],[data-wow-edition=management]):not([data-wf-motion=reduced])
   :where(#wfsa,#wfsaPreview,.wf-invoice-primary-actions,.wow-invoice-shortcuts,.wf-account-detail-buttons,.ca-actions,.wf-voice-sheet>header,.wf-collab-dialog>header)
   button:enabled:not([aria-disabled=true],[data-step]):is(:active,[data-wf-pressed])>svg:only-of-type {
-    transform:scale(.94);
+    scale:.94;
     transition-duration:55ms;
   }
 }
@@ -608,7 +619,7 @@ html[data-wf-motion="reduced"] .wf-emoji-glyph[data-wf-emoji-playing] > span { v
 /* In the four apps only the artwork settles. Buttons and their labels
    keep the same hit area for touch, mouse, and keyboard. */
 @keyframes wf-choice-confirm {
- from {scale:.88;opacity:.76}
+ from {scale:var(--wf-choice-start,.88);opacity:.76}
  to {scale:1;opacity:1}
 }
 @media screen and (prefers-reduced-motion:no-preference) {
@@ -619,6 +630,12 @@ html[data-wf-motion="reduced"] .wf-emoji-glyph[data-wf-emoji-playing] > span { v
  html:not([data-wf-motion=reduced]):not([data-wf-calm]) [data-wf-choice-feedback] {
   animation:wf-choice-confirm 195ms var(--wf-return-curve,var(--wf-turn-ease));
   transform-origin:center;
+ }
+ /* The local confirmation owns the glyph until it settles or is cancelled.
+    Do not run the release transition underneath it. */
+ html:is([data-mark-app=accounting],[data-mark-app=showroom],[data-wow-edition=management],[data-wf-chat-app])
+ :is(button,summary,[role=button]) > [data-wf-choice-feedback] {
+   transition:none!important;
  }
  html:not([data-wf-motion=reduced]):not([data-wf-calm]) :where(.page.active,.platform-page:not([hidden]),#sidebar,dialog[open])
   :where(button:enabled,summary,[role=button]):not(:disabled,[aria-disabled=true],[data-action=voice],[data-action=shutter],[data-wf-own-press],[draggable=true])
@@ -647,3 +664,84 @@ html[data-wf-calm],html[data-wf-motion=reduced] {
  --wf-settings-close:0ms;
 }
 html[data-wf-calm] body [data-wf-rapid-entry] {--wf-appearance-time:0ms;}
+
+/* Keep the pressed hit box identical to the resting box. Older heading
+   rules apply both scale and transform, even in reduced-motion mode. */
+@media screen {
+ html:is([data-mark-app=accounting],[data-mark-app=showroom],[data-wow-edition=management],[data-wf-chat-app])
+ body :is(
+   #mainContent .page .sct-back-btn, :where(.main,form,dialog,.modal-ov) button.btn, .bottom-nav .bnav-btn,
+   #mkWork #wfCompanyApps, .mk-workspace-choice, #wfSubscriptionDialog .wf-staff-jumps .wf-sub-button,
+   #mainContent :is(.wow-filters,.wow-commands,.wow-range,.wow-face-head,[data-wow-tray],.wow-invoice-shortcuts) button,
+   .curr-item,.curr-calc-quick-btn,.inv-deliver-btn,.deliver-modal-btn-confirm,.qbl-cart-invoice-btn,.qbl-sticky-invoice-btn,
+   #page-payroll .wf-fin :is(.wf-staff-link,.wf-fin-day), #wfWorkerRewards .wr-button,
+   #page-chat .wf-chat :is(.wf-chat-icon,.wf-chat-more-menu>button)
+ ):is(:active,[data-wf-pressed]):not([data-wf-own-press],[draggable=true],[data-action=voice],[data-action=shutter],.wf-chat-voice-trigger,.wf-chat-back) {
+   scale:none!important;
+   transform:none!important;
+ }
+ html:is([data-mark-app=accounting],[data-mark-app=showroom],[data-wow-edition=management],[data-wf-chat-app])
+ body :is(#page-dashboard .stat-card,#wfSettingsDialog button,.qbl-modes button):active:not([data-wf-own-press]) {
+   scale:none!important;
+ }
+ html:is([data-mark-app=accounting],[data-mark-app=showroom],[data-wow-edition=management],[data-wf-chat-app])
+ body #mainContent .page .sct-back-btn:enabled:not([aria-disabled=true],[data-wf-own-press]):is(:active,[data-wf-pressed]) > [data-wf-back-icon] {
+   opacity:.8;
+ }
+}
+@media screen and (prefers-reduced-motion:no-preference) {
+ html:is([data-mark-app=accounting],[data-mark-app=showroom],[data-wow-edition=management],[data-wf-chat-app]):not([data-wf-motion=reduced],[data-wf-calm])
+ body #mainContent .page .sct-back-btn:enabled > [data-wf-back-icon] {
+   transform-origin:center;
+   transition:scale 155ms var(--wf-return-curve,var(--wf-turn-ease));
+ }
+ html:is([data-mark-app=accounting],[data-mark-app=showroom],[data-wow-edition=management],[data-wf-chat-app]):not([data-wf-motion=reduced],[data-wf-calm])
+ body #mainContent .page .sct-back-btn:enabled:not([aria-disabled=true],[data-wf-own-press]):is(:active,[data-wf-pressed]) > [data-wf-back-icon] {
+   scale:.94;
+   transition-duration:50ms;
+   transition-timing-function:ease-out;
+ }
+}
+/* Entry, settings and print use the same stable controls in Mark and WOW.
+   Never stretch the actual PDF, scanner preview or the photo being viewed. */
+@media screen {
+ html body .modal-ov .modal-hdr {
+  gap:10px;align-items:center;min-inline-size:0;
+ }
+ html body .modal-ov .modal-title {
+  min-inline-size:0;overflow-wrap:anywhere;text-wrap:balance;line-height:1.45;
+ }
+ html body .modal-ov .modal-hdr .modal-close {
+  flex-shrink:0;min-height:44px;min-width:44px;touch-action:manipulation;
+  border-radius:14px;transition-property:background-color,color;
+ }
+ html body :is(#wfSettingsDialog,#page-settings,.modal-ov.open) :is(button,summary,[role=button]):focus-visible {
+  outline:2px solid var(--ui-accent,var(--brand-primary,currentColor));outline-offset:2px;
+ }
+ html body :is(#wfSettingsDialog,#page-settings,.modal-ov.open) :is(.tab-btn,.btn,.print-lang-btn,.print-opt-item) {
+  touch-action:manipulation;overflow-wrap:anywhere;
+ }
+ html body :is(#wfSettingsDialog,#page-settings,.modal-ov.open) :is(.btn,.tab-btn,.modal-close)[aria-busy=true] {
+  cursor:progress;
+ }
+}
+@media screen and (pointer:coarse),screen and (max-width:760px) {
+ html body .modal-ov {backdrop-filter:none;-webkit-backdrop-filter:none}
+ html body #printOptionsModal.modal-ov.open {
+  padding:0;align-items:stretch;justify-content:stretch;
+ }
+ html body #printOptionsModal.modal-ov.open > .modal {
+  flex:1 1 auto;inline-size:100%;max-inline-size:none!important;max-block-size:none!important;
+  height:100%;margin:0;border:0;border-radius:0;box-shadow:none;overscroll-behavior:contain;
+  padding-block:max(14px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-bottom));
+  padding-inline:max(14px,env(safe-area-inset-left),env(safe-area-inset-right),calc((100vw - 800px)/2));
+ }
+ html body #printOptionsModal.modal-ov.open .print-opt-item {min-block-size:44px}
+ html body #printOptionsModal.modal-ov.open .print-lang-btn {min-block-size:44px;white-space:normal}
+}
+@media screen and (prefers-reduced-motion:no-preference) {
+ html:not([data-wf-calm],[data-wf-motion=reduced]) body :is(#wfSettingsDialog,#page-settings,.modal-ov.open)
+  :is(.btn,.tab-btn,.print-lang-btn,.modal-close):enabled:active:not([draggable=true]) {
+  box-shadow:inset 0 0 0 2px color-mix(in srgb,currentColor 28%,transparent);
+ }
+}

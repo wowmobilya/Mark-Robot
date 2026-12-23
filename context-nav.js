@@ -145,11 +145,19 @@
   if(app==='accounting'||app==='showroom'){
     // WebView text scaling can enlarge glyphs without changing CSS breakpoints.
     // Base the layout on the unwrapped capacity, independent of the current rows.
+    let dockLayout=0;
     if(typeof ResizeObserver==='function')new ResizeObserver(([entry])=>{
       const width=entry.contentRect.width,visible=dock.querySelectorAll('button:not([hidden])');
+      if(dockLayout){cancelAnimationFrame(dockLayout);dockLayout=0;}
       if(!width||!visible.length)return;
       const size=parseFloat(getComputedStyle(visible[0]).fontSize);
-      dock.toggleAttribute('data-large-labels',visible.length>3&&width<visible.length*size*4.3);
+      // Retain a touch target and a gap even when WebKit reports the unscaled font size.
+      const minSlot=Math.max(50,size*4.3);
+      const wrap=visible.length>3&&width<visible.length*minSlot;
+      if(wrap!==dock.hasAttribute('data-large-labels'))dockLayout=requestAnimationFrame(()=>{
+        dockLayout=0;
+        if(dock.isConnected&&!dock.hidden)dock.toggleAttribute('data-large-labels',wrap);
+      });
     }).observe(dock);
   }
   const copy={

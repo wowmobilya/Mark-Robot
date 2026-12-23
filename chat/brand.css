@@ -11,10 +11,17 @@
 html[data-mark-app] #wfAccountLock,
 html[data-wf-chat-app]{
   --wow-font:"WOW Alexandria","WOW Manrope",system-ui,sans-serif;
-  --wow-primary:#09746e;--wow-on-primary:white;--wow-brand-ink:var(--wow-primary);
+  --wow-on-primary:white;
 }
-html[data-mark-app][data-theme=dark] #wfAccountLock,
-html[data-wf-chat-app][data-theme=dark]{--wow-brand-ink:#72ddd2}
+html[data-mark-app] #wfAccountLock{--wow-primary:#0a7468;--wow-brand-ink:var(--wow-primary)}
+html[data-mark-app][data-theme=dark] #wfAccountLock{--wow-brand-ink:#72ddd2}
+html[data-wf-chat-app]{--wow-primary:var(--tone-fill,#975f4b);--wow-brand-ink:var(--tone-ink,#80442f)}
+html[data-wf-chat-app][data-theme=dark]{--wow-brand-ink:var(--tone-night,#f2bda3)}
+/* Keep the chat-bubble artwork and its neutral face. Only tint the bundled
+   logo, never contact avatars, message media or the device launcher icon. */
+html[data-wf-chat-app] img:is([src^="/chat/icon-192.png"],[src^="chat/icon-192.png"]){
+  filter:saturate(.63) hue-rotate(-154deg) brightness(1.06);
+}
 html[data-mark-app] #wfAccountLock,html[data-mark-app] #wfAccountLock :is(button,input,textarea,select,dialog),
 html[data-wf-chat-app] :is(body,#wfAccountLock,#page-chat,dialog),
 html[data-wf-chat-app] :is(#page-chat,#wfAccountLock,body) :is(button,input,textarea,select,dialog,.wf-calling-panel,.wf-chat-settings-page){

@@ -1,1 +1,96 @@
 #pdfModal .wf-pf-stale:not([hidden]){color:var(--text);font-weight:600;line-height:1.6;overflow-wrap:anywhere;max-width:100%}#pdfModal .wf-pf-stale[hidden],#wfProformaReview[hidden],#pdfModal .wf-pf-factory[hidden]{display:none!important}@media print{#pdfModal .wf-pf-stale,#wfProformaReview,#pdfModal .wf-pf-factory{display:none!important}}@media screen{#wfProformaReview{container-type:inline-size;display:grid;gap:10px;min-width:0;margin-block-start:14px;padding:12px;border-radius:16px;border:1px solid var(--border);background:var(--wf-invoice-soft,var(--card));color:var(--text);font-size:13px}#wfProformaReview .wf-pf-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:14px}#wfProformaReview .wf-pf-heading bdi{padding:3px 9px;background:var(--card);border-radius:9px;font-variant-numeric:tabular-nums;font-size:13px;font-weight:700;white-space:nowrap}#wfProformaReview .wf-pf-checks,#wfProformaReview .wf-pf-days{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}#wfProformaReview .wf-pf-days{grid-template-columns:repeat(4,minmax(0,1fr));align-items:center}#wfProformaDays{grid-column:1/-1;font-weight:600}#wfProformaReview button,#wfInvoicePreviewTools .wf-pf-factory{display:grid;place-items:center;align-content:center;gap:2px;margin:0;min-block-size:44px;min-inline-size:0;padding:6px 3px;cursor:pointer;font:inherit;font-weight:700;line-height:1.45;white-space:normal;overflow-wrap:anywhere;border:1px solid var(--border);border-radius:12px;color:var(--text);background:var(--card);transition:background-color .14s ease,border-color .14s ease}#wfProformaReview button span{font-size:12px;font-weight:500}#wfProformaReview button bdi{font-size:12px;font-variant-numeric:tabular-nums}#wfProformaReview button[data-ready=false]{border-style:dashed}#wfProformaReview button[data-ready=true]{border-color:color-mix(in srgb,var(--brand-primary) 44%,var(--border))}#wfProformaReview button[aria-pressed=true]{color:#fff;background:var(--brand-primary);border-color:var(--brand-primary)}#wfProformaReview button:disabled{opacity:.55;cursor:default}#wfProformaReview button:enabled:active,#wfInvoicePreviewTools .wf-pf-factory:active{border-color:var(--brand-primary)}#wfProformaReview button:focus-visible,#wfInvoicePreviewTools .wf-pf-factory:focus-visible{outline:2px solid var(--brand-primary);outline-offset:2px}@container (min-width:500px){#wfProformaReview .wf-pf-days{grid-template-columns:minmax(0,1fr) repeat(4,minmax(52px,11%))}#wfProformaDays{grid-column:auto}}@container (max-width:270px){#wfProformaReview .wf-pf-checks{grid-template-columns:minmax(0,1fr)}#wfProformaReview .wf-pf-checks button{display:flex;justify-content:space-between;padding-inline:10px}}}@media(prefers-reduced-motion:reduce){#wfProformaReview button,#wfInvoicePreviewTools .wf-pf-factory{transition:none}}
+/* Keep all edits on the existing screen. Printed invoice geometry is independent. */
+@media screen {
+  #page-create-invoice #wfProformaReview {
+    gap:12px;padding:clamp(10px,2vw,16px);
+    background:var(--wf-invoice-soft,var(--card));border-radius:16px;
+  }
+  #page-create-invoice #wfProformaReview .wf-pf-heading {font-size:1rem;line-height:1.5}
+  #page-create-invoice #wfProformaReview .wf-pf-heading bdi {color:var(--mk-ink,var(--text))}
+  #page-create-invoice #wfProformaReview button {
+    min-block-size:48px;padding:8px 4px;line-height:1.4;gap:4px;font-size:.9rem;
+    touch-action:manipulation;box-shadow:none;
+  }
+  #page-create-invoice #wfProformaReview .wf-pf-checks button[data-ready=true] {
+    background:var(--card);border-block-end:3px solid var(--mk-fill,var(--brand-primary));
+  }
+  #page-create-invoice #wfProformaReview .wf-pf-days {
+    padding-block-start:12px;border-block-start:1px solid var(--border);row-gap:10px;
+  }
+  #page-create-invoice #wfProductUpdates {
+    background:var(--wf-invoice-soft,var(--card))!important;align-items:center;line-height:1.6;
+    flex-wrap:wrap;gap:10px;
+    border-color:var(--border)!important;overflow-wrap:anywhere;
+  }
+  #wfProductUpdates #wfProductUpdatesText {flex:1 1 19rem;min-inline-size:0}
+  #wfProductUpdates #wfProductUpdatesButton {flex:1 1 10rem;min-block-size:48px;white-space:normal}
+  html body #wfProductUpdateReview>.modal {
+    --pf-review-inset:max(var(--wf-dialog-gutter,16px),calc((100% - 58rem)/2));
+    background:var(--bg,var(--card));
+  }
+  html body #wfProductUpdateReview>.modal>:is(section,p) {
+    margin-inline:var(--pf-review-inset)!important;line-height:1.65;overflow-wrap:anywhere;
+  }
+  html body #wfProductUpdateReview>.modal>p {margin-block:16px 6px;color:var(--text2,var(--text))}
+  html body #wfProductUpdateReview>.modal>section {
+    background:var(--card);padding:clamp(12px,2vw,20px)!important;border-radius:16px!important;
+  }
+  html body #wfProductUpdateReview>.modal>section>strong {
+    display:block;margin-block-end:6px;color:var(--mk-ink,var(--text));font-size:1.05rem;
+  }
+  html body #wfProductUpdateReview>.modal>section>div:last-child {border-block-end:0!important}
+  html body #wfProductUpdateReview>.modal>div:last-child {
+    padding-inline:var(--pf-review-inset);display:grid!important;
+    grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;
+  }
+  html body #wfProductUpdateReview>.modal>div:last-child button {
+    min-inline-size:0;min-block-size:48px;line-height:1.45;padding:8px;
+    overflow-wrap:anywhere;white-space:normal;touch-action:manipulation;
+  }
+  html body #wfProductUpdateReview .wf-fullscreen-header .modal-close {font-size:1.3rem}
+  #wfSettingsDialog #stab-invoice>.card>.fgrid {
+    align-items:end;row-gap:16px;
+  }
+  #wfSettingsDialog #stab-invoice .fg:has(:is(#stPrefixExt,#stPrefixRet,#stPrefixWhl)) {
+    display:grid;gap:8px;align-self:stretch;align-content:space-between;
+  }
+  #wfSettingsDialog #stab-invoice .fg.full>div {
+    display:grid!important;grid-template-columns:minmax(3.5rem,1fr) minmax(0,2fr);gap:8px!important;
+  }
+  #wfSettingsDialog #stab-invoice .fg .fc {
+    min-inline-size:0;inline-size:100%!important;min-block-size:48px;font-variant-numeric:tabular-nums;
+  }
+  #wfSettingsDialog #stab-invoice .fg textarea {min-block-size:6rem}
+  #wfSettingsDialog #stab-invoice .fg:focus-within>.fl {color:var(--mk-ink,var(--text))}
+  @media (max-width:620px) {
+    html body #mainContent #page-create-invoice.wf-invoice-workspace .wf-invoice-primary-actions {
+      flex:1 1 100%;align-items:stretch!important;gap:6px!important;
+    }
+    html body #mainContent #page-create-invoice.wf-invoice-workspace .wf-invoice-primary-actions>:is(.btn,div:has(>#shareMainBtn)) {
+      flex:1 1 0;min-inline-size:0;
+    }
+    html body #mainContent #page-create-invoice.wf-invoice-workspace .wf-invoice-primary-actions :is(.btn,#shareMainBtn) {
+      min-block-size:48px;padding-inline:4px!important;gap:4px;
+      white-space:normal!important;overflow-wrap:anywhere;justify-content:center;
+    }
+    html body #mainContent #page-create-invoice.wf-invoice-workspace #shareMainBtn {inline-size:100%;block-size:100%}
+  }
+  @media (max-width:360px) {
+    html body #mainContent #page-create-invoice.wf-invoice-workspace .wf-invoice-primary-actions :is(.btn,#shareMainBtn) {
+      flex-direction:column;gap:3px!important;font-size:.875rem!important;
+    }
+  }
+  @media (min-width:760px) {
+    html body #page-settings #wfSettingsDialog #stab-invoice>.card>.fgrid {
+      display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr))!important;gap:18px!important;
+    }
+    html body #page-settings #wfSettingsDialog #stab-invoice .fgrid>.fg {grid-column:span 3!important}
+    html body #page-settings #wfSettingsDialog #stab-invoice .fgrid>.fg:has(:is(#stPrefixExt,#stPrefixRet,#stPrefixWhl)) {
+      grid-column:span 2!important;
+    }
+    html body #page-settings #wfSettingsDialog #stab-invoice .fgrid>.fg:has(#stDefaultNotes) {grid-column:1/-1!important}
+  }
+  @media (max-height:420px) {
+    html body #wfProductUpdateReview>.modal>div:last-child {position:static}
+  }
+}
