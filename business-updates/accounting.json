@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markaccounting",
-  "versionName": "1.0.107",
-  "versionCode": 108,
-  "sha256": "67be60ef5992a1cea3e3c5e3dd18e1f2d4ef10b9a0102355c05ad4bf508a665b",
-  "size": 99212526,
-  "url": "/business-updates/releases/mark-accounting-108.apk",
+  "versionName": "1.0.108",
+  "versionCode": 109,
+  "sha256": "5e2708e7fac9501a85b42174586ef964f729ca9e4febdb655dd350592b11a039",
+  "size": 99213874,
+  "url": "/business-updates/releases/mark-accounting-109.apk",
   "channel": "test",
   "notes": {
-    "en": "Search and filter invoices, customers and products with larger buttons and tidier cards. Sections open and close with the same glide as WOW Chat. Entry fields stay visible when the keyboard opens.",
-    "ar": "بطاقات أوضح وأزرار أكبر للبحث والتصفية في الفواتير والعملاء والمنتجات. انتقالات الفتح والرجوع بنفس حركة واو شات، ويظل حقل الإدخال ظاهرًا عند فتح لوحة المفاتيح.",
-    "tr": "Faturalar, müşteriler ve ürünler için daha sade kartlar ve daha büyük arama ve filtreleme düğmeleri. Bölümler WOW Chat ile aynı kaydırma efektiyle açılır ve kapanır. Klavye açıldığında giriş alanı görünür kalır.",
-    "fr": "Les fiches sont plus claires et les boutons de recherche et de filtre plus grands pour les factures, les clients et les produits. Les rubriques s’ouvrent et se ferment comme dans WOW Chat. Le champ reste visible quand le clavier apparaît.",
-    "ru": "Карточки счетов, клиентов и товаров стали компактнее, а кнопки поиска и фильтров крупнее. Разделы открываются и закрываются с тем же эффектом, что и в WOW Chat. При открытии клавиатуры поле ввода остаётся на экране."
+    "en": "A short fade replaces sideways motion and stops as you scroll. A redesigned home puts invoice and customer actions first, with clearer payment totals.",
+    "ar": "تظهر الأقسام بتدرّج خفيف وتتوقف الحركة عند التمرير، وتبقى الأزرار ثابتة عند التنقّل. رئيسية جديدة لبدء الفاتورة وتسجيل العميل، وبطاقات أوضح للمدفوع والمتبقي.",
+    "tr": "Bölümler kısa bir geçişle açılır ve kaydırmaya başlayınca efekt durur. Yeni ana sayfada fatura ve müşteri işlemleri önde, ödeme tutarları daha okunaklı.",
+    "fr": "Les rubriques s’affichent en fondu et l’effet cesse dès le défilement. Accueil réorganisé pour créer des factures et des clients, avec des montants plus lisibles.",
+    "ru": "Разделы плавно появляются, эффект прекращается при прокрутке. На главной проще создавать счета и добавлять клиентов, а суммы платежей стали заметнее."
   }
 }

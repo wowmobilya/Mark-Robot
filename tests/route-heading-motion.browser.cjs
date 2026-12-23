@@ -46,7 +46,7 @@ for (const engine of [chromium,webkit]) test(engine.name()+' · route cues stay 
       const extras=()=>[...home.querySelectorAll('.stat-card,.co-toolbar-title,.wf-greeting-flip')].filter(n=>getComputedStyle(n).animationName==='wf-content-appear').length;
       const fallback=extras();
       const tools=home.querySelector('.mk-tools');
-      // Returning to Accounting moves the content like the Chat room list.
+      // Accounting settles in place without translating any hit areas.
       // The other editions still use the heading cue and the page fade.
       if(window.WFBusinessApp==='accounting'){
         const previous=document.createElement('section');
@@ -77,7 +77,7 @@ for (const engine of [chromium,webkit]) test(engine.name()+' · route cues stay 
     });
     assert.equal(state.fallback,6);
     assert.deepEqual(state.active,app==='accounting'?[0,0,0]:[0,1,2]);
-    assert.deepEqual(state.glides,app==='accounting'?[138]:[]);
+    assert.deepEqual(state.glides,app==='accounting'?[105]:[]);
     assert.ok(state.visits<=32,'decorative scan bounded even with a footer icon');
     assert.deepEqual(state.scrolled,[0,0,1,0]);
     assert.deepEqual(state.interrupted,[0,0,0,0]);

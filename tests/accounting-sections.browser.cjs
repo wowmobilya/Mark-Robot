@@ -30,11 +30,25 @@ for(const engine of [chromium,webkit])test('Accounting section commands, focus a
   await p.evaluate(()=>document.fonts.ready);
   await settle(p);
   await p.waitForTimeout(250);
+  // Follow-up rows must stay tappable when hiding the daily brief.
+  const briefToggle=p.locator('#mkWork .mk-banner .mk-view');
+  const initial=await briefToggle.getAttribute('aria-label');
+  for(let i=0;i<2;i++){
+    await briefToggle.tap();
+    await settle(p);
+    const overlap=await p.evaluate(()=>{
+      const bounds=sel=>document.querySelector('#mkWork '+sel).getBoundingClientRect();
+      const a=bounds('.mk-columns'),b=bounds('.wf-greeting-flip');
+      return Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top);
+    });
+    assert.ok(overlap<=0,'Daily brief controls overlap the customer queue');
+  }
+  assert.equal(await briefToggle.getAttribute('aria-label'),initial);
   const routeFrames=await p.evaluate(async()=>{
     const play=Element.prototype.animate;
     const frames=[];
     Element.prototype.animate=function(props,options){
-      if([95,138].includes(options?.duration))frames.push([this.id||this.className,options.duration,JSON.stringify(props),options.easing]);
+      if([95,105,120,138,160].includes(options?.duration))frames.push([this.id||this.className,options.duration,JSON.stringify(props),options.easing]);
       return play.call(this,props,options);
     };
     const wait=()=>new Promise(done=>setTimeout(done,240));
@@ -53,9 +67,24 @@ for(const engine of [chromium,webkit])test('Accounting section commands, focus a
     }finally{Element.prototype.animate=play;}
   });
   if(engine===chromium){
-    assert.ok(routeFrames.some(([id,ms,k])=>id==='invListContainer'&&ms===138&&k.includes('-24px')),JSON.stringify(routeFrames));
-    assert.ok(routeFrames.some(([id,ms,k])=>id.includes('mk-tools')&&ms===138&&k.includes('16px')),JSON.stringify(routeFrames));
-    assert.ok(routeFrames.some(([id,ms,k])=>id.includes('mk-tools')&&ms===95&&k.includes('-14px')),JSON.stringify(routeFrames));
+    assert.ok(routeFrames.some(([id,ms,k])=>id==='invListContainer'&&ms===160&&k.includes('opacity')&&!k.includes('translate')),JSON.stringify(routeFrames));
+    assert.ok(routeFrames.some(([id,ms,k])=>id.includes('mk-tools')&&ms===105&&k.includes('opacity')&&!k.includes('translate')),JSON.stringify(routeFrames));
+    assert.ok(routeFrames.some(([id,ms,k])=>id.includes('mk-tools')&&ms===120&&k.includes('opacity')&&!k.includes('translate')),JSON.stringify(routeFrames));
+    assert.ok(!routeFrames.some(([id,ms])=>ms===95||ms===138), 'legacy motion removed');
+    const scroll=await p.evaluate(async()=>{
+      showPage('invoices');
+      await Promise.resolve();
+      const body=document.querySelector('#invListContainer');
+      const header=document.querySelector('#page-invoices .wow-desk');
+      const both=[body,header].map(el=>el.getAnimations().some(a=>a.effect.getTiming().duration===160));
+      const pos=body.getBoundingClientRect().x;
+      window.dispatchEvent(new Event('touchmove'));
+      const stable=body.getBoundingClientRect().x===pos;
+      const stopped=[body,header].every(el=>el.getAnimations().every(a=>a.effect.getTiming().duration!==160));
+      showPage('dashboard');
+      return {both,stable,stopped};
+    });
+    assert.deepEqual(scroll,{both:[true,true],stable:true,stopped:true});
   }else assert.equal(routeFrames.length,0);
   await p.locator('#desktopSidebarToggle').tap();
   await p.locator('#sidebar.open .wf-group-toggle').first().waitFor();
@@ -76,7 +105,7 @@ for(const engine of [chromium,webkit])test('Accounting section commands, focus a
   assert.equal(expanded.last,'true');
   assert.equal(expanded.open,1);
   assert.ok(expanded.safe);
-  if(engine===webkit)assert.equal(expanded.count,0);
+  assert.equal(expanded.count,0);
   await p.locator('#wfSidebarClose').tap();
   await p.locator('.mk-selection-light').waitFor({state:'detached'});
   await p.evaluate(()=>showPage('manufacturing'));
