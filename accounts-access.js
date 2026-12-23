@@ -140,17 +140,30 @@
     title.id='wfAccountLanguageTitle';dialog.setAttribute('aria-labelledby',title.id);
     close.type='button';close.append(symbol('close'));heading.append(title,close);dialog.append(heading);
     const choices=new Map(),list=make('div','wf-login-language-list');
+    // Android WebView 124 can lose its renderer when a live modal changes
+    // writing direction. Let it remove the dialog from the top layer first.
+    const ua=root.navigator?.userAgent||'';
+    const legacyPicker=root.WFBusinessApp==='accounting'&&/\bAndroidBusiness\//.test(ua)&&/\bChrome\/124\./.test(ua);
+    let selection=0;
+    function choose(lang){
+      const ticket=++selection;
+      dialog.close();
+      if(!lockSurface.hidden&&doc.activeElement!==trigger)trigger.focus({preventScroll:true});
+      const apply=()=>{
+        if(ticket!==selection||lockSurface.hidden||dialog.open||!trigger.isConnected)return;
+        doc.documentElement.lang=lang;doc.documentElement.dir=lang==='ar'?'rtl':'ltr';
+        try{if(!root.WFDeviceLocale?.remember(lang))root.localStorage.setItem('wf_lang',lang);}catch(_){}
+        translateLock();
+      };
+      if(legacyPicker&&(lang==='ar')!==(locale()==='ar')){
+        root.requestAnimationFrame(()=>root.requestAnimationFrame(apply));
+      }else apply();
+    }
     for(const lang of locales){
       const button=make('button','wf-login-language-option'),name=make('span','',languageNames[lang]);
       name.lang=lang;name.dir=lang==='ar'?'rtl':'ltr';button.type='button';button.dataset.lang=lang;
       button.append(languageFlag(lang),name,symbol('check'));list.append(button);choices.set(lang,button);
-      button.addEventListener('click',()=>{
-        doc.documentElement.lang=lang;doc.documentElement.dir=lang==='ar'?'rtl':'ltr';
-        try{if(!root.WFDeviceLocale?.remember(lang))root.localStorage.setItem('wf_lang',lang);}catch(_){}
-        translateLock();dialog.close();
-        // WebKit can leave focus on the previous field until the asynchronous close event.
-        if(!lockSurface.hidden&&doc.activeElement!==trigger)trigger.focus({preventScroll:true});
-      });
+      button.addEventListener('click',()=>choose(lang));
     }
     trigger.append(symbol('globe'),current,symbol('down'));dialog.append(list);
     // Keep the choice next to the control. The browser owns focus containment,

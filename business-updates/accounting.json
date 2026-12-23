@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markaccounting",
-  "versionName": "1.0.106",
-  "versionCode": 107,
-  "sha256": "c7e178c76a55a3c0dfec5780e2b948055559865c0573614cb9224e19318f8d0b",
-  "size": 99207198,
-  "url": "/business-updates/releases/mark-accounting-107.apk",
+  "versionName": "1.0.107",
+  "versionCode": 108,
+  "sha256": "67be60ef5992a1cea3e3c5e3dd18e1f2d4ef10b9a0102355c05ad4bf508a665b",
+  "size": 99212526,
+  "url": "/business-updates/releases/mark-accounting-108.apk",
   "channel": "test",
   "notes": {
-    "en": "Open Accounts and Factory from the top of the dashboard. Tabs stay in place during sync. The menu responds faster on the first tap and highlights the open section.",
-    "ar": "انتقل بين الحسابات وإدارة المعمل من أعلى الرئيسية. تبقى أزرار التبديل ثابتة أثناء المزامنة، وتستجيب القائمة أسرع للمسة الأولى مع تمييز القسم المفتوح.",
-    "tr": "Ana ekranın üstünden Hesaplar ve Fabrika arasında geçin. Sekmeler eşitleme sırasında sabit kalır. Menü ilk dokunuşa daha hızlı yanıt verir ve açık bölümü vurgular.",
-    "fr": "Passez des comptes à l’usine en haut de l’accueil. Les onglets restent en place pendant la synchronisation. Le menu réagit plus vite au premier appui et met en évidence la section ouverte.",
-    "ru": "Переключайтесь между счетами и производством вверху главного экрана. При синхронизации вкладки остаются на месте. Меню быстрее реагирует на первое касание и выделяет открытый раздел."
+    "en": "Search and filter invoices, customers and products with larger buttons and tidier cards. Sections open and close with the same glide as WOW Chat. Entry fields stay visible when the keyboard opens.",
+    "ar": "بطاقات أوضح وأزرار أكبر للبحث والتصفية في الفواتير والعملاء والمنتجات. انتقالات الفتح والرجوع بنفس حركة واو شات، ويظل حقل الإدخال ظاهرًا عند فتح لوحة المفاتيح.",
+    "tr": "Faturalar, müşteriler ve ürünler için daha sade kartlar ve daha büyük arama ve filtreleme düğmeleri. Bölümler WOW Chat ile aynı kaydırma efektiyle açılır ve kapanır. Klavye açıldığında giriş alanı görünür kalır.",
+    "fr": "Les fiches sont plus claires et les boutons de recherche et de filtre plus grands pour les factures, les clients et les produits. Les rubriques s’ouvrent et se ferment comme dans WOW Chat. Le champ reste visible quand le clavier apparaît.",
+    "ru": "Карточки счетов, клиентов и товаров стали компактнее, а кнопки поиска и фильтров крупнее. Разделы открываются и закрываются с тем же эффектом, что и в WOW Chat. При открытии клавиатуры поле ввода остаётся на экране."
   }
 }

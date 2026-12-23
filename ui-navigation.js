@@ -678,6 +678,66 @@
   const root=document.documentElement;
   let expanded=groups.find(group=>group.querySelector('.active'))||groups[0];
   let pendingHome=false;
+  const accounting=window.WFBusinessApp==='accounting';
+  const motionPreference=accounting&&matchMedia('(prefers-reduced-motion: no-preference)');
+  const motionReady=()=>motionPreference?.matches&&!root.hasAttribute('data-wf-calm')&&root.dataset.wfMotion!=='reduced'&&!document.hidden;
+  let marker=null,markerRun=null,selection=0;
+  function resetMarker(){
+    selection++;
+    markerRun?.cancel();
+    markerRun=null;
+    marker?.remove();
+  }
+  // Motion is confined to an inert, clipped highlight. The actual focus
+  // target and its accessible state change synchronously in layout().
+  function slideSelection(from,to,frame,delta){
+    if(!from?.height||!to.height||!motionReady()||!window.WFNavigationMotion?.play)return;
+    const y=from.top-to.top+delta;
+    if(Math.abs(y)<2||from.bottom<frame.top||from.top>frame.bottom)return;
+    if(!marker){
+      marker=document.createElement('span');
+      marker.className='mk-selection-light';
+      marker.setAttribute('aria-hidden','true');
+    }
+    Object.assign(marker.style,{left:(to.left-frame.left+nav.scrollLeft)+'px',top:(to.top-frame.top+nav.scrollTop)+'px',width:to.width+'px',height:to.height+'px'});
+    nav.append(marker);
+    const run=markerRun=window.WFNavigationMotion.play(marker,{
+      transform:['translateY('+y+'px) scaleY(.84)','translateY(0) scaleY(1)'],opacity:[.21,.05]
+    },190,[.18,.82,.24,1]);
+    run.finished.then(()=>{if(markerRun===run)resetMarker();});
+  }
+  if(accounting){
+    // Mouse-only light. Touch uses the existing pressed state and stays
+    // entirely on the browser's native scroll path.
+    const fine=matchMedia('(any-hover:hover) and (any-pointer:fine)');
+    let frame=0,heading=null,x=0,y=0;
+    const clearLight=()=>{
+      if(frame)cancelAnimationFrame(frame);
+      frame=0;
+      if(heading){
+        heading.style.removeProperty('--mk-spot-x');
+        heading.style.removeProperty('--mk-spot-y');
+        heading=null;
+      }
+    };
+    nav.addEventListener('pointermove',event=>{
+      if(event.pointerType!=='mouse'||!fine.matches||!motionReady())return;
+      const target=event.target.closest('.wf-group-toggle');
+      if(target!==heading)clearLight();
+      if(!target)return;
+      heading=target;x=event.clientX;y=event.clientY;
+      if(!frame)frame=requestAnimationFrame(()=>{
+        frame=0;
+        if(!heading?.isConnected||!motionReady())return;
+        const box=heading.getBoundingClientRect();
+        heading.style.setProperty('--mk-spot-x',Math.round(x-box.left)+'px');
+        heading.style.setProperty('--mk-spot-y',Math.round(y-box.top)+'px');
+      });
+    },{passive:true});
+    nav.addEventListener('pointerleave',clearLight);
+    nav.addEventListener('pointercancel',clearLight);
+    motionPreference.addEventListener?.('change',()=>{clearLight();resetMarker();});
+  }
   const groupHints=[];
   const groupCounts=[];
   const headings=groups.map((group,index)=>{
@@ -713,6 +773,10 @@
     group.prepend(button);
     button.onclick=()=>{
       const from=expanded;
+      const origin=accounting&&from&&from!==group&&motionReady()&&!isRail()
+        ?from.querySelector('.wf-group-toggle')?.getBoundingClientRect():null;
+      if(accounting)resetMarker();
+      const ticket=selection;
       pendingHome=false;
       if(directory&&isRail()){window.wfToggleDesktopSidebar();expanded=group;}
       else expanded=expanded===group?null:group;
@@ -727,12 +791,13 @@
         // Expanding a lower group can collapse a taller list above it.
         // Keep the heading and the first action inside the drawer scroller.
         requestAnimationFrame(()=>{
-          if(expanded!==group||group.hidden||drawer.inert||isRail()||drawer.classList.contains('wf-searching'))return;
+          if(ticket!==selection||expanded!==group||group.hidden||drawer.inert||isRail()||drawer.classList.contains('wf-searching'))return;
           const list=nav.scrollHeight>nav.clientHeight+1?nav:drawer;
           const frame=list.getBoundingClientRect(),box=button.getBoundingClientRect();
           const action=group.querySelector('.nav-item:not([hidden])');
           const bottom=action?.getBoundingClientRect().bottom||box.bottom;
           const delta=Math.min(box.top-frame.top,Math.max(0,bottom-frame.bottom));
+          if(origin&&box.height)slideSelection(origin,box,list===nav?frame:nav.getBoundingClientRect(),delta);
           if(box.height&&Math.abs(delta)>1)list.scrollTop+=delta;
         });
       }
@@ -921,6 +986,7 @@
   function followDestination(){
     const destination=document.querySelector('.page.active')?.id||'';
     if(destination===lastDestination)return;
+    if(accounting)resetMarker();
     lastDestination=destination;
     const route=destination.replace(/^page-/,'');
     const selected=items.find(item=>item.classList.contains('active')&&permitted(item))||items.find(item=>destinationFor(item)===route&&permitted(item));
