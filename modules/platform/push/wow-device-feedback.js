@@ -56,9 +56,23 @@
     }catch{return null;}
   }
   // A login or navigation gesture can precede the authenticated call surface.
+  let warmup=0;
+  function warmAfterPaint(){
+    warmup=0;
+    if(!root.document.hidden&&prefs.sound&&prefs.volume>0&&audio?.state!=='running')context();
+  }
   function primeAudio(event){
     if(event.isTrusted&&!event.repeat&&!root.document.hidden&&prefs.volume>0&&
        (prefs.sound||prefs.touch)&&audio?.state!=='running'){
+      // Opening an output device can block the first tap. Chromium retains
+      // activation after the gesture. Keep gesture-only engines, previews,
+      // touch tones and resuming an interrupted context synchronous.
+      if(!audio&&!prefs.touch&&root.WFBusinessApp==='accounting'&&
+         root.navigator?.userActivation?.hasBeenActive&&/Chrome\//.test(root.navigator.userAgent)&&
+         !event.target?.closest?.('.wf-feedback-settings')){
+        if(!warmup)warmup=root.requestAnimationFrame(()=>{root.setTimeout(warmAfterPaint,180);});
+        return;
+      }
       context();
     }
   }

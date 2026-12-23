@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markaccounting",
-  "versionName": "1.0.105",
-  "versionCode": 106,
-  "sha256": "f8b07f79d8a3801dc31b48798ad820baead7ff07c0fc6e5989033c3752de927c",
-  "size": 99204622,
-  "url": "/business-updates/releases/mark-accounting-106.apk",
+  "versionName": "1.0.106",
+  "versionCode": 107,
+  "sha256": "c7e178c76a55a3c0dfec5780e2b948055559865c0573614cb9224e19318f8d0b",
+  "size": 99207198,
+  "url": "/business-updates/releases/mark-accounting-107.apk",
   "channel": "test",
   "notes": {
-    "en": "Quick Create opens full screen on touch tablets. A clearer shortcut bar, system navigation and printing controls fit both orientations.",
-    "ar": "تفتح الإضافة السريعة بملء شاشة التابلت. تحسّن ترتيب شريط الاختصارات ووضوح أزرار النظام والطباعة في الاتجاهين.",
-    "tr": "Hızlı ekleme dokunmatik tablette tam ekran açılır. Kısayollar, sistem düğmeleri ve yazdırma seçenekleri her iki yönde de daha belirgin.",
-    "fr": "Création rapide en plein écran sur tablette tactile. Raccourcis, navigation système et impression plus lisibles dans les deux orientations.",
-    "ru": "Быстрое создание на планшете открывается на весь экран. Улучшены панель действий, системные кнопки и печать в обеих ориентациях."
+    "en": "Open Accounts and Factory from the top of the dashboard. Tabs stay in place during sync. The menu responds faster on the first tap and highlights the open section.",
+    "ar": "انتقل بين الحسابات وإدارة المعمل من أعلى الرئيسية. تبقى أزرار التبديل ثابتة أثناء المزامنة، وتستجيب القائمة أسرع للمسة الأولى مع تمييز القسم المفتوح.",
+    "tr": "Ana ekranın üstünden Hesaplar ve Fabrika arasında geçin. Sekmeler eşitleme sırasında sabit kalır. Menü ilk dokunuşa daha hızlı yanıt verir ve açık bölümü vurgular.",
+    "fr": "Passez des comptes à l’usine en haut de l’accueil. Les onglets restent en place pendant la synchronisation. Le menu réagit plus vite au premier appui et met en évidence la section ouverte.",
+    "ru": "Переключайтесь между счетами и производством вверху главного экрана. При синхронизации вкладки остаются на месте. Меню быстрее реагирует на первое касание и выделяет открытый раздел."
   }
 }

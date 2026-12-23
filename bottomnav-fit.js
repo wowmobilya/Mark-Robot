@@ -5,6 +5,9 @@
  const original=window.bnavMoveToIndex;let target=2,frame=0;
  function fit(){
   frame=0;
+  // The accounting shell keeps a hidden legacy bar for command compatibility.
+  // Its geometry is never used. Reading it forces the new page to lay out.
+  if(nav.hidden && window.WFBusinessApp==='accounting')return;
   const accountState=document.documentElement.dataset?.wfAccountState;
   if(accountState==='checking'||accountState==='locked')return;
   const rect=nav.getBoundingClientRect();if(rect.width<1)return;

@@ -319,6 +319,14 @@
     if(route==='cart')symbol.append(document.createElement('bdi'));
     button.append(symbol,document.createElement('span'));
     button.addEventListener('click',()=>{
+      // Use the same bounded, account-scoped retry as the home shortcuts.
+      // Never queue the create sheet, an editor or a hidden destination.
+      if(app==='accounting'&&route!==add&&window.WFAccountAccess?.isRevalidating?.()&&
+         dashboard.classList.contains('active')&&!dock.hidden&&!button.hidden&&
+         !sheet.open&&button.getClientRects().length){
+        window.WFBusinessHome?.deferRoute?.(route,true);
+        return;
+      }
       // Reject stale clicks after a session change or an overlay taking focus.
       if(!available()||!button.getClientRects().length)return;
       if(route===add){openTools();return;}
@@ -370,6 +378,12 @@
   document.body.append(dock);
   function sync(){
     const workspace=app||root.dataset.markWorkspace;
+    if(app==='accounting'&&!dashboard.classList.contains('active')){
+      if(sheet.open)dismiss();
+      root.removeAttribute('data-wow-home-dock');
+      if(!dock.hidden)dock.hidden=true;
+      return;
+    }
     if(workspace&&profile!==workspace){
       if(sheet.open)dismiss();
       profile=workspace;
@@ -379,12 +393,12 @@
     }
     const ready=available()&&!!workspace;
     if(sheet.open&&(!ready||[...grid.querySelectorAll('button[data-quick-action]')].some(b=>!allowedTool(b.dataset.quickAction))))dismiss();
-    dock.setAttribute('aria-label',label('dock'));
+    if(dock.getAttribute('aria-label')!==label('dock'))dock.setAttribute('aria-label',label('dock'));
     let count=0;
     for(const button of buttons){
       const route=button.dataset.wowRoute;
       const allowed=ready&&(route===add?tools.some(allowedTool):can(route));
-      button.hidden=!allowed;
+      if(button.hidden===allowed)button.hidden=!allowed;
       let name=label(route===add?'quick':route);
       if(route==='cart'){
         const qty=allowed&&typeof QBL_CART==='object'?QBL_CART?.items?.reduce((total,item)=>total+item.qty,0):0;
@@ -392,14 +406,16 @@
         badge.textContent=qty>99?'99+':qty>0?String(qty):'';
         if(qty>0)name+=' · '+qty;
       }
-      button.lastElementChild.textContent=label(route===add?'create':route);
-      button.setAttribute('aria-label',name);
-      button.title=name;
+      const caption=label(route===add?'create':route);
+      if(button.lastElementChild.textContent!==caption)button.lastElementChild.textContent=caption;
+      if(button.getAttribute('aria-label')!==name)button.setAttribute('aria-label',name);
+      if(button.title!==name)button.title=name;
       if(allowed)count++;
     }
-    dock.hidden=count===0;
+    const appearing=dock.hidden&&count>0;
+    if(dock.hidden!==!count)dock.hidden=!count;
     root.toggleAttribute('data-wow-home-dock',!!count);
-    if(count)requestAnimationFrame(measure);
+    if(count&&(!appearing||app!=='accounting'||typeof ResizeObserver!=='function'))requestAnimationFrame(measure);
   }
   // Watch only page activation and session changes. Live cards can re-render
   // independently without rebuilding the bar or losing keyboard focus.

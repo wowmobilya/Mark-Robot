@@ -677,6 +677,7 @@
   const drawer=nav.closest('#sidebar');
   const root=document.documentElement;
   let expanded=groups.find(group=>group.querySelector('.active'))||groups[0];
+  let pendingHome=false;
   const groupHints=[];
   const groupCounts=[];
   const headings=groups.map((group,index)=>{
@@ -711,9 +712,30 @@
     });
     group.prepend(button);
     button.onclick=()=>{
+      const from=expanded;
+      pendingHome=false;
       if(directory&&isRail()){window.wfToggleDesktopSidebar();expanded=group;}
       else expanded=expanded===group?null:group;
       layout();
+      if(window.WFBusinessApp==='accounting'&&expanded===group&&!group.hidden){
+        // Keep the hit area still. Only the selected tile glides into place.
+        const tile=button.querySelector('.wf-group-icon');
+        if(tile)window.WFNavigationMotion?.play?.(tile,{
+          transform:['translateY('+(from&&groups.indexOf(from)>index?8:-8)+'px) scale(.9)','translateY(0) scale(1)'],
+          opacity:[.78,1]
+        },165,[.2,.78,.24,1]);
+        // Expanding a lower group can collapse a taller list above it.
+        // Keep the heading and the first action inside the drawer scroller.
+        requestAnimationFrame(()=>{
+          if(expanded!==group||group.hidden||drawer.inert||isRail()||drawer.classList.contains('wf-searching'))return;
+          const list=nav.scrollHeight>nav.clientHeight+1?nav:drawer;
+          const frame=list.getBoundingClientRect(),box=button.getBoundingClientRect();
+          const action=group.querySelector('.nav-item:not([hidden])');
+          const bottom=action?.getBoundingClientRect().bottom||box.bottom;
+          const delta=Math.min(box.top-frame.top,Math.max(0,bottom-frame.bottom));
+          if(box.height&&Math.abs(delta)>1)list.scrollTop+=delta;
+        });
+      }
     };
     return button;
   });
@@ -831,6 +853,10 @@
         availableGroups.get(group).push(item);
       }
     }
+    if(pendingHome&&availableGroups.has(directoryGroups.get('home'))){
+      expanded=directoryGroups.get('home');
+      pendingHome=false;
+    }
     if(expanded&&!availableGroups.has(expanded))expanded=availableGroups.keys().next().value||null;
     if(drawer.classList.contains('wf-icon-rail')!==rail)drawer.classList.toggle('wf-icon-rail',rail);
     submenus.forEach(entry=>{
@@ -899,7 +925,9 @@
     const route=destination.replace(/^page-/,'');
     const selected=items.find(item=>item.classList.contains('active')&&permitted(item))||items.find(item=>destinationFor(item)===route&&permitted(item));
     expandedSubmenu=submenus.find(entry=>entry.actions.some(action=>action.source===selected))||null;
-    expanded=(expandedSubmenu?.parent||selected)?.closest('.wf-nav-group')||expanded;
+    const landing=window.WFBusinessApp==='accounting'&&route==='dashboard'&&directoryGroups.get('home');
+    pendingHome=!!landing;
+    expanded=landing||(expandedSubmenu?.parent||selected)?.closest('.wf-nav-group')||expanded;
     layout();
   }
   const previousShowPage=window.showPage;

@@ -190,7 +190,11 @@ for(const [engine,app,width,routes] of apps){
     const active=()=>card.getAttribute('data-smart-face');
     const prefs=await p.evaluate(()=>WFSmartCardSettings.current());
     await p.context().setOffline(true);
-    await scroll(p,650);
+    // The accounting brief follows the launch controls. Measure its real
+    // position so the entire face leaves the viewport at every text size.
+    const cardTop=await card.evaluate(el=>scrollY+el.getBoundingClientRect().top);
+    const cardBottom=await card.evaluate(el=>scrollY+el.getBoundingClientRect().bottom);
+    await scroll(p,cardBottom+80);
     await p.waitForFunction(()=>document.querySelector('#mkBriefCard').getBoundingClientRect().bottom<0);
     // Playwright's virtual frames can finish before the browser delivers
     // IntersectionObserver. Synchronize with visibility before advancing time.
@@ -207,13 +211,17 @@ for(const [engine,app,width,routes] of apps){
     await p.clock.fastForward(prefs.interval*1000+500);
     assert.equal(await active(),before);
     assert.equal(await play.getAttribute('data-autoplay'),'true');
-    await scroll(p,0);
+    await scroll(p,Math.max(0,cardTop-100));
     await visibility(true);
     await p.clock.fastForward(prefs.interval*1000+500);
     assert.notEqual(await active(),before);
     await play.tap();
-    await scroll(p,560);
-    await scroll(p,0);
+    await play.evaluate(button=>button.blur());
+    await p.clock.runFor(300);
+    await scroll(p,cardBottom+80);
+    await visibility(false);
+    await scroll(p,Math.max(0,cardTop-100));
+    await visibility(true);
     const paused=await active();
     await p.clock.fastForward(prefs.interval*1000+500);
     assert.equal(await active(),paused);
@@ -228,12 +236,15 @@ for(const [engine,app,width,routes] of apps){
     const card=p.locator('#mkWork .wf-greeting-flip'),play=card.locator('.wf-smart-playback');
     const playing=()=>play.getAttribute('data-autoplay');
     const active=()=>card.getAttribute('data-smart-face');
+    const center=()=>card.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+    await center();
     const prefs=await p.evaluate(()=>WFSmartCardSettings.current());
     assert.equal(await playing(),'true');
     await play.tap();
     assert.equal(await playing(),'false');
     await p.reload();
     await home(p,app,routes);
+    await center();
     assert.equal(await playing(),'false');
     const paused=await active();
     await p.clock.fastForward(prefs.interval*1000+500);
@@ -249,6 +260,12 @@ for(const [engine,app,width,routes] of apps){
     await p.emulateMedia({reducedMotion:'reduce'});
     await card.locator('.wf-smart-playback[data-autoplay=false]').waitFor();
     const pages=card.locator('.wf-smart-page');
+    // Read touch coordinates only after the controls are above the fixed dock.
+    await scroll(p,await pages.first().evaluate(b=>scrollY+b.getBoundingClientRect().top-innerHeight/2));
+    assert.ok(await pages.evaluateAll(list=>list.every(b=>{
+      const r=b.getBoundingClientRect();
+      return b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+    })));
     assert.equal(await pages.locator('.mk-glyph[aria-hidden=true] svg').count(),await pages.count());
     assert.ok(await pages.evaluateAll(nodes=>nodes.every(b=>b.title&&b.getAttribute('aria-label'))));
     const targets=await pages.evaluateAll(nodes=>nodes.map(b=>{
