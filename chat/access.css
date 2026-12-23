@@ -20,7 +20,7 @@ html[data-theme=dark][data-wf-chat-app] #wfAppPermissions, html[data-theme=dark]
 #wfChatAccess [hidden]{display:none!important}
 #wfChatAccess::backdrop{background:#101222a6}
 #wfChatAccess header,#wfChatAccess .wow-access-meter{display:flex;gap:10px;align-items:center;flex:none}
-#wfChatAccess h2{flex:1;min-width:0;margin:0;overflow-wrap:anywhere;font-size:clamp(17px,5vw,21px);font-weight:740;color:inherit}
+#wfChatAccess h2{flex:1;min-width:0;margin:0;overflow-wrap:anywhere;font-size:clamp(17px,5vw,21px);font-weight:700;color:inherit}
 #wfChatAccess header img{object-fit:contain}
 #wfChatAccess button{
   box-sizing:border-box;min-height:44px;cursor:pointer;padding:7px 12px;
@@ -48,7 +48,7 @@ html[data-theme=dark][data-wf-chat-app] #wfAppPermissions, html[data-theme=dark]
 #wfChatAccess svg{width:21px;height:21px}
 #wfChatAccess span{flex:1;overflow-wrap:anywhere}
 #wfChatAccess small{font-size:12px;color:var(--access-muted);text-align:end;max-width:32%;overflow-wrap:anywhere}
-#wfChatAccess button[data-state=allow] small{background:var(--access-tint);color:var(--access-accent);border-radius:9px;padding:5px 8px}
+#wfChatAccess button[data-state=allow] small{background:var(--access-tint);color:var(--access-accent);border-radius:10px;padding:5px 8px}
 #wfChatAccess button[data-state=waiting],#wfChatAccess button[data-state=allowed] i{background:var(--access-tint)}
 #wfChatAccess button[data-state=allowed] small{color:var(--access-accent)}
 #wfChatAccess .wow-access-actions{display:flex;flex-wrap:wrap;gap:8px}
@@ -71,7 +71,6 @@ html[data-theme=dark][data-wf-chat-app] #wfAppPermissions, html[data-theme=dark]
 @media (prefers-reduced-motion:no-preference) {
   html:not([data-wf-motion=reduced]) #wfChatAccess button{transition:background-color var(--wf-turn-time,110ms) ease,transform var(--wf-turn-time,110ms) ease}
   html:not([data-wf-motion=reduced]) #wfChatAccess button:enabled:active{transform:scale(.98)}
-  html:not([data-wf-motion=reduced]) #wfChatAccess progress::-webkit-progress-value{transition:width var(--wf-window-time,185ms) ease}
 }
 
 /* Reuse the signed-in palette for the existing device sheet before sign-in. */
@@ -101,7 +100,7 @@ html[data-wf-chat-app] #wfAppPermissions .wf-permission-row{
 html[data-wf-chat-app] #wfAppPermissions .wf-permission-icon{background:var(--access-tint)}
 html[data-wf-chat-app] #wfAppPermissions .wf-permission-body h3{font-size:15px}
 html[data-wf-chat-app] #wfAppPermissions .wf-permission-action{
-  flex:none;min-height:44px;padding:7px 13px;font-size:14px;font-weight:650;border:0;border-radius:13px;
+  flex:none;min-height:44px;padding:7px 13px;font-size:14px;font-weight:650;border:0;border-radius:14px;
   background:var(--wow-primary,#09746e);color:var(--wow-on-primary,#fff);
 }
 html[data-wf-chat-app] #wfAppPermissions .wf-permission-feedback:not(:empty){
@@ -121,7 +120,7 @@ html[data-wf-chat-app] #wfAppPermissions .wf-permission-feedback:not(:empty){
   margin:2px clamp(8px,3vw,16px) 7px;padding:8px 5px 8px 10px;
   padding-inline:10px 4px;color:var(--text,#24252b);
   background:color-mix(in srgb,#09746e 9%,var(--card,#fff));
-  border:1px solid color-mix(in srgb,#09746e 22%,var(--card,#fff));border-radius:18px
+  border:1px solid color-mix(in srgb,#09746e 22%,var(--card,#fff));border-radius:20px
 }
 #page-chat #wowSetupCard button{
   min-block-size:44px;font:inherit;font-size:14px;border:0;background:transparent;
@@ -201,7 +200,7 @@ html:is([data-wf-chat-app],[data-mark-app]) #page-chat .wf-chat-dock[data-active
   content:"";position:absolute;pointer-events:none;z-index:-1;
   inset-block:4px;inset-inline-start:4px;
   width:calc((100% - 4px) / var(--wow-tabs) - 4px);
-  border-radius:15px;background:color-mix(in srgb,var(--wow-tab-ink) 13%,var(--card));
+  border-radius:16px;background:color-mix(in srgb,var(--wow-tab-ink) 13%,var(--card));
   transform:translateX(calc(var(--wow-travel) * var(--wow-index) * (100% + 4px)))
 }
 html:is([data-wf-chat-app],[data-mark-app]) #page-chat .wf-chat-dock button[aria-current=page]{
@@ -228,7 +227,7 @@ html[data-wf-chat-app] #page-chat .wf-chat .wf-chat-dock[data-active] > button >
   font-size:clamp(11px,18.6cqi,min(.9rem,14px))
 }
 html[data-wf-chat-app] #page-chat .wf-chat .wf-chat-dock[data-active] > button[aria-current=page]{
-  font-weight:660
+  font-weight:650
 }
 html:is([data-wf-chat-app],[data-mark-app]) [data-wow-glyph=dockRooms],
 html:is([data-wf-chat-app],[data-mark-app]) [data-wow-glyph=search],
@@ -240,7 +239,7 @@ html:is([data-wf-chat-app],[data-mark-app]) [data-wow-glyph=dockMore],
 html:is([data-wf-chat-app],[data-mark-app]) [data-wow-glyph=direct],
 html:is([data-wf-chat-app],[data-mark-app]) #wfAccountLock .wf-login-language .wf-login-symbol:first-child{color:var(--wow-ink-sky)}
 html:is([data-wf-chat-app],[data-mark-app]) #page-chat .wf-chat-inbox-heading .wf-chat-icon:has([data-wow-glyph=direct]){
-  background:color-mix(in srgb,var(--wow-ink-sky) 10%,transparent);border-radius:15px
+  background:color-mix(in srgb,var(--wow-ink-sky) 10%,transparent);border-radius:16px
 }
 html:is([data-wf-chat-app],[data-mark-app]) #page-chat .wf-chat-avatar[data-kind=group]{--wf-avatar-bg:color-mix(in srgb,var(--wow-ink-blue) 12%,var(--card));--wf-avatar-ink:var(--wow-ink-blue)}
 html:is([data-wf-chat-app],[data-mark-app]) #page-chat .wf-chat-avatar[data-kind=team]{--wf-avatar-bg:color-mix(in srgb,var(--wow-ink-warm) 12%,var(--card));--wf-avatar-ink:var(--wow-ink-warm)}
@@ -264,18 +263,15 @@ html:is([data-wf-chat-app],[data-mark-app]) #page-chat .wf-chat-room-search>svg[
   html:is([data-wf-chat-app],[data-mark-app]):not([data-wf-motion=reduced]) #page-chat .wf-chat-dock[data-active]::before{
     transition:transform .115s var(--wow-move),background-color .1s ease-out;
   }
-  html:is([data-wf-chat-app],[data-mark-app]):not([data-wf-motion=reduced]) #page-chat .wf-chat-dock button[aria-current=page] svg{
-    animation:wow-dock-select .12s var(--wow-settle)
-  }
   html:is([data-wf-chat-app],[data-mark-app]):not([data-wf-motion=reduced]) #wfAccountLock .wf-login-field:focus-within .wf-login-symbol svg,
   html:is([data-wf-chat-app],[data-mark-app]):not([data-wf-motion=reduced]) #wfChatAccess button[data-state=allowed] i{
     animation:wow-symbol-select .32s var(--wow-settle)
   }
-  html:is([data-wf-chat-app],[data-mark-app]):not([data-wf-motion=reduced]) :is(#wfAccountLock,#page-chat,#wfChatAccess) :is(button,summary) svg,
+  html:is([data-wf-chat-app],[data-mark-app]):not([data-wf-motion=reduced]) :is(#wfAccountLock,#page-chat,#wfChatAccess) :is(button,summary):where(:not(.wf-chat-back,.wf-chat-dock>button)) svg,
   html:is([data-wf-chat-app],[data-mark-app]):not([data-wf-motion=reduced]) #wfAccountLock .wow-qr-image::before{
     transition:scale .17s var(--wow-settle),rotate .18s var(--wow-move),color .16s;transform-origin:center
   }
-  html:is([data-wf-chat-app],[data-mark-app]):not([data-wf-motion=reduced]) :is(#wfAccountLock,#page-chat,#wfChatAccess) :is(button,summary):active svg,
+  html:is([data-wf-chat-app],[data-mark-app]):not([data-wf-motion=reduced]) :is(#wfAccountLock,#page-chat,#wfChatAccess) :is(button,summary):where(:not(.wf-chat-back,.wf-chat-dock>button)):active svg,
   html:is([data-wf-chat-app],[data-mark-app]):not([data-wf-motion=reduced]) #wfAccountLock .wow-qr-image:active::before{
     scale:.9;rotate:-5deg;transition-duration:65ms
   }
@@ -296,10 +292,9 @@ html:is([data-wf-chat-app],[data-mark-app]) #page-chat .wf-chat-room-search>svg[
 }
 @media(hover:hover) and (prefers-reduced-motion:no-preference){
   html[data-mark-app]:not([data-wf-motion=reduced]) #wfAccountLock :is(button:enabled,summary):hover:not(:active) svg,
-  html:is([data-wf-chat-app],[data-mark-app]):not([data-wf-motion=reduced]) :is(#wfAccountLock,#page-chat,#wfChatAccess) :is(button:enabled,summary):hover:not(:active) svg{scale:1.07}
+  html:is([data-wf-chat-app],[data-mark-app]):not([data-wf-motion=reduced]) :is(#wfAccountLock,#page-chat,#wfChatAccess) :is(button:enabled,summary):where(:not(.wf-chat-back,.wf-chat-dock>button)):hover:not(:active) svg{scale:1.07}
 }
 @keyframes wow-item-enter{from{opacity:.56;translate:0 10px}to{opacity:1;translate:0 0}}
-@keyframes wow-dock-select{from{scale:.94}to{scale:1}}
 @keyframes wow-symbol-select{0%{scale:.91;translate:0 2px}58%{scale:1.09;translate:0 -2px}100%{scale:1;translate:0 0}}
 @media(forced-colors:active){
   html:is([data-wf-chat-app],[data-mark-app]) #page-chat .wf-chat-dock button[aria-current=page]{outline:2px solid Highlight;outline-offset:-3px}
@@ -311,7 +306,7 @@ html:is([data-wf-chat-app],[data-mark-app]) #page-chat .wf-chat-room-search>svg[
   width:48px;height:48px;min-width:48px;min-height:48px;display:grid;place-items:center;
   cursor:pointer;padding:0;margin:0;border:0;border-radius:50%;touch-action:manipulation;
   color:var(--wow-primary,#09746e);background:var(--card,#fff);
-  box-shadow:0 2px 9px #1839452b,0 8px 25px #18394514
+  box-shadow:0 2px 8px #0002
 }
 .wow-progress[hidden]{display:none!important}
 .wow-progress:focus-visible{outline:3px solid var(--wow-ink-blue,#236987);outline-offset:3px}
@@ -327,6 +322,11 @@ html[data-theme=dark] .wow-progress{color:var(--wow-ink-blue,#8dd6f4);background
 }
 @keyframes wow-progress-enter{from{opacity:.3;scale:.84}to{opacity:1;scale:1}}
 /* End scroll progress. */
+/* Keep the fixed left jump button clear of RTL counts and LTR avatars.
+   data-wow-scroll tracks actual overflow, not scroll position. */
+html:is([data-wf-chat-app],[data-mark-app]) #page-chat .wf-chat-side > .wf-chat-rooms[data-wow-scroll]{
+  padding-left:calc(max(10px,env(safe-area-inset-left,0px)) + 54px)
+}
 html:is([data-wf-chat-app],[data-mark-app]) #page-chat .wf-chat-side>.wow-progress{bottom:calc(var(--chat-dock-space,0px) + 12px)}
 html:is([data-wf-chat-app],[data-mark-app]) #page-chat .wf-chat-thread:has(>.wow-progress:not([hidden])) .wf-chat-paging{
   left:68px;right:10px;max-width:none;justify-content:flex-end;pointer-events:none
@@ -335,7 +335,7 @@ html:is([data-wf-chat-app],[data-mark-app]) #page-chat .wf-chat-thread:has(>.wow
 html:is([data-wf-chat-app],[data-mark-app]) #page-chat .wf-chat-paging button{pointer-events:auto}
 html:is([data-wf-chat-app],[data-mark-app]) #page-chat .wf-chat-thread:has(>.wow-progress:not([hidden])) .wf-chat-latest:not([data-jump-page]):not(:has(.wf-chat-latest-count)){display:none}
 html:is([data-wf-chat-app],[data-mark-app]) #page-chat .wf-chat .wf-chat-filters button{
-  min-height:44px;font-weight:640;display:inline-flex;align-items:center;justify-content:center;gap:5px;
+  min-height:44px;font-weight:650;display:inline-flex;align-items:center;justify-content:center;gap:5px;
   touch-action:manipulation;cursor:pointer;scroll-snap-align:start
 }
 /* Page the filters independently of the conversation list and keep a whole tab in every slot. */
@@ -395,10 +395,10 @@ html:is([data-wf-chat-app],[data-mark-app]) #page-chat .wf-chat .wow-clear-filte
   background:var(--wow-primary,#09746e);color:white;border:1px solid transparent
 }
 html:is([data-wf-chat-app],[data-mark-app]) #page-chat .wf-chat .wow-clear-filters{
-  margin:6px auto;min-height:44px;align-self:center;justify-self:center;cursor:pointer;border-radius:18px;padding:.55rem 1rem
+  margin:6px auto;min-height:44px;align-self:center;justify-self:center;cursor:pointer;border-radius:20px;padding:.55rem 1rem
 }
 html:is([data-wf-chat-app],[data-mark-app]) #page-chat .wow-filter-count:not([hidden]){
-  direction:ltr;display:inline-grid;place-items:center;box-sizing:border-box;flex:none;white-space:nowrap;border-radius:13px;min-width:20px;min-height:20px;padding:0 4px;
+  direction:ltr;display:inline-grid;place-items:center;box-sizing:border-box;flex:none;white-space:nowrap;border-radius:14px;min-width:20px;min-height:20px;padding:0 4px;
   background:var(--wow-primary,#09746e);color:white;font-size:12px;font-variant-numeric:tabular-nums
 }
 html:is([data-wf-chat-app],[data-mark-app]) #page-chat [aria-pressed=true] .wow-filter-count{background:white;color:#225b75}
@@ -512,7 +512,7 @@ html:is([data-wf-chat-app],[data-mark-app]) #page-chat .wow-draft-ideas:not(:emp
 html:is([data-wf-chat-app],[data-mark-app]) #page-chat .wow-draft-ideas button{
  display:inline-flex;align-items:center;justify-content:center;gap:5px;min-block-size:44px;flex:0 1 auto;min-inline-size:0;max-inline-size:100%;
  background:var(--chat-composer-field);color:var(--text);border:1px solid color-mix(in srgb,var(--chat-primary) 36%,transparent);
- border-radius:18px;line-height:1.4;font-size:.9rem;font-weight:600;white-space:normal;overflow-wrap:anywhere;
+ border-radius:20px;line-height:1.4;font-size:.9rem;font-weight:600;white-space:normal;overflow-wrap:anywhere;
  padding:5px 9px;touch-action:manipulation;font-variant-numeric:tabular-nums;
 }
 html:is([data-wf-chat-app],[data-mark-app]) #page-chat .wow-draft-ideas button[dir=ltr]{flex-shrink:0;max-inline-size:48%;unicode-bidi:isolate}

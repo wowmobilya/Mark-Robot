@@ -1616,11 +1616,30 @@
         root.document?.addEventListener?.('visibilitychange',resumePairing);
       }
     }
+    // An online event can arrive while a pageshow/focus restore is still
+    // waiting on the previous connection. Keep one wake-up through that
+    // attempt and its follow-up. Always re-read the current logout fence and
+    // rotating token through the normal recovery path.
+    let queuedOnline=null;
+    function resumeRemote(event,pending,recover){
+      if(!pending||event?.type!=='online')return recover();
+      if(queuedOnline)return pending;
+      const expected=generation;
+      const task=pending.then(()=>{
+        if(expected!==generation||session||lastError!=='NETWORK'||connection!=='offline'||
+           root.navigator?.onLine===false||root.document?.visibilityState==='hidden')return;
+        expire();
+        if(expected!==generation||expected===signingOutGeneration||session||
+           !(ownerEntry?remoteContinuation:memberTag))return;
+        return recover();
+      }).finally(()=>{if(queuedOnline===task)queuedOnline=null;});
+      queuedOnline=task;return task;
+    }
     if(ownerEntry){
-      const resume=()=>{if(root.navigator?.onLine===false||root.document?.visibilityState==='hidden')return;
+      const resume=event=>{if(root.navigator?.onLine===false||root.document?.visibilityState==='hidden')return;
         return ready.then(()=>{
           expire();
-          if(!session&&remoteContinuation)return recoverOwner();
+          if(!session&&remoteContinuation)return resumeRemote(event,recovering,recoverOwner);
           if(session&&pendingOwnerWrite?.generation===generation&&pendingOwnerWrite.source===remoteSource)rememberOwner();
         }).catch(()=>{});};
       for(const type of ['online','focus','pageshow'])root.addEventListener?.(type,resume);
@@ -1630,11 +1649,11 @@
       });
     }else if(employeeEntry||freshTarget){
       root.addEventListener?.('storage',event=>{if(event.key===memberKey||event.key===null)reconcileMember();});
-      const resume=()=>{if(root.navigator?.onLine===false||root.document?.visibilityState==='hidden')return;
+      const resume=event=>{if(root.navigator?.onLine===false||root.document?.visibilityState==='hidden')return;
         return ready.then(()=>{
           expire();
           if(session&&pendingMemberWrite)retryMemberPersistence();
-          if(!session&&(memberTag||retryMemberRead))return recoverMember();
+          if(!session&&(memberTag||retryMemberRead))return resumeRemote(event,memberRecovery,recoverMember);
           if(!session&&freshTarget)return pairOnDevice();
         }).catch(()=>{});};
       for(const type of ['online','focus','pageshow'])root.addEventListener?.(type,resume);

@@ -46,7 +46,7 @@
     piece:'قطعة|piece|parça|pièce|деталь',
     panels:'عدد الألواح|Panels cut|Levha sayısı|Nombre de panneaux|Количество листов',
     pieces:'عدد القطع|Pieces painted|Parça sayısı|Nombre de pièces|Количество деталей',
-    byModel:'الألواح المسجّلة حسب اسم الموديل · آخر 30 تسجيلًا|Panels by model name · last 30 records|Model adına göre levhalar · son 30 kayıt|Panneaux par nom de modèle · 30 dernières saisies|Листы по названию модели · последние 30 записей',
+    byModel:'الألواح حسب الموديل في آخر 30 تسجيلًا|Panels by model in the last 30 records|Son 30 kayıtta modele göre levhalar|Panneaux par modèle sur les 30 dernières saisies|Листы по моделям за последние 30 записей',
     actualPanels:'عدد الألواح الفعلي|Actual panels used|Kullanılan gerçek levha sayısı|Panneaux réellement utilisés|Фактическое число листов',
     quantity:'الكمية|Quantity|Miktar|Quantité|Количество',
     rate:'سعر الوحدة|Unit rate|Birim ücret|Tarif unitaire|Ставка за единицу',

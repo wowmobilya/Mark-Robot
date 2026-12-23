@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markaccounting",
-  "versionName": "1.0.102",
-  "versionCode": 103,
-  "sha256": "13aa9894ae724886acc7122f20037891be604bbb568a937dcbe77bfb51480923",
-  "size": 99272990,
-  "url": "/business-updates/releases/mark-accounting-103.apk",
+  "versionName": "1.0.103",
+  "versionCode": 104,
+  "sha256": "46841a972f5b286965c9e95eb55854f6b2f60a80be8b324795cf6a546b7b5190",
+  "size": 99278046,
+  "url": "/business-updates/releases/mark-accounting-104.apk",
   "channel": "test",
   "notes": {
-    "en": "A temporary storage error no longer clears a saved sign-in. Tablets use the system keyboard and long fair names wrap to another line. More space separates statement actions on tablets.",
-    "ar": "عند تعذّر قراءة التخزين مؤقتًا، يحتفظ التطبيق بجلسة الدخول. التابلت يستخدم لوحة النظام، وتلتف أسماء المعارض الطويلة إلى سطر جديد. وزادت المسافة بين أزرار كشف الحساب على التابلت.",
-    "tr": "Geçici bir depolama hatası kayıtlı oturumu artık silmez. Tabletlerde sistem klavyesi kullanılır ve uzun fuar adları alt satıra geçer. Tablette hesap ekstresi düğmeleri arasındaki boşluk artırıldı.",
-    "fr": "Une erreur de stockage passagère ne supprime plus la session enregistrée. La tablette utilise son clavier système et les noms des salons passent à la ligne. Sur tablette, les boutons du relevé sont plus espacés.",
-    "ru": "Временный сбой хранилища больше не удаляет сохранённый сеанс. На планшете используется системная клавиатура. Длинные названия выставок переносятся на новую строку. На планшете увеличены интервалы между кнопками выписки."
+    "en": "Aligned dashboard cards and clearer focus. A lost connection during sign-in is checked again when online.",
+    "ar": "انتظمت بطاقات الرئيسية وأصبح تحديد الحقول أوضح. يستأنف التطبيق التحقق عند عودة الاتصال أثناء الدخول.",
+    "tr": "Ana sayfa kartları hizalandı ve odak daha belirgin. Bağlantı geri gelince oturum yeniden kontrol edilir.",
+    "fr": "Cartes alignées et focus plus visible. La session est à nouveau vérifiée au retour du réseau.",
+    "ru": "Выровняли карточки и улучшили видимость фокуса. При возвращении сети сеанс проверяется повторно."
   }
 }

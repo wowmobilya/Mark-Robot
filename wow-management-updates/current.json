@@ -1,15 +1,15 @@
 {
   "packageName": "tr.com.wowfurniture.wowmanagement",
-  "versionCode": 59,
-  "versionName": "1.0.58",
-  "sha256": "6737ef2c362b82b7279e0d104547a1199410de2cfb874bae4044e15258f1fca6",
-  "size": 22746689,
+  "versionCode": 60,
+  "versionName": "1.0.59",
+  "sha256": "8694dd987f6921fd811d56120bbac1a6b408ce7d15920c4c3441ffc3cb94f82d",
+  "size": 22779457,
   "notes": {
-    "en": "A temporary storage error no longer clears the saved sign-in. Tablets use the system keyboard.",
-    "ar": "تبقى جلسة الدخول محفوظة عند تعذّر قراءة التخزين مؤقتًا، وتُستخدم لوحة مفاتيح النظام على التابلت.",
-    "tr": "Geçici depolama hatalarında oturum korunur. Tabletlerde sistem klavyesi kullanılır.",
-    "fr": "La session est conservée en cas d’erreur de stockage passagère. La tablette utilise le clavier du système.",
-    "ru": "Временная ошибка хранилища не удаляет сохранённый сеанс. На планшетах используется системная клавиатура."
+    "en": "Redesigned dashboard and team controls. The owner taps Update per app for parallel downloads and confirms each install.",
+    "ar": "واجهة جديدة للرئيسية والفريق والأجهزة. يضغط المالك «تحديث» لكل تطبيق يختاره لتنزيلها بالتوازي ويؤكّد كل تثبيت.",
+    "tr": "Ana sayfa ve ekip araçları yenilendi. Şirket sahibi seçtiği her uygulamada Güncelle’ye dokunur. İndirmeler paraleldir, kurulumlar ayrı onaylanır.",
+    "fr": "Accueil et gestion de l’équipe repensés. Le propriétaire choisit « Mettre à jour » par application. Téléchargements simultanés, installations confirmées séparément.",
+    "ru": "Обновили главную и управление командой. Владелец нажимает «Обновить» у нужных приложений. Загрузки идут параллельно, установка подтверждается отдельно."
   },
-  "url": "https://markrobot.wowfurniture.com.tr/wow-management-updates/releases/wow-management-59.apk"
+  "url": "https://markrobot.wowfurniture.com.tr/wow-management-updates/releases/wow-management-60.apk"
 }

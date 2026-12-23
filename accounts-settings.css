@@ -11,21 +11,21 @@
   .wf-accounts .btn { min-block-size:44px; max-inline-size:100%; padding:10px 14px; white-space:normal; overflow-wrap:anywhere; font-size:13px; line-height:1.5; }
   .wf-accounts :is(button,input,select,textarea,summary):focus-visible { outline:2px solid var(--brand-primary,var(--gold2)); outline-offset:3px; }
   .wf-accounts :is(button,input,select,textarea):disabled { cursor:not-allowed; opacity:.55; }
-  .wf-accounts .fi { inline-size:100%; min-inline-size:0; min-block-size:44px; padding:10px 12px; border:1px solid var(--border); border-radius:11px; background:var(--input); color:var(--text); font-size:16px; line-height:1.5; }
+  .wf-accounts .fi { inline-size:100%; min-inline-size:0; min-block-size:44px; padding:10px 12px; border:1px solid var(--border); border-radius:12px; background:var(--input); color:var(--text); font-size:16px; line-height:1.5; }
   .wf-accounts textarea.fi { resize:vertical; }
   .wf-accounts [hidden] { display:none!important; }
   .wf-account-icon { display:inline-flex; align-items:center; justify-content:center; flex:none; inline-size:24px; block-size:24px; color:var(--brand-primary,var(--gold2)); }
   .wf-account-icon svg { inline-size:100%; block-size:100%; }
   .wf-accounts .btn-p > .wf-account-icon { color:inherit; }
   #wf-settings-tab-accounts > .wf-account-icon { inline-size:26px; block-size:26px; }
-  .wf-account-scope { display:flex; align-items:flex-start; gap:10px; margin-block-end:20px; padding:12px 14px; border:1px solid var(--border); border-radius:13px; background:var(--input); }
+  .wf-account-scope { display:flex; align-items:flex-start; gap:10px; margin-block-end:20px; padding:12px 14px; border:1px solid var(--border); border-radius:var(--wow-control-radius,14px); background:var(--input); }
   .wf-account-scope p { margin:0; color:var(--text2); font-size:13px; }
   .wf-account-scope .wf-account-icon { inline-size:20px; block-size:20px; margin-block-start:2px; }
-  .wf-account-notice { margin:0 0 16px; padding:12px 14px; border:1px solid var(--border); border-radius:11px; background:var(--card); font-size:14px; }
+  .wf-account-notice { margin:0 0 16px; padding:12px 14px; border:1px solid var(--border); border-radius:12px; background:var(--card); font-size:14px; }
   .wf-account-notice[data-error="true"] { border-color:var(--red,var(--text)); }
   .wf-account-muted { display:block; color:var(--text2); font-size:12px; line-height:1.7; }
   .wf-account-toolbar { display:grid; grid-template-columns:minmax(180px,1fr) minmax(140px,.48fr) auto; align-items:end; gap:12px; }
-  .wf-account-device-card { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:12px; margin-block:16px; padding:16px; border:1px solid var(--border); border-radius:15px; background:var(--card); }
+  .wf-account-device-card { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:12px; margin-block:16px; padding:16px; border:1px solid var(--border); border-radius:var(--wow-control-radius,14px); background:var(--card); }
   .wf-account-device-card h3,.wf-account-device-card p { margin:0; }
   .wf-account-device-card h3 { margin-block-end:4px; }
   .wf-account-device-handoff > p,.wf-account-device-handoff > [role="status"] { grid-column:1/-1; }
@@ -35,16 +35,15 @@
   .wf-account-wide { grid-column:1/-1; }
   .wf-account-list-count { margin:16px 0 10px; color:var(--text2); font-size:12px; }
   .wf-account-list { display:grid; gap:12px; margin-block-end:16px; }
-  .wf-account-row { display:grid; grid-template-columns:minmax(180px,1.2fr) minmax(130px,.7fr) auto; align-items:center; gap:12px 16px; padding:16px; border:1px solid var(--border); border-radius:15px; background:var(--card); }
+  .wf-account-row { display:grid; grid-template-columns:minmax(180px,1.2fr) minmax(130px,.7fr) auto; align-items:center; gap:12px 16px; padding:16px; border:1px solid var(--border); border-radius:var(--wow-control-radius,14px); background:var(--card); }
   .wf-account-row-identity { display:flex; align-items:center; gap:12px; min-inline-size:0; }
   .wf-account-row-identity > div { min-inline-size:0; }
   .wf-account-row h3 { margin:0 0 3px; font-size:15px; }
-  .wf-account-avatar { display:grid; place-items:center; flex:0 0 42px; inline-size:42px; block-size:42px; border:1px solid var(--border); border-radius:13px; background:var(--input); color:var(--brand-primary,var(--gold2)); font-size:16px; font-weight:750; }
+  .wf-account-avatar { display:grid; place-items:center; flex:0 0 42px; inline-size:42px; block-size:42px; border:1px solid var(--border); border-radius:var(--wow-control-radius,14px); background:var(--input); color:var(--brand-primary,var(--gold2)); font-size:16px; font-weight:750; }
   .wf-account-username { display:block; max-inline-size:100%; color:var(--text2); font-size:13px; line-height:1.5; overflow-wrap:anywhere; }
   .wf-account-row-meta { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
   .wf-account-role { color:var(--text2); font-size:12px; }
-  .wf-account-badge { display:inline-flex; align-items:center; gap:6px; padding:4px 9px; border:1px solid var(--border); border-radius:7px; background:var(--input); color:var(--text2); font-size:11px; line-height:1.6; white-space:normal; }
-  .wf-account-badge::before { content:""; flex:none; inline-size:6px; block-size:6px; border-radius:50%; background:currentColor; }
+  .wf-account-badge { display:inline-flex; align-items:center; gap:6px; padding:4px 9px; border:1px solid var(--border); border-radius:8px; background:var(--input); color:var(--text2); font-size:11px; line-height:1.6; white-space:normal; }
   .wf-account-badge[data-status="active"] { color:var(--green,var(--brand-primary)); }
   .wf-account-badge:is([data-status="revoked"],[data-status="expired"],[data-status="deleted"]) { color:var(--red,var(--text2)); }
   .wf-account-metrics { display:flex; flex-wrap:wrap; gap:7px 13px; grid-column:1/3; }
@@ -52,7 +51,7 @@
   .wf-account-metric b { color:var(--text); font-size:14px; }
   .wf-account-last { grid-column:1/3; margin:0; color:var(--text2); font-size:11px; }
   .wf-account-row > .btn { grid-column:3; grid-row:1/4; }
-  .wf-account-empty { display:flex; flex-direction:column; align-items:center; gap:12px; padding:32px 18px; border:1px dashed var(--border); border-radius:15px; text-align:center; }
+  .wf-account-empty { display:flex; flex-direction:column; align-items:center; gap:12px; padding:32px 18px; border:1px dashed var(--border); border-radius:var(--wow-control-radius,14px); text-align:center; }
   .wf-account-empty p,.wf-account-empty h3 { margin:0; }
   .wf-account-empty > .wf-account-icon { inline-size:34px; block-size:34px; }
   .wf-account-editor-head { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin-block-end:20px; }
@@ -61,11 +60,11 @@
   .wf-account-editor { display:grid; gap:22px; }
   .wf-account-form-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
   .wf-account-form-grid > p { margin:0; }
-  .wf-account-password { display:flex; align-items:stretch; min-inline-size:0; border:1px solid var(--border); border-radius:11px; background:var(--input); overflow:hidden; }
+  .wf-account-password { display:flex; align-items:stretch; min-inline-size:0; border:1px solid var(--border); border-radius:12px; background:var(--input); overflow:hidden; }
   .wf-account-password > .fi { flex:1 1 0; min-inline-size:0; border:0; background:transparent; border-radius:0; }
   .wf-account-password > .btn { flex:0 0 auto; min-inline-size:52px; padding:8px 10px; border:0; border-inline-start:1px solid var(--border); border-radius:0; background:transparent; box-shadow:none; color:var(--brand-primary,var(--gold2)); font-size:12px; }
   .wf-account-editor-actions { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:10px; }
-  .wf-account-permissions,.wf-account-preview,.wf-account-details,.wf-account-sessions,.wf-account-lifecycle,.wf-account-activity { min-inline-size:0; padding:18px; border:1px solid var(--border); border-radius:15px; background:var(--card); }
+  .wf-account-permissions,.wf-account-preview,.wf-account-details,.wf-account-sessions,.wf-account-lifecycle,.wf-account-activity { min-inline-size:0; padding:18px; border:1px solid var(--border); border-radius:var(--wow-control-radius,14px); background:var(--card); }
   .wf-accounts > :is(.wf-account-preview,.wf-account-details,.wf-account-sessions,.wf-account-lifecycle,.wf-account-activity) { margin-block-start:16px; }
   .wf-account-permissions > p { margin:0 0 14px; }
   .wf-account-customized { display:inline-flex; color:var(--brand-primary,var(--gold2)); font-size:12px; }
@@ -79,7 +78,7 @@
     box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--brand-primary,var(--gold2)) 68%,var(--border));
     color:var(--text);font-weight:700;
   }
-  .wf-account-permission-cell {border-radius:10px}
+  .wf-account-permission-cell {border-radius:12px}
   .wf-account-permission-cell:focus-within {outline:2px solid var(--brand-primary,var(--gold2));outline-offset:2px}
   @media (prefers-reduced-motion:no-preference) {
     .wf-account-permission-cell {transition:background-color .14s ease,box-shadow .14s ease}
@@ -99,7 +98,7 @@
   .wf-account-unavailable { font-size:15px; }
   .wf-account-owner-note { margin:0; padding:10px 0; color:var(--text2); font-size:12px; }
   .wf-account-preview-metrics { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:8px; margin-block-end:16px; }
-  .wf-account-preview-metrics > div { display:flex; flex-direction:column; align-items:center; gap:4px; padding:11px 5px; border:1px solid var(--border); border-radius:10px; background:var(--input); }
+  .wf-account-preview-metrics > div { display:flex; flex-direction:column; align-items:center; gap:4px; padding:11px 5px; border:1px solid var(--border); border-radius:12px; background:var(--input); }
   .wf-account-preview-metrics strong { color:var(--brand-primary,var(--gold2)); font-size:20px; line-height:1.4; }
   .wf-account-preview-metrics span { color:var(--text2); font-size:11px; line-height:1.5; overflow-wrap:anywhere; text-align:center; }
   .wf-account-allowed { display:grid; gap:0; }
@@ -107,7 +106,7 @@
   .wf-account-allowed > div:last-child { border-block-end:0; }
   .wf-account-allowed strong { font-size:12px; line-height:1.7; }
   .wf-account-permission-tags { display:flex; flex-wrap:wrap; gap:5px; }
-  .wf-account-permission-tags > span { padding:3px 7px; border:1px solid var(--border); border-radius:6px; background:var(--input); color:var(--text2); font-size:11px; line-height:1.6; }
+  .wf-account-permission-tags > span { padding:3px 7px; border:1px solid var(--border); border-radius:8px; background:var(--input); color:var(--text2); font-size:11px; line-height:1.6; }
   .wf-account-hidden { margin-block-start:12px; padding-block-start:10px; border-block-start:1px solid var(--border); }
   .wf-account-hidden > summary { min-block-size:44px; padding:10px 0; color:var(--text2); font-size:12px; line-height:1.6; cursor:pointer; }
   .wf-account-detail-head { display:flex; flex-wrap:wrap; align-items:center; gap:12px; }
@@ -158,12 +157,12 @@
     .wf-account-toolbar > .btn { justify-self:stretch; }
     .wf-account-field { gap:6px; }
     .wf-account-row { gap:10px; padding:13px; }
-    .wf-account-avatar { flex-basis:36px; inline-size:36px; block-size:36px; border-radius:10px; font-size:14px; }
+    .wf-account-avatar { flex-basis:36px; inline-size:36px; block-size:36px; border-radius:12px; font-size:14px; }
     .wf-account-row-identity { gap:9px; }
     .wf-account-row > .btn { padding:8px 10px; font-size:12px; }
     .wf-account-editor-head { align-items:flex-start; }
     .wf-account-editor-head > .btn { inline-size:100%; }
-    .wf-account-permissions,.wf-account-preview,.wf-account-details,.wf-account-sessions,.wf-account-lifecycle,.wf-account-activity { padding:13px; border-radius:13px; }
+    .wf-account-permissions,.wf-account-preview,.wf-account-details,.wf-account-sessions,.wf-account-lifecycle,.wf-account-activity { padding:13px; border-radius:var(--wow-control-radius,14px); }
     .wf-account-preview-metrics { grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; }
     .wf-account-preview-metrics > div { padding:8px 4px; }
     .wf-account-preview-metrics strong { font-size:18px; }
@@ -180,7 +179,7 @@
   .wf-accounts details.wf-account-scope summary {display:flex;gap:7px;align-items:center;width:fit-content;min-height:44px;padding-inline:6px;font-size:.86rem;color:var(--text2);cursor:pointer}
   .wf-accounts details.wf-account-scope summary::after {content:"";width:7px;height:7px;margin-inline:3px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg) translateY(-2px)}
   .wf-accounts details.wf-account-scope[open] summary::after {transform:rotate(225deg)}
-  .wf-accounts details.wf-account-scope p {padding:10px 12px;background:var(--input);border-radius:14px}
+  .wf-accounts details.wf-account-scope p {padding:10px 12px;background:var(--input);border-radius:var(--wow-control-radius,14px)}
   .wf-accounts .wf-account-notice,.wf-login-feedback,.wf-account-row[data-recent] {
     border:1px solid var(--border);border-color:color-mix(in srgb,var(--sub-accent,var(--brand-primary,var(--gold2))) 48%,var(--border));
     background:color-mix(in srgb,var(--sub-accent,var(--brand-primary,var(--gold2))) 10%,var(--card));border-radius:16px
@@ -194,7 +193,7 @@
   .wf-login-feedback bdi,.wf-accounts .wf-purge-login {overflow-wrap:anywhere;unicode-bidi:isolate;font-weight:750}
   .wf-accounts input[aria-invalid=true] {border-color:var(--red,#cc4141)}
   .wf-accounts .wf-staff-purge {grid-column:1/-1;min-inline-size:0;margin-block:8px 15px;scroll-margin-block:10px}
-  .wf-accounts .wf-purge-login {display:inline-block;border:1px solid var(--border);background:var(--card);padding:5px 12px;border-radius:9px;font-size:1rem;max-width:100%;margin-block:4px 9px}
+  .wf-accounts .wf-purge-login {display:inline-block;border:1px solid var(--border);background:var(--card);padding:5px 12px;border-radius:8px;font-size:1rem;max-width:100%;margin-block:4px 9px}
   .wf-staff-purge .wf-account-field {margin-bottom:12px}
   .wf-accounts .wf-purge-consent {display:flex;align-items:center;gap:12px;min-height:48px;border:1px solid var(--border);border-radius:12px;padding:10px 12px;margin:0 0 14px;line-height:1.55;font-weight:650;cursor:pointer;background:var(--card);color:var(--text)}
   .wf-accounts .wf-purge-consent:has(input:checked) {border-color:#cb4251;background:color-mix(in srgb,#cb4251 8%,var(--card))}
@@ -202,17 +201,23 @@
   .wf-accounts .wf-purge-consent:focus-within {outline:2px solid currentColor;outline-offset:3px}
   .wf-accounts .wf-staff-purge .wf-account-danger:not(:disabled){color:white;background:#b52532;border:1px solid #b52532}
   .wf-accounts .wf-staff-form .wf-account-form-grid,.wf-accounts:has(>details.wf-account-scope) .wf-account-toolbar {
-    padding:clamp(10px,3vw,18px);background:var(--card);border:1px solid var(--border);border-radius:18px;gap:14px
+    padding:clamp(10px,3vw,18px);background:var(--card);border:1px solid var(--border);border-radius:20px;gap:14px
   }
   .wf-accounts .wf-staff-form h4.wf-staff-caption {display:flex;align-items:center;gap:9px;color:var(--sub-ink,var(--text));margin:0;font-size:1rem}
   .wf-staff-caption:not(:first-child) {padding-top:14px;border-top:1px solid var(--border)}
-  .wf-accounts .wf-staff-caption .wf-account-icon {display:grid;place-items:center;background:color-mix(in srgb,var(--sub-accent) 12%,var(--card));color:inherit;width:32px;height:32px;border-radius:11px;padding:6px}
-  .wf-staff-form .wf-account-field>.fi,.wf-staff-form .wf-account-password {min-height:46px;border-radius:13px}
+  .wf-accounts .wf-staff-caption .wf-account-icon {display:grid;place-items:center;background:color-mix(in srgb,var(--sub-accent) 12%,var(--card));color:inherit;width:32px;height:32px;border-radius:12px;padding:6px}
+  .wf-staff-form .wf-account-field>.fi,.wf-staff-form .wf-account-password {min-height:46px;border-radius:var(--wow-control-radius,14px)}
   .wf-staff-form .wf-account-password:focus-within {outline:2px solid var(--sub-ink);outline-offset:2px}
-  .wf-staff-form .wf-account-password .fi:focus {outline:0}
+  .wf-staff-form .wf-account-password .fi:focus-visible {
+    outline:2px solid var(--sub-ink);outline-offset:-3px
+  }
+  .wf-staff-form .wf-account-password:has(.fi:focus-visible) {outline-color:transparent}
+  @media(forced-colors:active){
+    .wf-staff-form .wf-account-password .fi:focus-visible {outline-color:Highlight}
+  }
   .wf-accounts .wf-staff-form .wf-account-editor-actions {
     display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);padding:8px;
-    background:var(--card);border:1px solid var(--border);border-radius:18px;
+    background:var(--card);border:1px solid var(--border);border-radius:20px;
   }
   .wf-accounts .wf-staff-form .wf-account-editor-actions .btn {width:100%;min-width:0;min-height:46px;font-size:.94rem}
   .wf-accounts .wf-staff-form .wf-account-editor-actions .btn-p {color:#fff;background:var(--sub-accent)}
@@ -234,7 +239,7 @@
 @media screen {
   .wf-accounts .wf-staff-create {min-inline-size:0;grid-template-columns:minmax(0,1fr);gap:12px}
   .wf-accounts .wf-staff-create > section {
-    min-inline-size:0;padding:clamp(10px,3vw,18px);border-radius:18px;
+    min-inline-size:0;padding:clamp(10px,3vw,18px);border-radius:20px;
     scroll-margin-block-start:3px;
   }
   .wf-accounts .wf-staff-create > section:focus-visible {outline:2px solid var(--sub-ink);outline-offset:2px}
@@ -244,11 +249,8 @@
   .wf-accounts .wf-staff-create :is(.wf-account-permissions,.wf-account-preview) > h4.wf-staff-caption {margin-block-end:12px}
   .wf-staff-create .wf-account-field > span:first-child {color:var(--text);font-size:clamp(14px,.89rem,18px)}
   .wf-staff-create .wf-account-field:focus-within > span:first-child {color:var(--sub-ink)}
-  .wf-staff-create .wf-account-field {--wf-required-dot:none}
-  .wf-staff-create .wf-account-field:has(:required) {--wf-required-dot:""}
-  .wf-staff-create .wf-account-field > span:first-child::after {
-  content:var(--wf-required-dot);display:inline-block;inline-size:6px;block-size:6px;border-radius:50%;
-    background:var(--sub-ink);vertical-align:middle;margin-inline-start:6px
+  .wf-staff-create .wf-account-field:has(:required) > span:first-child::after {
+    content:"*";font-size:1em;font-weight:700;color:var(--sub-ink);margin-inline-start:.35em
   }
   .wf-accounts .wf-staff-create .wf-account-password > .btn {
     color:var(--sub-ink);background:color-mix(in srgb,var(--sub-accent) 9%,var(--card));
@@ -258,7 +260,7 @@
   .wf-staff-create .wf-account-password > .btn:focus-visible {outline:2px solid var(--sub-ink);outline-offset:-3px}
   .wf-staff-create .wf-account-password > .btn[aria-pressed=true] {text-decoration:underline;text-underline-offset:4px}
   .wf-staff-create .wf-staff-password-status {
-    padding:7px 10px;border-radius:10px;font-size:.86rem;line-height:1.5;
+    padding:7px 10px;border-radius:12px;font-size:.86rem;line-height:1.5;
     color:color-mix(in srgb,#d53338 54%,var(--text));background:color-mix(in srgb,#d53338 8%,var(--card))
   }
   .wf-staff-create .wf-staff-password-status[data-wf-account-text=passwordsMatch] {

@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markshowroom",
-  "versionName": "1.0.97",
-  "versionCode": 98,
-  "sha256": "9457ca5f8ac4f82eae3c9a267b50f52c10bf71b5ccd0980fedb18d41f2924f6e",
-  "size": 99254890,
-  "url": "/business-updates/releases/mark-showroom-98.apk",
+  "versionName": "1.0.98",
+  "versionCode": 99,
+  "sha256": "c4d1cbab5a52c6ef344f1cc8275954d23800c3469d1e39c316db88a3f7da0dd9",
+  "size": 99259950,
+  "url": "/business-updates/releases/mark-showroom-99.apk",
   "channel": "test",
   "notes": {
-    "en": "Saved sign-in survives temporary storage errors. Long fair names wrap even with larger text. More space separates statement actions on tablets.",
-    "ar": "يحافظ التطبيق على جلسة الدخول عند تعذّر قراءة التخزين مؤقتًا، وتظهر أسماء المعارض الطويلة على أكثر من سطر عند تكبير الخط. وزادت المسافة بين أزرار كشف الحساب على التابلت.",
-    "tr": "Geçici depolama hatalarında oturum korunur. Uzun fuar adları, büyük yazı tipiyle de alt satıra geçer. Tablette hesap ekstresi düğmeleri arasındaki boşluk artırıldı.",
-    "fr": "La session est conservée en cas d’erreur de stockage passagère. Les noms des salons passent à la ligne même avec un texte agrandi. Sur tablette, les boutons du relevé sont plus espacés.",
-    "ru": "При временной ошибке хранилища сеанс сохраняется. Длинные названия выставок переносятся на новую строку даже при крупном шрифте. На планшете увеличены интервалы между кнопками выписки."
+    "en": "Sales cards line up even with large text. Faster touch feedback and automatic session checks after reconnecting.",
+    "ar": "تتساوى بطاقات المبيعات حتى مع تكبير النص، وتستجيب الأزرار فور اللمس ويُعاد فحص الجلسة عند عودة الاتصال.",
+    "tr": "Büyük metinlerde bile satış kartları hizalı. Dokunma geri bildirimi daha hızlı. Bağlantı gelince oturum kontrol edilir.",
+    "fr": "Les cartes de vente restent alignées avec du texte agrandi. Retour tactile plus rapide et vérification de session à la reconnexion.",
+    "ru": "Карточки продаж выровнены и при крупном шрифте. Быстрый отклик кнопок и проверка сеанса при возвращении сети."
   }
 }

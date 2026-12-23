@@ -53,6 +53,7 @@ test('chat attachment composer, server vote updates, saved results and accessibl
   assert.deepEqual(writes.slice(2).map(x=>[x.choice,x.revision]),[['yes',0],['no',1]]);
   assert.match(await card.getByRole('button',{name:/^No/}).textContent(),/100%/);
   assert.equal(await card.locator('.wf-poll-fill').first().evaluate(node=>getComputedStyle(node).transitionDuration),'0s');
+  assert.deepEqual(await card.locator('.wf-poll-fill').evaluateAll(nodes=>nodes.map(n=>[n.style.transform,n.getAnimations().length])),[['scaleX(0)',0],['scaleX(1)',0]]);
   await page.emulateMedia({reducedMotion:'no-preference'});
   await page.evaluate(()=>{
     const animate=Element.prototype.animate;fixture.animations=[];
@@ -63,7 +64,24 @@ test('chat attachment composer, server vote updates, saved results and accessibl
     fixture.items[0].poll.yes=3;dispatchEvent(new Event('online'));
   });
   await card.getByRole('button',{name:/Yes.*75%/}).waitFor();
-  assert.equal(await page.evaluate(()=>fixture.animations.some(frames=>frames[1].width==='75%')),true);
+  assert.equal(await page.evaluate(()=>fixture.animations.some(([start,end])=>start.transform==='scaleX(0)'&&end.transform==='scaleX(0.75)')),true);
+  const fill=card.locator('.wf-poll-fill').first();
+  await fill.evaluate(async node=>{await Promise.all(node.getAnimations().map(a=>a.finished));});
+  for(const dir of ['ltr','rtl']){
+    const output=await fill.evaluate((n,d)=>{
+      n.parentElement.dir=d;
+      const r=n.getBoundingClientRect(),track=n.parentElement.getBoundingClientRect();
+      return [r.width/track.width,Math.abs(r[d==='rtl'?'right':'left']-track[d==='rtl'?'right':'left'])];
+    },dir);
+    assert.ok(Math.abs(output[0]-.75)<.01&&output[1]<1,dir+' fill aligns to logical start');
+  }
+  await page.evaluate(()=>{
+    document.documentElement.dataset.wfMotion='reduced';
+    fixture.animations=[];fixture.items[0].poll.yes=1;dispatchEvent(new Event('online'));
+  });
+  await card.getByRole('button',{name:/Yes.*50%/}).waitFor();
+  assert.deepEqual(await page.evaluate(()=>fixture.animations),[]);
+  assert.equal(await fill.evaluate(n=>n.style.transform),'scaleX(0.5)');
   await page.evaluate(()=>{fixture.instance.dispose();fixture.offline=true;fixture.instance=fixture.mount();});
   await card.getByText('Connect to vote.').waitFor();
   assert.equal(await card.getByRole('button',{name:/^No/}).getAttribute('aria-pressed'),'true');

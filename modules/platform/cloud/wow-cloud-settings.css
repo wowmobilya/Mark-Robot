@@ -10,7 +10,7 @@
   .wf-cloud-icon { display:inline-flex; align-items:center; justify-content:center; inline-size:27px; block-size:27px; flex:none; color:var(--brand-primary,var(--gold2,#3f7c94)); }
   .wf-cloud-icon svg { inline-size:100%; block-size:100%; }
   .wf-cloud-header > .wf-cloud-icon { inline-size:56px; block-size:56px; padding:13px; border:1px solid var(--border); border-radius:17px; background:var(--input); }
-  .wf-cloud-scope { padding:15px 17px; margin-block-end:18px; border:1px solid var(--border); border-inline-start:3px solid var(--brand-primary,var(--gold2,#3f7c94)); border-radius:13px; background:var(--input); }
+  .wf-cloud-scope { padding:15px 17px; margin-block-end:18px; border:1px solid var(--border); border-radius:var(--wow-control-radius,14px); background:var(--input); background:color-mix(in srgb,var(--brand-primary,var(--gold2,#3f7c94)) 8%,var(--card)); }
   .wf-cloud-scope strong { display:block; font-size:15px; }
   .wf-cloud-scope p { margin:5px 0 0; color:var(--text2); font-size:14px; line-height:1.7; }
   .wf-cloud-metrics { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }

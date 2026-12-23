@@ -50,6 +50,7 @@
   send:['نشر الحالة','Post status','Durumu paylaş','Publier','Опубликовать'],
   posting:['جارٍ نشر الحالة…','Posting status…','Paylaşılıyor…','Publication…','Публикация…'],
   posted:['نُشرت الحالة','Status posted','Durum paylaşıldı','Statut publié','Статус опубликован'],
+  fileLimit:['الحد الأقصى 20 ميغابايت','Up to 20 MB','En fazla 20 MB','20 Mo maximum','До 20 МБ'],
   invalid:['اختر ملفًا مدعومًا حتى 20 ميغابايت','Choose a supported file up to 20 MB','En fazla 20 MB boyutunda desteklenen bir dosya seçin','Choisissez un fichier compatible de 20 Mo maximum','Выберите поддерживаемый файл до 20 МБ'],
   quota:['بلغت حد نشر الحالات خلال 24 ساعة. حاول لاحقًا.','You reached the 24-hour posting limit. Try again later.','24 saatlik paylaşım sınırına ulaştınız. Daha sonra tekrar deneyin.','Limite de publication sur 24 h atteinte. Réessayez plus tard.','Лимит публикаций за 24 часа исчерпан. Попробуйте позже.'],
   refresh:['تحديث','Refresh','Yenile','Actualiser','Обновить'],
@@ -810,7 +811,8 @@
    if(!postAllowed())return list();
    const {body,version}=panel('compose',t('add'),()=>list());
    const preview=el('div','preview'),choices=el('div','choices'),caption=el('textarea');
-   const sources=el('div','sources'),tools=el('div','media-actions'),hint=el('small','formats','JPG · PNG · WebP · MP4 · WebM · 20 MB');
+   const sources=el('div','sources'),tools=el('div','media-actions'),hint=el('small','formats',t('fileLimit'));
+   hint.prepend(el('bdi',null,'JPG, PNG, WebP, MP4, WebM'),el('br'));
    sources.setAttribute('role','group');sources.setAttribute('aria-label',t('choose'));
    choices.setAttribute('role','group');choices.setAttribute('aria-label',t('category'));
    caption.placeholder=t('caption');caption.setAttribute('aria-label',t('caption'));caption.maxLength=500;caption.rows=3;caption.dir='auto';

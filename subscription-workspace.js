@@ -76,6 +76,14 @@
     newer:['تحديث متاح','Update available','Güncelleme var','Mise à jour disponible','Доступно обновление'],
     latest:['محدّث','Up to date','Güncel','À jour','Обновлено'],
     noVersion:['تعذّر فحص التحديث','Update check unavailable','Güncelleme denetlenemedi','Vérification impossible','Не удалось проверить обновление'],
+    transferCheck:['جارٍ الفحص','Checking','Denetleniyor','Vérification','Проверка'],
+    transferLoad:['جارٍ التنزيل','Downloading','İndiriliyor','Téléchargement','Загрузка'],
+    transferVerify:['فحص الملف','Verifying file','Dosya doğrulanıyor','Vérification du fichier','Проверка файла'],
+    transferReady:['جاهز للتثبيت','Ready to install','Yüklemeye hazır','Prêt à installer','Готово к установке'],
+    transferInstall:['تثبيت','Install','Yükle','Installer','Установить'],
+    transferRetry:['إعادة المحاولة','Retry','Tekrar dene','Réessayer','Повторить'],
+    transferFailed:['تعذّر التنزيل','Download failed','İndirilemedi','Échec du téléchargement','Сбой загрузки'],
+    transferHint:['اضغط «تحديث» لكل برنامج تريده. يمكنك تنزيل أكثر من تحديث معًا، ثم تثبيت كل برنامج على حدة.','Tap Update for each app you want. Downloads can run together. Install each separately.','İstediğiniz her uygulamada Güncelle’ye dokunun. Aynı anda indirip ayrı ayrı yükleyebilirsiniz.','Touchez Mettre à jour pour chaque app souhaitée. Les téléchargements peuvent être simultanés. Installez les apps séparément.','Нажмите «Обновить» у нужных приложений. Обновления загружаются одновременно, а устанавливаются по отдельности.'],
     updateNow:['تحديث','Update','Güncelle','Mettre à jour','Обновить'],
     checkApps:['التحقق من التطبيقات','Check apps','Uygulamaları denetle','Vérifier les applications','Проверить приложения'],
     checkFailed:['تعذّر التحقق. اضغط زر التحديث.','Could not check. Tap refresh.','Kontrol edilemedi. Yenileyin.','Échec de vérification. Actualisez.','Ошибка проверки. Обновите список.'],
@@ -104,6 +112,7 @@
     scan:'M3 9V5q0-2 2-2h4m6 0h4q2 0 2 2v4m0 6v4q0 2-2 2h-4m-6 0H5q-2 0-2-2v-4m4-8h3v3H7zm7 0h3v3h-3zM7 14h3v3H7zm7 1h1m2 2h.1',
     device:'M9 3h6q3 0 3 3v12q0 3-3 3H9q-3 0-3-3V6q0-3 3-3ZM11 17h2',
     card:'M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2ZM3 10h18M7 15h3',
+    verified:'M4 12l5 5L20 6',
     refresh:'M20 9a8 8 0 0 0-14-2L3 10m0-6v6h6m-5 5a8 8 0 0 0 14 2l3-3m0 6v-6h-6',
     users:'M3 20v-2a4 4 0 0 1 4-4h5a4 4 0 0 1 4 4v2M13 7a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0M18 5a3 3 0 0 1 0 6m0 3q4 0 4 6',
     close:'M6 6l12 12M6 18 18 6',add:'M12 5v14M5 12h14',yes:'m4 12 5 5L20 6',back:'M20 12H4m7-7-7 7 7 7'
@@ -689,11 +698,100 @@
         management:['/wow-management-updates/current.json','wowmanagement']
       };
       // Installation is independent from update metadata. Keep Open available even on a slow connection.
+      // Only new native Management builds advertise this protocol. A gesture
+      // selects one immutable offer. Polling is read-only and never retries a download.
+      const offers=new Map();
+      const hint=node('p','wf-phone-feedback',t('transferHint'));
+      const announcer=node('span','wf-transfer-notice');
+      announcer.setAttribute('role','status');
+      announcer.setAttribute('aria-atomic','true');
+      hint.hidden=true;summary.after(hint,announcer);
+      let parallel=false,watch=0,lastSnapshot=null;
+      const busyPhase=phase=>phase==='confirming'||phase==='checking'||phase==='loading'||phase==='verifying';
+      function draw(item,phase,pct=0){
+        if(item.phase===phase&&item.pct===pct)return;
+        const {button,caption,action,title}=item;
+        item.phase=phase;item.pct=pct;
+        const inflight=busyPhase(phase);
+        const label=({confirming:'transferVerify',checking:'transferCheck',loading:'transferLoad',verifying:'transferVerify',
+          ready:'transferReady',failed:'transferFailed'})[phase];
+        const message=label?t(label):t('newer');
+        const call=inflight?(phase==='loading'?pct+'%':'…'):t(phase==='ready'?'transferInstall':phase==='failed'?'transferRetry':'updateNow');
+        if(item.message!==message){
+          caption.firstChild.nodeValue=(item.id==='management'?title+' · ':'')+message+' ';
+          const glyph=phase==='ready'?'verified':phase==='failed'?'refresh':'install';
+          const shape=button.querySelector('.wf-sub-icon path');
+          if(shape)shape.setAttribute('d',paths[glyph]);
+          item.message=message;
+        }
+        action.textContent=call;
+        button.dataset.phase=phase;
+        if(phase==='ready'||phase==='failed'){
+          announcer.textContent=title+' · '+message;
+        }
+        button.style.setProperty('--wf-transfer',String(pct/100));
+        button.setAttribute('aria-label',[title,item.name,message,call].join(' · '));
+        button.setAttribute('aria-busy',String(inflight));
+        button.setAttribute('aria-disabled',String(inflight));
+      }
+      function syncTransfer(item){
+        const job=lastSnapshot?.[item.id];
+        if(job&&job.version===item.version&&job.hash===item.hash&&
+           ['checking','loading','verifying','confirming','ready','failed'].includes(job.state)){
+          // An older status read can arrive while a user retries a failed job.
+          if(job.state==='failed'&&item.waitingUntil>Date.now())return;
+          if(item.phase==='confirming'&&job.state==='ready'&&item.confirmUntil>Date.now())return;
+          item.waitingUntil=0;
+          draw(item,job.state,Number.isInteger(job.percent)?Math.min(100,Math.max(0,job.percent)):0);
+        }
+      }
+      function poll(){
+        clearTimeout(watch);watch=0;
+        if(!parallel||!active()||!offers.size)return;
+        try{port.postMessage('transfers');}catch{}
+        schedule();
+      }
+      function schedule(){
+        if(watch||!active()||!parallel)return;
+        if([...offers.values()].some(item=>busyPhase(item.phase))){
+          watch=setTimeout(()=>{
+            watch=0;
+            if(!active())return;
+            for(const item of offers.values()){
+              if(busyPhase(item.phase)&&Date.now()>item.expires)draw(item,'failed');
+            }
+            poll();
+          },650);
+        }
+      }
+      function select(item){
+        if(busyPhase(item.phase))return;
+        const now=Date.now();
+        item.waitingUntil=now+1200;item.expires=now+12000;
+        draw(item,'checking');
+        try{port.postMessage(['update',item.id,item.version,item.hash].join(':'));}
+        catch{draw(item,'failed');return;}
+        schedule();
+      }
       function updateButton(id){
         const control=node('button','wf-phone-upgrade');
         control.type='button';control.hidden=true;
         control.onclick=e=>{
           if(!e.isTrusted||!active()||pending||control.hidden||control.disabled)return;
+          const item=offers.get(id);
+          if(parallel&&item){
+            if(item.phase!=='ready'){select(item);return;}
+            // Keep polling for a late rejection (removed app, changed offer or missing file).
+            // Installation always needs a separate trusted tap and the system prompt.
+            if([...offers.values()].some(entry=>entry.phase==='confirming'))return;
+            item.expires=Date.now()+12000;
+            item.confirmUntil=Date.now()+600;
+            draw(item,'confirming');
+            try{port.postMessage(['install',id,item.version,item.hash].join(':'));}
+            catch{draw(item,'ready',100);finish(t('checkFailed'));return;}
+            schedule();
+            return;
+          }
           if(id==='management'){
             try{root.WowAppUpdatesPort.postMessage('check');}
             catch{finish(t('checkFailed'));}
@@ -705,6 +803,7 @@
       const ownState=node('small','wf-phone-version');ownState.hidden=true;
       panel.append(ownState);
       function cancelVersions(){
+        clearTimeout(watch);watch=0;offers.clear();lastSnapshot=null;hint.hidden=true;
         versionCheck?.abort();versionCheck=null;
         ownState.hidden=true;ownUpdate.hidden=true;ownUpdate.remove();
         for(const item of rows.values()){item.update.hidden=true;item.update.remove();}
@@ -729,10 +828,18 @@
           if(!newer)return;
           const wording=(item?'':current+' · ')+t('newer')+' ';
           const line=node('span','',wording);line.append(node('bdi','',info.versionName));
-          offer.replaceChildren(icon('install'),line,node('strong','',t('updateNow')));
+          const action=node('strong','',t('updateNow'));
+          offer.replaceChildren(icon('install'),line,action);
+          delete offer.dataset.phase;offer.removeAttribute('aria-busy');offer.removeAttribute('aria-disabled');
+          offer.style.removeProperty('--wf-transfer');
           offer.setAttribute('aria-label',[t('updateNow'),current,info.versionName].join(' · '));
           if(item)item.row.append(offer);else ownState.before(offer);
           offer.hidden=false;
+          if(parallel){
+            const entry={id,title:current,name:info.versionName,version:info.versionCode,hash:info.sha256.toLowerCase(),
+              button:offer,caption:line,action,phase:'available',pct:0,expires:Date.now()+12000};
+            offers.set(id,entry);syncTransfer(entry);hint.hidden=offers.size<2;
+          }
         }catch{
           if(!validScan())return;
           label.textContent=(item?'':current+' · ')+t('noVersion');label.hidden=false;
@@ -752,7 +859,10 @@
           checks.push(verifyVersion(id,code,scan));
         }
         const timer=setTimeout(()=>scan.abort(),6000);
-        Promise.allSettled(checks).then(()=>clearTimeout(timer));
+        Promise.allSettled(checks).then(()=>{
+          clearTimeout(timer);
+          if(versionCheck===scan&&active())poll();
+        });
       }
       const active=()=>!stop.signal.aborted&&valid()&&!doc.hidden&&!body.hidden&&
         !panel.parentElement?.hidden&&session()?.actor.role==='owner'&&canManage();
@@ -784,13 +894,34 @@
       }
       panel.append(note);body.append(panel);
       const receive=event=>{
-        if(!pending||!active())return;
+        if(!active())return;
         let data;try{data=JSON.parse(event.data);}catch{return;}
+        if(parallel&&data?.action==='transfers'&&data.jobs&&typeof data.jobs==='object'){
+          lastSnapshot=data.jobs;
+          for(const item of offers.values()){
+            const job=lastSnapshot[item.id];
+            if(job?.hash===item.hash&&job.version===item.version)item.expires=Date.now()+12000;
+            syncTransfer(item);
+          }
+          schedule();return;
+        }
+        if(parallel&&data?.action==='declined'){
+          const item=offers.get(data.app);
+          if(item&&item.phase==='checking')draw(item,'failed');
+          else if(item?.phase==='confirming'||item?.phase==='ready'){
+            draw(item,'ready',100);
+            note.textContent=t('tryAgainApp');note.hidden=false;
+            poll();
+          }
+          return;
+        }
+        if(!pending)return;
         if(data?.action!=='status'){
           if(data&&pending===data.action+':'+data.app)finish(data.ok===true?'':t('tryAgainApp'));
           return;
         }
         if(pending!=='status'||!applications.every(id=>['installed','missing','untrusted'].includes(data.apps?.[id])))return;
+        parallel=data.parallelUpdates===1&&root.WFAndroidEdition?.management===true;
         let installed=0,missing=0;
         for(const [id,entry] of rows){
           const status=data.apps[id],ready=status==='installed';
@@ -842,6 +973,8 @@
           host.append(reward);
           staff.querySelector('.wf-sub-team').after(host);
         }
+        let cue;
+        stop.signal.addEventListener('abort',()=>cue?.cancel(),{once:true});
         function selectGroup(key,interactive){
           const active=[...sections.children].find(n=>n.dataset.group===key)||sections.firstElementChild;
           if(!active||!active.hidden&&interactive)return;
@@ -854,6 +987,9 @@
           }
           if(interactive){
             body.scrollTop=0;
+            cue?.cancel();
+            const glyph=links.querySelector('[aria-pressed=true] .wf-sub-icon');
+            if(glyph)cue=root.WFNavigationMotion?.play?.(glyph,{transform:['scale(.86)','scale(1)']},135,[.2,.72,.3,1]);
             root.WFNavigationMotion?.reveal?.(active);
           }
         }

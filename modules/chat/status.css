@@ -26,7 +26,8 @@ dialog.wow-status[open]{display:grid;grid-template-rows:auto auto minmax(0,1fr);
 .wow-status svg{width:22px;height:22px;stroke:currentColor;stroke-width:1.85;stroke-linecap:round;stroke-linejoin:round;fill:none;flex:none}
 .wow-status[dir=rtl] :is([data-action=back],[data-action=next],[data-action=previous]) svg,.wow-status[dir=rtl] [data-action=add] [data-symbol=next]{transform:scaleX(-1)}
 .wow-status .ws-head{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--ws-line)}
-.wow-status h2{flex:1;font-size:19px;line-height:1.4;font-weight:750;outline:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wow-status h2:focus-visible{outline:2px solid var(--ws-accent);outline-offset:2px}
+.wow-status h2{flex:1;font-size:19px;line-height:1.4;font-weight:750;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .wow-status .ws-head button{background:transparent;padding:8px;color:inherit}
 .wow-status .ws-body{min-height:0;overflow:auto;overscroll-behavior:contain;padding:16px clamp(14px,4vw,24px);scrollbar-width:thin}
 .wow-status .ws-message:not(:empty),.wow-status .ws-stage:has(>span){
@@ -36,18 +37,18 @@ dialog.wow-status[open]{display:grid;grid-template-rows:auto auto minmax(0,1fr);
 .wow-status .ws-ttl{display:flex;gap:5px;align-items:center;font-size:13px;font-weight:450;color:var(--ws-muted)}
 .wow-status .ws-ttl svg{width:16px;height:16px}
 .wow-status button[data-action=add]{
- width:100%;justify-content:flex-start;text-align:start;gap:15px;padding:16px;border-radius:21px;
+ width:100%;justify-content:flex-start;text-align:start;gap:15px;padding:16px;border-radius:22px;
  background:linear-gradient(114deg,color-mix(in srgb,#1ca591 13%,var(--ws-paper)),color-mix(in srgb,#1ca591 4%,var(--ws-paper)));
  border:1px solid color-mix(in srgb,#1ca591 20%,var(--ws-paper));color:var(--ws-ink);font-size:16px;
 }
 .wow-status .ws-camera{
- position:relative;display:grid;place-items:center;width:49px;height:49px;border-radius:17px;
- color:var(--mark-chat-on-action,#fff);background:var(--mark-chat-action,#167867);box-shadow:0 4px 10px #075e541f;
+ position:relative;display:grid;place-items:center;width:49px;height:49px;border-radius:16px;
+ color:var(--mark-chat-on-action,#fff);background:var(--mark-chat-action,#167867);
 }
 .wow-status .ws-camera [data-symbol=camera]{width:29px;height:29px;stroke-width:1.6}
 .wow-status .ws-camera [data-symbol=add]{
  position:absolute;inset-inline-end:-6px;bottom:-5px;background:var(--ws-paper);color:var(--ws-accent);width:23px;height:23px;
- border:2px solid var(--ws-paper);border-radius:50%;box-shadow:0 2px 5px #052d3526;stroke-width:2.6;
+ border:2px solid var(--ws-paper);border-radius:50%;stroke-width:2.6;
 }
 .wow-status [data-action=add] [data-symbol=next]{color:var(--ws-muted);width:18px}
 .wow-status .ws-copy{flex:1;display:grid;justify-items:start;gap:6px;grid-template-columns:minmax(0,1fr)}
@@ -55,7 +56,7 @@ dialog.wow-status[open]{display:grid;grid-template-rows:auto auto minmax(0,1fr);
 .wow-status .ws-filters{padding-block:14px 4px}
 .wow-status :is(.ws-filters,.ws-choices) button{
  border:1px solid var(--ws-line);background:var(--ws-paper);color:var(--ws-ink);padding:8px 11px;max-width:100%;
- flex:1 1 auto;border-radius:15px;font-size:13px;
+ flex:1 1 auto;border-radius:14px;font-size:13px;
 }
 .wow-status .ws-choices button{flex-basis:29%;min-width:min(94px,100%);border-radius:16px}
 .wow-status .ws-choices .ws-category{flex-direction:column;gap:5px}
@@ -124,7 +125,7 @@ html[data-theme=dark] .wow-status [data-category=idea]{--tone:#fbd780}
 @media(hover:hover) and (pointer:fine){.wow-status .ws-drop{display:block}}
 .wow-status .ws-body[data-dropping=true]{outline:3px dashed var(--ws-accent);outline-offset:-5px;background:var(--ws-soft)}
 .wow-status .ws-media-actions{grid-template-columns:repeat(2,minmax(0,1fr))}
-.wow-status .ws-media-actions button{padding-inline:6px;border-radius:15px}
+.wow-status .ws-media-actions button{padding-inline:6px;border-radius:14px}
 .wow-status .ws-media-actions svg{width:19px;height:19px}
 .wow-status .ws-media-actions [data-action=clear]{color:var(--wow-ink-rose,#a43957);background:transparent;border:1px solid var(--ws-line)}
 @media(max-width:360px){
@@ -156,7 +157,7 @@ html[data-theme=dark] .wow-status [data-category=idea]{--tone:#fbd780}
 .wow-status[data-mode=compose] .ws-body{display:flex;flex-direction:column;gap:12px}
 .wow-status[data-mode=compose] .ws-body>*{flex:none}
 .wow-status[data-mode=compose] h3{margin-block:4px 0}
-.wow-status .ws-formats{text-align:center;color:var(--ws-muted);font-size:13px;direction:ltr}
+.wow-status .ws-formats{text-align:center;color:var(--ws-muted);font-size:13px;line-height:1.45}
 .wow-status .ws-preview:empty{display:none}
 .wow-status .ws-preview :is(img,video){display:block;object-fit:contain;width:100%;height:clamp(112px,25dvh,230px);background:#102331;border-radius:14px}
 .wow-status textarea{padding:14px;width:100%;border-radius:16px;background:var(--ws-paper);color:var(--ws-ink);border:1px solid var(--ws-line);font:inherit;resize:vertical}
@@ -195,7 +196,7 @@ dialog.wow-status[data-mode=viewer]{
  background:var(--ws-soft);color:inherit;text-align:start;scrollbar-width:thin;
 }
 .wow-status .ws-responses textarea::placeholder{color:var(--ws-muted);opacity:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.wow-status .ws-responses textarea:focus{height:clamp(48px,10dvh,82px);border-radius:15px}
+.wow-status .ws-responses textarea:focus{height:clamp(48px,10dvh,82px);border-radius:14px}
 .wow-status .ws-responses button[aria-pressed=true],.wow-status .ws-responses [data-action=submit]:enabled{
  background:var(--mark-chat-action,#16695f);color:var(--mark-chat-on-action,#fff);
 }

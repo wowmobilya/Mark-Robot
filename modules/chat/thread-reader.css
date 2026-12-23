@@ -35,7 +35,7 @@
   background: var(--reader-tint);
 }
 .wf-thread-reader-header h2 { margin: 0; font-size: 1.12rem; line-height: 1.45; }
-.wf-thread-reader-header h2:focus { outline: none; }
+.wf-thread-reader-header h2:focus-visible { outline: 2px solid var(--reader-accent); outline-offset: 2px; }
 .wf-thread-reader-header p { margin: .15rem 0 0; color: var(--text2); line-height: 1.55; font-size: .86rem; }
 
 .wf-thread-reader-controls {

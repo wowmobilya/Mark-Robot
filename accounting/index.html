@@ -81,14 +81,14 @@ main{padding:16px}
 main img:not([hidden]){display:block;margin:auto;width:min(276px,calc(100vw - 32px),clamp(92px,100dvh - 166px,276px));height:auto;aspect-ratio:1}
 main:not([aria-busy]) img{max-width:144px}
 h1{font-size:16px;margin:10px 0 0;font-weight:600}
+button:focus-visible{outline:2px solid var(--brand);outline-offset:3px}
 button{font:inherit;min-height:48px;background:var(--brand);color:white;border:none;border-radius:16px;padding:.5rem 1.4rem}
 [role=status]:empty,main:not([aria-busy]) .rings{display:none}
-.rings{direction:ltr;height:34px;display:flex;align-items:center;justify-content:center;gap:16px}
-i{width:8px;height:8px;border:3px solid currentColor;box-shadow:0 1px 0 1px color-mix(in srgb,currentColor 20%,transparent);border-radius:50%;color:#4285f4}
-i:nth-child(2){color:#e85d55;--d:155ms}i:nth-child(3){color:#e6ac20;--d:310ms}i:nth-child(4){color:#20a565;--d:465ms}
-@media(prefers-reduced-motion:no-preference){html:not([data-wf-motion=reduced]) i{animation:pulse 1.5s var(--d,0ms) ease-in-out infinite}}
-@keyframes pulse{0%,55%,100%{transform:scale(1)}26%{transform:scale(1.72)}}
-</style></head><body><main aria-busy="true"><img src="/accounting/icon-512.png?v=626" width="276" height="276" fetchpriority="high" alt="" onerror="this.hidden=true"><div class="rings" aria-hidden="true"><i></i><i></i><i></i><i></i></div><h1>واو للمحاسبة</h1><p role="status"></p><button id="retry" hidden>إعادة المحاولة</button></main><script>
+.rings{height:34px;display:grid;place-items:center;color:var(--brand)}
+.rings::after{content:"";width:18px;height:18px;border:3px solid currentColor;border-inline-end-color:transparent;border-radius:50%}
+@media(prefers-reduced-motion:no-preference){html:not([data-wf-motion=reduced]) .rings::after{animation:loading-turn .9s linear infinite}}
+@keyframes loading-turn{to{transform:rotate(1turn)}}
+</style></head><body><main aria-busy="true"><img src="/accounting/icon-512.png?v=626" width="276" height="276" fetchpriority="high" alt="" onerror="this.hidden=true"><div class="rings" aria-hidden="true"></div><h1>واو للمحاسبة</h1><p role="status"></p><button id="retry" hidden>إعادة المحاولة</button></main><script>
 (()=>{
   const retry=document.getElementById('retry');
   function recover(){

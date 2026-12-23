@@ -97,24 +97,19 @@
 @container (min-width:405px){
   #page-chat .wf-chat .wf-wow-emoji-body .wf-chat-emoji-categories{--symbols:9}
 }
-/* Keep labels and the selection dot in their own space. The focus ring is keyboard-only. */
 #page-chat .wf-chat .wf-chat-emoji-menu.wf-wow-picker .wf-sticker-packs button[aria-pressed]{
   padding-inline:7px;background:transparent;border:0;box-shadow:none;text-decoration:none;
 }
-#page-chat .wf-sticker-packs .wf-pack-name{position:relative;display:block;min-inline-size:0;pointer-events:none}
-#page-chat .wf-sticker-packs .wf-pack-name::before{
-  content:"";position:absolute;inline-size:5px;block-size:5px;inset-inline-start:-8px;
-  inset-block-start:calc(50% - 2.5px);border-radius:50%;background:currentColor;opacity:0;
-}
+#page-chat .wf-sticker-packs .wf-pack-name{display:block;min-inline-size:0;pointer-events:none}
 #page-chat .wf-chat .wf-chat-emoji-menu.wf-wow-picker .wf-sticker-packs button[aria-pressed=true]{
-  color:var(--pack-active);font-weight:750;
+  color:var(--pack-active);font-weight:750;border-radius:var(--rs,10px);text-decoration:underline 2px;text-underline-offset:4px;
+  background:color-mix(in srgb,var(--pack-active) 12%,var(--card));
 }
-#page-chat .wf-sticker-packs button[aria-pressed=true] .wf-pack-name::before{opacity:1}
 @media(hover:hover){
   #page-chat .wf-chat .wf-wow-picker .wf-sticker-packs button:hover{color:var(--pack-active)}
 }
 @media(prefers-reduced-motion:no-preference){
-  html:not([data-wf-motion=reduced]) #page-chat .wf-sticker-packs .wf-pack-name::before{transition:opacity .12s ease}
+  html:not([data-wf-motion=reduced]) #page-chat .wf-sticker-packs button{transition:background-color .12s ease,color .12s ease}
 }
 #page-chat .wf-sticker-grid{
   flex:1;min-block-size:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));

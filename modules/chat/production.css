@@ -47,9 +47,9 @@
 .wf-prod-model{font-size:1rem;font-weight:700;min-width:0;text-align:match-parent;overflow-wrap:anywhere}
 .wf-prod-qty{font-size:.8rem;color:var(--text2)}
 .wf-production-state{display:flex;align-items:center;gap:.3rem;font-size:.76rem;color:var(--text);font-weight:600}
-.wf-production-state::before{content:"";inline-size:.46rem;block-size:.46rem;border-radius:50%;background:var(--text2);flex:none}
-.wf-production-state[data-state=completed]::before{background:var(--green,#278351)}
-.wf-production-state[data-state=in_progress]::before{background:var(--prod-accent)}
+.wf-production-state::before{content:"";inline-size:.7rem;block-size:.7rem;border:1.5px solid var(--text2);border-radius:50%;box-sizing:border-box;flex:none}
+.wf-production-state[data-state=completed]::before{block-size:.4rem;border:solid var(--green,#278351);border-width:0 0 2px 2px;border-radius:0;transform:translateY(-.1rem) rotate(-45deg)}
+.wf-production-state[data-state=in_progress]::before{border-color:var(--prod-accent);background:linear-gradient(to right,var(--prod-accent) 50%,transparent 50%)}
 .wf-prod-flag{display:grid;place-items:center;grid-column:2;grid-row:1;inline-size:1.4rem;block-size:1.4rem;border:1px solid var(--border);border-radius:100%;box-sizing:border-box;color:var(--prod-accent)}
 .wf-prod-flag svg{width:16px;height:16px}
 .wf-prod-model-button[aria-pressed=false] .wf-prod-flag>*{visibility:hidden}

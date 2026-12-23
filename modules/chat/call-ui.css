@@ -41,7 +41,7 @@ html[data-mark-native-pip] .wf-calling-panel[open] .wf-calling-videos {
  --wf-float-top:env(safe-area-inset-top,0px);--wf-float-bottom:env(safe-area-inset-bottom,0px);
  --wf-float-left:env(safe-area-inset-left,0px);--wf-float-right:env(safe-area-inset-right,0px);
  position:fixed;z-index:1999;box-sizing:border-box;isolation:isolate;
- overflow:hidden;background:#102133;color:#fff;border-radius:21px;
+ overflow:hidden;background:#102133;color:#fff;border-radius:20px;
  box-shadow:0 10px 26px #09151f40,0 2px 5px #09151f42,0 0 0 1px #afd8ed6b;
 }
 .wf-call-floating[hidden],.wf-call-floating [hidden]{display:none!important}
@@ -105,8 +105,7 @@ html[data-mark-native-pip][data-wf-account-state=ready] .wf-call-floating:not([h
 .wf-call-collapse{position:absolute;inset-inline-start:max(16px,env(safe-area-inset-left,0px),env(safe-area-inset-right,0px));
  inset-block-start:max(20px,calc(env(safe-area-inset-top,0px) + 12px));
  display:grid;place-items:center;inline-size:48px;block-size:48px;padding:0;
- border:1px solid var(--call-border);border-radius:50%;background:#242934dc;color:#fff;cursor:pointer;
- -webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+ border:1px solid var(--call-border);border-radius:50%;background:#242934;color:#fff;cursor:pointer}
 .wf-call-collapse svg{inline-size:24px;block-size:24px}
 .wf-call-stage .wf-calling-videos{position:absolute;inset:0;display:grid;grid-template-columns:1fr;
  grid-auto-rows:minmax(0,1fr);gap:0;max-height:none;overflow:hidden}
@@ -117,9 +116,8 @@ html[data-mark-native-pip][data-wf-account-state=ready] .wf-call-floating:not([h
  object-fit:cover;background:#17282f}
 .wf-calling-tile>video{position:absolute;inset:0}
 .wf-calling-label{position:absolute;inset-inline-start:10px;inset-block-end:10px;z-index:1;
- max-inline-size:calc(100% - 20px);padding:4px 8px;border-radius:10px;background:#12151edb;color:#fff;
- overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;line-height:1.3;
- -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+ max-inline-size:calc(100% - 20px);padding:4px 8px;border-radius:10px;background:#12151ef5;color:#fff;
+ overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;line-height:1.3}
 .wf-calling-panel:not(.wf-group-call) .wf-calling-videos .wf-calling-label{display:none}
 .wf-call-stage .wf-call-preview{position:absolute;z-index:3;
  inset-block-start:max(126px,calc(env(safe-area-inset-top,0px) + 116px));
@@ -145,7 +143,7 @@ html[data-mark-native-pip][data-wf-account-state=ready] .wf-call-floating:not([h
 .wf-calling-panel .wf-calling-actions{display:grid;grid-template-columns:repeat(var(--call-control-count,4),minmax(0,1fr));
  align-items:start;justify-content:center;gap:clamp(8px,2.5vw,18px);max-inline-size:100%;
  padding:12px;border:1px solid var(--call-border);border-radius:999px;background:var(--call-surface);
- box-shadow:inset 0 1px #ffffff0c,0 12px 34px #0004;-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px)}
+ box-shadow:inset 0 1px #ffffff0c,0 12px 34px #0004}
 .wf-calling-panel .wf-calling-button{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;
  gap:10px;min-inline-size:44px;min-block-size:44px;margin:0;padding:0;border:0;border-radius:50%;
  background:none;color:#f6f8f9;box-shadow:none;font:inherit;line-height:1.35;cursor:pointer;touch-action:manipulation;
@@ -161,15 +159,13 @@ html[data-mark-native-pip][data-wf-account-state=ready] .wf-call-floating:not([h
 .wf-calling-button.wf-calling-accept .wf-call-control-icon{background:var(--call-picked);color:#1e2939;border-color:transparent}
 /* Keep the interactive rect and focus ring fixed while the artwork moves. */
 .wf-call-utilities button:is([aria-expanded=true],[aria-pressed=true]) .wf-call-control-icon{background:var(--call-picked);color:#17212b}
-.wf-calling-panel .wf-calling-button:focus-visible{outline:none}
-.wf-calling-panel .wf-calling-button:focus-visible .wf-call-control-icon{outline:3px solid #b0d9ff;outline-offset:2px}
+.wf-calling-panel .wf-calling-button:focus-visible{outline:3px solid #b0d9ff;outline-offset:2px}
 .wf-calling-button:disabled{opacity:.5;cursor:wait}
 .wf-call-control-label{font-size:13px;line-height:1.4;max-inline-size:108px;overflow-wrap:anywhere;text-align:center}
 .wf-video-call .wf-calling-actions .wf-call-control-label,.wf-call-utilities .wf-call-control-label{
  position:absolute;inline-size:1px;block-size:1px;padding:0;margin:-1px;overflow:hidden;
  clip:rect(0,0,0,0);white-space:nowrap;border:0}
-.wf-call-utilities .wf-call-control-icon{inline-size:48px;block-size:48px;background:#242934ea;color:#fff;border-color:var(--call-border);
- -webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+.wf-call-utilities .wf-call-control-icon{inline-size:48px;block-size:48px;background:#242934;color:#fff;border-color:var(--call-border)}
 .wf-audio-call .wf-calling-actions{--call-control-size:clamp(54px,15vw,68px);
  inline-size:min(100%,460px);padding:25px 16px 23px;border-radius:32px;gap:12px}
 .wf-audio-call .wf-calling-button{border-radius:20px}
@@ -177,7 +173,7 @@ html[data-mark-native-pip][data-wf-account-state=ready] .wf-call-floating:not([h
 .wf-call-incoming .wf-calling-actions{column-gap:clamp(24px,12vw,70px)}
 .wf-calling-notice{font-size:13px;line-height:1.5;margin:0;color:#f3d2c7}
 .wf-call-dock>.wf-calling-notice{text-align:center;max-inline-size:min(100%,480px);padding:10px 14px;
- border:1px solid #ffffff1a;border-radius:16px;background:#1d212aea;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+ border:1px solid #ffffff1a;border-radius:16px;background:#1d212af5}
 .wf-calling>.wf-calling-notice{position:fixed;z-index:1900;inset-block-end:calc(env(safe-area-inset-bottom,0px) + 5.25rem);
  inset-inline:16px;max-inline-size:480px;margin-inline:auto;padding:12px 16px;border-radius:16px;
  background:#192329;color:#f3d2c7;box-shadow:0 6px 24px #0003;pointer-events:auto}
@@ -193,7 +189,7 @@ html[data-mark-native-pip][data-wf-account-state=ready] .wf-call-floating:not([h
  inset-inline-end:max(12px,env(safe-area-inset-right,0px));display:flex;align-items:center;gap:8px;
  inline-size:min(400px,calc(100vw - 24px));min-block-size:60px;padding:7px;
  border:1px solid #ffffff26;border-radius:999px;background:#15242bf2;color:#f6f8f9;
- box-shadow:0 6px 24px #0004;-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
+ box-shadow:0 6px 24px #0004}
 .wf-call-restore button{flex:0 0 auto;display:grid;place-items:center;inline-size:44px;min-inline-size:44px;block-size:44px;
  padding:0;border:0;border-radius:50%;background:#ffffff12;color:inherit;font:inherit;cursor:pointer}
 .wf-call-restore button:first-child{display:block;flex:1 1 auto;inline-size:auto;min-inline-size:0;padding:4px 10px;
@@ -208,12 +204,12 @@ html[data-mark-native-pip][data-wf-account-state=ready] .wf-call-floating:not([h
  .wf-calling-header>span{font-size:12px}
  .wf-call-collapse{inset-block-start:max(10px,env(safe-area-inset-top,0px));inline-size:44px;block-size:44px}
  .wf-call-utilities,.wf-call-stage .wf-call-preview{inset-block-start:max(86px,calc(env(safe-area-inset-top,0px) + 76px))}
- .wf-call-stage .wf-call-preview{inline-size:88px;max-block-size:38%;border-radius:15px}
+ .wf-call-stage .wf-call-preview{inline-size:88px;max-block-size:38%;border-radius:16px}
  .wf-call-local-canvas .wf-call-stage .wf-call-preview{inset:0;inline-size:100%;max-block-size:none;border-radius:0}
  .wf-call-avatar{inline-size:clamp(98px,31vh,142px);inset-block-start:43%}
  .wf-call-dock{gap:8px;padding-block:8px max(10px,calc(env(safe-area-inset-bottom,0px) + 6px))}
  .wf-calling-panel .wf-calling-actions{--call-control-size:46px;padding:9px 12px;gap:14px}
- .wf-audio-call .wf-calling-actions{inline-size:min(100%,370px);padding:12px;border-radius:26px}
+ .wf-audio-call .wf-calling-actions{inline-size:min(100%,370px);padding:12px;border-radius:28px}
  .wf-call-control-label{font-size:12px}
  .wf-audio-call .wf-calling-button{gap:5px}
  .wf-call-dock>.wf-calling-notice{padding:7px 12px;font-size:12px;max-inline-size:640px}
@@ -252,7 +248,7 @@ html[data-mark-native-pip][data-wf-account-state=ready] .wf-call-floating:not([h
 .wf-call-stage .wf-calling-tile.wf-call-pip{
  position:absolute;inset:auto;inset-inline:auto;inset-block:auto;left:var(--wf-pip-x,12px);top:var(--wf-pip-y,126px);right:auto;bottom:auto;z-index:3;
  inline-size:var(--wf-pip-width,clamp(88px,24vw,148px));block-size:var(--wf-pip-height,calc(clamp(88px,24vw,148px)*4/3));max-block-size:none;aspect-ratio:3/4;
- border:1px solid #ffffff65;border-radius:18px;box-shadow:0 5px 24px #0006;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab;
+ border:1px solid #ffffff65;border-radius:20px;box-shadow:0 5px 24px #0006;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab;
  transition:box-shadow .15s,border-color .15s;
 }
 .wf-call-stage .wf-call-pip[data-dragging=true]{cursor:grabbing;box-shadow:0 10px 32px #0009;border-color:#d5e8f0}
@@ -351,7 +347,7 @@ dialog.wf-voice-sheet{box-sizing:border-box;width:min(94vw,440px);max-height:80d
 html[data-theme=dark] .wf-voice-sheet button[aria-pressed=true]{background:#edf1f7;color:#202329}
 .wf-voice-sheet button:focus-visible{outline:2px solid var(--text,#253448);outline-offset:2px}
 .wf-voice-sheet header button{min-inline-size:44px;font-size:20px;border-radius:50%}
-.wf-call-invite-sheet input{box-sizing:border-box;width:100%;min-height:44px;margin-block-start:12px;padding-inline:12px;border-radius:12px;border:1px solid var(--border);background:var(--input);color:inherit;font:inherit}
+.wf-call-invite-sheet input{box-sizing:border-box;width:100%;min-height:44px;margin-block-start:12px;padding-inline:12px;border-radius:14px;border:1px solid var(--border);background:var(--input);color:inherit;font:inherit}
 .wf-call-invite-sheet>div{grid-template-columns:minmax(0,1fr)}
 .wf-call-invite-sheet>div button{text-align:start;overflow-wrap:anywhere}
 .wf-call-invite-sheet [role=status]:empty{display:none}
@@ -370,7 +366,7 @@ html[data-theme=dark] .wf-voice-sheet button[aria-pressed=true]{background:#edf1
  inline-size:min(374px,calc(100% - 2 * max(16px,env(safe-area-inset-left,0px),env(safe-area-inset-right,0px))));
  align-items:end;overscroll-behavior:contain;scrollbar-width:thin;max-block-size:calc(100% - 306px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))
 }
-.wf-scene-deck{box-sizing:border-box;flex:none;width:100%;padding:8px;border:1px solid var(--call-border);border-radius:22px;background:var(--call-surface);color:var(--call-ink);box-shadow:0 8px 28px #0004}
+.wf-scene-deck{box-sizing:border-box;flex:none;width:100%;padding:8px;border:1px solid var(--call-border);border-radius:20px;background:var(--call-surface);color:var(--call-ink);box-shadow:0 8px 28px #0004}
 .wf-scene-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:2px}
 .wf-scene-cards button{position:relative;min-height:48px;border:2px solid transparent;border-radius:14px;background:#ffffff12;color:inherit;padding:3px;font:inherit;font-weight:600;overflow:hidden;cursor:pointer;touch-action:manipulation}
 .wf-scene-cards button span{display:block;margin:4px auto;font-size:13px;line-height:1.25;white-space:normal;overflow-wrap:anywhere}
@@ -508,7 +504,7 @@ html:is([data-wf-chat-app],[data-mark-app]) .wf-call-mark{
 }
 html:is([data-wf-chat-app],[data-mark-app]) .wf-call-restore{background:linear-gradient(135deg,#213e51,#102133)}
 html:is([data-wf-chat-app],[data-mark-app]) .wf-call-restore button{border-radius:50%}
-html:is([data-wf-chat-app],[data-mark-app]) .wf-call-restore button:first-child{border-radius:18px}
+html:is([data-wf-chat-app],[data-mark-app]) .wf-call-restore button:first-child{border-radius:20px}
 html:is([data-wf-chat-app],[data-mark-app]) .wf-calling-accept .wf-call-control-icon{background:#09746e;color:#fff;border-color:#bfeaff60}
 html:is([data-wf-chat-app],[data-mark-app]) .wf-call-six-dock .wf-calling-header>strong{font-size:clamp(21px,5.6vw,28px)}
 html:is([data-wf-chat-app],[data-mark-app]) .wf-call-six-dock .wf-calling-header{gap:6px}
@@ -576,7 +572,7 @@ html[data-wf-chat-app] .wf-call-incoming:not(.wf-call-has-video)[data-call-link=
 }
 html[data-wf-chat-app] .wf-call-incoming:not(.wf-call-has-video) .wf-call-link-state{font-weight:600}
 html[data-wf-chat-app] .wf-call-incoming:not(.wf-call-has-video) .wf-call-collapse:focus-visible,
-html[data-wf-chat-app] .wf-call-incoming:not(.wf-call-has-video) .wf-calling-button:focus-visible .wf-call-control-icon{
+html[data-wf-chat-app] .wf-call-incoming:not(.wf-call-has-video) .wf-calling-button:focus-visible{
  outline:3px solid var(--invite-focus);outline-offset:2px;
 }
 html[data-wf-chat-app] .wf-call-incoming .wf-call-avatar{
@@ -684,7 +680,7 @@ html[data-wf-chat-app] .wf-call-incoming .wf-calling-actions .wf-call-control-la
 .wf-call-restore:has([data-call-compact=output]:not([hidden])) button:first-child{min-inline-size:48px}
 @media(max-height:440px) and (min-width:540px) {
  .wf-calling-panel.wf-call-six-dock .wf-calling-actions{
-  grid-template-columns:repeat(6,minmax(0,1fr));inline-size:min(100%,650px);gap:6px;border-radius:22px;
+  grid-template-columns:repeat(6,minmax(0,1fr));inline-size:min(100%,650px);gap:6px;border-radius:20px;
  }
  .wf-call-six-dock .wf-calling-actions .wf-call-control-icon{inline-size:44px;block-size:44px}
  .wf-call-six-dock .wf-calling-actions .wf-call-control-label{font-size:12px}

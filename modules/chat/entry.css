@@ -1,5 +1,5 @@
 /* A compact header shortcut; the full chat keeps the shared navbar hidden. */
-#wfMarkChatButton {position:relative;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-block-size:44px;padding:0 10px;border:1px solid var(--border,#d7e2e8);border-radius:16px;background:var(--ui-soft,#edf4f7);color:var(--ui-accent,#21566b);font:inherit;font-size:12px;font-weight:700;white-space:nowrap;cursor:pointer;pointer-events:auto!important;box-shadow:0 3px 9px rgb(33 86 107 / 9%);transition:transform .14s ease,background-color .14s ease}
+#wfMarkChatButton {position:relative;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-block-size:44px;padding:0 10px;border:1px solid var(--border,#d7e2e8);border-radius:16px;background:var(--ui-soft,#edf4f7);color:var(--ui-accent,#21566b);font:inherit;font-size:12px;font-weight:700;white-space:nowrap;cursor:pointer;pointer-events:auto!important;transition:transform .14s ease,background-color .14s ease}
 #wfMarkChatButton[hidden],#wfMarkChatButton [hidden] {display:none!important}
 #wfMarkChatButton:active {transform:scale(.96)!important}
 #wfMarkChatButton:focus-visible {outline:2px solid var(--brand-primary,#3f7c94);outline-offset:3px}

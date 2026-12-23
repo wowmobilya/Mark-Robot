@@ -66,21 +66,26 @@
           if(conflict)Promise.resolve(refresh?.()).catch(()=>{});
         }finally{pending=false;paint();}
       };
-      return {button,number,fill,choice};
+      return {button,number,fill,choice,value:previous?percentage(previous,choice):null};
     });
     function paint(){
       const total=result.yes+result.no;
-      for(const {button,number,fill,choice} of rows){
-        const value=percentage(result,choice);
-        number.textContent=percent.format(value/100);fill.style.width=value+'%';
-        if(previous&&!root.matchMedia?.('(prefers-reduced-motion: reduce)').matches){
-          const from=percentage(previous,choice);
-          if(from!==value)fill.animate?.([{width:from+'%'},{width:value+'%'}],{duration:280,easing:'ease-out'});
+      const reduced=document.documentElement.dataset.wfMotion==='reduced'||root.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      for(const row of rows){
+        const {button,number,fill,choice}=row;
+        const value=percentage(result,choice),from=row.value;
+        number.textContent=percent.format(value/100);
+        const target='scaleX('+(value/100)+')';
+        fill.style.transform=target;
+        if(reduced||from!==value){
+          row.animation?.cancel();
+          row.animation=null;
+          if(!reduced&&from!==null)row.animation=fill.animate?.([{transform:'scaleX('+(from/100)+')'},{transform:target}],{duration:280,easing:'ease-out'});
         }
+        row.value=value;
         button.setAttribute('aria-pressed',String(result.mine===choice));button.disabled=!canVote||!online||pending;
       }
       count.textContent=t[5]+' · '+format.format(total);
-      previous=null;
     }
     card.append(count,status);if(canVote&&!online)status.textContent=t[6];paint();return card;
   }
