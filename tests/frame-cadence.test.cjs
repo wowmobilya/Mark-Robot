@@ -13,13 +13,19 @@ function screen(app,hz){
  vm.runInNewContext(js,{window,document,performance:{now:()=>t},matchMedia:()=>media,
   setTimeout:()=>1,clearTimeout(){},MutationObserver:class{observe(){}}});
  const next=(delta=1000/hz)=>{t+=delta;const callbacks=[...queue.values()];queue.clear();callbacks.forEach(f=>f(t));};
- const click=()=>listeners.click[0]({isTrusted:true,target:{closest:()=>({matches:()=>false,closest:()=>null})}});
+ // Dispatch a normal button click to every capture listener, including the accounting back tracker.
+ const button={matches:()=>false,closest:selector=>selector.includes('button:enabled')?button:null};
+ const click=()=>{
+  const event={type:'click',isTrusted:true,target:button};
+  listeners.click.forEach(handler=>handler(event));
+ };
  const hidden=()=>{document.hidden=true;listeners.visibilitychange.forEach(f=>f({type:'visibilitychange'}));};
  return {next,click,hidden,queue,attributes,media};
 }
 for(const app of ['management','chat','accounting','showroom'])for(const hz of [60,90,120]){
  test(app+' · reacts to sustained late input at a simulated '+hz+' Hz without polling when idle',()=>{
   const device=screen(app,hz);device.click();
+  assert.equal(device.queue.size,1,'a trusted click schedules exactly one frame probe');
   for(let i=0;i<7;i++)device.next();
   assert.equal(device.queue.size,0);
   assert(!device.attributes.has('data-wf-calm'));
