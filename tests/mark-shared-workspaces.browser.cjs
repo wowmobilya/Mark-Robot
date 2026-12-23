@@ -90,15 +90,27 @@ for(const [width,lang] of [[320,'ar'],[820,'fr'],[1366,'en']]){
       }
       assert.equal(await view.getAttribute('aria-controls'),'mkBriefCard');
       assert.equal(await view.getAttribute('aria-expanded'),'true');
-      assert.equal((await view.textContent()).trim(),lang==='ar'?'تركيز':'Focus');
-      assert.deepEqual(actual,await surface(ref));
+      const accounting=key==='accounting';
+      const hide=accounting?{ar:'إخفاء الموجز',fr:'Masquer le résumé',en:'Hide brief'}[lang]:lang==='ar'?'تركيز':'Focus';
+      assert.equal((await view.textContent()).trim(),hide);
+      assert.equal(await view.getAttribute('aria-label'),hide);
+      // Accounting has a standalone invoice/customer pair. The embedded
+      // workspace keeps its statement and cashbox actions, with shared grants.
+      if(accounting)assert.deepEqual(actual.header,['wfAccountStatementNav','cashboxes']);
+      const expected=accounting?{...actual,header:['select-invoice-type','select-client-type']}:actual;
+      assert.deepEqual(await surface(ref),expected);
       await view.click();
       assert.equal(await view.getAttribute('aria-expanded'),'false');
+      if(accounting){
+        const show={ar:'إظهار الموجز',fr:'Voir le résumé',en:'Show brief'}[lang];
+        assert.equal(await view.getAttribute('aria-label'),show);
+        assert.equal((await view.textContent()).trim(),show);
+      }
       assert.equal(await ref.locator('#mkBriefCard').evaluate(el=>el.inert),true);
       await view.click();
       assert.equal(await view.getAttribute('aria-expanded'),'true');
       assert.equal(await ref.locator('#mkBriefCard').evaluate(el=>el.inert),false);
-      assert.deepEqual(await surface(ref),actual);
+      assert.deepEqual(await surface(ref),expected);
       assert.deepEqual(refErrors,[]);
       await ref.close();
       const bounds=await p.locator('#mkWork .mk-workspace-choice').evaluateAll(nodes=>nodes.map(n=>{
