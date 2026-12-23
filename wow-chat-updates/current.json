@@ -1,14 +1,14 @@
 {
   "packageName": "tr.com.wowfurniture.wowchat",
-  "versionCode": 88,
-  "versionName": "1.0.87",
-  "size": 19411608,
-  "sha256": "b26348e8f6b8470d5d3e21db43ffb34bbad723021620d6c8fd999ccdcc143a8e",
+  "versionCode": 89,
+  "versionName": "1.0.88",
+  "size": 59789976,
+  "sha256": "552bfa847b771c7109de0b2a9a7b0983102a3d89ae8ba656b5ece5d8d8f16456",
   "notes": {
-    "en": "On tablets the rewards video opens as a full page. Tap the video to show controls, or go back to return to the same place in Rewards.",
-    "ar": "يفتح فيديو المكافآت على التابلت بملء الشاشة دون نافذة منبثقة. المس الفيديو لإظهار الأزرار، وارجع إلى موضعك في المكافآت.",
-    "tr": "Ödül videosu tablette tam ekranda açılır. Denetimler için videoya dokunun. Geri dönünce ödül listesi kaldığınız yerden devam eder.",
-    "fr": "Sur tablette, la vidéo des récompenses occupe tout l’écran. Touchez la vidéo pour voir les commandes. Le retour conserve votre position dans la liste.",
-    "ru": "На планшете видео о наградах открывается во весь экран. Коснитесь видео для показа кнопок. При возврате место в списке сохраняется."
+    "en": "Raise your hand with one tap to request a turn without unmuting. Four built-in video backgrounds, natural microphone sound and improved session renewal.",
+    "ar": "ارفع يدك بلمسة واحدة لطلب الكلام دون فتح الميكروفون. أضفنا أربع خلفيات مدمجة للفيديو، وأبقينا الصوت الطبيعي وحسّنّا تجديد الجلسة.",
+    "tr": "Mikrofonu açmadan tek dokunuşla el kaldırıp söz isteyin. Dört yerleşik video arka planı, doğal mikrofon sesi ve iyileştirilmiş oturum yenileme.",
+    "fr": "Levez la main en un geste pour demander la parole sans activer le micro. Quatre fonds vidéo intégrés, son naturel et renouvellement de session amélioré.",
+    "ru": "Поднимите руку одним нажатием, чтобы попросить слово, не включая микрофон. Четыре встроенных фона для видеозвонков, естественный звук и улучшенное обновление сеанса."
   }
 }

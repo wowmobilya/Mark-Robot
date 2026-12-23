@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markshowroom",
-  "versionName": "1.0.95",
-  "versionCode": 96,
-  "sha256": "314369b04f386939028d1a1006cb721aaf0a9b42cfedd68aab56cfdbb344708a",
-  "size": 98421200,
-  "url": "/business-updates/releases/mark-showroom-96.apk",
+  "versionName": "1.0.96",
+  "versionCode": 97,
+  "sha256": "079c1b94a4a0129761b23b93a85ce89db22e9998223c2861e320ed0e4fa8855d",
+  "size": 99253834,
+  "url": "/business-updates/releases/mark-showroom-97.apk",
   "channel": "test",
   "notes": {
-    "en": "On tablets, aligned cards and buttons make the dashboard easier to scan. Add a customer or invoice in full screen and use the system keyboard.",
-    "ar": "على التابلت انتظمت بطاقات الرئيسية وأزرارها. تفتح إضافة عميل أو فاتورة بملء الشاشة مع لوحة مفاتيح الجهاز.",
-    "tr": "Tablette kartlar ve düğmeler aynı hizaya geldi. Müşteri veya fatura eklerken tam ekranı ve sistem klavyesini kullanın.",
-    "fr": "Sur tablette, les cartes et les boutons sont alignés. Ajoutez un client ou une facture en plein écran avec le clavier du système.",
-    "ru": "На планшете карточки и кнопки выровнены. Формы добавления клиента и счёта открываются на весь экран с системной клавиатурой."
+    "en": "Sales retries session renewal when device storage becomes available. Orders and customer records are kept in place.",
+    "ar": "يعيد تطبيق المبيعات تجديد الجلسة عند توفر التخزين على الجهاز، مع إبقاء الطلبات وسجلات العملاء في مكانها.",
+    "tr": "Satış, cihaz depolaması yeniden kullanılabildiğinde oturumu yenilemeyi tekrar dener. Sipariş ve müşteri kayıtları korunur.",
+    "fr": "La session se renouvelle dès que le stockage redevient disponible. Les commandes et les fiches clients sont conservées.",
+    "ru": "Продажи повторят обновление сеанса, когда хранилище станет доступно. Заказы и карточки клиентов сохраняются."
   }
 }

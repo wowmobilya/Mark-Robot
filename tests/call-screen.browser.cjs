@@ -66,13 +66,14 @@ async function screenGeometry(page,width,height){
  for(const [key,value] of Object.entries({x:0,y:0,width,height}))assert(Math.abs(box[key]-value)<1,'call canvas '+key+' covers the '+width+'×'+height+' viewport: '+JSON.stringify(box));
  const controls=await dialog.locator('button:visible').evaluateAll(buttons=>buttons.map(button=>{
    const rect=button.getBoundingClientRect(),svg=button.querySelector('svg'),icon=svg?.getBoundingClientRect();
-   return {name:button.getAttribute('aria-label')||button.textContent,hasIcon:!!svg,x:rect.x,y:rect.y,width:rect.width,height:rect.height,
+   return {kind:button.dataset.callControl,name:button.getAttribute('aria-label')||button.textContent,hasIcon:!!svg,x:rect.x,y:rect.y,width:rect.width,height:rect.height,
      right:rect.right,bottom:rect.bottom,iconWidth:icon?.width,iconHeight:icon?.height};
  }));
  for(const control of controls){
   assert(control.width>=44&&control.height>=44,control.name+' has a 44px touch target');
   assert(control.x>=0&&control.y>=0&&control.right<=width+1&&control.bottom<=height+1,control.name+' stays reachable inside the viewport');
-  if(control.hasIcon)assert(control.iconWidth>=22&&control.iconWidth<=24&&control.iconHeight>=22&&control.iconHeight<=24,control.name+' uses the consistent icon size');
+  if(control.kind==='hand')assert(control.iconWidth>=30&&control.iconWidth<=35&&control.iconHeight>=30&&control.iconHeight<=35,'the hand is deliberately larger');
+  else if(control.hasIcon)assert(control.iconWidth>=22&&control.iconWidth<=24&&control.iconHeight>=22&&control.iconHeight<=24,control.name+' uses the consistent icon size');
  }
  const actions=await dialog.locator('.wf-calling-actions').boundingBox();
  if(await dialog.locator('[data-call-control="output"]').count()){
@@ -392,7 +393,7 @@ test('focused incoming, connected, compact and restored calls on mobile and desk
    return fs.readFile(path.join(repo,match[2].split('?')[0]),'utf8');
  }));
  for(const [width,height] of [[320,640],[390,844],[844,390],[1280,800]]){
-   const page=await browser.newPage({viewport:{width,height}});page.setDefaultTimeout(5000);
+   const page=await browser.newPage({viewport:{width,height},hasTouch:width===390});page.setDefaultTimeout(5000);
    await page.route('https://voice.test/',r=>r.fulfill({contentType:'text/html; charset=utf-8',body:`<!doctype html><html class="wf-section-mode" lang="ar" dir="rtl" data-theme="light"><head><meta charset="utf-8"></head><body>
      <nav class="navbar"><span class="wf-nav-wordmark">WOW</span><div class="wf-header-controls"><button type="button" id="headerSettingsBtn" aria-label="الإعدادات">⚙</button></div></nav>
      <main id="mainContent" class="main"><section id="page-chat" class="page active wf-ops-page wf-module-page"><div class="wf-ops-body"><section class="wf-chat">
@@ -437,8 +438,13 @@ test('focused incoming, connected, compact and restored calls on mobile and desk
        micToggle(){state.muted=!state.muted;fixtureStream.getAudioTracks()[0].enabled=!state.muted;emit();},
        cameraToggle(){const track=fixtureStream.getVideoTracks()[0];track.enabled=!track.enabled;state.localCamera=track.enabled?'on':'off';emit();},
        switchCamera(){window.cameraFlips=(window.cameraFlips||0)+1;emit();},
-       async teamCue(key){state.cues=[{id:me,key}];emit();},
-       async setEffects({background,skin}){appliedEffects.push({background,skin});if(window.holdScene)await new Promise(resolve=>{window.finishScene=resolve;window.holdScene=false;});state.effects={background,skin};emit();},
+       async teamCue(key){
+        window.signals=(window.signals||0)+1;
+        if(window.delayCue)await new Promise(resolve=>window.releaseCue=resolve);
+        if(window.dropCue)return;
+        state.cues=[{id:me,key}];emit();
+       },
+       async setEffects({background,skin}){appliedEffects.push({background,skin});if(window.holdScene)await new Promise((resolve,reject)=>{window.finishScene=resolve;window.rejectScene=reject;window.holdScene=false;});state.effects={background,skin};emit();},
        finish(){state.call=null;emit();},decline(){state.call=null;emit();}
      };}};
      window.markConnected=()=>{state.connected=true;state.mediaEncrypted=true;state.remoteCameras={[peer]:'on'};state.call.startedAt=new Date().toISOString();window.peerStream=fixtureStream.clone();callbacks.onRemote(peer,peerStream);emit();};
@@ -501,7 +507,26 @@ test('focused incoming, connected, compact and restored calls on mobile and desk
      await capture(page,'wow-muted');
      await mic.click();
      assert.equal(await mic.getAttribute('aria-pressed'),'false');
+     const hand=dialog.locator('[data-call-control=hand]'),cue=dialog.locator('.wf-team-cue-status');
+     await page.evaluate(()=>{window.delayCue=true;});
+     await hand.tap();
+     assert.equal(await page.locator('.wf-team-cue-sheet').count(),0);
+     assert.equal(await hand.getAttribute('aria-busy'),'true');
+     await hand.evaluate(el=>el.click());
+     assert.equal(await page.evaluate(()=>signals),1);
+     await page.evaluate(()=>{delayCue=false;releaseCue();});
+     assert.match(await cue.innerText(),/رفعت يدك لطلب الكلام/);
+     assert.equal(await hand.getAttribute('aria-pressed'),'true');
+     await hand.evaluate(el=>el.click());
+     assert.equal(await page.evaluate(()=>signals),1);
+     await capture(page,'hand-video-raised-ar');
+     await page.evaluate(()=>{fixtureState.cues=[];window.dropCue=true;emit();});
+     await hand.press('Enter');
+     assert.equal(await hand.getAttribute('aria-pressed'),'false');
+     assert.match(await cue.innerText(),/تعذّر إرسال الإشارة/);
+     await page.evaluate(()=>{dropCue=false;});
      await dialog.locator('[data-call-control=teamCue]').click();
+     assert.equal(await page.locator('[data-team-cue=hand]').count(),0);
      await page.locator('[data-team-cue=repeat]').click();
      assert.match(await dialog.locator('.wf-team-cue-status').textContent(),/أعد من فضلك/);
      await page.evaluate(()=>{fixtureState.cues=[];emit();});
@@ -517,26 +542,53 @@ test('focused incoming, connected, compact and restored calls on mobile and desk
      assert(await range.evaluate(node=>node===sliderBeforeNetwork&&node===document.activeElement));
      await range.dispatchEvent('change');
      assert.deepEqual(await background.getByRole('button').evaluateAll(items=>items.map(item=>item.value)),
-       ['off','wow','blur','studio','room1','room2','room3','room4','room5','room6','room7']);
-     await background.locator('[value="room2"]').click();
-     assert.equal(await background.locator('[value="room2"]').getAttribute('aria-pressed'),'true');
-     assert.deepEqual(await page.evaluate(()=>appliedEffects),[{background:'off',skin:40},{background:'room2',skin:40}]);
+       ['off','blur','oasis','library','loft','coast']);
+     assert.equal(await dialog.locator('[data-call-control=waveform],.wf-voice-trigger').count(),0);
+     await background.locator('[value="library"]').tap();
+     assert.equal(await background.locator('[value="library"]').getAttribute('aria-pressed'),'true');
+     assert.deepEqual(await page.evaluate(()=>appliedEffects),[{background:'off',skin:40},{background:'library',skin:40}]);
      await capture(page,'scene-cards');
      await background.evaluate(deck=>{
        window.holdScene=true;
-       for(const key of ['blur','room1','room7'])deck.querySelector('[value='+key+']').click();
+       for(const key of ['blur','oasis','coast'])deck.querySelector('[value='+key+']').click();
        window.scenePending=getComputedStyle(deck.querySelector('[aria-pressed=true]'),'::after').content;
        window.finishScene();
      });
      assert.match(await page.evaluate(()=>window.scenePending),/…/);
-     await page.waitForFunction(()=>appliedEffects.at(-1).background==='room7');
+     await page.waitForFunction(()=>appliedEffects.at(-1).background==='coast');
      await page.waitForFunction(()=>document.querySelector('.wf-scene-deck').getAttribute('aria-busy')==='false');
-     assert.match(await background.locator('[value=room7]').evaluate(n=>getComputedStyle(n,'::after').content),/✓/);
-     await page.evaluate(()=>document.documentElement.removeAttribute('data-wf-chat-app'));
-     assert.deepEqual(await page.evaluate(()=>appliedEffects.slice(2).map(x=>x.background)),['blur','room7']);
+     assert.match(await background.locator('[value=coast]').evaluate(n=>getComputedStyle(n,'::after').content),/✓/);
+     assert.deepEqual(await page.evaluate(()=>appliedEffects.slice(2).map(x=>x.background)),['blur','coast']);
+     await background.evaluate(deck=>{
+       window.holdScene=true;
+       for(const key of ['library','loft'])deck.querySelector('[value='+key+']').click();
+       window.rejectScene(new Error('Superseded background unavailable'));
+     });
+     await page.waitForFunction(()=>appliedEffects.at(-1).background==='loft'&&document.querySelector('.wf-scene-deck').getAttribute('aria-busy')==='false');
+     assert.equal(await background.locator('[aria-pressed=true]').getAttribute('value'),'loft');
+     await page.keyboard.press('Escape');
+     await background.waitFor({state:'hidden'});
+     assert(await effects.evaluate(el=>document.activeElement===el));
+     await effects.press('Enter');
+     assert(await background.locator('[value=loft]').evaluate(el=>document.activeElement===el));
+     for(const [w,h,theme] of [[320,568,'dark'],[568,320,'light'],[800,1280,'dark'],[1280,800,'light'],[1440,900,'dark']]){
+       await page.setViewportSize({width:w,height:h});
+       await page.emulateMedia({reducedMotion:'reduce',colorScheme:theme});
+       await page.evaluate(theme=>{document.documentElement.dataset.theme=theme;},theme);
+       const targets=await dialog.locator('.wf-scene-deck :is(button,input)').evaluateAll(items=>items.map(n=>{
+        const r=n.getBoundingClientRect();
+        return [n.value,r.width,r.height,n.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)),n.scrollWidth<=n.clientWidth+1];
+       }));
+       assert(targets.every(([,w,h,visible,fit])=>w>=44&&h>=44&&visible&&fit),JSON.stringify({w,h,targets}));
+       await capture(page,'scene-cards-'+w+'-'+theme);
+     }
+     await page.setViewportSize({width,height});
+     await page.emulateMedia({reducedMotion:'no-preference',colorScheme:'light'});
+     await page.evaluate(()=>{document.documentElement.dataset.theme='light';document.documentElement.removeAttribute('data-wf-chat-app');});
      await background.locator('[value=off]').click();
      await range.evaluate(node=>{node.value='0';node.dispatchEvent(new Event('change',{bubbles:true}));});
-     await effects.click();
+     await dialog.locator('.wf-scene-tools button').tap();
+     assert.equal(await effects.getAttribute('aria-expanded'),'false');
      await capture(page,'call-video-390x844');
      const localTile=dialog.locator('.wf-call-preview'),remoteTile=remoteVideo.locator('..');
      await page.evaluate(()=>{window.videoNodes=[document.querySelector('.wf-call-preview video'),document.querySelector('.wf-calling-videos video')];});
@@ -1120,7 +1172,7 @@ test('Android ringing is handed to the call channel once per invitation and a tr
   const me=crypto.randomUUID(),peer=crypto.randomUUID();window.audioPackets=[];
   window.MarkCallAudioPort={postMessage(raw){const msg=JSON.parse(raw);audioPackets.push(msg);
    queueMicrotask(()=>this.onmessage?.({data:JSON.stringify({id:msg.id,value:{status:msg.action==='ring'?'suppressed':'handled',ready:true,speaker:msg.action==='chooseOutput',label:msg.action==='chooseOutput'?'Speaker':'Receiver'}})}));}};
-  window.WFCallManager={create(callbacks){window.emit=callbacks.onState;return {poll:async()=>{},stop(){},async setVoicePreset(v){window.voiceSelection=v;callbacks.onState({call,voicePreset:v,muted:!!window.fixtureMuted});},micToggle(){window.fixtureMuted=!window.fixtureMuted;callbacks.onState({call,voicePreset:window.voiceSelection||0,muted:window.fixtureMuted});}};}};
+  window.WFCallManager={create(callbacks){window.emit=callbacks.onState;return {poll:async()=>{},stop(){},micToggle(){window.fixtureMuted=!window.fixtureMuted;callbacks.onState({call,muted:window.fixtureMuted});}};}};
   window.view=WFChatCallUI.mount({container:document.body,api:{can:()=>true,getSession:()=>({authenticated:true,userId:me})},lang:'ar'});
   window.call={id:crypto.randomUUID(),roomId:crypto.randomUUID(),callerId:peer,kind:'audio',status:'ringing',participants:[{id:me,status:'invited'},{id:peer,status:'joined',name:'لينا أحمد'}]};
   emit({call});emit({call});
@@ -1143,23 +1195,9 @@ test('Android ringing is handed to the call channel once per invitation and a tr
  const more=panel.locator('[data-call-control="more"]');assert.equal(await panel.locator('.wf-call-utilities').isVisible(),false);
  await more.click();assert.equal(await panel.locator('.wf-call-utilities').isVisible(),true);await more.click();
  await capture(page,'audio-active-ar-390');
- await more.click();const voice=panel.locator('.wf-voice-trigger');await voice.click();
- const sheet=page.locator('.wf-voice-sheet[open]');await capture(page,'audio-voice-options-ar-390');
- const originalViewport=page.viewportSize();
- await page.setViewportSize({width:568,height:320});
- const header=await sheet.evaluate(d=>{
-  const title=d.querySelector('header'),close=title.querySelector('button');
-  d.scrollTop=0;const before=title.getBoundingClientRect().top;
-  d.scrollTop=d.scrollHeight;
-  const r=close.getBoundingClientRect();
-  return {shift:title.getBoundingClientRect().top-before,scrolled:d.scrollTop>0,
-    visible:close.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))};
- });
- assert.ok(header.scrolled&&header.visible&&Math.abs(header.shift)<1,JSON.stringify(header));
- await page.setViewportSize(originalViewport);
- await sheet.getByRole('button',{name:'بنت 2 · ناعم',exact:true}).click();assert.equal(await page.evaluate(()=>voiceSelection),11);
- await voice.click();assert.equal(await sheet.getByRole('button',{name:'بنت 2 · ناعم',exact:true}).getAttribute('aria-pressed'),'true');
- await sheet.getByRole('button',{name:'صوتي الطبيعي',exact:true}).click();assert.equal(await page.evaluate(()=>voiceSelection),0);
+  await more.click();
+  assert.equal(await panel.locator('.wf-voice-trigger,[data-call-control=waveform]').count(),0);
+  assert.equal(await panel.locator('[data-call-control=speaker]').count(),1);
  await panel.locator('[data-call-control="mic"]').click();assert.equal(await page.evaluate(()=>fixtureMuted),true);await more.click();
  await button.evaluate(el=>el.click());assert.equal(await page.evaluate(()=>audioPackets.some(p=>p.action==='chooseOutput')),false);
  await button.click();await page.waitForFunction(()=>audioPackets.some(p=>p.action==='chooseOutput'&&p.callId===call.id)&&document.querySelector('dialog').dataset.audioOutput==='system');
@@ -1171,7 +1209,8 @@ test('Android ringing is handed to the call channel once per invitation and a tr
  await page.evaluate(()=>dispatchEvent(new CustomEvent('mark-native-call-route',{detail:{callId:crypto.randomUUID(),ready:false}})));assert.equal(await panel.getAttribute('data-audio-output'),'system');
  await page.evaluate(()=>dispatchEvent(new CustomEvent('mark-native-call-route',{detail:{callId:call.id,ready:false}})));assert.equal(await panel.getAttribute('data-audio-output'),'held');
  await page.evaluate(()=>{emit({call:null});call={...call,id:crypto.randomUUID(),callerId:call.participants[0].id,status:'ringing'};emit({call});});
- assert.equal(await button.isDisabled(),true);await capture(page,'audio-outgoing-ar-390');await more.click();await voice.click();await page.evaluate(()=>emit({call:null}));await sheet.waitFor({state:'hidden'});await page.evaluate(()=>view.dispose());
+ assert.equal(await button.isDisabled(),true);await capture(page,'audio-outgoing-ar-390');
+ await page.evaluate(()=>emit({call:null}));await panel.waitFor({state:'hidden'});await page.evaluate(()=>view.dispose());
 });
 
 test('an active Arabic voice call offers video in the dock and both consent choices fit a narrow screen',async t=>{

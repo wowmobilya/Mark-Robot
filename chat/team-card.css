@@ -76,3 +76,9 @@ html[data-wf-motion=reduced] .wf-team-card button{transition:none!important}
 /* Long single-use device URLs need more pixels and an unbroken quiet zone. */
 .wf-team-card .wf-team-qr.wf-team-iphone-code {inline-size:min(100%,328px);max-inline-size:100%;border-radius:10px}
 .wf-team-card .wf-team-qr.wf-team-iphone-code::after {content:none}
+
+.wf-team-iphone{display:flex;align-items:center;justify-content:center;gap:8px;color:var(--team-ink)}
+.wf-team-card button:focus-visible{outline:3px solid var(--team-ink);outline-offset:2px}
+.wf-team-actions:has([data-iphone-app]){grid-column:1/-1;scroll-margin-block:16px}
+.wf-team-card .wf-team-qr.wf-team-iphone-code{scroll-margin-block:12px;inline-size:min(100%,328px,max(178px,70dvh))}
+@media (forced-colors:active){.wf-team-card .wf-team-qr{forced-color-adjust:none}}

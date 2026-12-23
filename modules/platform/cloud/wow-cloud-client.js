@@ -93,6 +93,94 @@
     }
     return {read,write,clear,key:()=>activeKey,current:()=>!durable||!!read()};
   }
+  // One durable non-exportable Web Crypto key per app WebView profile. Neither
+  // the app release nor the service-worker cache version is part of this name.
+  // Only auth.refresh unwraps a credential; signed grants remain independent.
+  const protectedPrefix='wow-sealed-v1:';
+  const protectedToken=value=>typeof value==='string'&&value.startsWith(protectedPrefix);
+  const tokenFits=(value,max)=>typeof value==='string'&&value.length>0&&
+    value.length<=(protectedToken(value)?protectedPrefix.length+4*Math.ceil((max+28)/3):max);
+  const storageBusy=()=>Object.assign(failure('SESSION_STORAGE_UNAVAILABLE',503),{local:true});
+  function credentialProtection(){
+    let pending;
+    const subtle=root.crypto.subtle;
+    function accessKey(candidate){
+      return new Promise((resolve,reject)=>{
+        let database,transaction,key,ended=false;
+        const timer=setTimeout(()=>finish(false),4500);
+        function finish(ok){
+          if(ended)return;
+          ended=true;clearTimeout(timer);
+          if(!ok)try{transaction?.abort();}catch{}
+          database?.close();
+          if(ok)resolve(key);else reject(storageBusy());
+        }
+        try{
+          const open=root.indexedDB.open('wow-device-session-v1',1);
+          open.onblocked=open.onerror=()=>finish(false);
+          open.onupgradeneeded=()=>{
+            if(ended){open.transaction.abort();return;}
+            open.result.createObjectStore('keys');
+          };
+          open.onsuccess=()=>{
+            database=open.result;if(ended){database.close();return;}
+            database.onversionchange=()=>database.close();
+            try{
+              transaction=database.transaction('keys',candidate?'readwrite':'readonly');
+              transaction.onabort=()=>finish(false);
+              transaction.oncomplete=()=>finish(true);
+              const keys=transaction.objectStore('keys'),read=keys.get('refresh');
+              read.onsuccess=()=>{
+                key=read.result;
+                // A concurrent first login may have committed its key first.
+                if(key===undefined&&candidate){key=candidate;keys.add(candidate,'refresh');}
+              };
+            }catch{finish(false);}
+          };
+        }catch{finish(false);}
+      });
+    }
+    async function prepare(installation,endpoint,mustExist){
+      try{
+        if(!pending){
+          pending=(async()=>{
+            const existing=await accessKey();
+            if(existing)return existing;
+            if(mustExist)throw storageBusy();
+            const fresh=await subtle.generateKey({name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+            return accessKey(fresh);
+          })().catch(error=>{pending=null;throw error;});
+        }
+        const key=await pending;
+        if(!key||key.extractable!==false||key.algorithm?.name!=='AES-GCM'||key.algorithm.length!==256)throw storageBusy();
+        const encoder=new TextEncoder();
+        const additionalData=encoder.encode(JSON.stringify(['wow-session-v1',endpoint,installation]));
+        const params=iv=>({name:'AES-GCM',iv,additionalData,tagLength:128});
+        return {
+          async protect(token){
+            try{
+              const bytes=encoder.encode(token);
+              if(!bytes.length||bytes.length>8192)throw storageBusy();
+              const iv=root.crypto.getRandomValues(new Uint8Array(12));
+              const data=new Uint8Array(await subtle.encrypt(params(iv),key,bytes));
+              return protectedPrefix+root.btoa(String.fromCharCode(...iv,...data));
+            }catch{throw storageBusy();}
+          },
+          async reveal(value){
+            try{
+              if(!tokenFits(value,8192))throw storageBusy();
+              const bytes=Uint8Array.from(root.atob(value.slice(protectedPrefix.length)),c=>c.charCodeAt(0));
+              if(bytes.length<=28)throw storageBusy();
+              return new TextDecoder('utf-8',{fatal:true}).decode(await subtle.decrypt(params(bytes.subarray(0,12)),key,bytes.subarray(12)));
+            }catch{throw storageBusy();}
+          }
+        };
+      }catch{throw storageBusy();}
+    }
+    return {prepare};
+  }
+
+
   const nativeClient=Symbol('nativeClient');
   function create(options={},instance){
     // The first head script keeps the fragment out of DOM properties and storage.
@@ -103,6 +191,7 @@
     const configured=config.enabled===true&&typeof config.endpoint==='string'&&/^https:\/\//.test(config.endpoint)&&typeof config.publishableKey==='string'&&!!config.publishableKey;
     let workspaceHint=config.workspaceId||'';try{workspaceHint=new URLSearchParams(root.location?.search||'').get('workspace')||workspaceHint;}catch(_){}
     let durableUsable=true,remoteStoreUsable=true,remoteContinuation=null,remoteSource=null,recovering=null;
+    let deviceProtection;
     const explicitOwner=options.mode!=='local'&&ownerRequest(root.location?.search);
     let ordinaryEntry=!options.mode;try{ordinaryEntry=ordinaryEntry&&!new URLSearchParams(root.location?.search||'').has('wf-cloud');}catch(_){ordinaryEntry=false;}
     // Older browsers can serialize rotating refresh tokens with a transactional IDB lease.
@@ -137,7 +226,7 @@
     function ownerEnvelope(value,legacy=false){
       if(!value||value.mode!=='owner'||value.endpoint!==config.endpoint||!uuid(config.workspaceId)||value.workspaceId!==config.workspaceId||
         value.workspaceId!==workspaceHint||!uuid(value.userId)||!Number.isSafeInteger(value.cloudVersion)||value.cloudVersion<1||
-        typeof value.refreshToken!=='string'||!value.refreshToken||value.refreshToken.length>8192)return false;
+        !tokenFits(value.refreshToken,8192))return false;
       if(legacy&&value.version===1)return true;
       // The legacy retention dates describe the last verification. Only a fresh provider
       // check or an unexpired signed grant can authorize a reopened device.
@@ -333,7 +422,7 @@
       if(!temporary(error))return invalidateSession(error.code);
       connection=error.code==='NETWORK'?'offline':'error';lastError=error.code;
       if(unavailable(error))await restoreCopies(expected);
-      else discardCopies(null);
+      else if(error.code!=='SESSION_STORAGE_UNAVAILABLE')discardCopies(null);
       return emit();
     }
     function enrollCopies(){
@@ -362,7 +451,7 @@
         const row=JSON.parse(raw);
         if(uuid(row?.tag)&&root.localStorage.getItem(memberKey+':retired:'+row.tag))return null;
         if(row?.kind==='member'&&uuid(row.tag)&&uuid(row.userId)&&roles.has(row.role)&&
-          Number.isSafeInteger(row.cloudVersion)&&row.cloudVersion>0&&typeof row.refreshToken==='string'&&row.refreshToken.length>0&&row.refreshToken.length<=4096&&
+          Number.isSafeInteger(row.cloudVersion)&&row.cloudVersion>0&&tokenFits(row.refreshToken,4096)&&
           Number.isSafeInteger(row.started)&&row.started>=0&&row.started<=row.active&&Number.isSafeInteger(row.active))return row;
         root.localStorage.removeItem(memberKey);
       }catch{}
@@ -423,8 +512,11 @@
         checkGeneration(expected);
         const latest=readMember(),account=safeIdentity(result.identity).currentAccount,next=result.session;
         if(!latest||latest.tag!==row.tag||result.workspaceId!==workspaceHint||account.id!==row.userId||account.role!==row.role||
-          account.sessionVersion!==row.cloudVersion||typeof next?.refresh_token!=='string'||!next.refresh_token||next.refresh_token.length>4096)
+          account.sessionVersion!==row.cloudVersion)
           throw failure('SESSION_REVOKED',401);
+        // Validate the whole response before replacing the last usable credential.
+        if(!tokenFits(next?.refresh_token,4096)||typeof next.access_token!=='string'||!next.access_token||!Number.isFinite(next.expires_at))
+          throw failure('INVALID_RESPONSE',502);
         // A live provider renewal may start a fresh authorization window. Local timestamps
         // only schedule that verification and cannot prolong a signed offline grant.
         const renewed=renewLease||leaseExpired(latest.started,latest.active);
@@ -698,11 +790,20 @@
         throw failure('NETWORK');
       }
       const installation=options.installation||root.WFInstallation;
+      let protection;
+      const sealed=action==='auth.refresh'&&protectedToken(payload.refreshToken);
+      const issuesSession=['auth.signIn','auth.enrollOwner','auth.refresh','auth.activateOwner','auth.devicePair','team.redeem'].includes(action);
+      if(!installation&&(sealed||issuesSession&&instance===nativeClient&&root.isSecureContext))throw storageBusy();
       if(checkPairing&&!installation)throw failure('DEVICE_PROOF_REQUIRED',403);
-      if(['auth.signIn','auth.enrollOwner','auth.refresh','auth.activateOwner','auth.devicePair','team.redeem'].includes(action)&&installation){
+      if(issuesSession&&installation){
         const shared=target&&!payload.founderOnly&&['auth.signIn','auth.refresh','team.redeem'].includes(action);
         const needsPhone=shared&&action==='team.redeem'&&typeof root.WowEmployeePhone?.postMessage==='function';
-        const [proof,employeePhone]=await Promise.all([installation.proof(),shared?readEmployeePhone():'']);
+        let proof,employeePhone;
+        try{[proof,employeePhone]=await Promise.all([installation.proof(),shared?readEmployeePhone():'']);}
+        catch{throw storageBusy();}
+        // Local IndexedDB can be temporarily blocked on cold start or upgrade.
+        // A missing local proof is not an explicit rejection from the server.
+        if(!proof&&action==='auth.refresh')throw storageBusy();
         // Do not spend a one-time grant when the upgraded native phone store is busy.
         if(needsPhone&&(!employeePhone||employeePhone===proof))throw failure('DEVICE_PROOF_REQUIRED',503);
         if(employeePhone&&employeePhone!==proof)payload={...payload,employeePhone};
@@ -711,6 +812,12 @@
           checkPairing();
         }
         if(!proof)throw failure('DEVICE_PROOF_REQUIRED',403);
+        if(sealed||instance===nativeClient&&root.isSecureContext){
+          try{if(!root.crypto?.subtle||!root.indexedDB)throw storageBusy();}catch{throw storageBusy();}
+          deviceProtection??=credentialProtection();
+          protection=await deviceProtection.prepare(proof,config.endpoint,sealed);
+          if(sealed)payload={...payload,refreshToken:await protection.reveal(payload.refreshToken)};
+        }
         checkGeneration(sentGeneration);payload={...payload,installationProof:proof};
       }
       const headers={'Content-Type':'application/json',apikey:config.publishableKey};if(token)headers.Authorization='Bearer '+token;
@@ -762,6 +869,13 @@
         const error=failure(body?.error?.code||'CLOUD_ERROR',response.status||500,body?.error);
         if(!quiet&&sentGeneration===generation&&temporary(error)){connection='error';lastError=error.code;emit();}
         throw error;
+      }
+      // Upgrade legacy plaintext only after verified rotation. Keep the envelope
+      // opaque in all existing persistence paths, including concurrent refreshes.
+      if(protection&&body.session?.refresh_token){
+        const raw=body.session.refresh_token;
+        if(typeof raw!=='string'||raw.length>(ownerEntry||mode==='local'?8192:4096))throw failure('INVALID_RESPONSE',502);
+        body.session.refresh_token=await protection.protect(raw);
       }
       if(!quiet&&sentGeneration===generation){connection='online';lastError='';}return body;
     }

@@ -3,7 +3,6 @@
 (function(root){
  'use strict';
  if(root.WFCallManager)return;
- const managerUrl=root.document?.currentScript?.src || root.location?.href || "https://markrobot.wowfurniture.com.tr/modules/chat/call-manager.js";
  const UUID=/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
  const fail=code=>Object.assign(new Error(code),{code});
  const valid=id=>typeof id==='string'&&UUID.test(id);
@@ -12,20 +11,6 @@
  function speechTrack(track){
   try{if(track&&'contentHint' in track)track.contentHint='speech';}catch{}
   return track;
- }
- // Only processed voices pass through this curve. Keep normal speech linear,
- // and leave headroom for peaks after pitch shift and EQ without adding lookahead.
- let voiceCurve;
- function voiceOutput(context,level,sink){
-  if(!context.createWaveShaper){level.connect(sink);return;}
-  const trim=context.createGain(),shape=context.createWaveShaper();
-  trim.gain.value=.5;
-  if(!voiceCurve)voiceCurve=Float32Array.from({length:4097},(_,i)=>{
-   const signal=(i-2048)/1024,peak=Math.abs(signal);
-   return peak<=.72?signal:Math.sign(signal)*(.72+.2*Math.tanh((peak-.72)/.2));
-  });
-  shape.curve=voiceCurve;
-  level.connect(trim).connect(shape).connect(sink);
  }
  const videoLimits={width:{ideal:640},height:{ideal:360},frameRate:{ideal:15}};
  const relayOnly=ice=>ice?.relayProvider==='coturn'||ice?.iceTransportPolicy==='relay';
@@ -38,7 +23,7 @@
   let heartWallAt=-Infinity,wakePollToken=null;
   // A live audio path may survive a radio change. Only restarting a paused
   // path needs a recent membership snapshot. Count suspension in either clock.
-  let verifiedAt=-Infinity,verifiedWall=-Infinity,voiceOnReturn=false;
+  let verifiedAt=-Infinity,verifiedWall=-Infinity;
   function membershipFresh(){
    const elapsed=Date.now()-verifiedWall;
    return elapsed>=0&&elapsed<30000&&!due(verifiedAt,30000);
@@ -49,30 +34,6 @@
   let releaseAudioSession=null;
   let cameraParked=false,resumeCameraSettings=null,cameraEpoch=0,cameraWaiter=null;
   let upgradeBusy=false,upgradeEpoch=0,lastUpgradeHint=-Infinity;
-  let voice=null,voiceBusy=false,voicePreset=0,voiceStrength=100;
-  let cancelVoiceStartup=null,stagedVoice=null;
-  const semitones=[0,-2,2,4,-4,1,-1,3,-3,1.8,-1.25,1.15];
-  // Keep the conversational presets gentle and separate their colour with broad EQ.
-  const speechColors={
-   9:{body:-1.8,resonance:-.6,presence:1.8,air:.5,level:.93},
-   11:{body:-.9,resonance:.3,presence:.6,air:.8,level:.96},
-   10:{body:1.6,resonance:.6,presence:-.7,air:-.5,level:.94}
-  };
-  function voiceFilters(context){
-   const band=(type,frequency,q)=>{
-    const node=context.createBiquadFilter();node.type=type;node.frequency.value=frequency;node.Q.value=q;node.gain.value=0;return node;
-   };
-   return {body:band('lowshelf',280,.7),resonance:band('peaking',920,.8),presence:band('peaking',2450,.75),air:band('highshelf',5500,.7),level:context.createGain()};
-  }
-  function colorVoice(graph,index,strength){
-   const scale=strength/100;
-   const color=speechColors[index],at=graph.context.currentTime;
-   graph.processor.parameters.get('pitchSemitones').value=semitones[index]*scale;
-   for(const name of ['body','resonance','presence','air','level']){
-    const gain=graph.filters[name].gain;gain.cancelScheduledValues(at);const base=name==='level'?1:0;gain.setTargetAtTime(base+((color?.[name]??base)-base)*scale,at,.012);
-   }
-  }
-  
   const declinedInvitations=new Set();
   const networkConnection=root.navigator?.connection;
   const networkType=()=>{
@@ -81,7 +42,7 @@
   };
   let suspendedCall=null,nativeHandoffAt=-Infinity,lastNetworkType=networkType(),wasHidden=!!root.document?.hidden;
   // Wall-clock corrections must not stall membership renewals or media samples.
-  const statsInterval=7500,voiceStartupLimit=8000;
+  const statsInterval=7500;
   const clock=()=>root.performance?.now?.()??Date.now();
   const due=(then,interval)=>{const elapsed=clock()-then;return elapsed<0||elapsed>=interval;};
   // A suspended WebView may pause performance.now() while the server clock
@@ -136,9 +97,8 @@
    const tracks=local.getAudioTracks().filter(track=>track.readyState==='live'&&!track.muted);
    if(!tracks.length)return 'unavailable';
    // A live MediaStreamDestination track can still be silent after an OS interruption.
-   if(voice&&(voice.context.state&&voice.context.state!=='running'||voice.output.readyState!=='live'||voice.output.muted))return 'unavailable';
    // A failed sender rollback must remain recoverable even if the old input later comes back.
-   for(const {pc} of peers.values())if(!pc.getSenders().some(sender=>tracks.includes(sender.track)||voice?.output===sender.track&&sender.track?.readyState==='live'))return 'unavailable';
+   for(const {pc} of peers.values())if(!pc.getSenders().some(sender=>tracks.includes(sender.track)))return 'unavailable';
    return 'ready';
   }
   // Transient cues carry no text and never enter chat history.
@@ -163,7 +123,7 @@
    await callChannel.broadcast({type:'teamCue',callId:id,from:me,key});
    if(currentCall(id,token)&&sessionScope()===initialScope)showCue(me,key);
   }
-  const snapshot=()=>({call,cues:[...cues].map(([id,item])=>({id,key:item.key})),upgradeBusy,muted,voicePreset,voiceStrength,localMicrophone:localMicrophone(),retryingMicrophone,localStream:local,peers:[...peers.keys()],connected:connected(),mediaEncrypted:mediaEncrypted(),relayReady,quality,audioPriority:audioPriority(),busy,
+  const snapshot=()=>({call,cues:[...cues].map(([id,item])=>({id,key:item.key})),upgradeBusy,muted,localMicrophone:localMicrophone(),retryingMicrophone,localStream:local,peers:[...peers.keys()],connected:connected(),mediaEncrypted:mediaEncrypted(),relayReady,quality,audioPriority:audioPriority(),busy,
    effects:{...effectSettings,changing:cameraChanging==='effects'},localCamera:localCamera(),remoteCameras:Object.fromEntries(Array.from(peers,([uid,peer])=>[uid,remoteCamera(peer)]))});
   const emit=()=>{if(alive)onState(snapshot());};
   function watchTrack(track,changed){
@@ -236,11 +196,9 @@
    stopLocalVideoWatch?.();stopLocalVideoWatch=null;stagedCamera?.stop();stagedCamera=null;lastCamera='unknown';cameraRevision=0;
    for(const [uid,p] of peers)disconnectPeer(uid,p);
    if(local){for(const tr of local.getTracks())tr.stop();local=null;}
-   cancelVoiceStartup?.();cancelVoiceStartup=null;voiceBusy=false;
-   if(stagedVoice){closeGraph(stagedVoice);stagedVoice=null;}
-   disposeVoice();restoreAudioSession();
+   restoreAudioSession();
    callChannel?.stop();callChannel=null;call=null;ice=null;iceLoading=null;iceExpiresAt=0;relayReady=null;quality='unknown';qualityAt=qualityWallAt=nativeHandoffAt=-Infinity;
-   verifiedAt=verifiedWall=-Infinity;voiceOnReturn=false;
+   verifiedAt=verifiedWall=-Infinity;
    muted=false;startReport=null;heartAt=heartWallAt=-Infinity;wakePollToken=null;pendingStatus=polling=null;cameraEnabled=true;finishCameraChange();busy=false;emit();
   }
   const callValid=c=>c&&valid(c.id)&&valid(c.roomId)&&['ringing','active'].includes(c.status);
@@ -470,7 +428,7 @@
      peer.renegotiate=false;
     }catch(error){if(peer.current())message(error);}finally{peer.makingOffer=false;}
    };
-   for(const tr of local.getTracks())pc.addTrack(tr.kind==="audio" && voice ? voice.output : tr,local);
+   for(const tr of local.getTracks())pc.addTrack(tr,local);
    emit();return peer;
   }
   async function syncPeers(){
@@ -681,11 +639,6 @@
     for(const [uid,peer] of peers)if(!joined.has(uid))disconnectPeer(uid,peer);
     reconcileStart(row,retry);
     emit();
-    if(call.status==='active'&&local&&membershipFresh()&&voice&&!voiceBusy&&!retryingMicrophone){
-     const trigger=voiceOnReturn&&!root.document?.hidden?'foreground':'automatic';
-     voiceOnReturn=false;
-     resumeVoice(trigger);
-    }
     if(call.status==='active'&&local){
      if(!callChannel)await openCallChannel();
      else if(upgraded||[...joined].some(uid=>uid!==me&&!previousJoined.has(uid))){
@@ -727,7 +680,6 @@
      // A retained WebView may miss statechange/mute events while locked.
      // Recover existing processing only. Device capture remains user driven.
      const cid=call.id,token=mediaToken;
-     if(call.status==='active'&&voice&&!voiceBusy&&!retryingMicrophone)resumeVoice();
      await refreshCall(owner);
      if(polling===owner&&currentCall(cid,token)&&call.status==='active'&&local&&sessionScope()===initialScope){
       if(call.kind==='video'&&!cameraChanging&&localCamera()!==lastCamera)cameraChanged();
@@ -926,135 +878,18 @@
    if(root.navigator?.onLine===false)return;
    for(const peer of peers.values())if(canSample(peer.pc))samplePeer(peer).catch(()=>{});
   }
-  function resumeVoice(trigger='automatic'){
-   const graph=voice;
-   if(!graph||!call||!alive||!initialScope||sessionScope()!==initialScope)return;
-   if(graph.context.state==='running'){
-    graph.attempted=false;graph.pending=null;graph.attempt=null;return;
-   }
-   if(muted||!['suspended','interrupted'].includes(graph.context.state))return;
-   if(call.status==='active'&&!membershipFresh()){
-    if(trigger==='foreground')voiceOnReturn=true;
-    return;
-   }
-   if(trigger==='automatic'&&graph.attempted)return;
-   // An automatic resume can remain pending until a fresh user gesture.
-   // Permit one foreground attempt and one gesture to supersede it in order.
-   if(graph.pending&&(graph.pending==='gesture'||trigger!=='gesture'&&graph.pending==='foreground'))return;
-   // Resume only the graph which the user enabled. Never replace it with raw
-   // audio on wake, request a device, or restore a microphone muted by the user.
-   graph.attempted=true;graph.pending=trigger;
-   const attempt=graph.attempt={at:clock()};
-   try{
-    Promise.resolve(graph.context.resume()).catch(()=>{}).finally(()=>{
-     if(graph.attempt!==attempt)return;
-     graph.pending=null;
-     if(voice===graph&&alive&&sessionScope()===initialScope)emit();
-    });
-   }catch{if(graph.attempt===attempt)graph.pending=null;}
-  }
-  function watchVoice(graph){
-   const changed=()=>{
-    if(graph!==voice||!alive||sessionScope()!==initialScope)return;
-    resumeVoice();
-    emit();
-   };
-   const unwatch=watchTrack(graph.output,changed);
-   graph.context.addEventListener?.('statechange',changed);
-   graph.detach=()=>{unwatch();graph.context.removeEventListener?.('statechange',changed);};
-   resumeVoice();
-  }
-  function closeGraph(graph){
-   if(graph.disposed)return;graph.disposed=true;
-   graph.detach?.();graph.output.stop();graph.context.close().catch(()=>{});
-  }
-  // A stalled gesture must not permanently disable the user's retry button.
-  // Rebuild only on explicit request and only if the gesture did not restore audio.
-  const brokenGraph=graph=>graph&&(graph.context.state==='closed'||graph.output.readyState!=='live'||graph.output.muted||
-   graph.context.state!=='running'&&graph.pending==='gesture'&&due(graph.attempt.at,voiceStartupLimit));
-  function disposeVoice(){
-   if(voice){closeGraph(voice);voice=null;}
-   voicePreset=0;voiceStrength=100;
-  }
-  async function createVoiceGraph(original,check){
-   const context=new root.AudioContext({latencyHint:"interactive"});
-   // Locking during startup can leave resume() pending indefinitely. Release
-   // staged capture and allow a user retry without waiting for the OS promise.
-   let timer,cancel;
-   const deadline=new Promise((_,reject)=>{
-    cancel=()=>reject(fail('CALL_CANCELLED'));cancelVoiceStartup=cancel;
-    timer=root.setTimeout(()=>reject(fail('VOICE_EFFECTS_FAILED')),voiceStartupLimit);
-   });
-   try{
-    await Promise.race([context.resume(),deadline]);check();
-    const moduleUrl=new URL("../../vendor/soundtouch/soundtouch-processor.js?v=292",managerUrl).href;
-    await Promise.race([context.audioWorklet.addModule(moduleUrl),deadline]);check();
-    const source=context.createMediaStreamSource(new root.MediaStream([original]));
-    const processor=new root.AudioWorkletNode(context,"soundtouch-processor",{outputChannelCount:[2]});
-    const sink=context.createMediaStreamDestination(),filters=voiceFilters(context);
-    source.connect(processor).connect(filters.body).connect(filters.resonance).connect(filters.presence).connect(filters.air).connect(filters.level);
-    voiceOutput(context,filters.level,sink);
-    return {context,source,processor,filters,output:speechTrack(sink.stream.getAudioTracks()[0])};
-   }catch(error){context.close().catch(()=>{});throw error;}
-   finally{
-    root.clearTimeout(timer);
-    if(cancelVoiceStartup===cancel)cancelVoiceStartup=null;
-   }
-  }
-  async function setVoicePreset(index,strength=100){
-   if(!Number.isFinite(strength)||strength<50||strength>150)throw fail("VOICE_EFFECTS_FAILED");
-   if(!Number.isInteger(index)||index<0||index>=semitones.length||voiceBusy||retryingMicrophone)return;
-   const original=local?.getAudioTracks()[0],session=mediaToken;
-   if(!initialScope||sessionScope()!==initialScope||!call||!original||original.readyState!=="live")throw fail("MICROPHONE_UNAVAILABLE");
-   const prior=voice;
-   const check=()=>{if(sessionScope()!==initialScope||mediaToken!==session||original!==local?.getAudioTracks()[0])throw fail("CALL_CANCELLED");};
-   voiceBusy=true;let fresh=null;
-   try{
-    if(index&&(!voice||brokenGraph(voice))){
-     fresh=await createVoiceGraph(original,check);
-    }
-    check();
-    const graph=fresh||voice;
-    if(index)colorVoice(graph,index,strength);
-    const next=index?graph.output:original;
-    next.enabled=!muted;
-    const previous=voice?.output||original;
-    if(fresh)voice=fresh;
-    const changed=[];
-    try{
-     for(const peer of peers.values()){
-      const sender=peer.pc.getSenders().find(s=>s.track?.kind==="audio");
-      if(sender&&sender.track!==next){await sender.replaceTrack(next);changed.push(sender);}
-     }
-     if(sessionScope()!==initialScope||mediaToken!==session)throw fail("CALL_CANCELLED");
-    }catch(error){await Promise.allSettled(changed.map(s=>s.replaceTrack(previous)));throw error;}
-    if(fresh){watchVoice(fresh);if(prior)closeGraph(prior);}
-    if(!index)disposeVoice();voicePreset=index;voiceStrength=index?strength:100;emit();
-   }catch(error){
-    if(fresh){if(voice===fresh)voice=prior;closeGraph(fresh);}
-    if(prior&&mediaToken!==session)closeGraph(prior);
-    throw error;
-   }finally{if(mediaToken===session)voiceBusy=false;}
-  }
   function micToggle(){
    if(!local)return false;muted=!muted;
-   for(const tr of local.getAudioTracks())tr.enabled=!muted;if(voice){voice.output.enabled=!muted;if(!muted)resumeVoice('gesture');}emit();return !muted&&localMicrophone()==='ready';
+   for(const tr of local.getAudioTracks())tr.enabled=!muted;
+   emit();return !muted&&localMicrophone()==='ready';
   }
   async function retryMicrophone(){
-   if(voiceBusy||retryingMicrophone||localMicrophone()==='ready')return;
+   if(retryingMicrophone||localMicrophone()==='ready')return;
    if(!call||!local||!initialScope||sessionScope()!==initialScope)throw fail('CALL_CANCELLED');
    const token=mediaToken,cid=call.id,stream=local;
    const current=()=>currentCall(cid,token)&&local===stream&&sessionScope()===initialScope;
    const previous=stream.getAudioTracks(),undo=[];
-   if(voice&&previous.some(t=>t.readyState==='live'&&!t.muted)){
-    if(brokenGraph(voice))return setVoicePreset(voicePreset,voiceStrength);
-    if(['suspended','interrupted'].includes(voice.context.state)){
-     // A user gesture can resume Web Audio when automatic playback is blocked.
-     resumeVoice('gesture');return;
-    }
-   }
-   let capture=null,next=null,fresh=null;
-   const check=()=>{if(!current())throw fail('CALL_CANCELLED');};
+   let capture=null,next=null;
    retryingMicrophone=true;emit();
    try{
     capture=await root.navigator.mediaDevices.getUserMedia({audio:audioLimits,video:false});
@@ -1063,40 +898,26 @@
     if(!next||next.readyState!=='live'||next.muted)throw fail('MICROPHONE_UNAVAILABLE');
     // Stay silent until every current sender accepts the new track and mute intent is applied.
     next.enabled=false;stagedMicrophone=speechTrack(next);
-    // A device retry must never silently switch a processed call to raw audio.
-    // Prepare the replacement graph while both input and output are silent.
-    if(voice){
-     fresh=await createVoiceGraph(next,check);check();
-     stagedVoice=fresh;fresh.output.enabled=false;
-     colorVoice(fresh,voicePreset,voiceStrength);
-    }
-    const outgoing=fresh?.output||next;
     for(const peer of peers.values()){
      if(!current())throw fail('CALL_CANCELLED');
      const pc=peer.pc,sender=pc.getSenders().find(s=>s.track?.kind==='audio');
      if(sender){
       const old=sender.track;
-      try{await sender.replaceTrack(outgoing);}catch(error){if(peer.current())throw error;continue;}
+      try{await sender.replaceTrack(next);}catch(error){if(peer.current())throw error;continue;}
       if(!peer.current())continue;
-      if(sender.track!==outgoing)throw fail('MICROPHONE_UNAVAILABLE');
+      if(sender.track!==next)throw fail('MICROPHONE_UNAVAILABLE');
       undo.push(()=>sender.replaceTrack(old));
      }else{
-      const added=pc.addTrack(outgoing,stream);
+      const added=pc.addTrack(next,stream);
       undo.push(()=>pc.removeTrack(added));
      }
     }
     if(!current())throw fail('CALL_CANCELLED');
     if(next.readyState!=='live'||next.muted)throw fail('MICROPHONE_UNAVAILABLE');
-    if(brokenGraph(fresh))throw fail('MICROPHONE_UNAVAILABLE');
     stream.addTrack(next);observeMicrophone(next);
-    if(fresh){
-     const prior=voice;voice=fresh;fresh=stagedVoice=null;
-     watchVoice(voice);closeGraph(prior);
-    }
     for(const track of previous){stream.removeTrack(track);track.stop();}
-    next.enabled=outgoing.enabled=!muted;
+    next.enabled=!muted;
    }catch(error){
-    if(fresh){if(stagedVoice===fresh)stagedVoice=null;closeGraph(fresh);}
     if(next&&!stream.getTracks().includes(next))next.stop();
     await Promise.allSettled(undo.map(async restore=>restore()));throw error;
    }finally{
@@ -1123,7 +944,7 @@
   }
   async function setEffects(value){
    const {background,skin}=value||{};
-   if(!['off','blur','studio','wow','room1','room2','room3','room4','room5','room6','room7'].includes(background)||!Number.isInteger(skin)||skin<0||skin>100||!call||call.kind!=='video'||!local||cameraChanging||!root.WFCallVideoEffects?.supported())throw fail('VIDEO_EFFECTS_UNAVAILABLE');
+   if(!['off','blur','oasis','library','loft','coast'].includes(background)||!Number.isInteger(skin)||skin<0||skin>100||!call||call.kind!=='video'||!local||cameraChanging||!root.WFCallVideoEffects?.supported())throw fail('VIDEO_EFFECTS_UNAVAILABLE');
    const cid=call.id,token=mediaToken,stream=local,prior=effects,settings={background,skin};
    const current=()=>currentCall(cid,token)&&local===stream&&cameraEnabled&&sessionScope()===initialScope&&!!initialScope;
    const check=()=>{if(!current())throw fail('CALL_CANCELLED');};check();
@@ -1458,7 +1279,6 @@
    const foreground=wasHidden||event?.persisted===true;wasHidden=false;
    if(!call)return;
    if(!initialScope||sessionScope()!==initialScope){cleanup();return;}
-   if(foreground)resumeVoice('foreground');
    if(root.navigator?.onLine===false){offline();return;}
    const type=networkType();
    resume(!!type&&type!==lastNetworkType,foreground);
@@ -1488,7 +1308,7 @@
   root.addEventListener?.('online',resume);
   root.addEventListener?.('offline',offline);
   emit();
-  return Object.freeze({selectRoom:joinRoom,teamCue,start,invitePeople,invitePerson,accept,decline,finish,poll,notifyInvitation,setVoicePreset,micToggle,retryMicrophone,cameraToggle,parkCamera,unparkCamera,switchCamera,switchMode,decideVideo:changeVideoMode,setEffects,stop,
+  return Object.freeze({selectRoom:joinRoom,teamCue,start,invitePeople,invitePerson,accept,decline,finish,poll,notifyInvitation,micToggle,retryMicrophone,cameraToggle,parkCamera,unparkCamera,switchCamera,switchMode,decideVideo:changeVideoMode,setEffects,stop,
    canResumeMedia,networkPulse,
    getState:snapshot});
  }

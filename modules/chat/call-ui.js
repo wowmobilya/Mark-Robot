@@ -9,23 +9,23 @@
  const text={
   teamCue:['إشارات الفريق','Team signals','Ekip işaretleri','Signaux d’équipe','Сигналы команды'],
   hand:['رفع اليد','Raise hand','El kaldır','Lever la main','Поднять руку'],
+  askToSpeak:['رفع اليد لطلب الكلام','Raise hand to speak','Söz istemek için el kaldır','Lever la main pour parler','Поднять руку, чтобы выступить'],
+  handRaised:['رفعت يدك لطلب الكلام','Your hand is raised','Söz istediniz','Vous avez levé la main','Вы подняли руку'],
+  wantsToSpeak:['يطلب الكلام','would like to speak','söz istiyor','demande la parole','просит слова'],
+  sendingHand:['جارٍ رفع اليد…','Raising hand…','El kaldırılıyor…','Demande en cours…','Поднимаем руку…'],
+  cueFailed:['تعذّر إرسال الإشارة. حاول مجددًا.','Signal not sent. Try again.','İşaret gönderilemedi. Tekrar deneyin.','Signal non envoyé. Réessayez.','Сигнал не отправлен. Повторите попытку.'],
   repeat:['أعد من فضلك','Please repeat','Tekrar eder misiniz?','Répétez, merci','Повторите, пожалуйста'],
   unclear:['الصوت غير واضح','Audio unclear','Ses net değil','Son peu clair','Плохо слышно'],
   ready:['جاهز','Ready','Hazır','Prêt','Готово'],
-  voiceEffectsFailed:['تعذّر تطبيق مؤثر الصوت.','Could not apply the voice effect.','Ses efekti uygulanamadı.','Impossible d’appliquer l’effet vocal.','Не удалось применить эффект голоса.'],
   videoEffects:['مؤثرات الفيديو','Video effects','Video efektleri','Effets vidéo','Видеоэффекты'],
   background:['الخلفية','Background','Arka plan','Arrière-plan','Фон'],
   normalVideo:['الأصلية','Original','Orijinal','Original','Исходный'],
-  softBackground:['تمويه الخلفية','Blur background','Arka planı bulanıklaştır','Flouter le fond','Размыть фон'],
-  wowBackdrop:['واو شات','WOW CHAT','WOW SOHBET','WOW TCHAT','ВАУ ЧАТ'],
-  scene1:['غرفة مضيئة','Bright room','Aydınlık oda','Salon lumineux','Светлая комната'],
-  scene2:['غرفة دافئة','Cozy room','Sıcak oda','Salon chaleureux','Уютная комната'],
-  scene3:['غرفة هادئة','Quiet room','Sakin oda','Salon calme','Спокойная комната'],
-  scene4:['مدخل أنيق','Elegant entry','Zarif giriş','Entrée élégante','Элегантный холл'],
-  scene5:['غرفة زرقاء','Blue room','Mavi oda','Salon bleu','Голубая комната'],
-  scene6:['غرفة كلاسيكية','Classic room','Klasik oda','Salon classique','Классическая комната'],
-  scene7:['قاعة تاريخية','Historic room','Tarihi salon','Salon historique','Исторический зал'],
-  studioBackground:['خلفية استوديو','Studio background','Stüdyo arka planı','Fond studio','Студийный фон'],
+  softBackground:['تمويه','Blur','Bulanık','Flou','Размытие'],
+  oasis:['فناء أخضر','Green courtyard','Yeşil avlu','Cour verte','Зелёный двор'],
+  library:['مكتبة','Library','Kütüphane','Bibliothèque','Библиотека'],
+  loft:['مكتب عصري','Modern office','Modern ofis','Bureau moderne','Современный офис'],
+  coast:['ساحل','Coast','Sahil','Côte','Побережье'],
+  closeEffects:['إغلاق المؤثرات','Close effects','Efektleri kapat','Fermer les effets','Закрыть эффекты'],
   faceSkin:['تنعيم بشرة الوجه','Face skin smoothing','Yüz cildini yumuşat','Adoucir la peau du visage','Сглаживание кожи лица'],
   effectsFailed:['تعذّر تشغيل المؤثرات على هذا الجهاز.','Video effects are unavailable on this device.','Bu cihazda video efektleri kullanılamıyor.','Les effets vidéo sont indisponibles sur cet appareil.','На этом устройстве видеоэффекты недоступны.'],
   audio:['اتصال صوتي','Voice call','Sesli ara','Appel vocal','Голосовой звонок'],
@@ -184,7 +184,11 @@
    silenceCall();
    const invited=c.participants?.some(p=>p.id===api.getSession?.()?.userId&&p.status==='invited');
    Promise.resolve(invited?manager.decline():manager.finish(c.callerId===api.getSession?.()?.userId)).catch(reason=>reportError(reason,c.id));};
-  panel.addEventListener('cancel',event=>{event.preventDefault();collapse.click();});
+  panel.addEventListener('cancel',event=>{
+   event.preventDefault();
+   if(effectsPanel&&effectsEditor?.deck.isConnected)closeEffects();
+   else collapse.click();
+  });
   avatar.className='wf-call-avatar';avatar.setAttribute('aria-hidden','true');stage.className='wf-call-stage';
   problem.className='wf-calling-notice';problem.setAttribute('role','status');
   stage.append(avatar,videos,selfCard,pipArea,pipHelp);head.append(collapse,kindLabel,title,info,security,networkNotice);dock.append(problem,outputChoicesBox,actions);panel.append(stage,head,utilities,dock);
@@ -343,7 +347,7 @@
   function reportError(reason,callId=lastState?.call?.id||null){
    if(disposed||callId!==(lastState?.call?.id||null))return;
    const code=reason?.code||reason?.message||reason;
-   const key={AUDIO_OUTPUT_UNAVAILABLE:'outputSwitchFailed',VOICE_EFFECTS_FAILED:'voiceEffectsFailed',VIDEO_EFFECTS_UNAVAILABLE:'effectsFailed',VIDEO_CAPTURE_FAILED:'videoCaptureFailed',CAMERA_SWITCH_UNAVAILABLE:'cameraSwitchFailed',CAMERA_UNAVAILABLE:'cameraUnavailable',MICROPHONE_RETRY_FAILED:'retryMicFailed',VOICE_MINUTES_EXHAUSTED:'minutesUsed',VIDEO_MINUTES_EXHAUSTED:'minutesUsed',VOICE_BUSY:'busy',CALL_BUSY:'busy',
+   const key={AUDIO_OUTPUT_UNAVAILABLE:'outputSwitchFailed',VIDEO_EFFECTS_UNAVAILABLE:'effectsFailed',VIDEO_CAPTURE_FAILED:'videoCaptureFailed',CAMERA_SWITCH_UNAVAILABLE:'cameraSwitchFailed',CAMERA_UNAVAILABLE:'cameraUnavailable',MICROPHONE_RETRY_FAILED:'retryMicFailed',VOICE_MINUTES_EXHAUSTED:'minutesUsed',VIDEO_MINUTES_EXHAUSTED:'minutesUsed',VOICE_BUSY:'busy',CALL_BUSY:'busy',
     VIDEO_UPGRADE_EXPIRED:'videoExpired',VIDEO_CALL_REQUIRED:'noVideoUpgrade',VOICE_PARTICIPANTS_UNAVAILABLE:'unavailable',VOICE_CALL_UNAVAILABLE:'unavailable',SERVICE_UNAVAILABLE:'unavailable',RATE_LIMITED:'unavailable',NETWORK:'offline',OFFLINE:'offline'}[code];
    error={key:key||'failed',callId,snapshot:lastState?.call,transient:['NETWORK','OFFLINE','SERVICE_UNAVAILABLE','RATE_LIMITED'].includes(code)};render();
   }
@@ -371,7 +375,9 @@
     const accepted=myStatus(lastState?.call)==='invited'&&myStatus(c)==='joined';
     if(error.callId!==(c?.id||null)||networkRecovered||accepted||error.key==='retryMicFailed'&&next.localMicrophone==='ready')error=null;
    }
-   if(next.call?.id!==lastState?.call?.id)pausedByUser=false;
+   if(next.call?.id!==lastState?.call?.id){
+    pausedByUser=false;sendingCue=null;cueFailure=null;root.clearTimeout(cueTimer);
+   }
    if(next.call?.id!==lastState?.call?.id||next.call?.status!=='active')pendingAttach=null;
    lastState=next;render();
    if(pendingAttach&&mayResumeMedia())resumeAttachment();
@@ -393,7 +399,8 @@
    replyCaller:'<path d="M4 4h16a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1h-8l-6 4v-4H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1Z"/><path d="M7 9h10M7 13h6"/>',
    addPerson:'<circle cx="9" cy="7" r="3.5"/><path d="M2 20v-2a7 7 0 0 1 13-3m4-6v8m-4-4h8"/>',
    more:'<circle cx="4" cy="12" r="1.4" fill="currentColor"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/><circle cx="20" cy="12" r="1.4" fill="currentColor"/>',
-   teamCue:'<path d="M6 12V6a1.5 1.5 0 0 1 3 0v5-7a1.5 1.5 0 0 1 3 0v7-6a1.5 1.5 0 0 1 3 0v6-4a1.5 1.5 0 0 1 3 0v8a7 7 0 0 1-12 5l-4-6q-1-3 2-2l2 2z"/>',
+   hand:'<path stroke-width="1.65" d="M7 12V5.8a1.55 1.55 0 0 1 3.1 0v5.1-7.4a1.55 1.55 0 0 1 3.1 0v7.4-6.2a1.55 1.55 0 0 1 3.1 0v6.7-4a1.55 1.55 0 0 1 3.1 0v7.2a7.3 7.3 0 0 1-7.4 7.3c-3.3 0-5-1.6-6.5-4.2L3 13.3c-1-1.9 1.3-3.6 2.7-2L7 13z"/><path stroke-width="1.45" d="M7 13c3.2 0 4.8 1.4 5 3.5"/>',
+   teamCue:'<path d="M5 18a8.5 8.5 0 1 1 4 2L3 21z"/><path d="M8 12h.1m3.9 0h.1m3.9 0h.1" stroke-width="2.6"/>',
    share:'<rect x="2" y="4" width="20" height="14" rx="2"/><path d="M8 21h8m-4-5V7m-4 4 4-4 4 4"/>',
    effects:'<path d="m12 3 2 6 6 2-6 2-2 6-2-6-6-2 6-2Zm7 12 1 3 3 1-3 1-1 3-1-3-3-1 3-1Z"/>',
    handset:'<path d="M21 16.5v3a2 2 0 0 1-2.2 2A19.6 19.6 0 0 1 2.5 5.2 2 2 0 0 1 4.5 3h3a2 2 0 0 1 2 1.7l.4 2.5a2 2 0 0 1-.6 1.8l-1.5 1.5a16 16 0 0 0 5.7 5.7L15 14.7a2 2 0 0 1 1.8-.6l2.5.4a2 2 0 0 1 1.7 2Z"/>',
@@ -404,7 +411,6 @@
    play:'<path d="m8 5 11 7-11 7z"/>',
    speaker:'<path d="m11 5-5 4H3v6h3l5 4V5Z"/><path d="M16 9a5 5 0 0 1 0 6m3-9a9 9 0 0 1 0 12"/>',
    flip:'<path d="m8 5 1.5-2h5L16 5h4a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h4Z"/><path d="M8.2 11a4 4 0 0 1 6.6-1l1.2 1m0-3v3h-3m2.8 3a4 4 0 0 1-6.6 1L8 14m0 3v-3h3"/>',
-   waveform:'<path d="M3 11v2m4-5v8m5-13v18m5-13v8m4-5v2"/>',
    earpiece:'<path d="M7 4H4a1 1 0 0 0-1 1c0 9 7 16 16 16a1 1 0 0 0 1-1v-3l-5-2-2 2a14 14 0 0 1-6-6l2-2Z"/>',
    output:'<path d="M5 17H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-1M7 21l5-7 5 7H7Z"/>'
   };
@@ -447,11 +453,20 @@
    }
   }
   let effectsEditor=null;
+  function closeEffects(){
+   effectsPanel=false;
+   if(effectsEditor)effectsEditor.adjusting=false;
+   render();
+   utilities.querySelector('[data-call-control=effects]')?.focus({preventScroll:true});
+  }
   function effectControls(callId,settings){
    if(!effectsEditor){
     const deck=doc.createElement('section'),cards=doc.createElement('div'),skin=doc.createElement('input'),label=doc.createElement('label'),caption=doc.createElement('span');
     deck.className='wf-scene-deck';cards.className='wf-scene-cards';cards.setAttribute('role','group');
-    skin.type='range';skin.min='0';skin.max='100';skin.step='10';label.append(caption,skin);deck.append(cards,label);
+    const tools=doc.createElement('div'),close=doc.createElement('button');
+    tools.className='wf-scene-tools';close.type='button';close.textContent='×';close.onclick=closeEffects;
+    skin.type='range';skin.min='0';skin.max='100';skin.step='10';label.append(caption,skin);
+    tools.append(label,close);deck.append(cards,tools);
     const editor={deck,cards,skin,caption,adjusting:false,busy:false,target:null};
     effectsEditor=editor;
     const current=()=>effectsEditor===editor&&lastState?.call?.id===callId&&!disposed;
@@ -463,36 +478,41 @@
      editor.busy=true;
      try{
       while(current()&&editor.target){
-       const next=editor.target;error=null;
-       await manager.setEffects(next);
+       const next=editor.target;
+       if(error?.key==='effectsFailed'){error=null;render();}
+       try{await manager.setEffects(next);}
+       catch(e){
+        if(!current()||e?.code==='CALL_CANCELLED')break;
+        if(editor.target!==next)continue;
+        reportError('VIDEO_EFFECTS_UNAVAILABLE',callId);
+       }
        if(editor.target===next)editor.target=null;
       }
-     }catch(e){if(current()&&e.code!=='CALL_CANCELLED')reportError('VIDEO_EFFECTS_UNAVAILABLE',callId);}
+     }
      finally{editor.busy=false;editor.target=null;if(current())editor.paint();}
     }
     skin.oninput=()=>{editor.adjusting=true;};
     skin.onblur=()=>{editor.adjusting=false;};
     skin.onchange=()=>{editor.adjusting=false;apply({skin:Number(skin.value)});};
-    const assets=['galeri-tr/tv-slide.webp','galeri-tr/orta-slide.webp','galeri-tr/inventory-3.webp','galeri-tr/dresuar-slide.webp','call-backgrounds/living.jpg','call-backgrounds/designer.jpg','call-backgrounds/historic.jpg'];
-    const choices=[['normalVideo','off'],['softBackground','blur'],['studioBackground','studio']];
-    if(root.WFWorkspaceUI||doc.documentElement.hasAttribute('data-wf-chat-app'))choices.splice(1,0,['wowBackdrop','wow']);
-    assets.forEach((asset,i)=>choices.push(['scene'+(i+1),'room'+(i+1),asset]));
+    const choices=[['normalVideo','off'],['softBackground','blur']];
+    for(const id of ['oasis','library','loft','coast'])choices.push([id,id,'/assets/call-backgrounds/'+id+'-thumb.webp']);
     for(const [key,value,asset] of choices){
      const option=doc.createElement('button'),tile=doc.createElement('i'),name=doc.createElement('span');
      option.type='button';option.value=value;option.dataset.key=key;
-     if(asset)tile.style.backgroundImage='url("/assets/'+asset+'")';
+     if(asset)tile.style.backgroundImage='url("'+asset+'")';
      tile.setAttribute('aria-hidden','true');option.append(tile,name);cards.append(option);
      option.onclick=()=>apply({background:option.value});
     }
     editor.paint=()=>{
      const actual=lastState?.effects||settings,shown=editor.target||actual;
-     deck.setAttribute('aria-busy',String(!!editor.target||!!actual.changing));
-     cards.setAttribute('aria-label',t('background'));caption.textContent=t('faceSkin');
+     writeAttribute(deck,'aria-busy',!!editor.target||!!actual.changing);
+     writeAttribute(cards,'aria-label',t('background'));writeText(caption,t('faceSkin'));
+     writeAttribute(close,'aria-label',t('closeEffects'));
      for(const option of cards.children){
       writeText(option.lastChild,t(option.dataset.key));
-      option.setAttribute('aria-pressed',String(option.value===shown.background));
+      writeAttribute(option,'aria-pressed',option.value===shown.background);
      }
-     if(!editor.adjusting)skin.value=String(shown.skin);
+     if(!editor.adjusting&&skin.value!==String(shown.skin))skin.value=String(shown.skin);
     };
    }
    effectsEditor.paint();return [effectsEditor.deck];
@@ -1077,9 +1097,29 @@
   root.navigator?.mediaDevices?.addEventListener?.('devicechange',outputChanged);
   root.addEventListener('resize',schedulePip);root.addEventListener('orientationchange',schedulePip);root.visualViewport?.addEventListener('scroll',schedulePip);root.visualViewport?.addEventListener('resize',schedulePip);
   if(root.ResizeObserver){layoutObserver=new root.ResizeObserver(schedulePip);for(const node of [panel,head,dock,utilities,bar])layoutObserver.observe(node);}
-  let voiceDialog=null,inviteDialog=null,cueDialog=null;
+  let inviteDialog=null,cueDialog=null;
   const cueStatus=doc.createElement('div'),symbols={hand:'✋',repeat:'↻',unclear:'〰',ready:'✓'};
   cueStatus.className='wf-team-cue-status';cueStatus.setAttribute('role','status');cueStatus.hidden=true;panel.append(cueStatus);
+  let sendingCue=null,cueFailure=null,cueTimer=0;
+  const hasCue=(id,key)=>lastState?.cues?.some(c=>c.id===id&&c.key===key);
+  async function sendCue(id,key){
+   const me=api.getSession?.()?.userId;
+   if(disposed||!me||lastState?.call?.id!==id||lastState.call.status!=='active'||!lastState.connected||
+      sendingCue||key==='hand'&&hasCue(me,key))return;
+   const ticket={id,key};sendingCue=ticket;cueFailure=null;root.clearTimeout(cueTimer);render();
+   // A transport may quietly decline a rate-limited signal. Only the manager's
+   // own cue state confirms a local raise, never permission or remote receipt.
+   try{await manager.teamCue(key);}
+   catch{/* Recover below using the same state check as a declined broadcast. */}
+   if(disposed||sendingCue!==ticket)return;
+   sendingCue=null;
+   if(lastState?.call?.id!==id||api.getSession?.()?.userId!==me)return;
+   if(!hasCue(me,key)){
+    cueFailure=id;
+    cueTimer=root.setTimeout(()=>{cueFailure=null;if(!disposed&&lastState?.call?.id===id)render();},3800);
+   }
+   render();
+  }
   function chooseCue(id){
    if(cueDialog?.open||lastState?.call?.id!==id||!lastState.connected)return;
    const d=doc.createElement('dialog');cueDialog=d;d.dir=panel.dir;d.dataset.callId=id;d.className='wf-voice-sheet wf-team-cue-sheet';
@@ -1088,10 +1128,11 @@
    close.type='button';close.textContent='×';close.setAttribute('aria-label',({ar:'إغلاق',en:'Close',tr:'Kapat',fr:'Fermer',ru:'Закрыть'})[locale()]);
    close.onclick=()=>d.close();bar.append(title,close);d.append(bar,grid);
    for(const [key,icon] of Object.entries(symbols)){
+    if(key==='hand')continue;
     const b=doc.createElement('button');b.type='button';b.textContent=icon+' '+t(key);b.dataset.teamCue=key;
     b.onclick=()=>{
      d.close();
-     if(lastState?.call?.id===id&&lastState.connected)manager.teamCue(key).catch(e=>reportError(e,id));
+     sendCue(id,key);
     };
     grid.append(b);
    }
@@ -1139,7 +1180,6 @@
   function render(){
    if(inviteDialog&&(inviteDialog.dataset.callId!==lastState?.call?.id||!canInvite(lastState?.call)))inviteDialog.close();
    if(cueDialog&&(cueDialog.dataset.callId!==lastState?.call?.id||!lastState?.connected))cueDialog.close();
-   if(voiceDialog && voiceDialog.dataset.callId!==lastState?.call?.id)voiceDialog.close();
    if(disposed)return;
    language=locale();displayHistory();const state=lastState;const c=state?.call;
    security.hidden=state?.mediaEncrypted!==true||c?.status!=='active';securityLabel.textContent=t('encryptedMedia');
@@ -1246,9 +1286,15 @@
    const notices=[];
    for(const {id,key} of state.cues||[]){
     const person=c.participants?.find(p=>p.id===id&&p.status==='joined');
-    if(person&&Object.hasOwn(symbols,key))notices.push(symbols[key]+' '+(id===myId?t('local'):(person.name||t('participants')).slice(0,24))+' · '+t(key));
+    if(!person||!Object.hasOwn(symbols,key))continue;
+    const who=id===myId?t('local'):'\u2068'+(person.name||t('participants')).slice(0,24)+'\u2069';
+    notices.push(symbols[key]+' '+(key==='hand'?(id===myId?t('handRaised'):who+' '+t('wantsToSpeak')):who+' · '+t(key)));
    }
+   const raised=hasCue(myId,'hand'),raising=sendingCue?.key==='hand'&&!raised;
+   if(raising)notices.unshift(t('sendingHand'));
+   if(cueFailure===c.id)notices.unshift(t('cueFailed'));
    cueStatus.hidden=!notices.length;
+   writeAttribute(cueStatus,'data-hand',state.cues?.some(row=>row.key==='hand')?'true':null);
    if(cueStatus.textContent!==notices.join('  /  ')){
     writeText(cueStatus,notices.join('  /  '));if(notices.length)root.WFNavigationMotion?.reveal(cueStatus);
    }
@@ -1350,48 +1396,19 @@
     }
     if(ownsMicrophone&&c.kind==='video'&&state.localStream){
      dockItems.push(control(cameraKey,()=>changeCamera(c.id),'camera',{off:!cameraOn,pressed:cameraOn}));
-     if((cameraOn||state.effects&&(state.effects.background!=='off'||state.effects.skin>0))&&root.WFCallVideoEffects?.supported()&&manager.setEffects){
+     if(!cameraOn)effectsPanel=false;
+     if(cameraOn&&root.WFCallVideoEffects?.supported()&&manager.setEffects){
       utilityItems.push(control('videoEffects',()=>{
-       effectsPanel=!effectsPanel;if(!effectsPanel&&effectsEditor)effectsEditor.adjusting=false;render();if(effectsPanel)root.WFNavigationMotion?.reveal(effectsEditor?.deck);
+       if(effectsPanel)return closeEffects();
+       effectsPanel=true;render();utilities.scrollTop=0;
+       const deck=effectsEditor?.deck;
+       deck?.querySelector('[aria-pressed=true]')?.focus({preventScroll:true});
+       if(deck)root.WFNavigationMotion?.reveal(deck);
       },'effects',{expanded:effectsPanel}));
-      if(effectsPanel&&cameraOn)utilityItems.unshift(...effectControls(c.id,state.effects||{background:'off',skin:0}));
+      if(effectsPanel)utilityItems.unshift(...effectControls(c.id,state.effects||{background:'off',skin:0}));
      }
      if(cameraOn&&root.navigator?.mediaDevices?.getUserMedia&&typeof manager.switchCamera==='function')
       dockItems.push(control('flipCamera',()=>changeCamera(c.id,true),'flip'));
-    }
-    if(showMute && typeof manager.setVoicePreset==='function' && root.AudioWorkletNode){
-     const voiceLabels={
-      ar:['تغيير صوتي','صوتي الطبيعي','دافئ','ناعم','طفولي','عميق','مشرق','هادئ','حاد','جهوري','بنت 1 · مشرق','صوت شاب','بنت 2 · ناعم'],
-      en:['Voice effects','Natural voice','Warm','Soft','Youthful','Deep','Bright','Calm','High','Rich','Feminine 1 · bright','Young masculine voice','Feminine 2 · soft'],
-      tr:['Ses efektleri','Doğal ses','Sıcak','Yumuşak','Genç','Derin','Parlak','Sakin','Tiz','Gür','Kadın 1 · parlak','Genç erkek sesi','Kadın 2 · yumuşak'],
-      fr:['Effets vocaux','Voix naturelle','Chaleureuse','Douce','Jeune','Grave','Claire','Calme','Aiguë','Riche','Féminine 1 · claire','Voix masculine jeune','Féminine 2 · douce'],
-      ru:['Эффекты голоса','Обычный голос','Тёплый','Мягкий','Юный','Глубокий','Светлый','Спокойный','Высокий','Насыщенный','Женский 1 · звонкий','Молодой мужской голос','Женский 2 · мягкий']
-     }[locale()];
-     const voiceLabel=voiceLabels[0]+' · '+voiceLabels[1+(state.voicePreset||0)];
-     const openVoice=()=>{
-      if(voiceDialog?.open||lastState?.call?.id!==c.id)return;
-      const sheet=doc.createElement('dialog');voiceDialog=sheet;sheet.dataset.callId=c.id;sheet.className='wf-voice-sheet';sheet.dir=panel.dir;
-      const heading=doc.createElement('h2');heading.textContent=voiceLabels[0];sheet.setAttribute('aria-label',heading.textContent);
-      const close=doc.createElement('button');close.type='button';close.textContent='×';close.setAttribute('aria-label',({ar:'إغلاق',en:'Close',fr:'Fermer',tr:'Kapat',ru:'Закрыть'})[locale()]);close.onclick=()=>sheet.close();
-      const head=doc.createElement('header');head.append(heading,close);sheet.append(head);
-      const mix=doc.createElement('label'),intensity=doc.createElement('input'),amount=doc.createElement('output');
-      mix.className='wf-voice-mix';intensity.type='range';intensity.min=50;intensity.max=150;intensity.step=10;
-      intensity.value=lastState.voiceStrength||100;intensity.oninput=()=>{amount.textContent=intensity.value+'%';};intensity.oninput();
-      mix.append(({ar:'قوة التأثير',en:'Strength',fr:'Intensité',tr:'Yoğunluk',ru:'Сила'})[locale()],intensity,amount);
-      const grid=doc.createElement('div');sheet.append(mix,grid);
-      for(const i of [0,9,11,10,1,2,3,4,5,6,7,8]){
-       const option=doc.createElement('button');option.type='button';option.textContent=voiceLabels[i+1];
-       option.setAttribute('aria-pressed',String(i===(lastState.voicePreset||0)));grid.append(option);
-       option.onclick=async()=>{if(lastState?.call?.id!==c.id)return;
-        grid.querySelectorAll('button').forEach(b=>b.disabled=true);
-        try{await manager.setVoicePreset(i,Number(intensity.value));if(sheet.open)sheet.close();}catch{reportError('VOICE_EFFECTS_FAILED',c.id);}
-        finally{grid.querySelectorAll('button').forEach(b=>b.disabled=false);}
-       };
-      }
-      sheet.addEventListener('close',()=>{sheet.remove();if(voiceDialog===sheet)voiceDialog=null;if(!disposed&&lastState?.call?.id===c.id)utilities.querySelector('.wf-voice-trigger')?.focus({preventScroll:true});},{once:true});
-      doc.body.append(sheet);sheet.showModal();root.WFNavigationMotion?.reveal(sheet);
-     };
-     utilityItems.push(control('audioOutput',openVoice,'waveform',{cls:'wf-voice-trigger',popup:'dialog',name:voiceLabel}));
     }
     if(showMute){
      dockItems.push(control(micKey,()=>{if(lastState?.call?.id===c.id)manager.micToggle();},'mic',{slot:'microphone',off:!!state.muted,pressed:!!state.muted}));
@@ -1415,9 +1432,17 @@
    panel.classList.toggle('wf-call-video-dock',videoDock);
    const findDock=(...kinds)=>dockItems.find(node=>kinds.includes(node.dataset.callControl));
    const disabledControl=(key,glyph,options={})=>control(key,()=>{},glyph,{...options,disabled:true});
-   const signalButton=typeof manager.teamCue==='function'&&!invited?
-    control('teamCue',()=>chooseCue(c.id),'teamCue',{popup:'dialog',disabled:!state.connected}):null;
-   if(videoDock&&signalButton)utilityItems.push(signalButton);
+   let handButton;
+   if(typeof manager.teamCue==='function'&&!invited){
+    const unavailable=!state.connected||c.status!=='active';
+    handButton=control('hand',()=>sendCue(c.id,'hand'),'hand',{
+     name:t(raised?'handRaised':raising?'sendingHand':'askToSpeak'),caption:t('hand'),
+     pressed:!!raised,disabled:unavailable,ariaDisabled:raised||sendingCue?true:undefined
+    });
+    writeAttribute(handButton,'aria-busy',raising?'true':null);
+    if(videoDock)utilityItems.splice(effectsPanel?1:0,0,handButton);
+    utilityItems.push(control('teamCue',()=>chooseCue(c.id),'teamCue',{popup:'dialog',disabled:unavailable||!!sendingCue}));
+   }
    if(audioDock){
     const output=findDock('output')||disabledControl('speakerAfterAnswer','output',{symbol:'speaker',caption:t('loudspeaker')});
     const video=c.canUpgradeVideo&&state.connected&&typeof manager.switchMode==='function'?
@@ -1426,7 +1451,7 @@
     const mic=findDock('mic','retryMic')||disabledControl('mic','mic',{slot:'microphone'});
     const more=control('moreTools',()=>{moreTools=!moreTools;render();},'more',{disabled:!utilityItems.length,expanded:moreTools&&utilityItems.length>0});
     const share=disabledControl('noScreenShare','share',{caption:t('shareScreen')}),end=findDock('hangup');
-    dockItems=[output,video,mic,more,signalButton||share,end];
+    dockItems=[output,video,mic,more,handButton||share,end];
    }else if(videoDock){
     const output=findDock('output')||disabledControl('speakerAfterAnswer','output',{symbol:'speaker',caption:t('loudspeaker')});
     const camera=findDock('camera')||disabledControl('camera','camera',{off:true,pressed:false});
@@ -1742,7 +1767,7 @@
      selectRoom(null).catch(()=>{});
     };
    },
-   dispose(){if(lockedCommand&&root.WOWLockedCall===lockedCommand)delete root.WOWLockedCall;cueDialog?.close();inviteDialog?.close();voiceDialog?.close();stopNativeRing();if(nativeAudio?.onmessage===nativeReply)nativeAudio.onmessage=null;for(const done of nativeWait.values())done(null);root.removeEventListener('mark-native-call-route',nativeChanged);disposed=true;accountObserver.disconnect();syncFloating(null);floating.remove();holdAudio();cancelDrag();selfUnit.stopWatch?.();selfVideo.srcObject=null;for(const unit of remote.values())detachRemote(unit);remote.clear();
+   dispose(){root.clearTimeout(cueTimer);sendingCue=null;if(lockedCommand&&root.WOWLockedCall===lockedCommand)delete root.WOWLockedCall;cueDialog?.close();inviteDialog?.close();stopNativeRing();if(nativeAudio?.onmessage===nativeReply)nativeAudio.onmessage=null;for(const done of nativeWait.values())done(null);root.removeEventListener('mark-native-call-route',nativeChanged);disposed=true;accountObserver.disconnect();syncFloating(null);floating.remove();holdAudio();cancelDrag();selfUnit.stopWatch?.();selfVideo.srcObject=null;for(const unit of remote.values())detachRemote(unit);remote.clear();
     if(callClock)root.clearInterval(callClock);if(pipFrame!==null)root.cancelAnimationFrame(pipFrame);layoutObserver?.disconnect();
     root.removeEventListener('resize',schedulePip);root.removeEventListener('orientationchange',schedulePip);root.visualViewport?.removeEventListener('scroll',schedulePip);root.visualViewport?.removeEventListener('resize',schedulePip);root.navigator?.mediaDevices?.removeEventListener?.('devicechange',outputChanged);
     stage.removeEventListener('pointerdown',pointerDown);stage.removeEventListener('pointermove',pointerMove);stage.removeEventListener('pointerup',pointerEnd);stage.removeEventListener('pointercancel',pointerEnd);stage.removeEventListener('lostpointercapture',pointerEnd);stage.removeEventListener('click',previewClick);stage.removeEventListener('keydown',previewKey);

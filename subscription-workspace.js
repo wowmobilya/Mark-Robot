@@ -84,7 +84,7 @@
     pair:['رمز دخول الموظف','Employee sign-in QR','Çalışan giriş kodu','QR de connexion employé','QR-код сотрудника'],
     pickEmployee:['اختر الموظف','Choose an employee','Çalışanı seçin','Choisir un employé','Выберите сотрудника'],
     noStaff:['أضف موظفًا نشطًا أولًا.','Add an active employee first.','Önce etkin bir çalışan ekleyin.','Ajoutez un employé actif.','Сначала добавьте активного сотрудника.'],
-    oneCode:['أنشئ رمز الموظف، ثم اطلب منه مسحه مرة واحدة بهاتفه أو فتح رابط واو.','Create a QR. The employee scans it once on their phone or opens the WOW link.','QR oluşturun. Çalışan kodu bir kez tarar veya WOW bağlantısını açar.','Créez le QR. L’employé le scanne une fois ou ouvre le lien WOW.','Создайте QR-код. Сотрудник сканирует его один раз или открывает ссылку WOW.']
+    oneCode:['اختر الموظف ونوع هاتفه. إذا ظهرت عدة تطبيقات للآيفون، اختر التطبيق المطلوب.','Select the employee and phone type. If several iPhone apps appear, choose one.','Çalışanı ve telefon türünü seçin. Birden çok iPhone uygulaması görünürse birini seçin.','Choisissez le salarié et le type de téléphone. Si plusieurs apps iPhone apparaissent, choisissez-en une.','Выберите сотрудника и тип телефона. Если для iPhone доступно несколько приложений, выберите одно.'],
   };
   const t=key=>(management&&teamText[key]||words[key])[languages.indexOf(lang())];
   const name=app=>app===surface&&root.WFAndroidEdition?root.WFAndroidEdition.name():app==='mark'?(globalThis.WOWChatBrand?.standalone?(lang()==='ar'?'واو روبوت':'WOW Robot'):(lang()==='ar'?'مارك روبوت':'Mark Robot')):app==='chat'?'WOW CHAT':
@@ -237,11 +237,24 @@
             assertAuthorizedForOwner(stillSelected);
             return result;
           },
-          async request(){
-          try{
-            const result=await client.request('device.issuePairing',{accountId:account.id},{
-              signal:lifetime.signal,assertAuthorized:()=>assertAuthorizedForOwner(stillSelected)});
+          async devices(accountId){
             assertAuthorizedForOwner(stillSelected);
+            if(accountId!==account.id)throw Error('INVALID_ACCOUNT');
+            const result=await client.devices(account.id);
+            assertAuthorizedForOwner(stillSelected);
+            return result;
+          },
+          async request(action,data,options={}){
+          try{
+            if(action!=='device.issuePairing'||data?.accountId!==account.id)throw Error('INVALID_ACCOUNT');
+            const check=()=>{
+              assertAuthorizedForOwner(()=>stillSelected()&&!lifetime.signal.aborted&&!options.signal?.aborted);
+              options.assertAuthorized?.();
+            };
+            check();
+            const result=await client.request(action,{accountId:account.id},{
+              signal:options.signal||lifetime.signal,assertAuthorized:check});
+            check();
             const url=root.WFCompanyJoin.readPairing(result.url,new URL('/',root.location.origin));
             if(!url||url!==result.url||new URL(url).origin!==root.location.origin)throw Error('INVALID_RESPONSE');
             const encoded=new URL(url).hash.slice('#wf-device-pair='.length);

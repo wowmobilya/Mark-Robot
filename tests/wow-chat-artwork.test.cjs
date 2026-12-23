@@ -29,7 +29,7 @@ test('WOW CHAT uses the same versioned icon at install, sign-in, in calls and of
   for (const file of ['index.html','accounts-access.js','app-updates.js','chat/index.html',
     'chat/app.js','chat/brand.css','chat/brand.js','install-identity.js','modules/chat/call-ui.css',
     'modules/chat/cloud-bot-view.js','modules/chat/company-operations-view.js',
-    'modules/chat/video-effects-worker.js','modules/chat/workspace.js','release-notes.js']) {
+    'modules/chat/workspace.js','release-notes.js']) {
     const icons = source(file).match(/chat\/icon-\d+\.png(?:\?v=\d+)?/g);
     assert.ok(icons, file);
     for (const icon of icons) assert.ok(refs.has('/' + icon), file + ' contains a stale asset ' + icon);

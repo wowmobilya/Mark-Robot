@@ -1,12 +1,17 @@
 'use strict';
 const {test}=require('node:test'),assert=require('node:assert/strict'),path=require('node:path'),{chromium}=require('playwright');
 const http=require('node:http'),fs=require('node:fs'),base=path.resolve(__dirname,'..');
-test('WOW CHAT and seven scene selections alter the real camera output and leave the microphone intact',async t=>{
- const requests=[];
+test('four bundled backgrounds update live camera output, withstand a failed selection, cancellation and retry',async t=>{
+ const requests=[];let unavailable=true;
  const server=http.createServer((req,res)=>{
   const url=new URL(req.url,'http://localhost');
   if(url.pathname==='/'){res.setHeader('content-type','text/html');res.end('<script src="/modules/chat/video-effects.js"></script><script src="/modules/chat/call-manager.js"></script>');return;}
-  requests.push(url.pathname);const file=path.resolve(base,'.'+url.pathname);
+  if(url.pathname==='/restore'){unavailable=false;res.writeHead(204).end();return;}
+  requests.push(url.pathname);
+  if(unavailable&&url.pathname==='/assets/call-backgrounds/coast.webp'){
+   setTimeout(()=>res.writeHead(503).end(),200);return;
+  }
+  const file=path.resolve(base,'.'+url.pathname);
   if(!file.startsWith(base+path.sep)||!fs.existsSync(file)){res.writeHead(404).end();return;}
   res.setHeader('content-type',/\.m?js$/.test(file)?'application/javascript':file.endsWith('.wasm')?'application/wasm':file.endsWith('.jpg')?'image/jpeg':file.endsWith('.webp')?'image/webp':'application/octet-stream');
   fs.createReadStream(file).pipe(res);
@@ -22,34 +27,37 @@ test('WOW CHAT and seven scene selections alter the real camera output and leave
   const manager=WFCallManager.create({api});await manager.selectRoom({id:roomId});await manager.start({id:roomId},'video');
   const mic=manager.getState().localStream.getAudioTracks()[0];const values=[];
   try{
-   for(let n=1;n<=8;n++){
-    await manager.setEffects({background:n===8?'wow':'room'+n,skin:40});
-    await new Promise(resolve=>setTimeout(resolve,1200));
-    const track=manager.getState().localStream.getVideoTracks()[0],frame=await new ImageCapture(track).grabFrame();
+   const capture=async()=>{
+    const track=manager.getState().localStream.getVideoTracks()[0],camera=new ImageCapture(track);
+    (await camera.grabFrame()).close();
+    const frame=await camera.grabFrame();
     const canvas=document.createElement('canvas');canvas.width=frame.width;canvas.height=frame.height;
     const ctx=canvas.getContext('2d');ctx.drawImage(frame,0,0);frame.close();
-    if(n===8){
-     // The white face is part of the scene, away from the central camera subject.
-     const side=Math.floor(Math.min(canvas.width,canvas.height)*.28);
-     const rgba=ctx.getImageData(Math.round(canvas.width*.18-side/2),Math.round(canvas.height*.23-side/2),side,side).data;
-     let highlights=0,opaque=0;
-     for(let i=0;i<rgba.length;i+=4){
-      if(rgba[i]>111&&rgba[i+1]>145&&rgba[i+2]>171)highlights++;
-      if(rgba[i]>198)opaque++;
-     }
-     if(highlights<side*side*.035||opaque>side*side*.012)throw Error('Expected translucent WOW highlight, got '+highlights+' / '+opaque);
-    }
-    values.push([...ctx.getImageData(3,3,1,1).data].slice(0,3).join(','));
+    return [...ctx.getImageData(12,12,1,1).data].slice(0,3).join(',');
+   };
+   for(const background of ['oasis','library','loft']){
+    await manager.setEffects({background,skin:40});
+    values.push(await capture());
    }
+   const active=manager.getState().localStream.getVideoTracks()[0];
+   const failure=await manager.setEffects({background:'coast',skin:40}).then(()=>false,e=>e.message==='BACKGROUND_UNAVAILABLE');
+   const retained=manager.getState().effects.background==='loft'&&active.readyState==='live'&&
+    manager.getState().localStream.getVideoTracks()[0]===active&&await capture()===values.at(-1);
+   await fetch('/restore');
+   await manager.setEffects({background:'coast',skin:40});
+   values.push(await capture());
    const pending=manager.setEffects({background:'blur',skin:10}).then(()=>false,e=>e.code==='CALL_CANCELLED');
    await manager.cameraToggle();
    const cancelled=await pending,background=manager.getState().effects.background;
    await manager.cameraToggle();
-   return {values,mic:mic.readyState,cancelled,background};
+   const unchanged=await capture()===values.at(-1);
+   return {values,mic:mic.readyState,cancelled,background,failure,retained,unchanged};
   }finally{manager.stop();}
  });
- assert.equal(result.mic,'live');assert.equal(result.cancelled,true);assert.equal(result.background,'wow');
- assert.equal(new Set(result.values).size,8,'all eight scenes produce different pixels');
- assert.equal(requests.filter(p=>p==='/chat/icon-192.png').length,1);
- assert.equal(requests.filter(p=>/call-backgrounds\/.*\.jpg$|galeri-tr\/.*\.webp$/.test(p)).length,7);
+ t.diagnostic(JSON.stringify(result));
+ assert.equal(result.mic,'live');assert.equal(result.cancelled,true);assert.equal(result.background,'coast');
+ assert(result.failure);assert(result.retained);assert(result.unchanged);
+ assert.equal(new Set(result.values).size,4,'four distinct local backgrounds');
+ for(const name of ['oasis','library','loft'])assert.equal(requests.filter(p=>p==='/assets/call-backgrounds/'+name+'.webp').length,1);
+ assert.equal(requests.some(p=>/call-backgrounds\/.*\.jpg$|galeri-tr\/.*\.webp$/.test(p)),false);
 });

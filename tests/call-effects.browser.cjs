@@ -16,8 +16,23 @@ async function serve(t){
 test('real canvas effect track replaces only the video sender and restores the original camera without extra capture',async t=>{
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream','--enable-unsafe-swiftshader','--use-angle=swiftshader','--enable-webgl']});
  t.after(()=>browser.close());const page=await browser.newPage();
+ const requests=[],models=[];
+ page.on('request',request=>{const url=new URL(request.url());if(url.pathname.includes('/call-backgrounds/'))requests.push(url.pathname);if(url.pathname.endsWith('.tflite'))models.push(url.pathname);});
  await page.goto(await serve(t));
- const result=await page.evaluate(async()=>{
+ const backgrounds=['oasis','library','loft','coast'];
+ const refs=Object.fromEntries(backgrounds.map(name=>[name,require('node:fs').readFileSync(path.resolve(__dirname,'../assets/call-backgrounds',name+'.webp')).toString('base64')]));
+ const result=await page.evaluate(async refs=>{
+  const NativeWorker=Worker;let frames=0,workers=0,terminated=0;
+  window.Worker=class extends NativeWorker{
+   constructor(...args){super(...args);workers++;}
+   terminate(){terminated++;super.terminate();}
+  };
+  const captureStream=HTMLCanvasElement.prototype.captureStream;
+  HTMLCanvasElement.prototype.captureStream=function(...args){
+   const ctx=this.getContext('2d'),draw=ctx.drawImage.bind(ctx);
+   ctx.drawImage=(...args)=>{draw(...args);frames++;};
+   return captureStream.apply(this,args);
+  };
   const me='ffffffff-ffff-4fff-afff-ffffffffffff',peer='11111111-1111-4111-a111-111111111111',roomId=crypto.randomUUID(),cid=crypto.randomUUID();
   const call={id:cid,roomId,callerId:me,kind:'video',status:'active',participants:[{id:me,status:'joined'},{id:peer,status:'joined'}]};
   const Native=RTCPeerConnection,pcs=[];window.RTCPeerConnection=class extends Native{constructor(o){super(o);pcs.push(this);}};
@@ -31,12 +46,25 @@ test('real canvas effect track replaces only the video sender and restores the o
    await manager.selectRoom({id:roomId});const before=captures;await manager.start({id:roomId},'video');await manager.poll();
    const stream=manager.getState().localStream,old=stream.getVideoTracks()[0],mic=stream.getAudioTracks()[0];
    const sender=pcs[0].getSenders().find(s=>s.track===old);
-   await manager.setEffects({background:'studio',skin:60});const fx=sender.track;
+   const start=performance.now();
+   await manager.setEffects({background:'oasis',skin:60});const fx=sender.track;
+   const startupMs=Math.round(performance.now()-start);
    const preview=fx!==old&&stream.getVideoTracks()[0]===fx&&fx.readyState==='live';
    const frame=new ImageCapture(fx);const img=await frame.grabFrame();
    const sample=document.createElement('canvas');sample.width=img.width;sample.height=img.height;
    const ctx=sample.getContext('2d');ctx.drawImage(img,0,0);img.close();
-   const rgb=Array.from(ctx.getImageData(1,1,1,1).data).slice(0,3);
+   const rgb=()=>{
+    const data=ctx.getImageData(12,12,24,24).data;
+    const mean=[0,0,0];for(let i=0;i<data.length;i+=4)for(let n=0;n<3;n++)mean[n]+=data[i+n];
+    return mean.map(v=>Math.round(v/(data.length/4)));
+   };
+   const local=rgb(),expected={};
+   ctx.imageSmoothingQuality='high';
+   for(const [name,bytes] of Object.entries(refs)){
+    const ref=new Image();ref.src='data:image/webp;base64,'+bytes;await ref.decode();
+    const scale=Math.max(sample.width/ref.width,sample.height/ref.height),w=ref.width*scale,h=ref.height*scale;
+    ctx.drawImage(ref,(sample.width-w)/2,(sample.height-h)/2,w,h);expected[name]=rgb();
+   }
    const pc=pcs[0],gather=async peer=>{
     if(peer.iceGatheringState==='complete')return;
     await new Promise((ok,fail)=>{const timer=setTimeout(()=>fail(Error('ICE gathering timeout')),8000);
@@ -47,51 +75,47 @@ test('real canvas effect track replaces only the video sender and restores the o
    await pc.setRemoteDescription(receiver.localDescription);
    await Promise.race([received.play(),new Promise((_,no)=>setTimeout(()=>no(Error('No remote video')),10000))]);
    await new Promise(ok=>received.requestVideoFrameCallback(ok));ctx.drawImage(received,0,0);
-   const remoteRgb=Array.from(ctx.getImageData(1,1,1,1).data).slice(0,3);
+   const remoteRgb=rgb(),changes=[];
+   for(const background of ['library','loft','coast','blur','oasis']){
+    const start=performance.now();
+    await manager.setEffects({background,skin:0});
+    const ms=Math.round(performance.now()-start);
+    if(fx!==sender.track)throw Error('background switch replaced sender');
+    // The capture stream may already have one frame queued from the previous draw.
+    (await frame.grabFrame()).close();
+    const image=await frame.grabFrame();ctx.drawImage(image,0,0);image.close();
+    changes.push({background,ms,pixels:rgb()});
+   }
+   const stats=async()=>{
+    const report=await receiver.getStats();
+    const inbound=[...report.values()].find(x=>x.type==='inbound-rtp'&&x.kind==='video');
+    return {time:performance.now(),frames,decoded:inbound.framesDecoded,dropped:inbound.framesDropped};
+   };
+   const begin=await stats();
+   await new Promise(resolve=>setTimeout(resolve,4000));
+   const end=await stats(),elapsed=(end.time-begin.time)/1000;
+   const benchmark={seconds:+elapsed.toFixed(3),width:sample.width,height:sample.height,
+    renderedFps:+((end.frames-begin.frames)/elapsed).toFixed(2),
+    decodedFps:+((end.decoded-begin.decoded)/elapsed).toFixed(2),decoderDrops:end.dropped-begin.dropped};
+   let rejected=false;
+   try{await manager.setEffects({background:'room1',skin:0});}catch(error){rejected=error.code==='VIDEO_EFFECTS_UNAVAILABLE';}
    await manager.cameraToggle();const muted=!fx.enabled;
    await manager.cameraToggle();await manager.setEffects({background:'off',skin:0});
-   return {before,captures,preview,muted,rgb,remoteRgb,sameMic:pcs[0].getSenders().some(s=>s.track===mic)&&mic.readyState==='live',
+   return {before,captures,workers,terminated,preview,muted,local,remoteRgb,expected,benchmark,changes,rejected,startupMs,sameMic:pcs[0].getSenders().some(s=>s.track===mic)&&mic.readyState==='live',
     restored:sender.track===stream.getVideoTracks()[0]&&sender.track.getSettings().deviceId===old.getSettings().deviceId&&fx.readyState==='ended'};
   }finally{receiver.close();manager.stop();}
- });
+ },refs);
+ t.diagnostic(JSON.stringify(result));
  assert.equal(result.before,0);assert.equal(result.captures,1);assert(result.preview);assert(result.muted);assert(result.sameMic);assert(result.restored);
- assert(result.remoteRgb.every((value,i)=>Math.abs(value-[59,85,82][i])<14),'remote peer decoded the studio background');
- assert(result.rgb.every((value,i)=>Math.abs(value-[59,85,82][i])<10),'the actual outgoing track carries the studio background');
+ const matches=(actual,name,tolerance)=>actual.every((value,i)=>Math.abs(value-result.expected[name][i])<tolerance);
+ assert(matches(result.remoteRgb,'oasis',16),'remote peer decoded the new local background');
+ assert(matches(result.local,'oasis',10),'outgoing track contains the new background');
+ for(const {background,pixels} of result.changes)if(background!=='blur')assert(matches(pixels,background,10),background);
+ assert.equal(models.length,1);assert.equal(result.workers,result.terminated);assert(result.workers<=3);
+ assert(result.rejected);assert(result.benchmark.renderedFps>0);
+ assert.deepEqual(requests.sort(),backgrounds.map(name=>'/assets/call-backgrounds/'+name+'.webp').sort());
 });
-test('real outgoing audio changes pitch for all eight presets, preserves mute, and restores natural audio',async t=>{
- const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--autoplay-policy=no-user-gesture-required']});
- t.after(()=>browser.close());const page=await browser.newPage();await page.goto(await serve(t));
- const observed=await page.evaluate(async()=>{
-  const me='ffffffff-ffff-4fff-afff-ffffffffffff',peer='11111111-1111-4111-a111-111111111111',id=crypto.randomUUID(),roomId=crypto.randomUUID();
-  const call={id,roomId,callerId:me,kind:'audio',status:'active',participants:[{id:me,status:'joined'},{id:peer,status:'joined'}]};
-  const context=new AudioContext(),tone=context.createOscillator(),mic=context.createMediaStreamDestination();
-  tone.frequency.value=440;tone.connect(mic);tone.start();await context.resume();
-  const original=mic.stream.getAudioTracks()[0];let captures=0;navigator.mediaDevices.getUserMedia=async()=>{captures++;return mic.stream;};
-  const Native=RTCPeerConnection,pcs=[];window.RTCPeerConnection=class extends Native{constructor(o){super(o);pcs.push(this);}};
-  window.WFCallRealtime={create:o=>({async connect(){o.onStatus('connected');},isConnected:()=>true,presence:()=>[{key:peer}],broadcast:async()=>{},stop(){}})};
-  const api={getSession:()=>({authenticated:true,userId:me}),realtimeCredentials:async()=>({}),request:async name=>name==='chat.call.ice'?{iceServers:[]}:structuredClone(call)};
-  const manager=WFCallManager.create({api}),frequencies=[];
-  try{
-   await manager.selectRoom({id:roomId});await manager.start({id:roomId},'audio');await manager.poll();
-   const sender=pcs[0].getSenders().find(s=>s.track===original);await manager.setVoicePreset(1);
-   const effect=sender.track,source=context.createMediaStreamSource(new MediaStream([effect])),analyzer=context.createAnalyser();
-   analyzer.fftSize=8192;analyzer.smoothingTimeConstant=0;source.connect(analyzer);
-   for(let i=1;i<=8;i++){
-    if(i>1)await manager.setVoicePreset(i);await new Promise(ok=>setTimeout(ok,440));
-    const power=new Float32Array(analyzer.frequencyBinCount);analyzer.getFloatFrequencyData(power);
-    let peak=1;for(let k=2;k<power.length;k++)if(power[k]>power[peak])peak=k;
-    frequencies.push(peak*context.sampleRate/analyzer.fftSize);
-   }
-   manager.micToggle();const muted=!sender.track.enabled&&!original.enabled;
-   await manager.setVoicePreset(0);const restored=sender.track===original&&!original.enabled&&effect.readyState==='ended';manager.micToggle();
-   return {frequencies,muted,restored,captures,ready:manager.getState().localMicrophone};
-  }finally{manager.stop();tone.stop();await context.close();}
- });
- for(const [i,delta] of [-2,2,4,-4,1,-1,3,-3].entries())assert(Math.abs(observed.frequencies[i]-440*2**(delta/12))<12,'preset '+i+' observed '+observed.frequencies[i]+' Hz');
- assert(observed.muted);assert(observed.restored);assert.equal(observed.captures,1);assert.equal(observed.ready,'ready');
-});
-
-test('remote Opus peer receives two speech colors at usable levels, silence on mute and the natural microphone on reset',async t=>{
+test('remote Opus peer receives natural speech, silence on mute and the original microphone on unmute',async t=>{
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--autoplay-policy=no-user-gesture-required']});
  t.after(()=>browser.close());const page=await browser.newPage();await page.goto(await serve(t));
  const sampleBytes=require('node:fs').readFileSync(path.resolve(__dirname,'../assets/reference-voice/samples/ar.wav')).toString('base64');
@@ -122,16 +146,15 @@ test('remote Opus peer receives two speech colors at usable levels, silence on m
    await manager.selectRoom({id:roomId});await manager.start({id:roomId},'audio');await manager.poll();
    const pc=created[0],sender=pc.getSenders().find(s=>s.track===orig);await pc.setLocalDescription(await pc.createOffer());await gather(pc);
    await rx.setRemoteDescription(pc.localDescription);await rx.setLocalDescription(await rx.createAnswer());await gather(rx);await pc.setRemoteDescription(rx.localDescription);
-   await sleep(550);const normal=await sample();await manager.setVoicePreset(9);const feminine=await sample();
-   await manager.setVoicePreset(10);const masculine=await sample();await manager.setVoicePreset(11);const feminineSoft=await sample();manager.micToggle();await sleep(300);
-   const muted=await sample();await manager.setVoicePreset(0);const restored=sender.track===orig&&!sender.track.enabled;
-   return {normal,feminine,feminineSoft,masculine,muted,restored};
+   await sleep(550);const normal=await sample();manager.micToggle();await sleep(300);
+   const muted=await sample(),silent=sender.track===orig&&!sender.track.enabled;
+   manager.micToggle();const resumed=await sample();
+   return {normal,muted,resumed,silent,restored:sender.track===orig&&orig.enabled};
   }finally{manager.stop();rx.close();source.stop();await ctx.close();}
  },sampleBytes);
- for(const part of ['normal','feminine','feminineSoft','masculine']){
+ for(const part of ['normal','resumed']){
   assert(observed[part].rms>.005&&observed[part].peak<.99,part+' '+JSON.stringify(observed[part]));
  }
- for(const part of ['feminine','feminineSoft','masculine'])assert(observed[part].rms>observed.normal.rms*.48&&observed[part].rms<observed.normal.rms*1.7);
- assert(observed.feminine.color>observed.masculine.color*1.2,JSON.stringify(observed));assert(observed.muted.rms<.001);assert(observed.restored);
+ assert(observed.silent);assert(observed.muted.rms<.001);assert(observed.restored);
  t.diagnostic(JSON.stringify(observed));
 });

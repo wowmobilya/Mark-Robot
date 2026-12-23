@@ -16,9 +16,14 @@
   "224"
  ],
  "assets/call-backgrounds/SOURCES.txt": [],
- "assets/call-backgrounds/designer.jpg": [],
- "assets/call-backgrounds/historic.jpg": [],
- "assets/call-backgrounds/living.jpg": [],
+ "assets/call-backgrounds/coast-thumb.webp": [],
+ "assets/call-backgrounds/coast.webp": [],
+ "assets/call-backgrounds/library-thumb.webp": [],
+ "assets/call-backgrounds/library.webp": [],
+ "assets/call-backgrounds/loft-thumb.webp": [],
+ "assets/call-backgrounds/loft.webp": [],
+ "assets/call-backgrounds/oasis-thumb.webp": [],
+ "assets/call-backgrounds/oasis.webp": [],
  "assets/country-flags/LICENSE": [],
  "assets/country-flags/ad.svg": [],
  "assets/country-flags/ae.svg": [],
@@ -396,7 +401,7 @@
   "1"
  ],
  "modules/chat/video-effects-worker.js": [
-  "624"
+  "818"
  ],
  "product-labels.css": [
   "733"
@@ -627,10 +632,6 @@
  "vendor/pdfjs/wasm/qcms_bg.wasm": [],
  "vendor/pdfjs/wasm/quickjs-eval.js": [],
  "vendor/pdfjs/wasm/quickjs-eval.wasm": [],
- "vendor/soundtouch/LICENSE": [],
- "vendor/soundtouch/soundtouch-processor.js": [
-  "292"
- ],
  "vendor/tz-lookup/LICENSE": [],
  "vendor/tz-lookup/tz.js": [
   "1"

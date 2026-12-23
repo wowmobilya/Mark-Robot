@@ -1,14 +1,10 @@
-Video call background sources
-
-living.jpg — Jarosław Ceborski, Living room (Unsplash), CC0 1.0.
-https://commons.wikimedia.org/wiki/File:Living_room_(Unsplash).jpg
-
-designer.jpg — Picker Online, Living Room Interior Designer, CC0 1.0.
-https://commons.wikimedia.org/wiki/File:Living_Room_Interior_Designer_-_Picker_Online.jpg
-
-historic.jpg — Daderot, Living Room, Vizcaya Museum and Gardens, CC0 1.0.
-https://commons.wikimedia.org/wiki/File:Living_Room_-_Vizcaya_Museum_and_Gardens_-_Miami,_Florida_-_DSC08332.jpg
-
-CC0 1.0 legal text: https://creativecommons.org/publicdomain/zero/1.0/
-
-The other four scenes reuse existing Mark Robot gallery images.
+WOW Chat video calls, release 818
+Original AI-generated scenes for WOW. WebP at 1920 x 1080, produced from 1672 x 941 originals. Local 320 x 180 previews.
+cc41dbcedb035ae07bca2bd58dc72a92c71634e8b359ca18746022912c134b08  oasis.webp
+23aa8e793b3c27fa08c9a5c4a4e757405f92195b9f8bf69c65e0867bc8de4799  oasis-thumb.webp
+a6ea1851edf2be3f166fc6e82c2b373951bde7adf02cc03054d8be122afe4c18  library.webp
+9c8f16d6269a2b778bc44004b61973defcc0ab5ffd740a2039d3187ced9304d5  library-thumb.webp
+763cc65943758bed875aedeccfb2b4d40550ff069ac6cbd7d8f24f288a8e3bf9  loft.webp
+88eb87b7d852863cf2f45c418608935e62ff6610ae8387d680057167f842c542  loft-thumb.webp
+f39e3f428bd7180fc0a8726e7269c90328bb5fdfca973d9db1b53604abe69675  coast.webp
+09562f59ca9340e3ffbf6c5b29cd00d072e7cdada524b25376c3f2d907f0063b  coast-thumb.webp

@@ -611,145 +611,53 @@ test('frozen media clock still protects speech after repeated 5% audio loss and 
  }finally{f.manager.stop();}
 });
 
-function installVoiceEffects(f){
- const graphs=[],sender=f.pc.senders[0];
- sender.replaceTrack=async track=>{sender.track=track;};
- const node=()=>({connect:n=>n,frequency:{},Q:{},gain:{cancelScheduledValues(){},setTargetAtTime(){}}});
- f.context.MediaStream=class {};
- f.context.AudioWorkletNode=class {constructor(){return {...node(),parameters:new Map([['pitchSemitones',{}]])};}};
- f.context.AudioContext=class {
-  constructor(){
-   this.state='running';this.resumes=0;this.currentTime=0;this.audioWorklet={addModule:async()=>{}};
-   this.output={...f.track,readyState:'live',muted:false};graphs.push(this);
-  }
-  addEventListener(name,fn){if(name==='statechange')this.changed=fn;}
-  removeEventListener(name,fn){if(fn===this.changed)this.changed=null;}
-  createMediaStreamSource(){return node();}
-  createMediaStreamDestination(){return {stream:{getAudioTracks:()=>[this.output]}};}
-  createBiquadFilter(){return node();}
-  createGain(){return node();}
-  resume(){this.resumes++;if(this.resumes===2)return new Promise(()=>{});this.state='running';this.changed?.();return Promise.resolve();}
-  async close(){this.state='closed';}
- };
- return {graphs,sender};
-}
-
-test('interrupted voice processing recovers on a gesture without leaking raw audio or undoing mute',async()=>{
- const f=await fixture(),{graphs,sender}=installVoiceEffects(f);
+test('only the native microphone is sent, and a retry observes mute changes before transmitting',async()=>{
+ const f=await fixture(),sender=f.pc.senders[0],next={...f.track};
  try{
-  await f.manager.setVoicePreset(9,85);const graph=graphs[0];
-  assert.equal(sender.track,graph.output);
-  graph.state='interrupted';graph.changed();graph.changed();
-  assert.equal(graph.resumes,2);assert.equal(f.manager.getState().localMicrophone,'unavailable');
-  await f.manager.retryMicrophone();assert.equal(graph.resumes,3);assert.equal(f.manager.getState().localMicrophone,'ready');
-  f.manager.micToggle();graph.state='suspended';graph.changed();f.listeners.get('pageshow')({persisted:true});
-  assert.equal(graph.resumes,3);assert.equal(sender.track.enabled,false);
-  f.manager.micToggle();assert.equal(graph.resumes,4);
-  graph.state='closed';graph.changed();await f.manager.retryMicrophone();
-  assert.equal(graph.changed,null);assert.equal(sender.track,graphs[1].output);assert.notEqual(sender.track,f.track);
-  assert.equal(f.manager.getState().voicePreset,9);assert.equal(f.manager.getState().voiceStrength,85);
- }finally{f.manager.stop();}
- assert.equal(graphs.at(-1).changed,null);
-});
-
-test('microphone replacement preserves voice processing and applies the latest mute before transmitting',async()=>{
- const f=await fixture(),{graphs,sender}=installVoiceEffects(f),next={...f.track};
- try{
-  await f.manager.setVoicePreset(9,85);f.track.stop();
+  assert.equal(sender.track,f.track);
+  assert.equal('setVoicePreset' in f.manager,false);
+  assert.equal('voicePreset' in f.manager.getState(),false);
+  f.track.stop();
   f.context.navigator.mediaDevices.getUserMedia=async constraints=>{
-   assert.equal(constraints.video,false);return {getTracks:()=>[next],getAudioTracks:()=>[next]};
+   assert.equal(constraints.video,false);
+   for(const key of ['echoCancellation','noiseSuppression','autoGainControl'])assert.equal(constraints.audio[key],true);
+   return {getTracks:()=>[next],getAudioTracks:()=>[next]};
   };
   let release;
   sender.replaceTrack=async track=>{
-   assert.notEqual(track,next);assert.equal(track.enabled,false);
+   assert.equal(track,next);assert.equal(track.enabled,false);
    sender.track=track;await new Promise(resolve=>{release=resolve;});
   };
   const retry=f.manager.retryMicrophone();await f.flush();
-  assert.equal(sender.track,graphs[1].output);assert.equal(next.enabled,false);
+  assert.equal(sender.track,next);assert.equal(next.enabled,false);
   f.manager.micToggle();release();await retry;
-  assert.equal(graphs[0].state,'closed');assert.equal(sender.track.enabled,false);
   assert.equal(next.enabled,false);assert.equal(f.manager.getState().muted,true);
-  assert.equal(f.manager.getState().voicePreset,9);assert.equal(f.manager.getState().voiceStrength,85);
-  assert.equal(f.manager.micToggle(),true);
-  assert.equal(sender.track,graphs[1].output);assert.equal(sender.track.enabled,true);assert.equal(next.enabled,true);
+  assert.equal(f.manager.micToggle(),true);assert.equal(sender.track,next);assert.equal(next.enabled,true);
  }finally{f.manager.stop();}
- assert.equal(next.readyState,'ended');assert.equal(graphs[1].state,'closed');
+ assert.equal(next.readyState,'ended');
 });
 
-test('failed processed microphone replacement closes the candidate without forwarding raw speech',async()=>{
- const f=await fixture(),{graphs,sender}=installVoiceEffects(f),next={...f.track};
+test('failed microphone replacement closes the silent candidate, retaining the prior sender',async()=>{
+ const f=await fixture(),sender=f.pc.senders[0],next={...f.track};
  try{
-  await f.manager.setVoicePreset(11,75);f.track.stop();
+  f.track.stop();
   f.context.navigator.mediaDevices.getUserMedia=async()=>({getTracks:()=>[next],getAudioTracks:()=>[next]});
-  sender.replaceTrack=async track=>{assert.notEqual(track,next);throw Error('rejected');};
+  sender.replaceTrack=async track=>{assert.equal(track,next);assert.equal(track.enabled,false);throw Error('rejected');};
   await assert.rejects(f.manager.retryMicrophone(),/rejected/);
-  assert.equal(graphs[1].state,'closed');assert.equal(next.readyState,'ended');
-  assert.equal(sender.track,graphs[0].output);
-  assert.equal(f.manager.getState().localMicrophone,'unavailable');assert.equal(f.manager.getState().voicePreset,11);
+  assert.equal(next.readyState,'ended');assert.equal(sender.track,f.track);
+  assert.equal(f.manager.getState().localMicrophone,'unavailable');
  }finally{f.manager.stop();}
 });
 
-test('retained WebView polls notice silent audio interruptions without resuming a muted call',async()=>{
- const f=await fixture(),{graphs,sender}=installVoiceEffects(f);
- try{
-  await f.manager.setVoicePreset(9,85);const graph=graphs[0];
-  f.context.document.hidden=true;f.listeners.get('document:visibilitychange')();
-  f.context.navigator.mediaDevices.getUserMedia=async()=>assert.fail('background poll opened the microphone');
-  graph.state='suspended';await f.manager.poll();await f.manager.poll();
-  assert.equal(graph.resumes,2,'only one automatic attempt per interruption');
-  graph.state='running';await f.manager.poll();
-  graph.state='interrupted';await f.manager.poll();assert.equal(graph.resumes,3);
-  assert.equal(f.manager.getState().localMicrophone,'ready');assert.equal(sender.track,graph.output);
-  f.manager.micToggle();graph.state='suspended';await f.manager.poll();
-  assert.equal(graph.resumes,3);assert.equal(sender.track.enabled,false);
-  assert.equal(f.manager.micToggle(),true);assert.equal(graph.resumes,4);
- }finally{f.manager.stop();}
-});
-
-test('stalled voice initialization releases the staged microphone on timeout or hangup and accepts a later retry',async()=>{
- for(const hangup of [false,true]){
-  const f=await fixture(),{graphs,sender}=installVoiceEffects(f),tracks=[];
-  try{
-   await f.manager.setVoicePreset(9,85);f.track.stop();
-   const context=f.context.AudioContext;
-   let release;
-   f.context.AudioContext=class extends context{resume(){return new Promise(resolve=>{release=resolve;});}};
-   f.context.navigator.mediaDevices.getUserMedia=async()=>{
-    const track={...f.track,readyState:'live'};tracks.push(track);
-    return {getTracks:()=>[track],getAudioTracks:()=>[track]};
-   };
-   const retry=assert.rejects(f.manager.retryMicrophone(),{code:hangup?'CALL_CANCELLED':'VOICE_EFFECTS_FAILED'});
-   await f.flush();assert.equal(tracks[0].enabled,false);assert.equal(f.manager.getState().retryingMicrophone,true);
-   if(hangup)await f.manager.finish();
-   else await f.tick(8001);
-   await retry;
-   assert.equal(tracks[0].readyState,'ended');assert.equal(graphs[1].state,'closed');
-   assert.equal(f.manager.getState().retryingMicrophone,false);
-   if(!hangup){
-    assert.equal(sender.track,graphs[0].output);
-    f.context.AudioContext=context;
-    await f.manager.retryMicrophone();assert.equal(sender.track,graphs[2].output);
-    assert.equal(f.manager.getState().localMicrophone,'ready');
-   }
-   const states=f.states.length;release();await f.flush();
-   assert.equal(f.states.length,states);assert.equal(graphs[1].state,'closed');
-  }finally{f.manager.stop();}
- }
-});
-
-test('a stuck gesture allows a later explicit graph repair without recapturing or unmuting',async()=>{
- const f=await fixture(),{graphs,sender}=installVoiceEffects(f);
- try{
-  await f.manager.setVoicePreset(9,85);const old=graphs[0];
-  f.context.navigator.mediaDevices.getUserMedia=async()=>assert.fail('should retain the live microphone');
-  old.resume=()=>new Promise(()=>{});old.state='interrupted';old.changed();
-  await f.manager.retryMicrophone();await f.manager.retryMicrophone();assert.equal(graphs.length,1);
-  await f.tick(8100);await f.manager.poll();assert.equal(graphs.length,1,'no automatic rebuild');
-  f.manager.micToggle();await f.manager.retryMicrophone();
-  assert.equal(graphs.length,2);assert.equal(old.state,'closed');
-  assert.equal(sender.track,graphs[1].output);assert.equal(sender.track.enabled,false);
-  assert.equal(f.manager.getState().voiceStrength,85);assert.equal(f.manager.getState().muted,true);
- }finally{f.manager.stop();}
+test('late microphone permission after hangup closes the candidate without adding a sender',async()=>{
+ const f=await fixture(),sender=f.pc.senders[0],next={...f.track};
+ let resolve;
+ f.track.stop();
+ f.context.navigator.mediaDevices.getUserMedia=()=>new Promise(r=>{resolve=r;});
+ const retry=f.manager.retryMicrophone();
+ f.manager.stop();resolve({getTracks:()=>[next],getAudioTracks:()=>[next]});
+ await assert.rejects(retry,/CALL_CANCELLED/);
+ assert.equal(sender.track,f.track);assert.equal(next.readyState,'ended');
 });
 
 test('jitter and recent concealed speech adjust only remote playout, then restore the previous target',async()=>{
@@ -770,20 +678,6 @@ test('jitter and recent concealed speech adjust only remote playout, then restor
   f.pc.setState('disconnected');assert.equal(audio.jitterBufferTarget,null);
   f.pc.setState('connected');Object.freeze(audio);
   assert.equal(await sampleLink(f),'poor');assert.equal(audio.jitterBufferTarget,null);
- }finally{f.manager.stop();}
-});
-
-test('speech effects keep quiet samples linear and bound both polarities of loud transients',async()=>{
- const f=await fixture(),{graphs}=installVoiceEffects(f);
- f.context.AudioContext.prototype.createWaveShaper=function(){return this.shape={connect:node=>node};};
- try{
-  await f.manager.setVoicePreset(9,150);
-  const curve=graphs[0].shape.curve;
-  assert.equal(curve[2048],0);assert.equal(curve[2560],.5);
-  assert(curve.at(-1)<.93&&curve.at(-1)>.9);
-  for(let n=1;n<curve.length;n++){
-   assert(curve[n]>=curve[n-1]);assert(Math.abs(curve[n]+curve[curve.length-1-n])<1e-6);
-  }
  }finally{f.manager.stop();}
 });
 

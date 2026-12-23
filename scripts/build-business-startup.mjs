@@ -230,6 +230,18 @@ export function buildBusinessStartup(root, chat=false, lazy=new Map(), managemen
     files.add(url);
   }
   files.add('management/icon-192.png');
+  // Camera effects must be present before the first call, including offline.
+  // Reuse the reviewed allowlist. The native reader opens a slice per request.
+  if(chat){
+    const camera=JSON.parse(read('scripts/business-local-assets.json').toString('utf8'));
+    for(const [file,versions] of Object.entries(camera)){
+      if(!file.startsWith('vendor/mediapipe-call-1/')&&!file.startsWith('assets/call-backgrounds/')&&
+         file!=='modules/chat/video-effects-worker.js')continue;
+      if(!file.split('/').every(part=>/^[a-zA-Z0-9_-][a-zA-Z0-9_.-]*$/.test(part)))throw Error('Invalid camera asset');
+      files.add(file);
+      for(const version of versions)files.add(file+'?v='+version);
+    }
+  }
   if(management)files.add('assets/mark-chat-doodles.svg?v=293');
   if(management)for(const voice of ['fable','alloy','cedar','verse','ash','onyx'])files.add('assets/robot-voice-preview/'+voice+'.mp3');
   if(management)for(const n of [1,2,3])files.add('assets/mark-server-guide/ar-'+n+'.mp3');
@@ -246,7 +258,7 @@ export function buildBusinessStartup(root, chat=false, lazy=new Map(), managemen
     'assets/mark-face.svg','vendor/motion-15.0.2/dom-mini.js'])files.add(url);
   const generated=new Map();
   generated.set('index.html',Buffer.from(entryFirst(html,read,files,generated,release,chat,native)));
-  const types={'.mp3':'audio/mpeg','.webp':'image/webp','.svg':'image/svg+xml','.json':'application/json','.css':'text/css','.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.woff2':'font/woff2','.png':'image/png','.jpg':'image/jpeg','.webmanifest':'application/manifest+json'};
+  const types={'.wasm':'application/wasm','.tflite':'application/octet-stream','.txt':'text/plain','.mp3':'audio/mpeg','.webp':'image/webp','.svg':'image/svg+xml','.json':'application/json','.css':'text/css','.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.woff2':'font/woff2','.png':'image/png','.jpg':'image/jpeg','.webmanifest':'application/manifest+json'};
   const data=[],index={},offsets=new Map();
   // Flutter resolves these assets locally on first use, even without a connection.
   // Match by file so every version alias shares the same immutable payload.

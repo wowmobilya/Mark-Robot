@@ -380,23 +380,40 @@
   }
   function pickApp(e){
    if(!e.isTrusted||issuing||doc.hidden||!authorized()||!ready())return;
+   const allowed=Object.keys(appNames).filter(canOpen);
+   if(allowed.length===1){
+    // An explicit tap is enough if there is no application choice to make.
+    reset();
+    return generate(e,allowed[0]);
+   }
    reset(help('pickApp'));
    const choices=node('div'),id=serial;
    choices.className='wf-team-actions';
-   for(const app of Object.keys(appNames).filter(canOpen)){
+   for(const app of allowed){
     const choice=btn(app==='showroom'?help('sales'):appNames[app],event=>{
      if(id===serial&&canOpen(app))generate(event,app);
     });
     choice.dataset.iphoneApp=app;choice.prepend(teamIcon(app));choices.append(choice);
    }
    if(!choices.childElementCount){explain('APP_ACCESS_DENIED');return;}
+   choices.setAttribute('role','group');choices.setAttribute('aria-label',help('pickApp'));
    body.append(choices);choices.firstChild.focus({preventScroll:true});
+   choices.scrollIntoView({block:'nearest',inline:'nearest',behavior:'instant'});
   }
   async function iphoneLink(app,active){
    const assertAuthorized=()=>{
     if(!active()||!canOpen(app)||root.navigator.onLine===false||client.getSnapshot().offlineVerified)throw Error('ACCESS_DENIED');
    };
    assertAuthorized();
+   // Check only the selected employee, and recheck authority across each await.
+   if(typeof client.devices==='function'){
+    const status=await client.devices(account.id);
+    assertAuthorized();
+    const rows=status?.devices;
+    if(!Array.isArray(rows)||rows.length>1||rows.some(row=>row?.accountId!==account.id||
+       typeof row.blocked!=='boolean')||status.total!==rows.length)throw Error('INVALID_RESPONSE');
+    if(rows[0]?.blocked)throw Object.assign(Error('EMPLOYEE_DEVICE_BLOCKED'),{code:'EMPLOYEE_DEVICE_BLOCKED'});
+   }
    const {url}=await client.request('device.issuePairing',{accountId:account.id},{signal:lifecycle.signal,assertAuthorized});
    assertAuthorized();
    const base=new URL('/',root.location.origin);
@@ -545,7 +562,10 @@
     if(apps.length>1)guide.append(node('span',help('next')));
     body.append(heading,person,tags,code,guide,actions,manual,privacy);
     feedback.textContent='';issue.hidden=true;tick();
-    if(event)actions.firstChild.focus({preventScroll:true});
+    if(event){
+     actions.firstChild.focus({preventScroll:true});
+     if(app&&!code.hidden)code.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'});
+    }
    }catch(error){
     if(!active())return;
     explain(error?.code);

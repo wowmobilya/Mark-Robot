@@ -4,23 +4,41 @@
   let pending;
   function obtain(){
     return new Promise((resolve,reject)=>{
-      const request=root.indexedDB.open('wow-installation-v1',1);
-      request.onupgradeneeded=()=>request.result.createObjectStore('identity');
-      request.onerror=()=>reject(request.error);
-      request.onblocked=()=>reject(Error('DEVICE_STORAGE'));
-      request.onsuccess=()=>{
-        const db=request.result,tx=db.transaction('identity','readwrite'),keys=tx.objectStore('identity');
-        let value;
-        const read=keys.get('credential');read.onsuccess=()=>{
-          value=read.result;
-          if(typeof value!=='string'||!/^[0-9a-f]{64}$/.test(value)){
-            value=Array.from(root.crypto.getRandomValues(new Uint8Array(32)),x=>x.toString(16).padStart(2,'0')).join('');
-            keys.put(value,'credential');
-          }
+      let db,tx,value,ended=false;
+      const timer=setTimeout(()=>finish(false),4500);
+      function finish(ok){
+        if(ended)return;
+        ended=true;clearTimeout(timer);
+        if(!ok)try{tx?.abort();}catch{}
+        db?.close();
+        if(ok)resolve(value);else reject(Error('DEVICE_STORAGE'));
+      }
+      try{
+        const request=root.indexedDB.open('wow-installation-v1',1);
+        request.onupgradeneeded=()=>{
+          if(ended){request.transaction.abort();return;}
+          request.result.createObjectStore('identity');
         };
-        tx.oncomplete=()=>{db.close();resolve(value);};
-        tx.onabort=()=>{db.close();reject(tx.error||Error('DEVICE_STORAGE'));};
-      };
+        request.onerror=request.onblocked=()=>finish(false);
+        request.onsuccess=()=>{
+          db=request.result;
+          if(ended){db.close();return;}
+          db.onversionchange=()=>db.close();
+          try{
+            tx=db.transaction('identity','readwrite');
+            tx.oncomplete=()=>finish(true);
+            tx.onabort=()=>finish(false);
+            const keys=tx.objectStore('identity'),read=keys.get('credential');
+            read.onsuccess=()=>{
+              value=read.result;
+              if(typeof value!=='string'||!/^[0-9a-f]{64}$/.test(value)){
+                value=Array.from(root.crypto.getRandomValues(new Uint8Array(32)),x=>x.toString(16).padStart(2,'0')).join('');
+                keys.put(value,'credential');
+              }
+            };
+          }catch{finish(false);}
+        };
+      }catch{finish(false);}
     });
   }
   root.WFInstallation=Object.freeze({proof(){if(!pending)pending=obtain().catch(()=>{pending=null;return '';});return pending;}});

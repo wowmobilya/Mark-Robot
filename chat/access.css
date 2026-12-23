@@ -420,7 +420,6 @@ html:is([data-wf-chat-app],[data-mark-app]) .wf-calling-panel .wf-scene-deck [ar
   inset:auto;inset-block-start:6px;inset-inline-end:6px;background:#e1f6ff;color:#144c68
 }
 html:is([data-wf-chat-app],[data-mark-app]) .wf-calling-panel .wf-scene-deck[aria-busy=true] [aria-pressed=true]::after{content:"…"}
-html:is([data-wf-chat-app],[data-mark-app]) .wf-voice-mix input{accent-color:var(--wow-primary,#09746e)}
 @media(prefers-reduced-motion:no-preference){
   html:is([data-wf-chat-app],[data-mark-app]):not([data-wf-motion=reduced]) #page-chat .wf-chat-filters button{
     transition:background-color .18s ease-out,color .16s ease-out

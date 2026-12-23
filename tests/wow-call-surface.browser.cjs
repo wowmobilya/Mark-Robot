@@ -177,13 +177,17 @@ test('WOW CHAT restores interrupted audio and matched native camera exactly once
  assert.match(await status.textContent(),/^الشبكة ضعيفة/);
  assert.doesNotMatch(await status.textContent(),/أولوية الصوت/);
  assert.match(await bar.locator('button:first-child').getAttribute('aria-label'),/الشبكة ضعيفة/);
- // The branded background is opt-in and never replaces the unmodified video by default.
+ // Backgrounds stay opt-in and can be switched without replacing the active call.
  await page.setViewportSize({width:390,height:844});
  await page.locator('[data-call-control=effects]').tap();
- const card=page.locator('.wf-scene-cards [value=wow]');
+ const choices=page.locator('.wf-scene-cards');
+ assert.deepEqual(await choices.locator('button').evaluateAll(nodes=>nodes.map(n=>n.value)),['off','blur','oasis','library','loft','coast']);
+ assert.equal(await choices.locator('[aria-pressed=true]').getAttribute('value'),'off');
+ const card=choices.locator('[value=oasis]');
  assert.equal(await card.getAttribute('aria-pressed'),'false');
- assert.equal(await card.innerText(),'واو شات');
- await card.tap();await page.waitForFunction(()=>state.effects?.background==='wow');
+ assert.equal(await card.innerText(),'فناء أخضر');
+ assert.match(await card.locator('i').evaluate(el=>getComputedStyle(el).backgroundImage),/\/assets\/call-backgrounds\/oasis-thumb\.webp/);
+ await card.tap();await page.waitForFunction(()=>state.effects?.background==='oasis');
  assert.equal(await card.getAttribute('aria-pressed'),'true');
  await page.locator('.wf-scene-cards [value=off]').tap();
  await page.waitForFunction(()=>state.effects?.background==='off');

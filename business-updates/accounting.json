@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markaccounting",
-  "versionName": "1.0.100",
-  "versionCode": 101,
-  "sha256": "e79ffae35f0c320c710e77d1725fd5ebaa81136c66bb51c2179302befe07efb5",
-  "size": 98439384,
-  "url": "/business-updates/releases/mark-accounting-101.apk",
+  "versionName": "1.0.101",
+  "versionCode": 102,
+  "sha256": "672506975eafd0d895e5c380deaae1b06a5662294f110939739303d43d81b7e4",
+  "size": 99271934,
+  "url": "/business-updates/releases/mark-accounting-102.apk",
   "channel": "test",
   "notes": {
-    "en": "Large scripts load from the signed app as needed, keeping the sign-in screen lighter even offline.",
-    "ar": "تُقرأ ملفات العمل الكبيرة عند الحاجة من التطبيق الموقّع لتخفيف الذاكرة عند فتح شاشة الدخول حتى دون إنترنت.",
-    "tr": "Büyük dosyalar gerektiğinde imzalı uygulamadan okunur. Giriş ekranı çevrimdışıyken de daha az bellek kullanır.",
-    "fr": "Les fichiers volumineux sont lus à la demande dans l’application signée pour alléger la connexion, même hors ligne.",
-    "ru": "Крупные файлы загружаются из подписанного приложения по мере необходимости. Экран входа занимает меньше памяти даже без сети."
+    "en": "Your saved session is protected on this device. If storage is temporarily busy after an update, the app retries without clearing your login or books.",
+    "ar": "تحسين حماية الجلسة على جهازك. عند تأخّر التخزين بعد التحديث، يُعاد التحقق دون حذف بيانات الدخول أو الدفاتر.",
+    "tr": "Kayıtlı oturum cihazda korunur. Güncellemeden sonra depolama meşgulse giriş ve defterler silinmeden yeniden denenir.",
+    "fr": "La session est protégée sur cet appareil. Si le stockage est occupé après une mise à jour, la vérification reprend sans effacer vos identifiants ni vos livres.",
+    "ru": "Сеанс защищён на устройстве. Если после обновления хранилище занято, проверка повторится без удаления данных входа и учёта."
   }
 }

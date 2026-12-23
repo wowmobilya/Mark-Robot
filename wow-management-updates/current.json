@@ -1,15 +1,15 @@
 {
   "packageName": "tr.com.wowfurniture.wowmanagement",
-  "versionCode": 57,
-  "versionName": "1.0.56",
-  "sha256": "5cb7dfc47c71433773484dcb9364735759755cd20ba8fd43f9acd44bcb27f6a9",
-  "size": 22734401,
+  "versionCode": 58,
+  "versionName": "1.0.57",
+  "sha256": "6cd0536a8513a0ea79a6f4f40e8cbaf3830d6570ec3731c964e801db3fb54097",
+  "size": 22738497,
   "notes": {
-    "en": "Choose an app the employee can access and show a single-use QR code to sign in on iPhone.",
-    "ar": "اختر تطبيقًا مسموحًا للموظف واعرض رمز QR لمرة واحدة لتسجيل دخوله على الآيفون.",
-    "tr": "Çalışanın erişebildiği bir uygulamayı seçin ve iPhone’da giriş için tek kullanımlık QR kodu gösterin.",
-    "fr": "Choisissez une application autorisée pour l’employé et affichez un code QR à usage unique pour la connexion sur iPhone.",
-    "ru": "Выберите доступное сотруднику приложение и покажите одноразовый QR-код для входа с iPhone."
+    "en": "Tap iPhone to create an employee QR directly for a single allowed app, or choose between permitted apps. Blocked devices are checked before issuing. Improved session renewal.",
+    "ar": "اضغط على آيفون لإصدار رمز الموظف مباشرة إذا كان لديه تطبيق واحد، أو اختر من تطبيقاته المسموحة. يُفحص حظر الجهاز قبل الإصدار، وتحسّن تجديد الجلسة.",
+    "tr": "Tek uygulamada iPhone düğmesi doğrudan çalışan QR kodu oluşturur. Birden çok uygulama varsa seçim yapın. Cihaz engeli önceden kontrol edilir. Oturum yenileme iyileştirildi.",
+    "fr": "Touchez iPhone pour obtenir le QR du salarié ou choisir une des apps autorisées. Les appareils bloqués sont détectés avant émission. Renouvellement de session amélioré.",
+    "ru": "Нажмите iPhone для выпуска QR сотрудника. Если доступно несколько приложений, выберите нужное. Блокировка проверяется заранее. Улучшено обновление сеанса."
   },
-  "url": "https://markrobot.wowfurniture.com.tr/wow-management-updates/releases/wow-management-57.apk"
+  "url": "https://markrobot.wowfurniture.com.tr/wow-management-updates/releases/wow-management-58.apk"
 }

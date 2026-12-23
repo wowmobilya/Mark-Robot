@@ -121,6 +121,10 @@ for(const [engine,app,width,lang,role,denied,edition] of cases)test([edition,app
         identity.revision++;identity.accounts.push({...employee,id:'8386cbbb-2922-423a-bdeb-7c3eddfd7c40',status:'active',username:'fixture_new',sessionVersion:1,permissions:data.payload.permissions});
         return route.fulfill({json:{ok:true,workspaceId,identity}});
       }
+      if(action==='accounts.devices'){
+        assert.equal(role,'owner');assert.equal(data.accountId,employee.id);
+        return route.fulfill({json:{ok:true,devices:[],total:0}});
+      }
       if(action==='device.issuePairing'){
         assert.equal(role,'owner');pairings.push(data.accountId);
         const proof=Buffer.from(JSON.stringify({tokenHash:'a'.repeat(64),workspaceId,userId:invalidPair?actor.id:data.accountId})).toString('base64url');
@@ -326,10 +330,8 @@ for(const [engine,app,width,lang,role,denied,edition] of cases)test([edition,app
         const slot=dialog.locator('.wf-sub-slot');
         await slot.locator('select').selectOption(employee.id);
         await activate(slot.locator('.wf-team-iphone'));
-        const choices=slot.locator('[data-iphone-app]');
-        assert.deepEqual(await choices.evaluateAll(nodes=>nodes.map(n=>n.dataset.iphoneApp)),['chat']);
-        assert.deepEqual(pairings,[]);
-        await activate(choices.first());
+        // With one permitted app an explicit iPhone tap must issue directly.
+        assert.equal(await slot.locator('[data-iphone-app]').count(),0);
         await slot.locator('.wf-team-qr svg').waitFor();
         assert.match(await slot.locator('.wf-team-steps').innerText(),/Safari/);
         await assertFits(slot);assert.deepEqual(pairings,[employee.id]);
