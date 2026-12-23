@@ -575,10 +575,16 @@ test('focused incoming, connected, compact and restored calls on mobile and desk
        await page.setViewportSize({width:w,height:h});
        await page.emulateMedia({reducedMotion:'reduce',colorScheme:theme});
        await page.evaluate(theme=>{document.documentElement.dataset.theme=theme;},theme);
+       // WebKit can commit the layout viewport before its hit-test viewport on rotation.
+       // Sample the next painted layout without polling the buttons or relaxing their bounds.
+       await page.waitForFunction(([w,h])=>innerWidth===w&&innerHeight===h&&
+         (!visualViewport||(Math.round(visualViewport.width)===w&&Math.round(visualViewport.height)===h)),[w,h]);
+       await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done()))));
        const targets=await dialog.locator('.wf-scene-deck :is(button,input)').evaluateAll(items=>items.map(n=>{
         const r=n.getBoundingClientRect();
         return [n.value,r.width,r.height,n.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)),n.scrollWidth<=n.clientWidth+1];
        }));
+       assert.equal(targets.length,8,'all six scenes, intensity and close are present');
        assert(targets.every(([,w,h,visible,fit])=>w>=44&&h>=44&&visible&&fit),JSON.stringify({w,h,targets}));
        await capture(page,'scene-cards-'+w+'-'+theme);
      }

@@ -8,7 +8,7 @@ const {chromium,webkit}=require('playwright');
 const root=path.resolve(__dirname,'..');
 const app='https://cad-company.fixture.invalid',project='https://cad-storage.fixture.invalid';
 const endpoint=project+'/functions/v1/wow-cloud',signingPath='/storage/v1/object/sign/mark-robot-private/';
-const scripts=['accounts-policy.js','modules/platform/cloud/wow-cloud-client.js','operations-workspace.js',
+const scripts=['accounts-policy.js','modules/platform/cloud/installation.js','modules/platform/cloud/wow-cloud-client.js','operations-workspace.js',
   'cad-core.js','cad-recipe-core.js','cad-copy.js','cad-workspace.js','cad-cloud.js','cad-entry.js'];
 const styles=['ui-identity.css','operations-workspace.css','cad-workspace.css'];
 const grants=['manufacturing.view','files.view','files.edit','files.export'];
