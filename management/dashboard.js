@@ -33,7 +33,7 @@
     inactive:['مراجعة التفعيل','Review access','Erişimi incele','Vérifier l’accès','Проверить доступ']
   };
   const apps=['accounting','showroom','chat'];
-  const artwork={accounting:'/accounting/icon-192.png?v=626',showroom:'/showroom/icon-192.png?v=626',chat:'/chat/icon-192.png?v=624'};
+  const artwork={accounting:'/accounting/icon-192.png?v=626',showroom:'/showroom/icon-192.png?v=626',chat:'/chat/icon-192.png?v=822'};
   const descriptions={accounting:'books',showroom:'sales',chat:'rooms'};
   const access=()=>root.WFAccountAccess;
   const canOpen=key=>key==='chat'?access().canRoute(key)&&access().appAllowed(key):root.WFBusinessRoutes?.available(key);

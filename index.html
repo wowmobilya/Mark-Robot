@@ -217,7 +217,7 @@ html[data-wf-chat-app] #mainContent{margin:0!important;padding:0!important}
 html[data-wf-chat-app] #page-chat{margin:0!important}
 html[data-wf-chat-app] #wf-mark-chat-access{max-width:32rem;margin:10dvh auto;padding:1.4rem;font:inherit;color:var(--text);text-align:center}</style>
 
-<script src="chat/brand.js?v=793"></script>
+<script src="chat/brand.js?v=822"></script>
 <script src="./modules/customer-auth/workspace.js?v=792"></script>
 <link rel="stylesheet" href="mark-night.css?v=453"><link rel="stylesheet" href="./modules/customer-auth/styles.css?v=1">
 <!-- WOW V22: read-only statement model and scoped UI; no database migration. -->
@@ -259,7 +259,7 @@ html[data-wf-chat-app] #wf-mark-chat-access{max-width:32rem;margin:10dvh auto;pa
 <title>مارك ربوت</title>
 
 <!-- ربط ملف الـ Manifest -->
-<script>/* Company launches receive their verified tenant manifest before installation. */if(window.WFBusinessApp||window.WFMarkChatApp||!new URLSearchParams(location.search).getAll('wf-cloud').includes('employee')){const manifest=document.createElement('link');manifest.rel='manifest';manifest.href=window.WFBusinessApp?'/'+window.WFBusinessApp+'/manifest.webmanifest':window.WFMarkChatApp?'/chat/manifest.webmanifest?v=624':'manifest.json?v=276';document.head.append(manifest);}</script>
+<script>/* Company launches receive their verified tenant manifest before installation. */if(window.WFBusinessApp||window.WFMarkChatApp||!new URLSearchParams(location.search).getAll('wf-cloud').includes('employee')){const manifest=document.createElement('link');manifest.rel='manifest';manifest.href=window.WFBusinessApp?'/'+window.WFBusinessApp+'/manifest.webmanifest':window.WFMarkChatApp?'/chat/manifest.webmanifest?v=822':'manifest.json?v=276';document.head.append(manifest);}</script>
 <meta name="application-name" content="مارك ربوت">
 <meta name="apple-mobile-web-app-title" content="مارك ربوت">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=224">
@@ -297,7 +297,7 @@ html[data-wf-chat-app] #wf-mark-chat-access{max-width:32rem;margin:10dvh auto;pa
   const lang=window.WOWChatBrand?.language()||'ar';
   document.documentElement.lang=lang;document.documentElement.dir=lang==='ar'?'rtl':'ltr';
   if(window.WFStartupCover)window.WFStartupCover.lang=lang;
-  document.title=window.WOWChatBrand?.name(lang)||'WOW CHAT';document.querySelector('meta[name=theme-color]').content=document.documentElement.dataset.theme==='dark'?'#17181c':'#f5f6f8';document.querySelector('link[rel=apple-touch-icon]').href='/chat/icon-180.png?v=624';document.querySelector('link[rel=icon]').href='/chat/icon-192.png?v=624';document.querySelector('meta[name=apple-mobile-web-app-title]').content=document.title;document.querySelector('meta[name=application-name]').content=document.title;}</script>
+  document.title=window.WOWChatBrand?.name(lang)||'WOW CHAT';document.querySelector('meta[name=theme-color]').content=document.documentElement.dataset.theme==='dark'?'#17181c':'#f5f6f8';document.querySelector('link[rel=apple-touch-icon]').href='/chat/icon-180.png?v=822';document.querySelector('link[rel=icon]').href='/chat/icon-192.png?v=822';document.querySelector('meta[name=apple-mobile-web-app-title]').content=document.title;document.querySelector('meta[name=application-name]').content=document.title;}</script>
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -6680,8 +6680,8 @@ button,.btn,.icon-btn,.nav-item,.tab-btn,.tg-opt,.pay-method-card{touch-action:m
      <link rel="stylesheet" href="accounts-access.css?v=821">
 <link rel="stylesheet" href="modules/account-recovery/dialog.css?v=788">
      <link rel="stylesheet" href="digits.css?v=760">
-     <link rel="stylesheet" href="chat/brand.css?v=821">
-     <link rel="stylesheet" href="chat/access.css?v=821">
+     <link rel="stylesheet" href="chat/brand.css?v=822">
+     <link rel="stylesheet" href="chat/access.css?v=822">
 <link rel="stylesheet" href="accounts-settings.css?v=820">
 <link rel="stylesheet" href="subscription-entry.css?v=716">
 <link rel="stylesheet" href="member-apps.css?v=685">
@@ -6693,8 +6693,8 @@ button,.btn,.icon-btn,.nav-item,.tab-btn,.tg-opt,.pay-method-card{touch-action:m
 <link rel="stylesheet" href="subscription-workspace.css?v=821">
 <link rel="stylesheet" href="chat/team-card.css?v=820">
 <link rel="stylesheet" href="worker-devices.css?v=726">
-<link rel="stylesheet" href="worker-rewards.css?v=821">
-<link rel="stylesheet" href="worker-reward-entry.css?v=821">
+<link rel="stylesheet" href="worker-rewards.css?v=822">
+<link rel="stylesheet" href="worker-reward-entry.css?v=822">
 <script src="accounts-policy.js?v=450" defer></script>
 <script src="accounts-data-policy.js?v=1" defer></script>
 <script src="accounts-core.js?v=282" defer></script>
@@ -6710,7 +6710,7 @@ button,.btn,.icon-btn,.nav-item,.tab-btn,.tg-opt,.pay-method-card{touch-action:m
 <script src="company-join.js?v=818" defer></script>
 <script src="subscription-entry.js?v=760" defer></script>
 <script src="modules/account-recovery/dialog.js?v=790" defer></script>
-<script src="accounts-access.js?v=814" defer></script>
+<script src="accounts-access.js?v=822" defer></script>
 <script src="cart-page.js?v=793" defer></script>
 <script src="mark-section-icons.js?v=751" defer></script>
 <script src="modules/finance/piecework-scan.js?v=768" defer></script>
@@ -6743,14 +6743,14 @@ body:has(#page-cad.active) #mainContent{margin:0!important;padding:0!important;m
 <link rel="stylesheet" href="label-translation-ui.css?v=269">
 <script src="label-translation-ui.js?v=269" defer></script>
 <script src="product-categories.js?v=751" defer></script>
-<script src="install-identity.js?v=683" defer></script>
-<script src="chat/app.js?v=810" defer></script>
+<script src="install-identity.js?v=822" defer></script>
+<script src="chat/app.js?v=822" defer></script>
 <script src="chat/scroll-progress.js?v=609" defer></script>
 <link rel="stylesheet" href="install-guide.css?v=268">
-<link rel="stylesheet" href="app-permissions.css?v=788">
+<link rel="stylesheet" href="app-permissions.css?v=822">
 <link rel="stylesheet" href="location-share.css?v=391">
 <script src="device-dialog.js?v=268" defer></script>
-<script src="install-guide.js?v=821" defer></script>
+<script src="install-guide.js?v=822" defer></script>
 <script src="app-permissions.js?v=788" defer></script>
 <script src="modules/platform/permission-welcome.js?v=703" defer></script>
 <link rel="stylesheet" href="wow-language.css?v=722">
@@ -6767,9 +6767,9 @@ body:has(#page-cad.active) #mainContent{margin:0!important;padding:0!important;m
 <script src="accounts-settings.js?v=789" defer></script>
 <script src="member-apps.js?v=685" defer></script>
 <script src="worker-devices.js?v=771" defer></script>
-<script src="worker-rewards.js?v=821" defer></script>
-<script src="worker-reward-entry.js?v=760" defer></script>
-<link rel="stylesheet" href="management/dashboard.css?v=821">
+<script src="worker-rewards.js?v=822" defer></script>
+<script src="worker-reward-entry.js?v=822" defer></script>
+<link rel="stylesheet" href="management/dashboard.css?v=822">
 <script>
 if(window.WFAndroidEdition?.management){
   const files=['messages.css','calls.css','display.js','calls.js','messages.js'];
@@ -6779,7 +6779,7 @@ if(window.WFAndroidEdition?.management){
   }
 }
 </script>
-<script src="management/dashboard.js?v=813" defer></script>
+<script src="management/dashboard.js?v=822" defer></script>
 <script src="modules/finance/company-books.js?v=821" defer></script>
 <script src="modules/finance/company-books-offline.js?v=779" defer></script>
 <script src="modules/finance/company-switch.js?v=779" defer></script>
@@ -6788,7 +6788,7 @@ if(window.WFAndroidEdition?.management){
 <script src="management/reward-rules.js?v=821" defer></script>
 <link rel="stylesheet" href="modules/communications/customer-automation.css?v=738">
 <script src="modules/communications/customer-automation.js?v=738" defer></script>
-<link rel="stylesheet" href="modules/business-apps/robot.css?v=775"><link rel="stylesheet" href="modules/business-apps/furniture-fairs.css?v=820"><script src="modules/business-apps/furniture-fairs.js?v=821" defer></script><script src="modules/business-apps/robot.js?v=821" defer></script><script src="modules/business-apps/robot-catalog.js?v=821" defer></script><script src="subscription-workspace.js?v=821" defer></script>
+<link rel="stylesheet" href="modules/business-apps/robot.css?v=775"><link rel="stylesheet" href="modules/business-apps/furniture-fairs.css?v=820"><script src="modules/business-apps/furniture-fairs.js?v=821" defer></script><script src="modules/business-apps/robot.js?v=821" defer></script><script src="modules/business-apps/robot-catalog.js?v=821" defer></script><script src="subscription-workspace.js?v=822" defer></script>
 <script src="modules/platform/cloud/wow-cloud-settings.js?v=760" defer></script>
 <script src="support-settings.js?v=760" defer></script>
 <link rel="stylesheet" href="modules/platform/cloud/wow-cloud-settings.css?v=820">
@@ -6865,7 +6865,7 @@ if(window.WFAndroidEdition?.management){
 <script src="modules/platform/registry.js?v=770" defer></script>
 <link rel="stylesheet" href="modules/platform/styles.css?v=4">
 <script src="modules/files/core.js?v=767" defer></script>
-<script src="modules/chat/core.js?v=609" defer></script>
+<script src="modules/chat/core.js?v=822" defer></script>
 <script src="modules/gallery/core.js?v=760" defer></script>
 <script src="modules/gallery/exports.js?v=760" defer></script>
 <script src="modules/gallery/public-share.js?v=1" defer></script>
@@ -6896,11 +6896,11 @@ if(window.WFAndroidEdition?.management){
 <script src="modules/chat/work-center.js?v=615" defer></script>
 <script src="modules/chat/smart-measures.js?v=611" defer></script>
 <script src="modules/chat/work-center-view.js?v=764" defer></script>
-<script src="modules/chat/company-operations-view.js?v=764" defer></script>
+<script src="modules/chat/company-operations-view.js?v=822" defer></script>
 <script src="modules/chat/company-invoices.js?v=763" defer></script>
 <script src="modules/chat/cloud-bot-audio.js?v=457" defer></script>
 <script src="modules/chat/device-assistant.js?v=764" defer></script>
-<script src="modules/chat/cloud-bot-view.js?v=764" defer></script>
+<script src="modules/chat/cloud-bot-view.js?v=822" defer></script>
 <script src="modules/chat/sticker-catalog.js?v=646" defer></script>
 <script src="modules/chat/stickers.js?v=754" defer></script>
 <script src="modules/chat/emoji-picker.js?v=774" defer></script>
@@ -6911,12 +6911,12 @@ if(window.WFAndroidEdition?.management){
 <script src="modules/chat/proforma.js?v=760" defer></script>
 <script src="modules/chat/phone-files.js?v=768" defer></script>
 <script src="modules/chat/camera.js?v=821" defer></script>
-<link rel="stylesheet" href="modules/chat/status.css?v=821">
+<link rel="stylesheet" href="modules/chat/status.css?v=822">
 <script src="modules/chat/status-transport.js?v=728" defer></script>
 <script src="modules/chat/status.js?v=820" defer></script>
-<script src="modules/chat/workspace.js?v=821" defer></script>
+<script src="modules/chat/workspace.js?v=822" defer></script>
 <script src="modules/chat/entry.js?v=771" defer></script>
-<link rel="stylesheet" href="modules/chat/styles.css?v=821">
+<link rel="stylesheet" href="modules/chat/styles.css?v=822">
 <link rel="stylesheet" href="modules/chat/camera.css?v=821">
 <link rel="stylesheet" href="modules/chat/stickers.css?v=820">
 <link rel="stylesheet" href="modules/chat/thread-reader.css?v=821">
@@ -6932,8 +6932,8 @@ if(window.WFAndroidEdition?.management){
 <link rel="stylesheet" href="modules/chat/voice-notes.css?v=820">
 <link rel="stylesheet" href="modules/chat/location.css?v=274">
 <link rel="stylesheet" href="modules/chat/mark-guide.css?v=821">
- <link rel="stylesheet" href="modules/chat/call-ui.css?v=821">
- <link rel="stylesheet" href="modules/chat/call-directory.css?v=821">
+ <link rel="stylesheet" href="modules/chat/call-ui.css?v=822">
+ <link rel="stylesheet" href="modules/chat/call-directory.css?v=822">
 <script src="modules/communications/core.js?v=676" defer></script>
 <script src="modules/communications/whatsapp.js?v=738" defer></script>
 <script src="modules/communications/workspace.js?v=760" defer></script>
@@ -6983,9 +6983,9 @@ if(window.WFAndroidEdition?.management){
 <script src="barcode-workspace.js?v=1" defer></script>
 <script src="touch-keyboard.js?v=819" defer></script>
 <script src="developer-profile.js?v=764" defer></script>
-<script src="app-updates.js?v=821" defer data-release="821"></script>
+<script src="app-updates.js?v=822" defer data-release="822"></script>
 <link rel="stylesheet" href="release-notes.css?v=521">
-<script src="release-notes-browser.js?v=821" defer data-surface="main" data-release="821"></script>
+<script src="release-notes-browser.js?v=822" defer data-surface="main" data-release="822"></script>
 <link rel="stylesheet" href="currency-calculator.css?v=656">
 <link rel="stylesheet" href="business-ui.css?v=1">
 <link rel="stylesheet" href="smart-select.css?v=774">
@@ -7011,7 +7011,7 @@ if(window.WFAndroidEdition?.management){
 <link rel="stylesheet" href="app-identity.css?v=2">
 <link rel="stylesheet" href="settings-unified.css?v=3">
 <link rel="stylesheet" href="vendor/animista/slide-bottom.css?v=487">
-<link rel="stylesheet" href="ui-motion.css?v=821">
+<link rel="stylesheet" href="ui-motion.css?v=822">
 <link rel="stylesheet" href="annual-sales.css?v=1">
 <link rel="stylesheet" href="robot-settings.css?v=5">
 <link rel="stylesheet" href="program-speech.css?v=5">
@@ -7051,7 +7051,7 @@ if(window.WFAndroidEdition?.management){
 <link rel="stylesheet" href="review-center.css?v=1">
 <link rel="stylesheet" href="global-search.css?v=495">
 <link rel="stylesheet" href="modules/business-apps/apps.css?v=821">
-<link rel="stylesheet" href="modules/business-apps/navigation.css?v=821">
+<link rel="stylesheet" href="modules/business-apps/navigation.css?v=822">
 <link rel="stylesheet" href="modules/business-apps/sections.css?v=820">
 <link rel="stylesheet" href="modules/business-apps/home-workspace.css?v=821">
 <script src="modules/business-apps/ledger.js?v=771" defer></script>
@@ -7113,7 +7113,7 @@ if(window.WFAndroidEdition?.management){
   }else if(window.WFMarkChatApp){
     for(const i of [0,3])words[i]=words[i].replace(/مارك روبوت|Mark Robot/g,window.WOWChatBrand?.name(lang)||'WOW CHAT');
     words[0]=words[1]=window.WOWChatBrand?.name(lang)||'WOW CHAT';
-    const icon=new Image();icon.src='/chat/icon-192.png?v=624';icon.alt='';
+    const icon=new Image();icon.src='/chat/icon-192.png?v=822';icon.alt='';
     icon.decoding='async';icon.width=icon.height=192;
     icon.onerror=()=>{icon.parentElement?.setAttribute('hidden','')};
     cover.querySelector('.wf-startup-face').replaceChildren(icon);

@@ -475,7 +475,7 @@ html:is([data-wf-chat-app],[data-mark-app]) .wf-call-restore [data-call-compact=
 /* WOW CHAT uses the original transparent launcher artwork. This layer stays
    behind media. No logo is added to a captured video without selecting it. */
 html:is([data-wf-chat-app],[data-mark-app]) .wf-calling-panel{
- --wow-call-logo:var(--wow-edition-icon,url("../../chat/icon-192.png?v=624"));
+ --wow-call-logo:var(--wow-edition-icon,url("../../chat/icon-192.png?v=822"));
  --call-surface:linear-gradient(150deg,#233d50f7,#142537fa);
  --call-key:linear-gradient(140deg,#46667c,#2e4b60);
  --call-border:#d4f4ff2e;--call-picked:#d4effb;
@@ -542,14 +542,14 @@ html[data-wf-chat-app] .wf-calling-panel.wf-call-incoming{
 }
 /* Standalone Chat keeps stable, recognisable call actions across user themes. */
 html[data-wf-chat-app] {
- --wow-call-answer:#975f4b;--wow-call-glow:#975f4ba3;
- --wow-call-dark:#43261d;--wow-call-bright:#f2bda3;--wow-call-soft:#ffe6da;
- --wow-call-key:#58372c;--wow-call-rim:#f2bda35c;
+ --wow-call-answer:#874f3c;--wow-call-glow:#874f3ca3;
+ --wow-call-dark:#43261d;--wow-call-bright:#efb79e;--wow-call-soft:#ffe6da;
+ --wow-call-key:#58372c;--wow-call-rim:#efb79e5c;
 }
 /* The invitation follows the chosen chat theme. Live camera frames retain
    their own dark contrast layer when the user answers. */
 html[data-wf-chat-app] .wf-calling-panel.wf-call-incoming:not(.wf-call-has-video){
- --invite-ink:#42261e;--invite-note:#694333;--invite-focus:#80442f;
+ --invite-ink:#42261e;--invite-note:#694333;--invite-focus:#743b29;
  --invite-pill:#ffffffbd;--invite-rim:#ffffffeb;--invite-shadow:#5d322026;
  --invite-light:#edc9b7;--invite-edge:#f7e9df;--invite-paper:#fffaf6;--invite-base:#f1e2db;
  --wow-voice-ink:.038;--wf-link-tint:var(--wow-call-answer,#09746e);color-scheme:light;
@@ -558,7 +558,7 @@ html[data-wf-chat-app][data-theme=dark] .wf-calling-panel.wf-call-incoming:not(.
  --invite-ink:#fffaf8;--invite-note:#e1cec5;--invite-focus:#ffceae;
  --invite-pill:#ffffff10;--invite-rim:#ffe4d538;--invite-shadow:#1c0f0854;
  --invite-light:#5b392d;--invite-edge:#34241f;--invite-paper:#251b18;--invite-base:#1b1615;
- --wow-voice-ink:.035;--wf-link-tint:#f2bda3;color-scheme:dark;
+ --wow-voice-ink:.035;--wf-link-tint:#efb79e;color-scheme:dark;
 }
 html[data-wf-chat-app] .wf-calling-panel.wf-call-incoming:not(.wf-call-has-video) .wf-call-stage{
  background:radial-gradient(circle at 50% var(--wow-center),var(--invite-light),transparent calc(2.1 * var(--wow-radius))),
@@ -737,7 +737,7 @@ html[data-wf-chat-app] .wf-call-six-dock[open] .wf-calling-header{
 }
 html[data-wf-chat-app] .wf-call-six-dock[open] .wf-call-kind{color:#e1cec5}
 html[data-wf-chat-app] .wf-call-six-dock[open]:is([data-call-link=connected],[data-call-link=ringing]):not([data-call-quality=poor]){
- --wf-link-tint:#f2bda3;--wf-link-surface:transparent;
+ --wf-link-tint:#efb79e;--wf-link-surface:transparent;
 }
 html[data-wf-chat-app] .wf-call-six-dock[open] .wf-calling-actions .wf-calling-button{gap:7px}
 html[data-wf-chat-app] .wf-call-six-dock[open] .wf-call-control-label{color:#f7ede8}

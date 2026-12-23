@@ -1,14 +1,14 @@
 {
   "packageName": "tr.com.wowfurniture.wowchat",
-  "versionCode": 92,
-  "versionName": "1.0.91",
-  "size": 77292184,
-  "sha256": "db74053650c15c550cabf97b9b232399c8640ba711c799a6c714860abb8ee6e7",
+  "versionCode": 93,
+  "versionName": "1.0.92",
+  "size": 77316760,
+  "sha256": "c8f1a878c21a10d8a83881f1c49af55ad99e3a410a18aaab1354b8fb00451b22",
   "notes": {
-    "en": "Wider chat, compact search and mixed photo, video and text selection. Swipe through media and save offline. Smoother calls and a built-in rewards guide.",
-    "ar": "دردشة أوسع وبحث يتمدّد بلمسة. حدّد الصور والفيديو والنصوص معًا، وتنقّل بين الوسائط واحفظها دون اتصال. مكالمات أسلس ودليل المكافآت مضمّن.",
-    "tr": "Sohbet alanı genişledi. Kompakt arama, fotoğraf, video ve metni birlikte seçme, kaydırarak gezinme, çevrimdışı kayıt, daha akıcı aramalar ve dahili ödül rehberi.",
-    "fr": "Discussion élargie et recherche compacte. Sélection mixte de photos, vidéos et textes. Balayage, sauvegarde hors ligne, appels plus fluides et guide des primes intégré.",
-    "ru": "Больше места для чата, компактный поиск и совместный выбор фото, видео и текста. Листайте медиа и сохраняйте их офлайн. Улучшены звонки, встроен гид по наградам."
+    "en": "Darker copper icon and controls, contact photos, more room for messages and faster rewards search.",
+    "ar": "أيقونة وأزرار بنحاسي أغمق، وصور للأسماء، ومساحة أوسع للرسائل، وفتح أسرع للجوائز والبحث فيها.",
+    "tr": "Daha koyu bakır simge ve düğmeler, kişi fotoğrafları, mesajlara daha fazla alan ve daha hızlı ödül araması.",
+    "fr": "Icône et boutons en cuivre plus foncé, photos des contacts, plus de place pour les messages et recherche des récompenses accélérée.",
+    "ru": "Значок и кнопки стали темнее, добавлены фото контактов и больше места для сообщений. Поиск наград ускорен."
   }
 }

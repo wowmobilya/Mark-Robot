@@ -50,12 +50,22 @@
   function open(focusId,awardId,present,openTeam){
     const session=context();
     if(!session||!valid(session.key)||!root.WFWorkerRewards)return;
+    // Two launch gestures before the first response share a single board request.
+    const lang=options.lang();
+    if(!focusId&&!awardId&&panel?.key===session.key&&panel.lang===lang&&panel.present===present&&
+      panel.reading&&panel.view?.atHome?.()){removeNotice();return;}
     disposePanel();removeNotice();
-    const stop=new AbortController();
-    const view=root.WFWorkerRewards.open({language:options.lang(),workspaceId:session.workspaceId,focusId,awardId,openTeam,present:options.surface==='chat'?present:null,request:clientFor(session,stop.signal),
+    const stop=new AbortController(),pending={stop,key:session.key,lang,present,reading:true};
+    const client=clientFor(session,stop.signal);
+    const view=root.WFWorkerRewards.open({language:lang,workspaceId:session.workspaceId,focusId,awardId,openTeam,present:options.surface==='chat'?present:null,
+      request:(action,data)=>{
+        const result=client(action,data);
+        return action==='board'?result.finally(()=>{pending.reading=false;}):result;
+      },
+      onDispose:()=>{stop.abort();if(panel===pending)panel=null;},
       actorId:session.actor.id,standings:options.surface==='chat'&&session.key===activeKey?standings:null,
       current:()=>!stop.signal.aborted&&context()?.key===session.key});
-    panel={stop,view};
+    if(view&&!stop.signal.aborted){pending.view=view;panel=pending;}
   }
   function launchButton(){
     if(!context())return;

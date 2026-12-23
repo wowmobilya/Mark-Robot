@@ -1,6 +1,6 @@
 /* The dialog lives on body, alongside chat settings and the call surface. */
 html[data-wf-chat-app] dialog.wow-status{
- --ws-action:var(--wow-primary,#975f4b);--ws-done:var(--wow-brand-ink,#80442f)
+ --ws-action:var(--wow-primary,#874f3c);--ws-done:var(--wow-brand-ink,#743b29)
 }
 dialog.wow-status{
  --ws-paper:var(--card,#fff);--ws-ink:var(--text,#142936);--ws-muted:var(--text2,#506976);

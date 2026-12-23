@@ -483,3 +483,27 @@ test('a cancelled WebView reload returns to the current page and can be retried 
   api.reveal();assert.equal(api.refresh(),true);f.paint();
   assert.equal(f.reloadCount,2);
 });
+
+test('update progress coalesces busy frames without delaying endpoints, retries or activation',async()=>{
+  const f=browserFixture();await settleUpdate();
+  const frames=new Map();let seq=0;
+  f.context.requestAnimationFrame=cb=>{frames.set(++seq,cb);return seq;};
+  f.context.cancelAnimationFrame=id=>frames.delete(id);
+  function start(){
+    const worker=f.node('worker');worker.state='installing';
+    f.registration.installing=worker;f.registration.emit('updatefound');
+    return worker;
+  }
+  const first=start(),banner=f.ids.get('wfAppUpdate'),meter=banner.children[1].children[2];
+  const count=(source,checked)=>f.sw.emit('message',{source,data:{type:'wf-shell-precache',checked,total:500}});
+  count(first,1);assert.equal(meter.value,1);
+  for(let n=2;n<=450;n++)count(first,n);
+  assert.equal(frames.size,1);assert.equal(meter.value,1);
+  const [id,draw]=[...frames][0];frames.delete(id);draw();assert.equal(meter.value,450);
+  count(first,451);assert.equal(frames.size,1);
+  const retry=start();assert.equal(frames.size,0);
+  count(first,500);count(retry,5);assert.equal(meter.value,5);
+  count(retry,6);count(retry,500);assert.equal(meter.value,500);assert.equal(frames.size,0);
+  retry.state='activating';retry.emit('statechange');
+  assert.equal(banner.dataset.phase,'activating');assert.equal(f.reloads,0);
+});

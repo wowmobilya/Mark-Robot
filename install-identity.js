@@ -121,7 +121,7 @@
   const device=platform(navigator);
   let generation=0,lastKey='',pending=Promise.resolve(),lastSettings={},prepared=false;
   let deferredPrompt=null,installationObserved=false,installing=false,preparing=false;
-  let downloadSource=window.WFBusinessApp?'/'+window.WFBusinessApp+'/icon-512.png':window.WFMarkChatApp?'/chat/icon-512.png?v=624':'/app-icon-512.png?v=224',downloadBlob=null;
+  let downloadSource=window.WFBusinessApp?'/'+window.WFBusinessApp+'/icon-512.png':window.WFMarkChatApp?'/chat/icon-512.png?v=822':'/app-icon-512.png?v=224',downloadBlob=null;
   let current={mode:'default',reason:'public-default',personalization:'public',custom:false,name:window.WFBusinessApp?window.WFBusinessRoutes.name(window.WFBusinessApp):window.WFMarkChatApp?(window.WOWChatBrand?.name()||'WOW CHAT'):normalize({},document.documentElement?.lang).name,platform:device};
   const displayModes=['standalone','window-controls-overlay','minimal-ui'].map(mode=>window.matchMedia?.('(display-mode: '+mode+')'));
   function installed(){

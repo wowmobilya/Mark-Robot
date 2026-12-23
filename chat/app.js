@@ -227,7 +227,7 @@
       const n=doc.createElement(tag);if(tag==='button')n.type='button';n.textContent=text;parent.append(n);return n;
     };
     const heading=add('header'),portrait=add('img','',heading);
-    portrait.src='/chat/icon-192.png?v=624';portrait.alt='';portrait.width=44;portrait.height=44;
+    portrait.src='/chat/icon-192.png?v=822';portrait.alt='';portrait.width=44;portrait.height=44;
     add('h2',w[0],heading).id='wowAccessTitle';
     const exit=add('button','×',heading);exit.setAttribute('aria-label',w[6]);exit.onclick=()=>d.close();
     const list=add('div');list.className='wow-access-list';

@@ -69,12 +69,33 @@
     });
   }
   function avatarName(name,username=''){return (String(name??'').trim()||String(username??'').trim()).replace(/\s+/gu,' ');}
+  const avatarSegmenter=typeof Intl.Segmenter==='function'?new Intl.Segmenter(undefined,{granularity:'grapheme'}):null;
+  function avatarInitials(name,username){
+    // Extract only display initials. The account name and search text stay intact.
+    const value=avatarName(name,username).normalize('NFC')
+      .replace(/[\u0640\u064b-\u065f\u0670]/gu,'')
+      .replace(/[\u0660-\u0669\u06f0-\u06f9]/gu,d=>String(d.charCodeAt(0)&15));
+    const words=value.match(/[\p{L}\p{N}][\p{L}\p{M}\p{N}]*/gu);
+    if(!words)return '';
+    const initial=word=>{
+      const first=avatarSegmenter?avatarSegmenter.segment(word)[Symbol.iterator]().next().value.segment:String.fromCodePoint(word.codePointAt(0));
+      const upper=first.toUpperCase();
+      return upper.length===first.length?upper:first;
+    };
+    const first=initial(words[0]);
+    if(words.length===1)return first;
+    const last=initial(words[words.length-1]);
+    // A narrow gap keeps Arabic initials from joining into a different word.
+    return first+(/\p{Script=Arabic}/u.test(first+last)?'\u202f':'')+last;
+  }
   function avatarTone(name,username){
     let hash=0;for(const character of avatarName(name,username).normalize('NFC').toLowerCase())hash=(Math.imul(hash,31)+character.codePointAt(0))>>>0;
     return hash%6;
   }
   function avatarNameSize(name,username){
-    const value=avatarName(name,username),count=typeof Intl.Segmenter==='function'?Array.from(new Intl.Segmenter(undefined,{granularity:'grapheme'}).segment(value)).length:Array.from(value).length;
+    const value=avatarName(name,username);
+    let count=0;
+    for(const _ of avatarSegmenter?avatarSegmenter.segment(value):value)if(++count>40)break;
     return count<=10?'short':count<=22?'medium':count<=40?'long':'extended';
   }
   // Keep the displayed text and outgoing messages intact. Only fold local search keys.
@@ -134,6 +155,6 @@
     }
     return {load,set,has:id=>pins.has(id)};
   }
-  const core={inboxKey,devicePins,validRoom:v=>typeof v==='string'&&uuid.test(v),links,parts,content,after,timeline,recorderType,isTransient,avatarName,avatarTone,avatarNameSize,reactions:['👍','❤️','😂','😮','😢','🙏','🎉','🔥','👏','👎']};
+  const core={inboxKey,devicePins,validRoom:v=>typeof v==='string'&&uuid.test(v),links,parts,content,after,timeline,recorderType,isTransient,avatarName,avatarInitials,avatarTone,avatarNameSize,reactions:['👍','❤️','😂','😮','😢','🙏','🎉','🔥','👏','👎']};
   root.WFChatCore=core;if(typeof module!=='undefined'&&module.exports)module.exports=core;
 })(globalThis);

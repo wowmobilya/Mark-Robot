@@ -139,7 +139,7 @@ async function fixtureFiles(){
     'platform/tilawa/console.css', 'platform/tilawa/console.js',
     'platform/tilawa/hub.css', 'platform/tilawa/hub.js',
     'platform/tilawa/usage.css', 'platform/tilawa/usage.js',
-    'management/dashboard.js', 'management/dashboard.css', 'management/status-settings.js',
+    'management/dashboard.js', 'management/dashboard.css', 'management/status-settings.js','management/reward-rules.js',
     'management/icon-192.png', 'android-updates/icon-192.png',
     ...['accounting','showroom'].flatMap(app=>
       ['index.html','manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png'].map(name=>app+'/'+name)),

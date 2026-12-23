@@ -808,7 +808,7 @@
     }else if(root.WFMarkChatApp){
       face.dataset.chat='true';face.dataset.entryLogo='';
       if(root.WOWChatBrand)face.replaceChildren(root.WOWChatBrand.mascot(doc,'wf-login-chat-icon'));
-      else {const image=make('img','wf-login-chat-icon');image.src='/chat/icon-192.png?v=624';image.alt='';face.append(image);}
+      else {const image=make('img','wf-login-chat-icon');image.src='/chat/icon-192.png?v=822';image.alt='';face.append(image);}
     }
     if(root.WFWorkspaceUI==='mark'&&!root.WFAndroidEdition&&!businessEntry&&!root.WFMarkChatApp){
       face.dataset.entryLogo='';face.replaceChildren(businessMascot());

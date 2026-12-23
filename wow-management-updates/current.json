@@ -1,15 +1,15 @@
 {
   "packageName": "tr.com.wowfurniture.wowmanagement",
-  "versionCode": 61,
-  "versionName": "1.0.60",
-  "sha256": "40d9d422cbefb3cc94c4eb69919ba86234428b788c694c4a04e88d132e61f034",
-  "size": 22492737,
+  "versionCode": 62,
+  "versionName": "1.0.61",
+  "sha256": "e92a53548a0c164b290b821edf35d48217daaaffc1611050aa45437a2f642fcb",
+  "size": 22500929,
   "notes": {
-    "en": "Owners can preview points rules and exceptions. WOW Robot applies them to confirmed cases only. Updated dashboard and sidebar.",
-    "ar": "لوحة قواعد النقاط والاستثناءات لصاحب الشركة مع معاينة قبل التفعيل وحساب آلي للحالات المؤكدة فقط وتحسين الرئيسية والقائمة الجانبية.",
-    "tr": "Şirket sahibi puan kurallarını ve istisnaları deneyebilir. Otomatik hesaplama sadece onaylanmış olaylar içindir. Yeni panel ve menü.",
-    "fr": "Le propriétaire simule les règles et exceptions. Calcul automatique pour les cas confirmés uniquement. Tableau de bord et menu améliorés.",
-    "ru": "Владелец может проверить правила и исключения. Авторасчёт только для подтверждённых случаев. Улучшены панель и меню."
+    "en": "The downloads you start run side by side. Returning shows active, ready and failed transfers without starting another download. Clearer shortcuts and system controls.",
+    "ar": "تعمل التنزيلات التي تختارها بالتوازي. عند العودة تظهر التنزيلات الجارية والجاهزة والمتعثرة دون تكرار الطلب. تحسّن شريط الاختصارات وأزرار النظام.",
+    "tr": "Seçtiğiniz indirmeler paralel çalışır. Döndüğünüzde devam eden, hazır ve başarısız aktarımlar yeniden başlatılmadan görünür. Kısayollar ve sistem tuşları netleştirildi.",
+    "fr": "Suivez les téléchargements lancés en parallèle. Au retour, retrouvez les transferts en cours, prêts ou en échec, sans doublon. Raccourcis et boutons système plus clairs.",
+    "ru": "Выбранные загрузки идут параллельно. При возврате видны активные, готовые и неудачные загрузки без повторного запуска. Улучшены нижняя панель и системные кнопки."
   },
-  "url": "https://markrobot.wowfurniture.com.tr/wow-management-updates/releases/wow-management-61.apk"
+  "url": "https://markrobot.wowfurniture.com.tr/wow-management-updates/releases/wow-management-62.apk"
 }

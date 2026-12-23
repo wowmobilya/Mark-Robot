@@ -83,6 +83,7 @@
     transferInstall:['تثبيت','Install','Yükle','Installer','Установить'],
     transferRetry:['إعادة المحاولة','Retry','Tekrar dene','Réessayer','Повторить'],
     transferFailed:['تعذّر التنزيل','Download failed','İndirilemedi','Échec du téléchargement','Сбой загрузки'],
+    transferActive:['قيد التنفيذ','In progress','Devam ediyor','En cours','В процессе'],
     transferHint:['اضغط «تحديث» لكل برنامج تريده. يمكنك تنزيل أكثر من تحديث معًا، ثم تثبيت كل برنامج على حدة.','Tap Update for each app you want. Downloads can run together. Install each separately.','İstediğiniz her uygulamada Güncelle’ye dokunun. Aynı anda indirip ayrı ayrı yükleyebilirsiniz.','Touchez Mettre à jour pour chaque app souhaitée. Les téléchargements peuvent être simultanés. Installez les apps séparément.','Нажмите «Обновить» у нужных приложений. Обновления загружаются одновременно, а устанавливаются по отдельности.'],
     updateNow:['تحديث','Update','Güncelle','Mettre à jour','Обновить'],
     checkApps:['التحقق من التطبيقات','Check apps','Uygulamaları denetle','Vérifier les applications','Проверить приложения'],
@@ -721,17 +722,40 @@
       // Only new native Management builds advertise this protocol. A gesture
       // selects one immutable offer. Polling is read-only and never retries a download.
       const offers=new Map();
-      const hint=node('p','wf-phone-feedback',t('transferHint'));
+      const hint=node('div','wf-phone-feedback wf-transfer-guide');
+      const help=node('span','',t('transferHint')),overview=node('span','wf-transfer-summary');
+      hint.append(help,overview);
       const announcer=node('span','wf-transfer-notice');
       announcer.setAttribute('role','status');
       announcer.setAttribute('aria-atomic','true');
       hint.hidden=true;summary.after(hint,announcer);
-      let parallel=false,watch=0,lastSnapshot=null;
+      let parallel=false,watch=0,lastSnapshot=null,releaseSnapshot;
+      // Keep the guide's footprint during transfers so that a second tap
+      // lands on the app the owner chose, even as other downloads finish.
+      function summarize(){
+        hint.hidden=offers.size<2;
+        const phases=[...offers.values()].map(item=>item.phase);
+        const counts=[phases.filter(busyPhase).length,phases.filter(s=>s==='ready').length,phases.filter(s=>s==='failed').length];
+        const key=counts.join('-');
+        if(overview.dataset.counts===key)return;
+        overview.dataset.counts=key;
+        help.classList.toggle('wf-transfer-quiet',counts.some(Boolean));
+        const labels=['transferActive','transferReady','transferFailed'];
+        overview.replaceChildren();
+        counts.forEach((count,i)=>{
+          if(!count)return;
+          const badge=node('span','',t(labels[i]));
+          badge.append(node('bdi','',count));
+          overview.append(badge);
+        });
+      }
       const busyPhase=phase=>phase==='confirming'||phase==='checking'||phase==='loading'||phase==='verifying';
       function draw(item,phase,pct=0){
         if(item.phase===phase&&item.pct===pct)return;
         const {button,caption,action,title}=item;
+        const changed=item.phase!==phase;
         item.phase=phase;item.pct=pct;
+        if(changed)summarize();
         const inflight=busyPhase(phase);
         const label=({confirming:'transferVerify',checking:'transferCheck',loading:'transferLoad',verifying:'transferVerify',
           ready:'transferReady',failed:'transferFailed'})[phase];
@@ -824,11 +848,12 @@
       panel.append(ownState);
       function cancelVersions(){
         clearTimeout(watch);watch=0;offers.clear();lastSnapshot=null;hint.hidden=true;
+        releaseSnapshot?.();announcer.textContent='';
         versionCheck?.abort();versionCheck=null;
         ownState.hidden=true;ownUpdate.hidden=true;ownUpdate.remove();
         for(const item of rows.values()){item.update.hidden=true;item.update.remove();}
       }
-      async function verifyVersion(id,code,scan){
+      async function verifyVersion(id,code,scan,snapshot){
         const item=rows.get(id),label=item?.state||ownState,offer=item?.update||ownUpdate;
         const [file,suffix]=feeds[id];
         const validScan=()=>versionCheck===scan&&active()&&(!item||item.command==='open');
@@ -846,6 +871,11 @@
           const newer=info.versionCode>code;
           if(item)label.textContent=newer?t('installed'):info.versionCode===code?t('latest')+' · '+info.versionName:t('installed');
           if(!newer)return;
+          if(snapshot){
+            await snapshot;
+            if(!validScan())return;
+            if(!lastSnapshot)throw Error();
+          }
           const wording=(item?'':current+' · ')+t('newer')+' ';
           const line=node('span','',wording);line.append(node('bdi','',info.versionName));
           const action=node('strong','',t('updateNow'));
@@ -858,7 +888,7 @@
           if(parallel){
             const entry={id,title:current,name:info.versionName,version:info.versionCode,hash:info.sha256.toLowerCase(),
               button:offer,caption:line,action,phase:'available',pct:0,expires:Date.now()+12000};
-            offers.set(id,entry);syncTransfer(entry);hint.hidden=offers.size<2;
+            offers.set(id,entry);syncTransfer(entry);summarize();schedule();
           }
         }catch{
           if(!validScan())return;
@@ -868,6 +898,13 @@
       function checkVersions(data){
         cancelVersions();
         const scan=versionCheck=new AbortController(),checks=[];
+        // A slow feed must not expose Update for another app that is already
+        // downloading or ready. Read native state alongside the manifest requests.
+        const snapshot=parallel?new Promise(resolve=>{
+          const timer=setTimeout(()=>releaseSnapshot?.(),2200);
+          releaseSnapshot=()=>{clearTimeout(timer);releaseSnapshot=null;resolve();};
+          try{port.postMessage('transfers');}catch{releaseSnapshot();}
+        }):null;
         for(const id of Object.keys(feeds)){
           const item=rows.get(id);
           if(item?item.command!=='open':!root.WowAppUpdatesPort?.postMessage)continue;
@@ -876,7 +913,7 @@
             if(item&&data.versions)item.state.textContent=t('noVersion');
             continue;
           }
-          checks.push(verifyVersion(id,code,scan));
+          checks.push(verifyVersion(id,code,scan,snapshot));
         }
         const timer=setTimeout(()=>scan.abort(),6000);
         Promise.allSettled(checks).then(()=>{
@@ -916,8 +953,8 @@
       const receive=event=>{
         if(!active())return;
         let data;try{data=JSON.parse(event.data);}catch{return;}
-        if(parallel&&data?.action==='transfers'&&data.jobs&&typeof data.jobs==='object'){
-          lastSnapshot=data.jobs;
+        if(parallel&&data?.action==='transfers'&&data.jobs&&typeof data.jobs==='object'&&!Array.isArray(data.jobs)){
+          lastSnapshot=data.jobs;releaseSnapshot?.();
           for(const item of offers.values()){
             const job=lastSnapshot[item.id];
             if(job?.hash===item.hash&&job.version===item.version)item.expires=Date.now()+12000;

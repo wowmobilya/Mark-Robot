@@ -976,7 +976,7 @@
         suggestions.setAttribute('aria-label',t('starters'));
         const heading=el('h3',t(local?'deviceWelcome':'starters'));
         if(local){
-          const badge=el('img');badge.src=root.WOWChatBrand?.icon||'/chat/icon-192.png?v=624';badge.alt='';badge.width=80;badge.height=80;
+          const badge=el('img');badge.src=root.WOWChatBrand?.icon||'/chat/icon-192.png?v=822';badge.alt='';badge.width=80;badge.height=80;
           heading.prepend(badge);
         }
         suggestions.replaceChildren(heading);

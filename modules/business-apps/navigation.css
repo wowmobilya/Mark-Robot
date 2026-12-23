@@ -98,7 +98,8 @@
 
 /* Keep native dialog focus, Escape, Android Back and permissions. On touch
    tablets the task occupies a whole screen, with its own scrolling content. */
-@media screen and (min-width:600px) and (max-width:1366px) and (any-pointer:coarse) {
+@media screen and (min-width:600px) and (max-width:1366px) and (any-pointer:coarse),
+       screen and (min-width:600px) and (pointer:coarse) and (hover:none) {
   html:is([data-mark-app=accounting],[data-mark-app=showroom]) body dialog:is(#wowQuickCreate,.wow-basket-sheet,.wow-range,.wf-collab-dialog)[open] {
     position:fixed;inset:0;margin:0!important;transform:none!important;
     box-sizing:border-box;width:100%;max-width:none;max-inline-size:none;
@@ -118,6 +119,8 @@
   }
   html:is([data-mark-app=accounting],[data-mark-app=showroom]) #wowQuickCreate > div {
     gap:12px;padding:clamp(16px,2.5vw,32px);align-content:start;
+    width:100%;max-inline-size:1120px;margin-inline:auto;box-sizing:border-box;
+    min-block-size:0;overflow:auto;overscroll-behavior:contain;
   }
   html:is([data-mark-app=accounting],[data-mark-app=showroom]) #wowQuickCreate > div h3 {font-size:16px;margin:10px 0 0}
   html:is([data-mark-app=accounting],[data-mark-app=showroom]) #wowQuickCreate > div h3:first-child {margin-top:0}
@@ -130,6 +133,27 @@
   }
   html:is([data-mark-app=accounting],[data-mark-app=showroom]) #wowQuickCreate > div button svg {width:25px;height:25px}
   html:is([data-mark-app=accounting],[data-mark-app=showroom]) .wow-basket-sheet form {padding:clamp(16px,2.5vw,32px);gap:18px}
+  /* Keep the last action reachable on short screens without making the
+     close button scroll away. Long labels and extra roles may still scroll. */
+  html:is([data-mark-app=accounting],[data-mark-app=showroom]) body dialog#wowQuickCreate[open] {
+    display:flex;flex-direction:column;overflow:hidden;width:100vw;
+  }
+  html:is([data-mark-app=accounting],[data-mark-app=showroom]) #wowQuickCreate > header {flex:none}
+  @media (max-height:470px) {
+    html:is([data-mark-app=accounting],[data-mark-app=showroom]) body #wowQuickCreate > header {padding-block:4px}
+    html:is([data-mark-app=accounting],[data-mark-app=showroom]) #wowQuickCreate > div {
+      padding-block:8px;gap:6px 12px;
+    }
+    html:is([data-mark-app=accounting],[data-mark-app=showroom]) #wowQuickCreate > div h3 {
+      margin:0;font-size:14px;line-height:1.4;
+    }
+    html:is([data-mark-app=accounting],[data-mark-app=showroom]) #wowQuickCreate > div button {
+      min-height:clamp(52px,16dvh,68px);padding:6px 12px;gap:10px;font-size:15px;
+    }
+    html:is([data-mark-app=accounting],[data-mark-app=showroom]) #wowQuickCreate > div button span {
+      width:36px;height:36px;border-radius:10px;
+    }
+  }
   @media (prefers-reduced-motion:no-preference) {
     html:is([data-mark-app=accounting],[data-mark-app=showroom]):not([data-wf-motion=reduced]) #wowQuickCreate[open] > div,
     html:is([data-mark-app=accounting],[data-mark-app=showroom]):not([data-wf-motion=reduced]) dialog.wow-basket-sheet[open] > form {
@@ -144,3 +168,54 @@
   }
 }
 @keyframes wow-sales-enter {from {opacity:.75;translate:0 8px}}
+/* The dashboard contains shortcuts, not persistent tabs. Keep the touch box
+   fixed while its own icon gives feedback, including on a two-row dock. */
+@media screen {
+  html:is([data-mark-app=accounting],[data-mark-app=showroom]) #wowHomeDock {
+    --dock-pill:color-mix(in srgb,var(--mk-fill,#427b94) 15%,var(--card,#fff));
+    --dock-icon-h:30px;
+    --dock-icon-w:clamp(38px,11vw,54px);
+  }
+  html:is([data-mark-app=accounting],[data-mark-app=showroom]) body #wowHomeDock button {
+    min-inline-size:44px;
+    font-size:clamp(12px,2.9vw,13px);
+  }
+  html:is([data-mark-app=accounting],[data-mark-app=showroom]) body #wowHomeDock button:not(.wow-create) > span:first-child {
+    isolation:isolate;inline-size:min(100%,var(--dock-icon-w));block-size:var(--dock-icon-h);
+    flex:none;margin-block-start:0;border-radius:999px;
+  }
+  html:is([data-mark-app=accounting],[data-mark-app=showroom]) body #wowHomeDock button.wow-create > span:first-child {
+    box-shadow:none;inline-size:min(100%,var(--dock-icon-w));flex:none;
+    block-size:var(--dock-icon-h);margin-block-start:0;border-radius:999px;
+  }
+  html:is([data-mark-app=accounting],[data-mark-app=showroom]) body #wowHomeDock button:not(.wow-create) > span:first-child::before {
+    content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+    background:var(--dock-pill);border-radius:inherit;opacity:0;transform:scaleX(.72);
+  }
+  html:is([data-mark-app=accounting],[data-mark-app=showroom]) body #wowHomeDock
+    button:is(:active,[data-wf-pressed],:focus-visible,[data-direction=up],[aria-current=page]) > span:first-child::before {
+    opacity:1;transform:none;
+  }
+  html:is([data-mark-app=accounting],[data-mark-app=showroom]) body #wowHomeDock button:is(:active,[data-wf-pressed],:focus-visible,[data-direction=up]) {
+    color:var(--mk-nav-ink);
+  }
+  html:is([data-mark-app=accounting],[data-mark-app=showroom]) body #wowHomeDock #wowJump > span:first-child::after {
+    inset-inline:24%;border-radius:2px;inset-block-end:2px;
+  }
+  html:is([data-mark-app=accounting],[data-mark-app=showroom]) body #wowHomeDock .wow-create svg {inline-size:22px;block-size:22px}
+  @media (prefers-reduced-motion:no-preference) {
+    html:is([data-mark-app=accounting],[data-mark-app=showroom]):not([data-wf-motion=reduced]) body #wowHomeDock button > span:first-child::before {
+      transition:transform 135ms cubic-bezier(.2,.7,.3,1),opacity 90ms ease-out;
+    }
+  }
+  html:is([data-mark-app=accounting],[data-mark-app=showroom]) #wowHomeDock[data-large-labels] {--dock-icon-h:26px}
+  @media (max-height:470px) and (min-width:550px) {
+    html:is([data-mark-app=accounting],[data-mark-app=showroom]) #wowHomeDock {--dock-icon-h:26px;--dock-icon-w:36px}
+  }
+  @media (min-width:1367px) and (pointer:coarse) and (hover:none) {
+    html:is([data-mark-app=accounting],[data-mark-app=showroom])[data-wow-home-dock] {
+      --wow-dock-gap:max(12px,var(--wow-safe-bottom,env(safe-area-inset-bottom,0px)));
+    }
+    html:is([data-mark-app=accounting],[data-mark-app=showroom]) #wowHomeDock {max-inline-size:900px}
+  }
+}

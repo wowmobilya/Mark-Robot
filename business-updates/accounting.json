@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markaccounting",
-  "versionName": "1.0.104",
-  "versionCode": 105,
-  "sha256": "bf537e925a8cd79721dda28c79ad2777238037a08cfd335893f110685ea511ff",
-  "size": 99212966,
-  "url": "/business-updates/releases/mark-accounting-105.apk",
+  "versionName": "1.0.105",
+  "versionCode": 106,
+  "sha256": "f8b07f79d8a3801dc31b48798ad820baead7ff07c0fc6e5989033c3752de927c",
+  "size": 99204622,
+  "url": "/business-updates/releases/mark-accounting-106.apk",
   "channel": "test",
   "notes": {
-    "en": "A lighter start, responsive totals, a pinnable sidebar on wide screens and clearer print settings.",
-    "ar": "دخول أخف وبطاقات مرنة وقائمة جانبية قابلة للتثبيت على الشاشات الواسعة وإعدادات طباعة أوضح.",
-    "tr": "Daha hızlı açılış, esnek kartlar, geniş ekranda sabitlenebilen menü ve net yazdırma ayarları.",
-    "fr": "Démarrage allégé, totaux adaptatifs, menu épinglable sur grand écran et impression simplifiée.",
-    "ru": "Быстрый запуск, гибкие карточки, закрепление меню на широком экране и удобная настройка печати."
+    "en": "Quick Create opens full screen on touch tablets. A clearer shortcut bar, system navigation and printing controls fit both orientations.",
+    "ar": "تفتح الإضافة السريعة بملء شاشة التابلت. تحسّن ترتيب شريط الاختصارات ووضوح أزرار النظام والطباعة في الاتجاهين.",
+    "tr": "Hızlı ekleme dokunmatik tablette tam ekran açılır. Kısayollar, sistem düğmeleri ve yazdırma seçenekleri her iki yönde de daha belirgin.",
+    "fr": "Création rapide en plein écran sur tablette tactile. Raccourcis, navigation système et impression plus lisibles dans les deux orientations.",
+    "ru": "Быстрое создание на планшете открывается на весь экран. Улучшены панель действий, системные кнопки и печать в обеих ориентациях."
   }
 }

@@ -21,7 +21,7 @@
   function mascot(doc,extra=''){
     const holder=doc.createElement('span'),icon=doc.createElement('img'),lid=doc.createElement('span');
     holder.className='wow-mascot';holder.setAttribute('aria-hidden','true');
-    icon.src=appIcon||'/chat/icon-192.png?v=624';icon.alt='';icon.width=192;icon.height=192;icon.className=extra;
+    icon.src=appIcon||'/chat/icon-192.png?v=822';icon.alt='';icon.width=192;icon.height=192;icon.className=extra;
     lid.className='wow-lid';holder.append(icon);if(!appIcon||root.WFMarkChatApp)holder.append(lid);
     return holder;
   }
@@ -40,7 +40,7 @@
       }
     }catch{}
   }
-  const appIcon=root.WFMarkChatApp===true?'/chat/icon-192.png?v=624':
+  const appIcon=root.WFMarkChatApp===true?'/chat/icon-192.png?v=822':
     root.WFBusinessApp==='accounting'?'/accounting/icon-192.png':
     root.WFBusinessApp==='showroom'?'/showroom/icon-192.png':
     root.WFAndroidEdition?.management===true?'/management/icon-192.png':null;

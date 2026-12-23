@@ -15,13 +15,8 @@ html[data-wf-chat-app]{
 }
 html[data-mark-app] #wfAccountLock{--wow-primary:#0a7468;--wow-brand-ink:var(--wow-primary)}
 html[data-mark-app][data-theme=dark] #wfAccountLock{--wow-brand-ink:#72ddd2}
-html[data-wf-chat-app]{--wow-primary:var(--tone-fill,#975f4b);--wow-brand-ink:var(--tone-ink,#80442f)}
-html[data-wf-chat-app][data-theme=dark]{--wow-brand-ink:var(--tone-night,#f2bda3)}
-/* Keep the chat-bubble artwork and its neutral face. Only tint the bundled
-   logo, never contact avatars, message media or the device launcher icon. */
-html[data-wf-chat-app] img:is([src^="/chat/icon-192.png"],[src^="chat/icon-192.png"]){
-  filter:saturate(.63) hue-rotate(-154deg) brightness(1.06);
-}
+html[data-wf-chat-app]{--wow-primary:var(--tone-fill,#874f3c);--wow-brand-ink:var(--tone-ink,#743b29)}
+html[data-wf-chat-app][data-theme=dark]{--wow-brand-ink:var(--tone-night,#efb79e)}
 html[data-mark-app] #wfAccountLock,html[data-mark-app] #wfAccountLock :is(button,input,textarea,select,dialog),
 html[data-wf-chat-app] :is(body,#wfAccountLock,#page-chat,dialog),
 html[data-wf-chat-app] :is(#page-chat,#wfAccountLock,body) :is(button,input,textarea,select,dialog,.wf-calling-panel,.wf-chat-settings-page){
@@ -69,7 +64,7 @@ html:is([data-wf-chat-app],[data-wf-mark-admin],[data-mark-app]) .wow-sign-out .
     content:"";position:absolute;inset:0;animation:inherit;
   }
   html:is([data-wf-chat-app],[data-wf-mark-admin],[data-mark-app]):not([data-wf-motion=reduced]) .wow-lid::before{
-    background:var(--wow-mascot-image,url('/chat/icon-192.png?v=624')) var(--wow-eye-position,53.53% 66.25%)/var(--wow-eye-size,872.73% 600%) no-repeat;
+    background:var(--wow-mascot-image,url('/chat/icon-192.png?v=822')) var(--wow-eye-position,53.53% 66.25%)/var(--wow-eye-size,872.73% 600%) no-repeat;
     border-radius:50%;animation-name:wow-eye;
   }
   html:is([data-wf-chat-app],[data-wf-mark-admin],[data-mark-app]):not([data-wf-motion=reduced]) .wow-lid::after{

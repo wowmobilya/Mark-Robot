@@ -15,6 +15,7 @@ for (const [engine,lang] of [[chromium,'ar'],[webkit,'ar'],[chromium,'fr'],[webk
     name:'مؤسسة الجيل الجديد للصناعات الخشبية والتصميم الداخلي والتجارة الدولية',username:'fixture_login',status:'active',sessionVersion:1,
     permissions:['chat.view','chat.edit','invoices.view','products.view','finance.view','reports.view']};
   const identity={currentAccount:actor,accounts:[actor],audit:[],revision:1,allowedApps:['management','accounting','showroom','chat']};
+  let holdShowroom;
   await page.route('**/*',async route=>{
     const req=route.request(),u=new URL(req.url());
     if(u.origin!==origin)return route.abort();
@@ -22,6 +23,7 @@ for (const [engine,lang] of [[chromium,'ar'],[webkit,'ar'],[chromium,'fr'],[webk
       '/wow-management-updates/current.json':'wowmanagement','/wow-chat-updates/current.json':'wowchat',
       '/business-updates/accounting.json':'markaccounting','/business-updates/showroom.json':'markshowroom'
     };
+    if(holdShowroom&&u.pathname==='/business-updates/showroom.json')await holdShowroom;
     if(editions[u.pathname])return route.fulfill({json:{packageName:'tr.com.wowfurniture.'+editions[u.pathname],
       versionCode:2,versionName:'1.0.2',size:8192,sha256:'f'.repeat(64)}});
     if(u.pathname.endsWith('/wow-cloud-config.js'))return route.fulfill({contentType:'text/javascript',
@@ -54,6 +56,7 @@ for (const [engine,lang] of [[chromium,'ar'],[webkit,'ar'],[chromium,'fr'],[webk
         jobs[app].state='confirming';
         setTimeout(()=>{jobs[app].state='failed';},240);
       }
+      if(action==='transfers'&&window.holdStatus)return;
       if(['transfers','update','install'].includes(action))send({action:'transfers',jobs});
     }};
   });
@@ -78,6 +81,27 @@ for (const [engine,lang] of [[chromium,'ar'],[webkit,'ar'],[chromium,'fr'],[webk
   assert.equal(await panel.locator('[aria-busy=true]').count(),2);
   assert.equal(await button('showroom').getAttribute('data-phase'),null);
   assert.deepEqual(await page.evaluate(()=>generic),[]);
+  // Simulate a return to the update list with a slow unrelated feed. No update
+  // action is valid before the native transfer snapshot, even for a fast feed.
+  let release;
+  holdShowroom=new Promise(resolve=>{release=resolve;});
+  await page.evaluate(()=>{window.holdStatus=true;});
+  const fast=page.waitForResponse(res=>res.url().includes('/wow-chat-updates/current.json'));
+  await panel.locator('.wf-phone-summary button').tap();
+  await fast;
+  try{
+    await page.waitForTimeout(100);
+    assert.equal(await button('chat').isVisible(),false,'unconfirmed action is hidden');
+    await page.evaluate(()=>{
+      window.holdStatus=false;
+      window.WowManagementAppsPort.onmessage({data:JSON.stringify({action:'transfers',jobs})});
+    });
+    await panel.locator('[data-phone-app=chat] [data-phase=loading]').waitFor({timeout:1800});
+    const busyBox=await button('chat').boundingBox();await page.touchscreen.tap(busyBox.x+busyBox.width/2,busyBox.y+busyBox.height/2);
+    assert.deepEqual(await updates(),['chat','accounting']);
+    assert.equal(await panel.locator('.wf-transfer-summary bdi').first().textContent(),'2');
+  }finally{release();}
+  await button('showroom').waitFor();
   const screenshot=process.env.WOW_UPDATE_CAPTURE;
   for(const [width,height] of [[777,1164],[1164,777],[320,660]]){
     await page.setViewportSize({width,height});
@@ -90,6 +114,7 @@ for (const [engine,lang] of [[chromium,'ar'],[webkit,'ar'],[chromium,'fr'],[webk
   await page.evaluate(()=>{jobs.chat.state='failed';jobs.accounting.state='ready';jobs.accounting.percent=100;});
   await panel.locator('[data-phase=ready]').waitFor();
   assert.equal(await button('chat').getAttribute('data-phase'),'failed');
+  assert.deepEqual(await panel.locator('.wf-transfer-summary bdi').allTextContents(),['1','1']);
   assert.deepEqual(await updates(),['chat','accounting']);
   assert.equal(await page.evaluate(()=>phoneCalls.some(v=>v.startsWith('install:'))),false);
   await button('chat').tap();

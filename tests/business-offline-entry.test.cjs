@@ -15,7 +15,7 @@ const valid='<!doctype html><script id="wf-owner-activation-bootstrap">window.WF
 function fixture(app,reply,{legacy=false}={}){
   const html=read(app+'/index.html'),calls=[],writes=[],events={},retry={hidden:true};
   const doc={
-    documentElement:{dataset:{markApp:app}},readyState:'loading',
+    documentElement:{isConnected:true,dataset:{markApp:app}},readyState:'loading',
     querySelector(){return {removeAttribute(){}};},getElementById(){return retry;},
     open(){},write(content){writes.push(content);},close(){}
   };
@@ -42,17 +42,27 @@ function fixture(app,reply,{legacy=false}={}){
   assert.equal(options.referrerPolicy,'no-referrer');
   assert.equal(options.redirect,'error');
   assert.equal(options.cache,'no-cache');
-  return {calls,writes,retry,start:()=>events.DOMContentLoaded()};
+  return {calls,writes,retry,root:doc.documentElement,start:()=>events.DOMContentLoaded()};
 }
 for(const app of ['accounting','showroom']){
   test(app+' starts one public shell request without waiting for image, font or load events',async()=>{
     for(const legacy of [false,true]){
       const f=fixture(app,()=>new Response(valid,{headers:{'Content-Type':'text/html; charset=utf-8'}}),{legacy});
       await f.start();
+      assert.deepEqual(f.writes,[], 'do not replace the document from DOMContentLoaded');
+      await new Promise(resolve=>setTimeout(resolve,0));
       assert.deepEqual(f.writes,[valid]);
       assert.equal(f.calls.length,1);
       assert.equal(f.retry.hidden,true);
     }
+  });
+  test(app+' never replaces a newer document after the shell resolves',async()=>{
+    const f=fixture(app,()=>new Response(valid,{headers:{'Content-Type':'text/html'}}));
+    await f.start();
+    f.root.isConnected=false;
+    await new Promise(resolve=>setTimeout(resolve,0));
+    assert.deepEqual(f.writes,[]);
+    assert.equal(f.calls.length,1);
   });
   test(app+' keeps the recovery action on unavailable, untrusted or malformed shells',async()=>{
     for(const reply of [

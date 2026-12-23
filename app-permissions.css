@@ -48,7 +48,7 @@
 #wfPermissionWelcome .wf-device-title{
   display:flex;align-items:center;gap:9px;padding-inline-end:48px;min-height:44px;flex:none;font-size:clamp(1.06rem,5vw,1.3rem)
 }
-#wfPermissionWelcome[data-welcome-app=chat]{--welcome-icon:url("./chat/icon-192.png?v=624")}
+#wfPermissionWelcome[data-welcome-app=chat]{--welcome-icon:url("./chat/icon-192.png?v=822")}
 #wfPermissionWelcome[data-welcome-app=accounting]{--welcome-icon:url("./accounting/icon-192.png?v=626")}
 #wfPermissionWelcome[data-welcome-app=showroom]{--welcome-icon:url("./showroom/icon-192.png")}
 #wfPermissionWelcome .wf-device-title::before{

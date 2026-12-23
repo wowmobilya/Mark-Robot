@@ -11,6 +11,7 @@
     return ()=>{source.stop.abort();if(avatarSource===source)avatarSource=null;};
   }
   const copy={
+    moreWorkers:'عرض المزيد من الأسماء|Show more people|Daha fazla kişi göster|Afficher plus de personnes|Показать больше участников',
     standings:'الترتيب|Standings|Sıralama|Classement|Рейтинг',
     mine:'ملفي|My profile|Profilim|Mon profil|Мой профиль',
     myDetails:'التفاصيل والسجل|Details & history|Ayrıntılar ve geçmiş|Détails et historique|Детали и история',
@@ -258,7 +259,7 @@
       return {sealed,movie:new Blob([clear.subarray(offset)],{type:'video/mp4'}),captions:new Blob([text],{type:'text/vtt'})};
     }finally{clear.fill(0);}
   }
-  function open({request,current,language,workspaceId,actorId,standings,focusId,awardId,present,openTeam}){
+  function open({request,current,language,workspaceId,actorId,standings,focusId,awardId,present,openTeam,onDispose}){
     if(typeof request!=='function'||typeof current!=='function'||!current()||doc.getElementById('wfWorkerRewards'))return null;
     const raw=typeof language==='function'?language():language;
     const lang=String(raw||doc.documentElement.lang).toLowerCase().split(/[-_]/)[0];
@@ -411,6 +412,9 @@
         swiped=false;
       },true);
     }
+    // The server ranks the entire team. Only build rows as the user reaches them.
+    const batchSize=32;
+    let rosterLimit=batchSize,moreObserver;
     const faces=new WeakMap();
     const photos=source&&root.IntersectionObserver?new root.IntersectionObserver(entries=>{
       for(const entry of entries)if(entry.isIntersecting){
@@ -428,14 +432,16 @@
       const initials=[words[0],words.length>1?words.at(-1):''].map(w=>Array.from(w)[0]||'').join('');
       face.textContent=initials.toLocaleUpperCase(locale)||'•';
       if(!source||source.stop.signal.aborted||preview||!online())return face;
-      const img=el('img');img.alt='';img.decoding='async';img.referrerPolicy='no-referrer';img.hidden=true;
-      face.append(img);
-      const valid=()=>!signal.aborted&&!source.stop.signal.aborted&&source===avatarSource&&
-        dialog.open&&img.isConnected&&current()&&!preview&&board?.enabled;
-      img.onload=()=>{if(valid())img.hidden=false;else img.remove();};
-      img.onerror=()=>img.remove();
       const load=()=>{
-        if(!valid())return;
+        faces.delete(face);
+        if(!face.isConnected||!online()||signal.aborted||source.stop.signal.aborted||source!==avatarSource)return;
+        const img=el('img');img.alt='';img.decoding='async';img.referrerPolicy='no-referrer';img.hidden=true;
+        face.append(img);
+        const valid=()=>!signal.aborted&&!source.stop.signal.aborted&&source===avatarSource&&
+          dialog.open&&img.isConnected&&current()&&!preview&&board?.enabled;
+        img.onload=()=>{if(valid())img.hidden=false;else img.remove();};
+        img.onerror=()=>img.remove();
+        if(!valid()){img.remove();return;}
         try{Promise.resolve(source.load(img,row.accountId,valid)).catch(()=>img.remove());}
         catch{img.remove();}
       };
@@ -461,7 +467,8 @@
     function dispose(transition){
       if(signal.aborted)return;
       closeVideo?.();
-      stop.abort();observer.disconnect();photos?.disconnect();epoch++;
+      stop.abort();observer.disconnect();photos?.disconnect();moreObserver?.disconnect();moreObserver=null;epoch++;
+      onDispose?.();
       const handoff=transition?.switchTab&&dialog.hasAttribute('data-chat-pane');
       if(handoff)dialog.remove();
       dialog.close();dialog.remove();
@@ -492,7 +499,7 @@
     }
     function page(id,title){
       closeVideo?.();
-      photos?.disconnect();
+      photos?.disconnect();moreObserver?.disconnect();moreObserver=null;
       review=restore=null;viewId=id;delegateChanged=false;markHome();heading.textContent=title;
       refresh.disabled=back.disabled=close.disabled=false;
       const hideBack=!id;
@@ -1343,23 +1350,16 @@
         }));
         tools.append(input,order);main.append(intro,tools,groups,list,reset);
       }
-      function filter(){
-        const name=query.trim().toLocaleLowerCase(locale);
-        for(const b of groups.children)b.setAttribute('aria-pressed',String(b.dataset.rewardAction===group));
-        reset.hidden=!query&&group==='allTeam'&&sort==='high';
-        if(chat)tools.classList.toggle('wr-filtered',group!=='allTeam'||sort!=='high');
-        const visible=rows.filter(row=>(group==='allTeam'||(group==='podium'?row.rank<=3:row.points<0))&&(sort!=='near'||Math.abs(self.rank-row.rank)<=2)&&row.name.toLocaleLowerCase(locale).includes(name));
-        if(sort==='low')visible.sort((a,b)=>a.points-b.points);
-        if(chat){
-          matches.hidden=reset.hidden;
-          if(!matches.hidden)count.replaceChildren(t('matches')+' ',el('bdi','',number.format(visible.length)+' / '+number.format(rows.length)));
-        }
-        if(photos)for(const face of list.querySelectorAll('.wr-avatar'))photos.unobserve(face);
-        list.replaceChildren();
-        for(const row of visible){
+      let results,shown=0,more;
+      function appendRows(limit,fromButton=false){
+        const start=shown,end=Math.min(limit,results.length);
+        const batch=doc.createDocumentFragment();
+        for(let i=start;i<end;i++){
+          const row=results[i];
           const own=row.accountId===board.selfId,link=!preview&&(own||board.canManage||board.canAward);
           const li=el('li'),entry=el(link?'button':'div','row'),rank=el('bdi','rank','#'+number.format(row.rank));
           const person=el('bdi','name',row.name);
+          li.setAttribute('aria-posinset',String(i+1));li.setAttribute('aria-setsize',String(results.length));
           if(own){entry.classList.add('wr-self');person.append(el('small','',t('me')));}
           if(row.rank<=3)rank.dataset.place=row.rank;
           if(chat){
@@ -1375,11 +1375,56 @@
               if(chat)gift.title=t('grant');
               entry.classList.add('wr-recipient');entry.append(gift);
             }else if(!chat||canGive)entry.append(icon('arrow'));
-            entry.onclick=()=>{anchor={id:row.accountId,scroll:body.scrollTop};read(row.accountId);};
+            entry.onclick=()=>{if(!entry.isConnected||!check()||writing||preview)return;anchor={id:row.accountId,scroll:body.scrollTop};read(row.accountId);};
           }
-          li.append(entry);list.append(li);
+          li.append(entry);batch.append(li);
         }
-        if(!visible.length)list.append(el('li','muted',t('none')));
+        list.append(batch);shown=end;
+        if(fromButton&&shown>start){
+          const first=list.children[start].firstElementChild;
+          if(first.tagName!=='BUTTON')first.tabIndex=-1;
+          first.focus({preventScroll:true});
+          first.scrollIntoView({block:'nearest'});
+        }
+        if(shown>=results.length){moreObserver?.disconnect();moreObserver=null;more?.remove();more=null;}
+      }
+      function extend(fromButton){
+        if(!more?.isConnected||shell.hidden||!check()||writing||review||viewId)return;
+        rosterLimit=shown+batchSize;
+        appendRows(rosterLimit,fromButton);
+      }
+      function filter(){
+        const name=query.trim().toLocaleLowerCase(locale);
+        for(const b of groups.children)b.setAttribute('aria-pressed',String(b.dataset.rewardAction===group));
+        reset.hidden=!query&&group==='allTeam'&&sort==='high';
+        if(chat)tools.classList.toggle('wr-filtered',group!=='allTeam'||sort!=='high');
+        const visible=rows.filter(row=>(group==='allTeam'||(group==='podium'?row.rank<=3:row.points<0))&&(sort!=='near'||Math.abs(self.rank-row.rank)<=2)&&(!name||row.name.toLocaleLowerCase(locale).includes(name)));
+        if(sort==='low')visible.sort((a,b)=>a.points-b.points);
+        if(chat){
+          matches.hidden=reset.hidden;
+          if(!matches.hidden)count.replaceChildren(t('matches')+' ',el('bdi','',number.format(visible.length)+' / '+number.format(rows.length)));
+        }
+        // Reuse the mounted photos if a keystroke didn't change the matches.
+        if(results){
+          if(results.length===visible.length&&results.every((row,i)=>visible[i]===row))return;
+          rosterLimit=batchSize;
+          if(chat&&body.scrollTop>0)body.scrollTop=0;
+        }
+        if(photos)for(const face of list.querySelectorAll('.wr-avatar'))photos.unobserve(face);
+        moreObserver?.disconnect();moreObserver=null;more?.remove();more=null;
+        results=visible;shown=0;list.replaceChildren();
+        if(!visible.length){list.append(el('li','muted',t('none')));return;}
+        // Restore the selected person even if ranks changed on the detail read.
+        if(anchor?.id)rosterLimit=Math.max(rosterLimit,visible.findIndex(row=>row.accountId===anchor.id)+1);
+        appendRows(rosterLimit);
+        if(shown===results.length)return;
+        more=button('moreWorkers',()=>extend(true));list.after(more);
+        if(root.IntersectionObserver){
+          moreObserver=new root.IntersectionObserver(entries=>{
+            if(entries.some(e=>e.target===more&&e.isIntersecting)&&doc.activeElement!==more)extend(false);
+          },{root:body,rootMargin:'320px 0px'});
+          moreObserver.observe(more);
+        }
       }
       search.oninput=()=>{query=search.value;filter();};order.onchange=()=>{sort=order.value;filter();};filter();
       // Attach the standings once the filter and all its rows are ready.

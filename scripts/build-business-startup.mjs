@@ -213,8 +213,9 @@ export function buildBusinessStartup(root, chat=false, lazy=new Map(), managemen
     (tag,url)=>excluded.has(url.split('?')[0])?'':tag);
   // Defer the signed guide until the workspace loads.
   {
-    const anchor='<script src="management/dashboard.js?v=813" defer></script>';
-    if(!html.includes(anchor))throw Error('Missing WOW Management entry');
+    const anchors=html.match(/<script src="management\/dashboard\.js\?v=\d+" defer><\/script>/g);
+    if(anchors?.length!==1)throw Error('Missing or ambiguous WOW Management entry');
+    const [anchor]=anchors;
     html=html.replace(anchor,'<link rel="stylesheet" href="platform/assistant/guide-call.css?v=807">'+
       '<script src="platform/assistant/guide-call.js?v=809" defer></script>'+
       '<link rel="stylesheet" href="management/robot-drafts.css?v=807"><script src="management/robot-drafts.js?v=807" defer></script><script src="management/robot-speech.js?v=807" defer></script><script src="management/robot-ledger.js?v=807" defer></script><script src="management/robot-pdf.js?v=807" defer></script><script src="management/robot-actions.js?v=807" defer></script><script src="management/suite-index.js?v=804" defer></script><script src="management/guide.js?v=805" defer></script>'+
@@ -288,8 +289,8 @@ export function buildBusinessStartup(root, chat=false, lazy=new Map(), managemen
   }
   if(native)for(const url of ['assets/country-flags/sy.svg','assets/noto-animated-emoji/thumbs-up.webp','assets/noto-animated-emoji/red-heart.webp','assets/noto-animated-emoji/tears-of-joy.webp','assets/noto-animated-emoji/party-popper.webp',
     'assets/mark-robot-logo.svg','assets/mark-section/designer.webp','assets/mark-section/cad.webp','assets/mark-section/chat.webp',
-    'chat/manifest.webmanifest?v=624','chat/icon-180.png?v=624','chat/icon-192.png?v=624',
-    'chat/icon-512.png?v=624','chat/wow-faces.svg?v=610','chat/login-sad.svg?v=1','management/icon-192.png',
+    'chat/manifest.webmanifest?v=822','chat/icon-180.png?v=822','chat/icon-192.png?v=822',
+    'chat/icon-512.png?v=822','chat/wow-faces.svg?v=610','chat/login-sad.svg?v=1','management/icon-192.png',
     'app-icon-192.png?v=224','app-icon-512.png?v=224','favicon-32.png?v=224','manifest.json?v=276',
     'assets/mark-face.svg','vendor/motion-15.0.2/dom-mini.js'])files.add(url);
   const generated=new Map();

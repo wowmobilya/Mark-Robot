@@ -712,6 +712,17 @@ html[data-wow-edition=management] #wowOwnerGuide {
   html[data-wow-edition=management] #wfSubscriptionDialog .wf-phone-upgrade[data-phase] {
     position:relative;overflow:hidden;isolation:isolate;
   }
+  #wfSubscriptionDialog .wf-transfer-guide:not([hidden]) {display:grid;align-items:center}
+  #wfSubscriptionDialog .wf-transfer-guide > span {grid-area:1/1;min-width:0;overflow-wrap:anywhere}
+  #wfSubscriptionDialog .wf-transfer-quiet {visibility:hidden}
+  #wfSubscriptionDialog .wf-transfer-summary {display:flex;flex-wrap:wrap;gap:6px}
+  #wfSubscriptionDialog .wf-transfer-summary > span {
+    display:flex;align-items:center;gap:8px;padding:4px 10px;border-radius:12px;
+    background:var(--mk-tint);color:var(--mk-ink);font-weight:650
+  }
+  #wfSubscriptionDialog .wf-transfer-summary bdi {
+    font-variant-numeric:tabular-nums;font-weight:800;font-size:1rem
+  }
   #wfSubscriptionDialog .wf-transfer-notice {
     position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap
   }
@@ -1169,4 +1180,58 @@ html[data-wow-edition=management] #wowOwnerGuide {
     transition:background-color .13s ease-out,transform .12s ease-out;
   }
   html:not([data-wf-motion=reduced]) #wfSubscriptionDialog :is(.wpr-page button:enabled,.wpr-entry):active {transform:scale(.985)}
+}
+
+/* Owner workspaces use the same six live shortcuts, including the scroll
+   action. The launcher, keyboard, modal and permissions still own visibility. */
+@media screen {
+  html[data-wow-edition=management][data-owner-view=work][data-wow-home-dock] #wowHomeDock {
+    container:owner-dock / inline-size;
+    --edge:max(8px,var(--wow-safe-left,env(safe-area-inset-left,0px)),var(--wow-safe-right,env(safe-area-inset-right,0px)));
+    max-inline-size:800px;
+    padding:4px;
+    border-radius:20px;
+    box-shadow:0 2px 10px rgb(0 0 0 / .12);
+  }
+  html[data-wow-edition=management][data-owner-view=work][data-wow-home-dock] #wowHomeDock:not([hidden]) {
+    display:flex;flex-wrap:wrap
+  }
+  html[data-wow-edition=management][data-owner-view=work][data-wow-home-dock] #wowHomeDock button {
+    flex:1 1 44px;min-inline-size:44px;min-block-size:54px;
+    gap:2px;padding:3px 0;line-height:1.35;
+    font-size:clamp(.72rem,3vw,.84rem);border-radius:15px
+  }
+  html[data-wow-edition=management][data-owner-view=work][data-wow-home-dock] #wowHomeDock button > span:first-child {
+    background:transparent;color:var(--mk-nav-ink);inline-size:34px;block-size:27px;
+    margin:0;box-shadow:none
+  }
+  html[data-wow-edition=management][data-owner-view=work][data-wow-home-dock] #wowHomeDock button > span:last-child {
+    overflow-wrap:anywhere;line-height:1.35
+  }
+  html[data-wow-edition=management][data-owner-view=work][data-wow-home-dock] #wowHomeDock button:is(.wow-create,[aria-current=page],:active,:focus-visible) {
+    background:var(--mk-tint);color:var(--mk-nav-ink)
+  }
+  html[data-wow-edition=management][data-owner-view=work][data-wow-home-dock] #wowHomeDock button.wow-create > span:first-child {
+    color:#fff;background:var(--mk-fill);border-radius:10px
+  }
+  html[data-wow-edition=management][data-owner-view=work][data-wow-home-dock] #wowHomeDock button.wow-create svg {inline-size:22px;block-size:22px}
+  @container owner-dock (max-width:20.5rem) {
+    html[data-wow-edition=management][data-owner-view=work][data-wow-home-dock] #wowHomeDock:has(> :nth-child(5 of button:not([hidden]))) > button:not([hidden]) {flex-basis:33.33%;min-block-size:46px}
+  }
+  @container owner-dock (min-width:43rem) {
+    html[data-wow-edition=management][data-owner-view=work][data-wow-home-dock] #wowHomeDock > button:not([hidden]) {flex-direction:row;gap:4px;padding-inline:5px;font-size:.9rem}
+    html[data-wow-edition=management][data-owner-view=work][data-wow-home-dock] #wowHomeDock > button > span:first-child {flex:none}
+  }
+  @media (max-width:550px) {
+    html[data-wow-edition=management][data-owner-view=work] #wowHomeDock::before {
+      inset-inline:0;pointer-events:none;
+      box-shadow:var(--edge) 14px var(--bg),calc(-1 * var(--edge)) 14px var(--bg);
+      -webkit-backdrop-filter:none;backdrop-filter:none
+    }
+  }
+  @media (max-height:470px) {
+    html[data-wow-edition=management][data-owner-view=work][data-wow-home-dock] #wowHomeDock button {
+      min-block-size:46px;gap:0;padding-block:1px
+    }
+  }
 }

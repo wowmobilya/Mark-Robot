@@ -73,7 +73,7 @@ button[data-worker-rewards-open]{display:flex;align-items:center;gap:12px;min-he
 [data-reward-notice] [data-reward-envelope]{background:#ffe4a5;color:#4e310e;font-weight:740;border:1px solid #ffeebf}
 /* Match the active chat palette, including owner-selected variants. */
 html[data-wf-chat-app] [data-reward-notice] {
-  --reward-deep:color-mix(in srgb,var(--wow-brand-ink,#975f4b) 54%,#171319);
-  --reward-surface:color-mix(in srgb,var(--wow-brand-ink,#975f4b) 79%,#261611);
+  --reward-deep:color-mix(in srgb,var(--wow-brand-ink,#874f3c) 54%,#171319);
+  --reward-surface:color-mix(in srgb,var(--wow-brand-ink,#874f3c) 79%,#261611);
   --reward-gold:#fff2e4;--reward-ink:#48251b;
 }

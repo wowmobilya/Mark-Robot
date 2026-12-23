@@ -145,14 +145,18 @@ test('invoice tools navigate, fit, find Arabic text and copy permitted facts wit
   assert.equal(await facts.innerText(),'');
 });
 
-test('invoice print and share windows keep accessible controls inside short and compact viewports', async t => {
-  const viewport = {width: 320, height: 570};
+async function checkInvoiceWindows(t, desktop) {
+  const phone = {width: 320, height: 570};
+  const wide = {width: 1440, height: 900};
+  // Resizing does not change a Playwright context's pointer type.
+  const viewport = desktop ? wide : phone;
   const page = await app(t, viewport);
   await page.evaluate(() => openPrintOptionsModal('general'));
   const print = page.locator('#printOptionsModal');
   const tools = print.locator('div:has(> #poSaveActionBtn)');
   const panel = print.locator(':scope > .modal');
-  for (const view of [viewport, {width: 740, height: 380}, {width: 1440, height: 900}]) {
+  assert.equal(await page.evaluate(() => matchMedia('(pointer:coarse)').matches), !desktop);
+  for (const view of desktop ? [wide] : [phone, {width: 740, height: 380}, {width: 768, height: 1138}, {width: 1138, height: 768}, wide]) {
     await page.setViewportSize(view);
     await panel.evaluate(node => { node.scrollTop = 0; });
     const languages = panel.locator('.wf14-print-language-card');
@@ -167,7 +171,11 @@ test('invoice print and share windows keep accessible controls inside short and 
     assert.equal(await tools.locator('button:visible').count(), 4);
     assert((await tools.locator('button').evaluateAll(nodes => nodes.map(el => el.getBoundingClientRect().height))).every(height => height >= 44));
     const bounds = await withinViewport(panel, view);
-    if (view.width === 1440) assert(bounds.width <= 880 && bounds.x >= 200, JSON.stringify(bounds));
+    if (desktop) assert(bounds.width <= 880 && bounds.x >= 200, JSON.stringify(bounds));
+    else {
+      const frame = await withinViewport(print, view);
+      assert(Math.abs(bounds.width - frame.width) < 2 && Math.abs(bounds.height - view.height) < 2, JSON.stringify({view, frame, bounds}));
+    }
     await panel.evaluate(node => { node.scrollTop = 10000; });
     await withinViewport(tools, view);
     await withinViewport(print.locator('.modal-close'), view);
@@ -183,14 +191,17 @@ test('invoice print and share windows keep accessible controls inside short and 
   const centered = await withinViewport(sharePanel, {width: 1440, height: 900});
   const shade = await shareOverlay.boundingBox();
   assert(Math.abs(centered.x * 2 + centered.width - (shade.x * 2 + shade.width)) < 2, JSON.stringify(centered));
-  await page.setViewportSize(viewport);
-  const docked = await withinViewport(sharePanel, viewport);
-  assert(Math.abs(docked.y + docked.height - viewport.height) < 2);
-  await withinViewport(sharePanel.locator('.wf-share-close'), viewport);
+  await page.setViewportSize(phone);
+  const docked = await withinViewport(sharePanel, phone);
+  assert(Math.abs(docked.y + docked.height - phone.height) < 2);
+  await withinViewport(sharePanel.locator('.wf-share-close'), phone);
   assert.equal(await sharePanel.locator('.wf-share-choice').count(), 2);
   await sharePanel.locator('.wf-share-close').click();
   assert.equal(await sharePanel.isVisible(), false);
-});
+}
+
+test('invoice print and share windows keep accessible controls inside short and compact viewports', t => checkInvoiceWindows(t, false));
+test('invoice print and share windows stay centered and bounded on a mouse desktop', t => checkInvoiceWindows(t, true));
 
 test('the shared slide stays short and yields to the app motion setting', async t => {
   const page=await app(t,{width:390,height:760});
