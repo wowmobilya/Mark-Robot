@@ -17,7 +17,7 @@
     "compute-scroll-into-view": "4.0.0",
     "fake-indexeddb": "6.2.4",
     "gsap": "3.15.1",
-    "playwright": "^1.61.1",
+    "playwright": "^1.66.1",
     "sortablejs": "1.15.7",
     "spring-easing": "2.3.3"
   },
