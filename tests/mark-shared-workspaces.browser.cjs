@@ -97,7 +97,7 @@ for(const [width,lang] of [[320,'ar'],[820,'fr'],[1366,'en']]){
       // Accounting has a standalone invoice/customer pair. The embedded
       // workspace keeps its statement and cashbox actions, with shared grants.
       if(accounting)assert.deepEqual(actual.header,['wfAccountStatementNav','cashboxes']);
-      const expected=accounting?{...actual,header:['select-invoice-type','select-client-type']}:actual;
+      const expected=accounting?{...actual,tone:'#874f3c',header:['select-invoice-type','select-client-type']}:actual;
       assert.deepEqual(await surface(ref),expected);
       await view.click();
       assert.equal(await view.getAttribute('aria-expanded'),'false');

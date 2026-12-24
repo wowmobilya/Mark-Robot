@@ -1,10 +1,10 @@
 importScripts('./install-identity.js?v=822');
 importScripts('./modules/platform/push/wow-push-sw.js?v=691');
-const CACHE_NAME = 'wow-furniture-v831-cloud';
+const CACHE_NAME = 'wow-furniture-v832-cloud';
 const urlsToCache = [
   './chat/brand.css?v=822',
-  './app-updates.js?v=831',
-  './release-notes-browser.js?v=831',
+  './app-updates.js?v=832',
+  './release-notes-browser.js?v=832',
   './install-guide.js?v=822',
   './management/dashboard.js?v=822',
   './modules/chat/video-effects.js?v=818',
@@ -49,7 +49,7 @@ const urlsToCache = [
   './worker-devices.css?v=726', './worker-reward-entry.css?v=822', './worker-devices.js?v=771', './worker-reward-entry.js?v=822',
   './modules/platform/offline/grant.js?v=779', './modules/platform/offline/transport.js?v=793',
   './member-apps.css?v=685', './company-join.js?v=818', './accounts-settings.js?v=789', './member-apps.js?v=685', './order-mail.js?v=711', './modules/platform/cloud/wow-cloud-settings.js?v=760',
-  './ui-navigation.js?v=826', './modules/business-apps/home.js?v=831', './modules/business-apps/sections.css?v=831', './modules/business-apps/home-workspace.css?v=825', './modules/business-apps/sections.js?v=831',
+  './ui-navigation.js?v=826', './modules/business-apps/home.js?v=831', './modules/business-apps/sections.css?v=832', './modules/business-apps/home-workspace.css?v=825', './modules/business-apps/sections.js?v=832',
   './modules/business-apps/routes.js?v=785',
   './modules/chat/sticker-catalog.js?v=646', './modules/chat/stickers.js?v=754',
   './modules/chat/stickers.css?v=820', './modules/chat/sticker-shell.svg?v=1',
@@ -680,7 +680,7 @@ const urlsToCache = [
   './platform/account-password.js?v=638',
   './platform/home-command-center.css?v=689',
   './platform/dashboard.css?v=767',
-  './touch-keyboard.js?v=819',
+  './touch-keyboard.js?v=832',
   './touch-keyboard.css?v=273',
   './settings-actions.css?v=1',
   './',
@@ -857,7 +857,7 @@ const urlsToCache = [
   './vendor/adhan/adhan.umd.min.js?v=1',
   './vendor/tz-lookup/tz.js?v=1',
   './country-picker.css?v=771', './modules/cad/floating-picker.web.mjs?v=529', './country-picker.js?v=781',
-  './location-data.js?v=772', './turkey-cities.js?v=782', './turkey-address.css?v=771', './turkey-address.js?v=785', './turkey-location-picker.js?v=785', './walk-in.css?v=772', './walk-in.js?v=782',
+  './location-data.js?v=772', './turkey-cities.js?v=782', './turkey-address.css?v=771', './turkey-address.js?v=832', './turkey-location-picker.js?v=785', './walk-in.css?v=772', './walk-in.js?v=782',
   './prayer-card.css?v=771',
   './prayer-card.js?v=773',
   './turkey-calendar.js?v=768',

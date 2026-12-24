@@ -74,6 +74,7 @@
       previous=value;
     });
   }
+  const accounting=document.documentElement.dataset.markApp==='accounting';
   const phoneState=new WeakMap();
   function phoneValue(field){
     const state=phoneState.get(field);
@@ -89,10 +90,19 @@
       const raw=field.value,at=field.selectionStart;
       let value=latinDigits(raw);
       const {prefix,code}=state;
+      // Handle copied international numbers without altering untouched customer records.
+      if(accounting){
+        value=value.replace(/[\u061c\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g,'').replace(/＋/g,'+');
+        if(!event.inputType?.startsWith('delete')&&/^00[\s.-]*\d/.test(value.trim()))
+          value='+'+value.trim().replace(/^00[\s.-]*/,'');
+      }
       if(prefix&&value.trim()&&!event.inputType?.startsWith('delete')){
         const supplied=value.trim().startsWith(prefix);
         let rest=supplied?value.trim().slice(prefix.length).trim():value.trim();
-        if(/^00\d/.test(rest))value='+'+rest.slice(2);
+        const plain=accounting&&code==='TR'&&/^[\d\s().-]+$/.test(rest)?rest.replace(/\D/g,''):'';
+        if(/^(?:0|90)[1-9]\d{9}$/.test(plain))value='+90 '+plain.slice(-10);
+        else if(accounting&&/^00[\s.-]*\d/.test(rest))value='+'+rest.replace(/^00[\s.-]*/,'');
+        else if(/^00\d/.test(rest))value='+'+rest.slice(2);
         else if(rest.startsWith('+'))value=rest;
         else if(code==='TR'&&/^90[\s-]?\d{10}$/.test(rest))value='+90 '+rest.slice(2).trim();
         else if(code==='TR'&&/^0[1-9]/.test(rest))value='+90 '+rest.slice(1);
@@ -108,6 +118,11 @@
       const replace=!field.value.trim()||(!load&&state.prefix&&field.value.trim()===state.prefix&&state.saved!==field.value);
       state.code=code;state.prefix=code&&api.dial?.(code)||'';
       if(replace)field.value=state.prefix?state.prefix+' ':'';
+      if(accounting){
+        if(!field.dataset.wowPhoneExample)field.dataset.wowPhoneExample=field.placeholder;
+        field.placeholder=state.prefix?state.prefix+(code==='TR'?' 5xx xxx xx xx':' …'):field.dataset.wowPhoneExample;
+        field.dispatchEvent(new Event('wow-dial-change'));
+      }
     };
   }
   const customerPhone=phone(by('coPhone')),companyPhone=phone(by('stPhone'));

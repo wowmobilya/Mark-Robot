@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markaccounting",
-  "versionName": "1.0.114",
-  "versionCode": 115,
-  "sha256": "63ee66710a52cc4d931333afba2d3887a46a1184b3e2c277e05eecdea647aa1c",
-  "size": 99232570,
-  "url": "/business-updates/releases/mark-accounting-115.apk",
+  "versionName": "1.0.115",
+  "versionCode": 116,
+  "sha256": "81b19ac4620976eded42044e96679a045a61df697526f1047f609fcbd37b9e83",
+  "size": 99236970,
+  "url": "/business-updates/releases/mark-accounting-116.apk",
   "channel": "test",
   "notes": {
-    "en": "A redesigned sidebar and clearer touch feedback. A new sales and receipts overview, aligned cards, full product photos and the default WOW Chat color. Faster navigation and steadier invoice details during sync. New recent invoice cards, bottom bar and app icon. Simpler device settings.",
-    "ar": "قائمة جانبية جديدة واستجابة أوضح للمس. ملخص جديد للمبيعات والمقبوضات، وبطاقات متناسقة بصور كاملة ولون واو شات الافتراضي. تنقّل أسرع وتفاصيل فواتير أكثر ثباتًا أثناء المزامنة. بطاقات جديدة لآخر الفواتير وشريط سفلي ورمز للتطبيق، وإعدادات جهاز أبسط.",
-    "tr": "Yeni yan menü ve daha belirgin dokunma geri bildirimi. Yeni satış ve tahsilat özeti, hizalı kartlar, tam ürün görselleri ve varsayılan WOW Chat rengi. Daha hızlı geçişler ve eşitleme sırasında daha kararlı fatura ayrıntıları. Son faturalar için yeni kartlar, alt çubuk ve simge. Sadeleştirilmiş cihaz ayarları.",
-    "fr": "Nouveau menu latéral et retour tactile plus clair. Nouveau résumé des ventes et encaissements, cartes alignées, photos complètes et couleur par défaut de WOW Chat. Navigation plus rapide et détails des factures plus stables pendant la synchronisation. Nouvelles cartes des dernières factures, barre du bas et icône. Réglages simplifiés.",
-    "ru": "Новое боковое меню и более чёткий отклик на касание. Новая сводка продаж и поступлений, выровненные карточки, полные фото товаров и цвет WOW Chat по умолчанию. Ускорены переходы и улучшена стабильность счетов при синхронизации. Обновлены карточки последних счетов, нижняя панель и значок. Упрощены настройки устройства."
+    "en": "Forms fit tablet, phone and split-screen windows. Phone fields handle pasted international numbers. Contact hints and task-specific keyboards make entry easier. Product category photos fit in full. The sidebar now has an accounting icon.",
+    "ar": "تتكيف النوافذ والحقول مع الهاتف والتابلت وتقسيم الشاشة. تحسّن لصق الأرقام الدولية، وأضفنا إرشادات لبيانات الاتصال ولوحات إدخال تناسب الحقول. تظهر صور فئات المنتجات كاملة. وتحدّث رمز المحاسبة في القائمة الجانبية.",
+    "tr": "Formlar telefon, tablet ve bölünmüş ekrana uyum sağlar. Uluslararası numaraları yapıştırmak kolaylaştı. İletişim ipuçları ve alana uygun klavyeler eklendi. Kategori görselleri tam görünür. Yan menüde muhasebe simgesi yenilendi.",
+    "fr": "Les formulaires s’adaptent aux téléphones, tablettes et écrans partagés. Le collage de numéros internationaux est amélioré. Conseils de saisie, claviers adaptés et photos de catégories entières. L’icône comptable du menu latéral a été actualisée.",
+    "ru": "Формы подстраиваются под размер окна телефона и планшета. Улучшена вставка международных номеров, добавлены подсказки и подходящие клавиатуры. Фото категорий видны целиком. Обновлён значок бухгалтерии в боковом меню."
   }
 }

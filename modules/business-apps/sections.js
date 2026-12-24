@@ -97,3 +97,102 @@
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount,{once:true});
   else mount();
 })();
+
+
+/* Make the keyboard follow the current Accounting task. Keep the source controls
+   (and their validation, draft state and permissions) in place on every resize. */
+;(()=>{
+  'use strict';
+  const doc=document,root=doc.documentElement;
+  if(root.dataset.markApp!=='accounting')return;
+  const by=id=>doc.getElementById(id);
+  const messages={
+    phone:['راجع رقم الهاتف','Check the phone number','Telefon numarasını kontrol edin','Vérifiez le numéro','Проверьте номер'],
+    mail:['راجع عنوان البريد','Check the email address','E-posta adresini kontrol edin','Vérifiez l’adresse e-mail','Проверьте эл. почту'],
+    site:['راجع رابط الموقع','Check the website','Site adresini kontrol edin','Vérifiez le site','Проверьте адрес сайта'],
+    local:['محلي أو دولي','Local or intl.','Yerel / dış','Local / intl.','Любая страна'],
+    code:['مفتاح الدولة','Country code','Ülke kodu','Indicatif','Код страны']
+  };
+  const text=key=>messages[key][['ar','en','tr','fr','ru'].indexOf(root.lang.split('-')[0])]||messages[key][1];
+  function formatMode(field){
+    if(!(field instanceof HTMLInputElement)||field.readOnly||field.disabled||field.inputMode==='none')return;
+    if(field.type==='number'){
+      const integer=/^(?:prPackets|stNextNo(?:Ext|Ret|Whl))$/.test(field.id);
+      if(integer||!field.inputMode)field.inputMode=integer?'numeric':'decimal';
+      field.dir='ltr';
+    }else if(field.type==='search'){
+      field.enterKeyHint='search';
+    }else if(/^(?:stIban(?:USD|TRY|EUR)|stSwift|stAccountNo|stMersis|invPlate|invTruck)$/.test(field.id)){
+      field.dir='ltr';field.spellcheck=false;field.autocomplete='off';
+      if(field.id==='stMersis')field.inputMode='numeric';
+      else field.autocapitalize='characters';
+    }
+  }
+  function contact(field){
+    const tel=field.type==='tel',email=field.type==='email';
+    const hint=doc.createElement('small');
+    hint.className='wow-contact-tip';hint.id=field.id+'Hint';
+    hint.setAttribute('role','status');hint.setAttribute('aria-atomic','true');
+    field.insertAdjacentElement('afterend',hint);
+    const ids=(field.getAttribute('aria-describedby')||'').split(/\s+/).filter(Boolean);
+    field.setAttribute('aria-describedby',[...new Set([...ids,hint.id])].join(' '));
+    function guidance(warning){
+      let line='';
+      if(warning)line=text(warning);
+      else if(tel&&doc.activeElement===field){
+        const code=field.id==='coPhone'?(by('coCountryField')?.getClientRects().length?by('coCountry')?.value:'TR'):doc.querySelector('.wf-address-fields select')?.value;
+        const prefix=code&&window.WFTurkeyCities?.dial?.(code);
+        line=prefix&&(!field.value.trim()||field.value.trim().startsWith(prefix))?text('code')+' \u2066'+prefix+'\u2069':(field.value.trim()?'':text('local'));
+      }
+      hint.toggleAttribute('data-check',!!warning);
+      field.toggleAttribute('data-wow-check',!!warning);
+      if(hint.textContent!==line)hint.textContent=line;
+    }
+    field.addEventListener('focus',()=>guidance());
+    field.addEventListener('input',()=>{if(tel||hint.textContent)guidance()});
+    field.addEventListener('blur',()=>{
+      const value=(tel?(window.WFTurkeyAddress?.phoneValue(field)??field.value):field.value).trim();
+      if(!value)return guidance();
+      if(tel){
+        const digits=value.replace(/[^\d]/g,'');
+        return guidance((digits.length<7||digits.length>15||/[+].*[+]/.test(value)||(/^\+90/.test(value)&&digits.length!==12))?'phone':'');
+      }
+      if(email)return guidance(field.validity.typeMismatch?'mail':'');
+      try{
+        const url=new URL(/^[a-z][a-z0-9+.-]*:/i.test(value)?value:'https://'+value);
+        if(!/^https?:$/.test(url.protocol)||!url.hostname.includes('.'))throw Error();
+        guidance();
+      }catch{guidance('site')}
+    });
+    if(tel)field.addEventListener('wow-dial-change',()=>guidance());
+    return ()=>guidance();
+  }
+  function mount(){
+    const main=by('mainContent');
+    if(!main)return;
+    const fields=by('coFormFields');
+    main.querySelectorAll('input').forEach(formatMode);
+    main.addEventListener('focusin',event=>formatMode(event.target));
+    const reset=['coPhone','coEmail','coWebsite','stPhone','stEmail','stWebsite'].map(by).filter(Boolean).map(contact);
+    const clear=()=>reset.forEach(fn=>fn());
+    new MutationObserver(clear).observe(root,{attributes:true,attributeFilter:['lang']});
+    for(const page of new Set([by('coPhone'),by('stPhone')].map(n=>n?.closest('.page')).filter(Boolean)))
+      new MutationObserver(()=>{if(!page.classList.contains('active'))clear()}).observe(page,{attributes:true,attributeFilter:['class']});
+    if(!fields)return;
+    const eligible=()=>[...fields.querySelectorAll('input:not([type=hidden]):not([readonly]):not(:disabled)')].filter(n=>n.getClientRects().length&&!n.closest('[inert],[hidden]'));
+    fields.addEventListener('focusin',event=>{
+      const list=eligible(),i=list.indexOf(event.target);
+      if(i>=0)event.target.enterKeyHint=list[i+1]?'next':'done';
+    });
+    fields.addEventListener('keydown',event=>{
+      if(event.key!=='Enter'||event.defaultPrevented||event.isComposing||event.repeat||event.altKey||event.ctrlKey||event.metaKey||event.shiftKey)return;
+      const field=event.target;
+      if(field.getAttribute('aria-activedescendant')&&field.closest('[aria-expanded=true]'))return;
+      const list=eligible(),i=list.indexOf(field);
+      if(i<0)return;
+      event.preventDefault();
+      if(list[i+1])list[i+1].focus();else field.blur();
+    });
+  }
+  if(doc.readyState==='loading')doc.addEventListener('DOMContentLoaded',mount,{once:true});else mount();
+})();

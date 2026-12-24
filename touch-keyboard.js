@@ -339,7 +339,7 @@
   }
   function render() {
     if(!active)return;
-    dialog.dir=uiLanguage()==='ar'?'rtl':'ltr';dialog.dataset.numeric=String(active.numeric);
+    dialog.dir=uiLanguage()==='ar'?'rtl':'ltr';dialog.dataset.numeric=String(active.numeric||active.phone);
     toolbar.hidden=active.panel!=='tools';languageBar.hidden=active.panel!=='language';
     const toolsButton=dialog.querySelector('[data-action="tools"]');toolsButton.title=t('tools');
     toolsButton.setAttribute('aria-label',t('tools'));toolsButton.setAttribute('aria-expanded',String(!toolbar.hidden));toolbar.setAttribute('aria-label',t('tools'));
@@ -355,7 +355,11 @@
     languageBar.replaceChildren(...locales.map(language=>{const node=make('button','wf-tk-language',names[language]);node.type='button';node.dataset.language=language;node.lang=language;node.setAttribute('aria-pressed',String(active.language===language));return node;}));
     const rows=[];
     const row=values=>{const node=make('div','wf-tk-row');for(const value of values)node.append(typeof value==='string'?keyButton(value):value);rows.push(node);};
-    if(active.numeric){
+    if(active.phone){
+      row(['1','2','3']);row(['4','5','6']);row(['7','8','9']);
+      row(['+','0',button('backspace','⌫')]);
+      keys.classList.add('wf-tk-number-keys');
+    }else if(active.numeric){
       row(['7','8','9',button('backspace','⌫')]);row(['4','5','6','-']);row(['1','2','3','.']);row(['0','00',button('clear',t('clear'))]);
       keys.classList.add('wf-tk-number-keys');
     }else{
@@ -508,7 +512,7 @@
     const locator=locate(field),value=field.value;
     const focused=doc.activeElement===field;
     const start=focused?(field.selectionStart??value.length):value.length,end=focused?(field.selectionEnd??start):value.length;
-    active={field,locator,gate:lock,form:field.form,options:settings,initial:value,publishedValue:value,numeric:settings.numeric===true||field.type==='number'||['decimal','numeric'].includes(field.inputMode),search:settings.action==='search'||field.type==='search'||field.enterKeyHint==='search',language:chosenLanguage||uiLanguage(),symbols:false,shift:false,undo:[],redo:[]};
+    active={field,locator,gate:lock,form:field.form,options:settings,initial:value,publishedValue:value,phone:doc.documentElement.dataset.markApp==='accounting'&&field.type==='tel',numeric:settings.numeric===true||field.type==='number'||['decimal','numeric'].includes(field.inputMode),search:settings.action==='search'||field.type==='search'||field.enterKeyHint==='search',language:chosenLanguage||uiLanguage(),symbols:false,shift:false,undo:[],redo:[]};
     const session=active;
     settings.onOpen?.(field);
     if(active!==session)return false;
