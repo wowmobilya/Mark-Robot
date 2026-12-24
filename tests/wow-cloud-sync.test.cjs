@@ -77,6 +77,53 @@ async function localBatch(h,operations,{abort=false,origin}={}){
 }
 const record=(store,id,value)=>({store,id,kind:'put',value:{id,...value}});
 
+test('record status follows the persisted queue and only a validated receipt marks a revision synced',async t=>{
+  const h=harness({}, {mode:'remote'});
+  await h.engine.start({initialPull:true});
+  t.after(()=>h.engine.stop());
+  const lookedUp=()=>h.engine.recordStatuses('invoices',[11,'11','not-recorded']);
+  assert.deepEqual(await lookedUp(),new Map());
+  h.setOnline(false);
+  await localBatch(h,[record('invoices',11,{invNo:'A-11'})]);
+  await assert.rejects(localBatch(h,[record('invoices','11',{invNo:'B-11'})],{abort:true}));
+  const priorCalls=h.remote.calls.length;
+  assert.deepEqual(await lookedUp(),new Map([[11,'queued']]));
+  assert.equal(h.remote.calls.length,priorCalls,'status reads do not contact the server');
+
+  h.setOnline(true);
+  const release=h.remote.pause();
+  const sending=h.engine.syncNow();
+  while(!h.remote.calls.slice(priorCalls).some(call=>call.action==='sync.push')){
+    await new Promise(resolve=>setImmediate(resolve));
+  }
+  assert.deepEqual(await lookedUp(),new Map([[11,'sending']]));
+  // The displayed revision may have advanced while the older request
+  // is in flight. Its newer edit is still queued until sent itself.
+  await localBatch(h,[record('invoices',11,{invNo:'A-11 updated'})]);
+  assert.deepEqual(await lookedUp(),new Map([[11,'queued']]));
+  release();
+  await sending;
+  assert.deepEqual(await lookedUp(),new Map([[11,'synced']]));
+  h.setIdentity({workspaceId:'workspace-b'});
+  assert.deepEqual(await lookedUp(),new Map());
+});
+
+test('durable local writes and a rejected batch show their own status without inferring success',async t=>{
+  const h=harness();
+  await h.engine.start({seedExisting:false});
+  t.after(()=>h.engine.stop());
+  h.remote.put('invoices','first',{id:'first',invNo:'SERVER'});
+  await localBatch(h,[record('invoices','first',{invNo:'LOCAL'}),record('payments','p',{})]);
+  await localBatch(h,[record('invoices','later',{invNo:'LATER'})]);
+  const readInvoices=()=>h.engine.recordStatuses('invoices',['first','later']);
+  assert.deepEqual(await readInvoices(),new Map([['first','local'],['later','local']]));
+  await h.engine.syncNow();
+  assert.deepEqual(await readInvoices(),new Map([['first','review'],['later','local']]));
+  assert.deepEqual(await h.engine.recordStatuses('payments',['p']),new Map([['p','review']]));
+  h.setIdentity({authenticated:false});
+  assert.deepEqual(await readInvoices(),new Map());
+});
+
 test('outbox enqueue shares the business transaction and both roll back on failure',async()=>{
   const h=harness();await h.engine.start({seedExisting:false});
   h.failPut(sync.STORES[0]);await assert.rejects(localBatch(h,[record('products',1,{name:'Table'})]));

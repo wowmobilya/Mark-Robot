@@ -45,6 +45,8 @@ jobs:
         run: node scripts/verify-release.mjs
       - name: Verify optional workshop inference boundaries
         run: python -m unittest discover -s mark-designer/tests -p "test_local_qwen.py"
+      - name: Install the browser for accounting offline restart and lost-response tests
+        run: npx playwright install --with-deps --only-shell chromium
       - name: Run client and PostgreSQL transaction gates
         run: node --test --test-concurrency=2 tests/*.test.cjs tests/*.test.mjs
       - name: Audit production server dependencies

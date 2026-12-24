@@ -558,23 +558,24 @@
 @media screen and (forced-colors:none) {
  html:root[data-mark-app=accounting]:not([data-theme=dark]),
  html:root[data-mark-app=accounting]:not([data-theme=dark]) body {
-   --bg:#fafaf8;--card:#fff;--text:#191e37;--muted:#575e74;
+   --bg:#f3f6fb;--card:#fff;--text:#172943;--muted:#4d5e74;
    background-color:var(--bg);
  }
  html:root[data-mark-app=accounting][data-theme=dark],
  html:root[data-mark-app=accounting][data-theme=dark] body {
-   --bg:#101329;--card:#1c203e;--text:#f5f6ff;--muted:#bfc5de;
+   --bg:#0d192a;--card:#17273d;--text:#f4f7fd;--muted:#bfcde0;
    background-color:var(--bg);
  }
 }
-html[data-mark-app=accounting] {--acct-navy:#181c3d}
+html[data-mark-app=accounting] {--acct-navy:#0f305c}
 @media screen {
  html[data-mark-app=accounting]:is(:not([data-mk-tone]),[data-mk-tone=management]) {
-  --mk-fill:var(--acct-navy);--mk-ink:#2c3156;--mk-tint:#eef0f8;--mk-line:#d8dbe9;
-  --mk-active:#10142f;--mk-hover:#2c3156;--wow-deep:#131731;--wow-light:#c7cff9;
+  --mk-fill:var(--acct-navy);--mk-ink:#244f86;--mk-tint:#eaf1fa;--mk-line:#d7e1ef;
+  --mk-active:#102a4a;--mk-hover:#295b9e;--wow-deep:#0c2749;--wow-light:#c4deff;
+  --acct-chrome-end:#295b9e;--acct-chart-accent:#3175bd;
  }
  html[data-mark-app=accounting]:is(:not([data-mk-tone]),[data-mk-tone=management])[data-theme=dark] {
-  --mk-ink:#c7cff9;--mk-tint:#282d4b;--mk-line:#4d5371;
+  --mk-ink:#c4deff;--mk-tint:#223a55;--mk-line:#405776;--acct-chart-accent:#83b8f5;
  }
  html[data-mark-app=accounting] .mk-palette [value=management] + * {background-color:var(--acct-navy)}
 }
@@ -683,7 +684,7 @@ SOFTWARE.
 /* Accounting workspaces: keep the shared toolbar geometry and card actions. */
 @media screen and (forced-colors:none) {
  html:root[data-mark-app=accounting] body {
-  --acct-brand-panel:linear-gradient(118deg,var(--mk-fill,#181c3d),color-mix(in srgb,var(--mk-fill,#181c3d) 48%,#3c426d) 94%);
+  --acct-brand-panel:linear-gradient(118deg,var(--mk-fill,#181c3d),var(--acct-chrome-end,color-mix(in srgb,var(--mk-fill,#0f305c) 70%,#405671)) 100%);
   --acct-tone:var(--mk-ink,#2c3156);
   --acct-surface:color-mix(in srgb,var(--acct-tone) 7%,var(--card));
   --acct-positive:#0b6759;
@@ -693,7 +694,7 @@ SOFTWARE.
   --acct-press:125ms;
   --acct-reveal:180ms;
   --acct-settle:var(--wf-settle-curve,cubic-bezier(.2,.75,.2,1));
-  --acct-brand-action:linear-gradient(112deg,var(--mk-fill,#181c3d),color-mix(in srgb,var(--mk-fill,#181c3d) 74%,#3c426d));
+  --acct-brand-action:linear-gradient(112deg,var(--mk-fill,#181c3d),var(--acct-chrome-end,color-mix(in srgb,var(--mk-fill,#0f305c) 82%,#405671)));
   --acct-paper-line:color-mix(in srgb,var(--text,#243247) 12%,var(--card));
   --acct-paper-lift:0 2px 3px #23344904,0 7px 14px -9px #28344526;
   & #mainContent.main .page.active:not(#page-dashboard) {

@@ -383,19 +383,24 @@
       saved.button.focus({preventScroll:true});
     });
   });
-  let fanKey='',firstPage=null,fanPage=0;
-  function prepareTools(choices,font){
+  let fanKey='',mountedFanKey='',firstPage=null,fanPage=0;
+  function prepareTools(choices,font,viewport,warm=false){
     const compact=app==='accounting';
+    if(!warm){
+      if(heading.textContent!==label('quick'))heading.textContent=label('quick');
+      if(exit.getAttribute('aria-label')!==label('close'))exit.setAttribute('aria-label',label('close'));
+    }
     if(compact){
       // Reuse the controls only, never cache an authorization decision.
-      const key=[activeRoute(),root.lang,root.dir,innerWidth,innerHeight,font,...choices].join('|');
+      const key=[activeRoute(),root.lang,root.dir,viewport.w,viewport.h,font,...choices].join('|');
+      if(!warm&&key===mountedFanKey&&fanPage===0)return;
       if(key===fanKey&&firstPage){
-        if(fanPage!==0)firstPage();
+        if(!warm)firstPage();
         return;
       }
       fanKey=key;
     }
-    heading.textContent=label('quick');exit.setAttribute('aria-label',label('close'));
+    const preparedKey=fanKey;
     const content=document.createDocumentFragment();
     // Render only actions from the current authenticated route.
     const priority=({companies:['select-client-type','select-invoice-type'],products:['add-product','select-invoice-type'],
@@ -418,7 +423,7 @@
     }
     if(compact){
       // A single arc at a time. Extra commands never occupy hidden hit areas.
-      const rowWidth=Math.min(618,innerWidth-16);
+      const rowWidth=Math.min(618,viewport.w-16);
       const perPage=Math.max(3,Math.min(5,Math.floor(rowWidth/Math.max(60,font*3.72))));
       const actions=[...content.children],step=actions.length>perPage?perPage-1:perPage;
       const max=Math.ceil(actions.length/step);
@@ -434,6 +439,7 @@
         button.lastChild.replaceWith(text);
       }
       function fan(page){
+        mountedFanKey=preparedKey;
         fanPage=page;
         const row=document.createElement('div');
         const buttons=actions.slice(page*step,(page+1)*step);
@@ -447,7 +453,7 @@
           buttons.push(more);
         }
         const count=buttons.length;
-        const arc=count<3?0:Math.min(innerHeight*0.24,Math.round((count-1)*(rowWidth<450?19:27)));
+        const arc=count<3?0:Math.min(viewport.h*0.24,Math.round((count-1)*(rowWidth<450?19:27)));
         row.className='wow-arc';
         row.style.setProperty('--arc-height',arc+'px');
         buttons.forEach((button,slot)=>{
@@ -458,8 +464,10 @@
         });
         grid.replaceChildren(row);
       }
+      // Keep idle work detached. Body selectors can invalidate every page
+      // even when the dialog and all its children are hidden.
       firstPage=()=>fan(0);
-      firstPage();
+      if(!warm)firstPage();
     }else grid.replaceChildren(content);
   }
   let preparing=false;
@@ -470,7 +478,7 @@
       preparing=false;
       if(isFanOpen()||dock.hidden||!available()||covered()||dock.dataset.forPage!==activeRoute())return;
       const choices=tools.filter(allowedTool);
-      if(choices.length)prepareTools(choices,parseFloat(getComputedStyle(root).fontSize));
+      if(choices.length)prepareTools(choices,parseFloat(getComputedStyle(root).fontSize),{w:innerWidth,h:innerHeight},true);
     });
   }
   function openTools(){
@@ -482,10 +490,13 @@
       const button=dock.querySelector('.wow-create');
       restore={button,route:activeRoute()};
       const anchor=button.getBoundingClientRect();
-      prepareTools(choices,parseFloat(getComputedStyle(root).fontSize));
-      sheet.style.setProperty('--quick-from-x',Math.round(anchor.left+anchor.width/2-innerWidth/2)+'px');
-      sheet.style.setProperty('--quick-from-y',Math.round((anchor.top-innerHeight/2)*.42)+'px');
-      sheet.style.setProperty('--quick-return-y',Math.max(0,Math.round(anchor.top+anchor.height/2-innerHeight+Math.min(68,Math.max(12,innerHeight*.065))+27))+'px');
+      // Take one geometry snapshot before writing the dialog. Reading
+      // innerWidth/Height between style writes forces extra WebView layouts.
+      const viewport={w:innerWidth,h:innerHeight};
+      prepareTools(choices,parseFloat(getComputedStyle(root).fontSize),viewport);
+      sheet.style.setProperty('--quick-from-x',Math.round(anchor.left+anchor.width/2-viewport.w/2)+'px');
+      sheet.style.setProperty('--quick-from-y',Math.round((anchor.top-viewport.h/2)*.42)+'px');
+      sheet.style.setProperty('--quick-return-y',Math.max(0,Math.round(anchor.top+anchor.height/2-viewport.h+Math.min(68,Math.max(12,viewport.h*.065))+27))+'px');
       button.setAttribute('aria-expanded','true');
     }else{
       prepareTools(choices,0);

@@ -822,3 +822,30 @@
   }
  }
 }
+
+/* Accounting blue and silver. The dock stays legible within seven touch tracks. */
+@media screen and (forced-colors:none) {
+ html:root[data-mark-app=accounting] body #wowHomeDock:not([hidden]) {
+   background:color-mix(in srgb,var(--card) 97%,var(--mk-ink))!important;
+   border-color:var(--mk-line)!important;
+   box-shadow:0 2px 6px #102b4912,0 9px 24px -11px #102b4942!important;
+   border-radius:26px!important;
+   & button[aria-current=page] {background:var(--mk-tint)!important;color:var(--mk-ink)!important}
+   & button:is(.wow-create,[aria-current=page]) > span:first-child {
+     background:var(--acct-brand-action,var(--mk-fill))!important;color:#fff!important;
+   }
+   @media (max-width:460px) {
+     &:not([data-large-labels],[data-wrapped-dock]) > button:not([hidden]) {
+       padding-inline:1px!important;
+       & > span:last-child {
+         inline-size:100%;max-inline-size:100%;min-inline-size:0;
+         white-space:nowrap!important;overflow:hidden;text-overflow:ellipsis;
+         font-size:clamp(9.6px,2.53vw,11.5px)!important;text-align:center;
+       }
+     }
+   }
+ }
+ html[data-mark-app=accounting] :is(#desktopSidebarToggle,#wfNotificationsButton,.wf-section-menu,.sct-back-btn):focus-visible {
+   outline:2px solid var(--mk-ink);outline-offset:2px;
+ }
+}

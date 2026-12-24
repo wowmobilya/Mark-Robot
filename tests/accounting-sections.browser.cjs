@@ -49,11 +49,12 @@ for(const engine of [chromium,webkit])test('Accounting section commands, focus a
   if(engine===chromium){
     await p.waitForFunction(()=>!document.documentElement.hasAttribute('data-wf-calm'),undefined,{timeout:3000});
   }
-  const routeFrames=await p.evaluate(async()=>{
+  const accountingRouteDuration=135;
+  const routeFrames=await p.evaluate(async routeDuration=>{
     const play=Element.prototype.animate;
     const frames=[];
     Element.prototype.animate=function(props,options){
-      if([95,105,120,138,160].includes(options?.duration))frames.push([this.id||this.className,options.duration,JSON.stringify(props),options.easing]);
+      if([95,105,120,138,160,routeDuration].includes(options?.duration))frames.push([this.id||this.className,options.duration,JSON.stringify(props),options.easing]);
       return play.call(this,props,options);
     };
     const wait=()=>new Promise(done=>setTimeout(done,240));
@@ -70,26 +71,27 @@ for(const engine of [chromium,webkit])test('Accounting section commands, focus a
       await wait();
       return frames;
     }finally{Element.prototype.animate=play;}
-  });
+  },accountingRouteDuration);
   if(engine===chromium){
-    assert.ok(routeFrames.some(([id,ms,k])=>id==='invListContainer'&&ms===160&&k.includes('opacity')&&!k.includes('translate')),JSON.stringify(routeFrames));
+    assert.ok(routeFrames.some(([id,ms,k])=>id==='invListContainer'&&ms===accountingRouteDuration&&k.includes('opacity')&&!k.includes('translate')),JSON.stringify(routeFrames));
     assert.ok(routeFrames.some(([id,ms,k])=>id.includes('mk-tools')&&ms===105&&k.includes('opacity')&&!k.includes('translate')),JSON.stringify(routeFrames));
     assert.ok(routeFrames.some(([id,ms,k])=>id.includes('mk-tools')&&ms===120&&k.includes('opacity')&&!k.includes('translate')),JSON.stringify(routeFrames));
     assert.ok(!routeFrames.some(([id,ms])=>ms===95||ms===138), 'legacy motion removed');
-    const scroll=await p.evaluate(async()=>{
+    const scroll=await p.evaluate(async routeDuration=>{
       showPage('invoices');
       await Promise.resolve();
       const body=document.querySelector('#invListContainer');
       const header=document.querySelector('#page-invoices .wow-desk');
-      const both=[body,header].map(el=>el.getAnimations().some(a=>a.effect.getTiming().duration===160));
+      const both=[body,header].map(el=>el.getAnimations().some(a=>a.effect.getTiming().duration===routeDuration));
       const pos=body.getBoundingClientRect().x;
       window.dispatchEvent(new Event('touchmove'));
       const stable=body.getBoundingClientRect().x===pos;
-      const stopped=[body,header].every(el=>el.getAnimations().every(a=>a.effect.getTiming().duration!==160));
+      const stopped=[body,header].every(el=>el.getAnimations().every(a=>a.effect.getTiming().duration!==routeDuration));
       showPage('dashboard');
       return {both,stable,stopped};
-    });
-    assert.deepEqual(scroll,{both:[true,true],stable:true,stopped:true});
+    },accountingRouteDuration);
+    // The toolbar stays still. A user scroll interrupts the list reveal.
+    assert.deepEqual(scroll,{both:[true,false],stable:true,stopped:true});
   }else assert.equal(routeFrames.length,0);
   if(engine===chromium){
     // Mid-drag the drawer is visible, but inert until touchend. Keep its rows painted.

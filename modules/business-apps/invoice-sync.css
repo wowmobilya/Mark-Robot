@@ -1,0 +1,31 @@
+@media screen {
+  html[data-mark-app=accounting] :is(.inv-card-badges,.pay-item-info) .wf-invoice-sync {
+    display:inline-flex;
+    align-items:center;
+    gap:.35em;
+    max-inline-size:100%;
+    padding:.23em .58em;
+    border:1px solid var(--mk-line,var(--border));
+    border-radius:999px;
+    background:var(--card);
+    color:var(--text);
+    font-size:.73rem;
+    line-height:1.38;
+    overflow-wrap:anywhere;
+  }
+  html[data-mark-app=accounting] .wf-invoice-sync::before {
+    content:"";
+    inline-size:.42em;
+    block-size:.42em;
+    border:1px solid currentColor;
+    border-radius:50%;
+    flex:none;
+  }
+  html[data-mark-app=accounting] .wf-invoice-sync[data-sync-state=synced]::before {
+    background:currentColor;
+  }
+  html[data-mark-app=accounting] .wf-invoice-sync[data-sync-state=review] {
+    border-style:dashed;
+    font-weight:650;
+  }
+}

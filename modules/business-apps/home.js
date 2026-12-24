@@ -280,8 +280,7 @@ function accountingReel(metrics,summary){
       [count(c('فواتير مفتوحة','Open invoices','Açık faturalar','Factures ouvertes','Открытые счета'),summary.open.length),'open']);
     notes.push([c('مقبوضات اليوم','Receipts today','Bugünkü tahsilat','Encaissements du jour','Поступления за день')+' · '+Q(summary.received),'receipts']);
   }
-  const leaf=s('span','mk-tab-leaf');leaf.setAttribute('aria-hidden','true');
-  let flip,requested=null;
+  let requested=null;
   const interrupt=()=>{requested=null};
   // A fast tap can skip a page. Keep its tab selected throughout the native scroll.
   for(const event of ['pointerdown','touchstart','wheel','scrollend'])track.addEventListener(event,interrupt,{passive:true});
@@ -291,26 +290,12 @@ function accountingReel(metrics,summary){
     if(scope!==re)return;
     if(wrap.dataset.face===String(index))return;
     const previous=overviewPage;
-    // Measure the tab positions before replacing the graph, never mid-layout.
-    const from=wrap.isConnected&&previous!==index&&!reduced()&&leaf.animate&&leaf.offsetWidth?
-      tabs[previous].offsetLeft-tabs[index].offsetLeft:0;
     overviewPage=index;
     wrap.dataset.face=String(index);
     wrap.plot?.draw(index);
     if(wrap.plot?.isConnected&&previous!==index&&!reduced()){
       d.WFNavigationMotion?.reveal?.(wrap.plot.querySelector('.mk-plot-body'),index>previous?1:-1);
     }
-    if(from){
-      const turn=from>0?180:-180;
-      flip?.cancel();
-      // UI Moments · Leaf Tabs. The raised surface turns, never the text.
-      flip=leaf.animate([
-        {transform:'translateX('+from+'px) rotateY(0deg)'},
-        {transform:'translateX('+(from/2)+'px) translateZ(14px) rotateY('+(turn/2)+'deg) scaleY(1.08)',offset:.5},
-        {transform:'translateX(0) rotateY('+turn+'deg)'}
-      ],{duration:205,easing:'cubic-bezier(.45,.05,.25,1)'});
-    }
-    tabs[index].prepend(leaf);
     tabs.forEach((el,i)=>{
       el.setAttribute('aria-pressed',String(i===index));
       el.tabIndex=i===index?0:-1;

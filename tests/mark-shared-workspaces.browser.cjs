@@ -38,11 +38,15 @@ async function surface(page){
   return page.evaluate(()=>{
     const list=(selector,fn)=>[...document.querySelectorAll(selector)].filter(el=>el.getClientRects().length).map(fn);
     return {
-      tabs:list('#mkWork .mk-tabs button',b=>b.dataset.tab),
+      tabs:list('#mkWork .mk-tabs button',b=>b.matches('.mk-fold')&&b.getAttribute('aria-label')?'fold-shortcuts':b.dataset.tab),
       labels:list('#mkWork .mk-categories button',b=>b.textContent.trim()),
       actions:list('#mkWork .mk-shortcuts button',b=>b.dataset.mkRoute||b.textContent.trim()),
       // Compare visible actions separately from the standalone brief switch.
-      header:list('#mkWork .mk-banner button:not(.mk-view)',b=>b.id==='wowQuickScan'?'quick-barcode':b.dataset.mkRoute||b.textContent.trim()),
+      header:list('#mkWork .mk-banner button:not(.mk-view)',b=>{
+        if(b.matches('.mk-fold-all')&&b.textContent.trim())return 'fold-all';
+        if(b.matches('.ac-edit')&&b.getAttribute('aria-label')?.trim())return 'arrange';
+        return b.id==='wowQuickScan'?'quick-barcode':b.dataset.mkRoute||b.textContent.trim();
+      }),
       dock:list('#wowHomeDock [data-wow-route]',b=>b.dataset.wowRoute),
       tone:getComputedStyle(document.documentElement).getPropertyValue('--mk-fill').trim()
     };
@@ -104,7 +108,15 @@ for(const [width,lang] of [[320,'ar'],[820,'fr'],[1366,'en']]){
         assert.ok(await scan.isVisible());
         assert.equal(await p.locator('#wowQuickScan').count(),0);
       }
-      const expected=accounting?{...actual,tone:'#181c3d',header:['select-invoice-type','select-client-type','quick-barcode']}:actual;
+      // Standalone accounting has explicit layout controls and a customer
+      // shortcut. Compare all shared items and their order, including the
+      // central create button. Never turn an unknown command into a match.
+      const expected=accounting?{
+        ...actual,tone:'#0f305c',
+        tabs:[...actual.tabs,'fold-shortcuts'],
+        header:['fold-all','arrange','select-invoice-type','select-client-type','quick-barcode'],
+        dock:actual.dock.flatMap(route=>route==='add-product'?['companies',route]:[route])
+      }:actual;
       assert.deepEqual(await surface(ref),expected);
       await view.click();
       assert.equal(await view.getAttribute('aria-expanded'),'false');

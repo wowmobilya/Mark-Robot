@@ -8,7 +8,8 @@
     'gallery','gallery-orders','my-orders','gallery-studio','package-labels','print-history']);
   const accounting=new Set([...common,'finance','cashboxes','reports','payroll','metals','manufacturing','workflows','add-product',
     'product-costs','cost-analysis','material-library','purchase-planner','purchase-followup','review-center',
-    'assistant','server-admin','package-labels','print-history','gallery-orders','quick-barcode']);
+    'assistant','server-admin','package-labels','print-history','gallery-orders','quick-barcode',
+    'select-client-type','select-invoice-type']);
   const names={
     showroom:['واو للمبيعات','WOW Sales','WOW Satış','WOW Ventes','WOW Продажи'],
     accounting:['واو للمحاسبة','WOW Accounting','WOW Muhasebe','WOW Comptabilité','WOW Бухгалтерия']

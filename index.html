@@ -6704,7 +6704,7 @@ button,.btn,.icon-btn,.nav-item,.tab-btn,.tg-opt,.pay-method-card{touch-action:m
 <script src="modules/platform/cloud/installation.js?v=818" defer></script><script src="modules/platform/offline/store.js?v=793" defer></script>
 <script src="modules/platform/offline/grant.js?v=779" defer></script>
 <script src="modules/platform/cloud/wow-cloud-client.js?v=820" defer></script>
-<script src="modules/platform/cloud/wow-cloud-sync.js?v=840" defer></script>
+<script src="modules/platform/cloud/wow-cloud-sync.js?v=841" defer></script>
 <link rel="stylesheet" href="wow-dialog.css?v=774">
 <script src="wow-dialog.js?v=631" defer></script>
 <script src="owner-invite.js?v=771" defer></script>
@@ -6733,11 +6733,11 @@ body:has(#page-cad.active) #mainContent{margin:0!important;padding:0!important;m
 #page-cad.active .wf-ops-body{padding:0}
 </style><template id="cad-runtime-scripts"><link rel="stylesheet" href="cad-workspace.css?v=614"><link rel="stylesheet" href="cad-photo-ui.css?v=441"><link rel="stylesheet" href="cad-vector-ui.css?v=326"><script src="cad-core.js?v=610" defer></script><script src="cad-recipe-core.js?v=271" defer></script><script src="cad-copy.js?v=591" defer></script><script src="cad-workspace.js?v=813" defer></script><script src="cad-cloud.js?v=272" defer></script></template><script src="cad-entry.js?v=813" defer></script><script src="mark-designer-entry.js?v=709" defer></script><script src="modules/cad/smart-studio-entry.js?v=709" defer></script>
 <script src="vendor/motion-15.0.2/dom-mini.js" defer></script><script src="ui-navigation-motion.js?v=840" defer></script>
-<script src="modules/business-apps/routes.js?v=785" defer></script>
+<script src="modules/business-apps/routes.js?v=841" defer></script>
 <script src="vendor/compute-scroll-into-view-4.0.0/compute.js?v=840" defer></script>
 <script src="ui-navigation.js?v=840" defer></script>
 <script src="bottomnav-fit.js?v=840" defer></script>
-<script src="context-nav.js?v=840" defer></script>
+<script src="context-nav.js?v=841" defer></script>
 <link rel="stylesheet" href="bottomnav-fit.css?v=786">
      <script src="ui-logo.js?v=4" defer></script>
 <script src="ui-settings.js?v=2" defer></script>
@@ -6940,7 +6940,9 @@ if(window.WFAndroidEdition?.management){
 <script src="modules/communications/whatsapp.js?v=738" defer></script>
 <script src="modules/communications/workspace.js?v=760" defer></script>
 <link rel="stylesheet" href="modules/communications/styles.css?v=1">
-<script src="modules/finance/entry.js?v=840" defer></script>
+<script src="modules/finance/bank-reconciliation.js?v=841" defer></script>
+<link rel="stylesheet" href="modules/finance/bank-reconciliation.css?v=841">
+<script src="modules/finance/entry.js?v=841" defer></script>
 <link rel="stylesheet" href="modules/finance/styles.css?v=834">
 <script src="modules/server/core.js?v=1" defer></script>
 <script src="modules/server/workspace.js?v=760" defer></script>
@@ -6987,9 +6989,9 @@ if(window.WFAndroidEdition?.management){
 <script src="barcode-workspace.js?v=833" defer></script>
 <script src="touch-keyboard.js?v=832" defer></script>
 <script src="developer-profile.js?v=764" defer></script>
-<script src="app-updates.js?v=840" defer data-release="840"></script>
+<script src="app-updates.js?v=841" defer data-release="841"></script>
 <link rel="stylesheet" href="release-notes.css?v=521">
-<script src="release-notes-browser.js?v=840" defer data-surface="main" data-release="840"></script>
+<script src="release-notes-browser.js?v=841" defer data-surface="main" data-release="841"></script>
 <link rel="stylesheet" href="currency-calculator.css?v=656">
 <link rel="stylesheet" href="business-ui.css?v=1">
 <link rel="stylesheet" href="smart-select.css?v=774">
@@ -7054,17 +7056,19 @@ if(window.WFAndroidEdition?.management){
 <link rel="stylesheet" href="procurement-followup.css?v=1">
 <link rel="stylesheet" href="review-center.css?v=1">
 <link rel="stylesheet" href="global-search.css?v=839">
-<link rel="stylesheet" href="modules/business-apps/apps.css?v=840">
-<link rel="stylesheet" href="modules/business-apps/navigation.css?v=840">
-<link rel="stylesheet" href="modules/business-apps/sections.css?v=840">
-<link rel="stylesheet" href="modules/business-apps/home-workspace.css?v=840">
+<link rel="stylesheet" href="modules/business-apps/apps.css?v=841">
+<link rel="stylesheet" href="modules/business-apps/navigation.css?v=841">
+<link rel="stylesheet" href="modules/business-apps/sections.css?v=842">
+<link rel="stylesheet" href="modules/business-apps/home-workspace.css?v=841">
+<script src="modules/business-apps/invoice-sync.js?v=841" defer></script>
+<link rel="stylesheet" href="modules/business-apps/invoice-sync.css?v=841">
 <link rel="stylesheet" href="modules/business-apps/accounting-charts.css?v=840">
 <link rel="stylesheet" href="modules/business-apps/brief-wide.css?v=840">
 <link rel="stylesheet" href="accounting-customize.css?v=840">
 <script src="modules/business-apps/ledger.js?v=839" defer></script>
 <script src="modules/business-apps/accounting-charts.js?v=840" defer></script>
-<script src="modules/business-apps/home.js?v=840" defer></script>
-<script src="modules/business-apps/sections.js?v=840" defer></script>
+<script src="modules/business-apps/home.js?v=841" defer></script>
+<script src="modules/business-apps/sections.js?v=841" defer></script>
 </head>
 <body>
 <section id="wfStartupCover" aria-labelledby="wfStartupTitle">
@@ -18822,6 +18826,11 @@ function renderInvList(){
       return value==null?'—':'<bdi dir="ltr">'+wfEsc(symOf(inv.currency||'USD')+WF_CURRENCY_NUMBER_FORMAT.format(value))+'</bdi>';
     };
     const status=wfInvoiceBalanceLabel(balance,captions);
+    const accountingCard=window.WFBusinessApp==='accounting';
+    const invoiceDate=inv.regDate||inv.orderDate||inv.date;
+    const stateGlyph=accountingCard ? (balance.future?'🗓️':({
+      paid:'✅',partial:'🌓',overdue:'⏰',due:'🧾',credit:'↩️',review:'🔎'
+    })[balance.state]||'') : '';
     const collectLabel=canCollect&&remaining>0&&!balance.future?captions.collect:captions.history;
     const barColor=pct>=100?'#38a169':pct>=60?'#c8a96e':'#e53e3e';
     const pctColor=pct>=100?'var(--green)':pct>=60?'var(--gold2)':'var(--red)';
@@ -18853,7 +18862,7 @@ function renderInvList(){
     const fallbackIcon=typeDefaultIcons[category]||'📄';
 
        return `
-    <div class="inv-card"${document.documentElement.dataset.markApp==='accounting'&&canCollect&&remaining>0&&!balance.future?' data-wow-invoice-action="collect"':''} data-invoice-id="${wfRecordAttribute(inv.id)}"${inv.archived?' style="opacity:.85"':''}
+    <div class="inv-card"${document.documentElement.dataset.markApp==='accounting'&&canCollect&&remaining>0&&!balance.future?' data-wow-invoice-action="collect"':''} data-invoice-id="${wfRecordAttribute(inv.id)}" data-invoice-id-kind="${typeof inv.id==='number'?'number':'string'}"${inv.archived?' style="opacity:.85"':''}
          onclick="toggleInvCard(event, this)">
 
           <!-- زر رجوع — يظهر فقط مع الأزرار -->
@@ -18876,7 +18885,8 @@ function renderInvList(){
             </div>
             <div class="inv-card-hdr-info">
               <div class="inv-card-num">${wfEsc(wfAccountingDisplayDigits(inv.invNo))} ${archivedBadgeHTML}</div>
-              <div class="inv-card-co" title="${wfEsc(inv.companyName||'—')}">${wfEsc(inv.companyName||'—')}</div>
+              <div class="inv-card-co" dir="auto" title="${wfEsc(inv.companyName||'—')}">${wfEsc(inv.companyName||'—')}</div>
+              ${accountingCard&&invoiceDate?`<span class="inv-card-date"><bdi>${wfEsc(wfAccountingDisplayDigits(invoiceDate))}</bdi></span>`: ''}
             </div>
             <div class="inv-card-hdr-amount">
               <div class="inv-card-total"><small>${t('pm_stat_total')}</small> ${invMoney(grand)}</div>
@@ -18923,7 +18933,7 @@ function renderInvList(){
           <div class="inv-card-pay wow-position" data-state="${balance.state}" data-wf-permission="payments.view">
             <div class="inv-card-pay-footer">
               <span>${captions.paid} <strong>${invMoney(totalPaid)}</strong></span>
-              <span><span class="wow-settlement-label">${wfEsc(status)}</span> <strong>${invMoney(balance.amountUSD)}</strong></span>
+              <span><span class="wow-settlement-label">${stateGlyph?`<span class="wf-invoice-state-glyph" aria-hidden="true">${stateGlyph}</span>`: ''}${wfEsc(status)}</span> <strong>${invMoney(balance.amountUSD)}</strong></span>
             </div>
             ${balance.future?`<small>${captions.future}</small>`:''}
           </div>`:`
@@ -19457,7 +19467,7 @@ function renderPayHistory(invId) {
       }
 
       return `
-      <div class="pay-item">
+      <div class="pay-item" data-payment-id="${wfRecordAttribute(p.id)}" data-payment-id-kind="${typeof p.id==='number'?'number':'string'}">
         <div class="pay-item-num">${i + 1}</div>
         <div style="font-size:20px;flex-shrink:0;">${rtIcon}</div>
         <div class="pay-item-info">

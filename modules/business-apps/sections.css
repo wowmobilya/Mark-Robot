@@ -297,10 +297,10 @@ html[data-mark-app=accounting] body #mainContent.main #page-invoices #invListCon
    --acct-action:var(--mk-fill);--acct-action-soft:var(--mk-tint);--acct-action-label:var(--mk-ink);
  }
  html[data-mark-app=accounting]:is([data-acct-chat-buttons],[data-mk-tone=management]) {
-   --acct-action:var(--acct-navy,#181c3d);--acct-action-label:#2c3156;--acct-action-soft:#eef0f8;
+   --acct-action:var(--acct-navy,#0f305c);--acct-action-label:var(--mk-ink,#244f86);--acct-action-soft:var(--mk-tint,#eaf1fa);
  }
  html[data-mark-app=accounting][data-theme=dark]:is([data-acct-chat-buttons],[data-mk-tone=management]) {
-   --acct-action-label:#c7cff9;--acct-action-soft:#282d4b;
+   --acct-action-label:var(--mk-ink,#c4deff);--acct-action-soft:var(--mk-tint,#223a55);
  }
  html[data-mark-app=accounting] body #mainContent.main {
    :is(#mkWork .mk-banner .mk-actions .mk-small:first-child,#page-products .wow-list-header .wow-create,#page-invoices .wow-list-header .wow-create,
@@ -2090,5 +2090,52 @@ html[data-mark-app=accounting][data-theme=dark] :is(.inv-card-pay.wow-position,#
  html[data-mark-app=accounting]:not([data-wf-motion=reduced],[data-wf-calm]) #invListContainer .wf-invoice-confirm,
  html[data-mark-app=accounting]:not([data-wf-motion=reduced],[data-wf-calm]) .wf-invoice-confirm #dmResponsibilityStep:not([hidden]) {
    animation:wow-record-open .12s ease-out;
+ }
+}
+
+/* Accounting lists share the page title. Keep the short empty-state instruction. */
+@media screen {
+ html:root[data-mark-app=accounting] body #mainContent.main
+ :is(#page-products,#page-companies,#page-invoices) > .wow-desk.wow-welcome .wow-copy > h2 {
+   display:none!important;
+ }
+ html:root[data-mark-app=accounting] body #mainContent.main #page-products > .wow-desk .wow-copy > h2 {
+   display:none!important;
+ }
+ html:root[data-mark-app=accounting] body #mainContent.main #page-invoices #invListContainer > .inv-card {
+   border-color:var(--acct-paper-line,var(--mk-line))!important;
+   border-radius:20px!important;
+   box-shadow:0 2px 5px #102b4908,0 7px 17px -12px #102b4933!important;
+   & .inv-card-hdr-info {min-inline-size:0!important}
+   & .inv-card-hdr-info .inv-card-co {
+     font-weight:650!important;
+     overflow-wrap:anywhere;
+   }
+   & .inv-card-hdr-info .inv-card-num {font-variant-numeric:tabular-nums}
+   & .inv-card-date {
+     color:var(--muted)!important;
+     font-size:.74rem;
+     font-variant-numeric:tabular-nums;
+     line-height:1.45;
+     overflow-wrap:anywhere;
+   }
+   & :is(.inv-card-total,.inv-card-pay-footer strong) {
+     font-variant-numeric:tabular-nums;
+     overflow-wrap:anywhere;
+   }
+   & .wow-settlement-label {
+     display:inline-flex;
+     align-items:center;
+     gap:.25em;
+     border-radius:8px!important;
+   }
+   & .wf-invoice-state-glyph {font-size:.86em;flex:none}
+   & :is(.inv-card-actions,.wow-invoice-tools,.wow-invoice-detail) button:enabled {
+     min-block-size:44px;
+     touch-action:manipulation;
+   }
+   & :is(.inv-card-actions,.wow-invoice-tools,.wow-invoice-detail) button:focus-visible {
+     outline:2px solid var(--mk-ink);outline-offset:2px;
+   }
  }
 }

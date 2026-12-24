@@ -1,0 +1,126 @@
+html[data-mark-app="accounting"] .wf-fin-bank-dialog {
+  inline-size: min(48rem, calc(100% - 1.5rem));
+}
+
+.wf-bank-review {
+  display: grid;
+  gap: .75rem;
+  padding: .875rem clamp(.75rem, 3vw, 1rem) 1rem;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.wf-bank-review p {
+  margin: 0;
+}
+
+.wf-bank-note,
+.wf-bank-feedback {
+  color: var(--muted, var(--text2));
+}
+
+.wf-bank-note {
+  background: var(--mk-tint, var(--card));
+  border-radius: .75rem;
+  padding: .625rem .75rem;
+}
+
+.wf-bank-form,
+.wf-bank-fields {
+  display: grid;
+  gap: .75rem;
+}
+
+.wf-bank-fields {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.wf-bank-fields label {
+  display: grid;
+  align-content: start;
+  min-inline-size: 0;
+  gap: .3rem;
+}
+
+.wf-bank-form :is(select, input, button),
+.wf-bank-results > button {
+  min-inline-size: 0;
+  min-block-size: 44px;
+  max-inline-size: 100%;
+}
+
+.wf-bank-form > button {
+  justify-self: start;
+}
+
+.wf-bank-summary,
+.wf-bank-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.wf-bank-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .4rem;
+  margin-block-end: .625rem;
+}
+
+.wf-bank-summary > li {
+  background: var(--mk-tint, var(--card));
+  padding: .3rem .55rem;
+  border-radius: .6rem;
+}
+
+.wf-bank-rows {
+  display: grid;
+  gap: .5rem;
+}
+
+.wf-bank-record {
+  display: grid;
+  gap: .3rem;
+  padding: .625rem .75rem;
+  border: 1px solid var(--mk-line, var(--border));
+  border-radius: .75rem;
+  background: var(--card);
+}
+
+.wf-bank-record-head {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: baseline;
+  gap: .5rem;
+}
+
+.wf-bank-amount,
+.wf-bank-record-head bdi {
+  font-variant-numeric: tabular-nums;
+}
+
+.wf-bank-state {
+  color: var(--mk-ink, var(--text));
+}
+
+.wf-bank-record summary {
+  cursor: pointer;
+  padding-block: .625rem;
+  min-block-size: 44px;
+}
+
+.wf-bank-results > button {
+  margin-block-start: .625rem;
+}
+
+@media (max-width: 540px) {
+  .wf-bank-fields,
+  .wf-bank-record-head {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .wf-bank-fields label:is(:first-child, :last-child),
+  .wf-bank-state {
+    grid-column: 1 / -1;
+  }
+}

@@ -22,7 +22,16 @@ test('HTML and offline shell reference the same current assets',()=>{
   const html=htmlAssets.filter(asset=>asset.split('?')[0]===file),cached=cachedAssets.filter(asset=>asset.split('?')[0]===file);
   assert.equal(html.length,1,file+' must load exactly once in HTML');
   assert.match(html[0],/\?v=\d+$/,'the current asset must have an explicit cache version');
-  assert.deepEqual(cached,html,file+' must have exactly the same current version in HTML and the offline cache');
+  // The platform also uses the shared stylesheet, independently versioned.
+  // Require every HTML reference and reject unrelated or duplicate cache keys.
+  const required=new Set(html);
+  if(file==='ui-identity.css'){
+   const platform=[...read('platform/index.html').matchAll(/<link\b[^>]*\bhref=["']\.\.\/(ui-identity\.css[^"']*)["']/g)].map(m=>m[1]);
+   assert.equal(platform.length,1,'the platform must load one shared identity stylesheet');
+   assert.match(platform[0],/\?v=\d+$/,'the platform must pin its stylesheet version');
+   required.add(platform[0]);
+  }
+  assert.deepEqual(cached.sort(),[...required].sort(),file+' must match the exact versions used by the entry points');
  }
 });
 test('dashboard scroll progress uses the primary color and reduced motion',()=>{

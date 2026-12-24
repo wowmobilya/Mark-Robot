@@ -77,6 +77,11 @@ for(const engine of [chromium,webkit])test('Accounting · stable dock, arc, acti
   await page.locator('.mk-activity-sheet').waitFor({state:'detached'});
   await page.evaluate(()=>window.scrollTo({top:640,behavior:'instant'}));await settle(page);
   const card=await page.locator('#mkWork .mk-reel').elementHandle();
+  await page.evaluate(()=>{
+    window.arcRewrites=0;
+    const observer=new MutationObserver(changes=>arcRewrites+=changes.length);
+    observer.observe(document.getElementById('wowQuickCreate'),{childList:true,subtree:true});
+  });
   await dock.locator('[data-wow-route=invoices]').tap();
   await page.locator('#page-invoices.active').waitFor();
   // In adjustResize both visualViewport and innerHeight are reduced. Cover
@@ -101,6 +106,14 @@ for(const engine of [chromium,webkit])test('Accounting · stable dock, arc, acti
   await page.evaluate(()=>history.back());
   await page.waitForFunction(()=>getCurrentPage()==='dashboard'&&Math.abs(scrollY-640)<2);
   await settle(page);
+  await page.evaluate(()=>new Promise(resolve=>{
+    if(window.requestIdleCallback)requestIdleCallback(()=>resolve(),{timeout:800});
+    else resolve();
+  }));
+  assert.equal(await page.evaluate(()=>arcRewrites),0,'no hidden arc rewrites during list navigation or Back');
+  await add.tap();
+  await dialog.locator('[data-quick-action="select-invoice-type"]').waitFor();
+  await page.keyboard.press('Escape');await dialog.waitFor({state:'hidden'});await settle(page);
   assert.ok(await card.evaluate(el=>el===document.querySelector('#mkWork .mk-reel')),
     'Back from an unchanged list keeps the current dashboard intact');
   await dock.locator('[data-wow-route=invoices]').tap();

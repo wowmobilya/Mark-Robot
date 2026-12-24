@@ -278,6 +278,7 @@ for(const scenario of ['normal','lost','accounting UI'])test('offline invoice af
     return queued.batchId;
   },invoice);
   await writer.waitForFunction(()=>engine.getSnapshot().pending===1);
+  assert.equal(await writer.evaluate(async id=>(await engine.recordStatuses('invoices',[id])).get(id),invoice.id),'local');
   await writer.close();
   const reopened=await open(primary,'owner',true);
   writer=reopened.page;
@@ -315,6 +316,7 @@ for(const scenario of ['normal','lost','accounting UI'])test('offline invoice af
     assert.deepEqual(rows,[{revision:1,ref:invoice.invNo}]);
     assert.deepEqual(await sql('select batch_id from wow_batches'),[{batch_id:batch}]);
     assert.equal(await writer.evaluate(async()=>(await readStore(WFCloudSync.STORES[0]))[0]?.batchId),batch);
+    assert.notEqual(await writer.evaluate(async id=>(await engine.recordStatuses('invoices',[id])).get(id),invoice.id),'synced');
     // Reconcile against the SQL receipt first. Retry only the same durable batch.
     assert.equal(commits,1);assert.equal(replayed,0);
     drop.resolve();
@@ -325,6 +327,12 @@ for(const scenario of ['normal','lost','accounting UI'])test('offline invoice af
   await writer.waitForFunction(()=>engine.getSnapshot().pending===0);
   const final=await writer.evaluate(()=>engine.getSnapshot().pending);
   assert.equal(final,0);
+  assert.equal(await writer.evaluate(async id=>(await engine.recordStatuses('invoices',[id])).get(id),invoice.id),'synced');
+  if(fullUI){
+    const badge=writer.locator('#invListContainer .wf-invoice-sync[data-sync-state=synced]');
+    await badge.waitFor();
+    assert.match(await badge.textContent(),/تمّت المزامنة|Synced|Eşitlendi|Synchronisée|Синхронизировано/);
+  }
   await reader.evaluate(()=>engine.syncNow());
   const visible=await reader.evaluate(()=>readStore('invoices'));
   assert.equal(visible.length,1);
