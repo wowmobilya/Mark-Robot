@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markaccounting",
-  "versionName": "1.0.132",
-  "versionCode": 133,
-  "sha256": "107f76222fc26aa95f4ac338fd2a4c95676202f77615ffc940bd7e6ce4371bd9",
-  "size": 99458340,
-  "url": "/business-updates/releases/mark-accounting-133.apk",
+  "versionName": "1.0.133",
+  "versionCode": 134,
+  "sha256": "6cd49850f961bfbb4ee980cba61158bf57916764115405ed19b622fdeb728b6f",
+  "size": 99457804,
+  "url": "/business-updates/releases/mark-accounting-134.apk",
   "channel": "test",
   "notes": {
-    "en": "The menu, quick actions and return from invoices respond more promptly. Resume your session at the same place and protect drafts. Online saves start syncing after local commit and show server confirmation after acceptance. Swipe cash balances by currency, open cleaner customer cards and account statements, and switch between the three dashboard summaries beneath the aligned menu and bell.",
-    "ar": "استجابة أسرع للقائمة والإضافة السريعة والرجوع من الفواتير. استأنف الجلسة من موضعها مع حماية المسودات. تبدأ مزامنة الحفظ المتصل بعد اعتماده محلياً، ويظهر تأكيد السيرفر بعد قبوله. اسحب بين أرصدة الصناديق حسب العملة، وتصفّح بطاقات العملاء وكشف الحساب بتوزيع أوضح، وبدّل بين تبويبات الملخص الثلاثة تحت ترويسة منسّقة لزر القائمة والجرس.",
-    "tr": "Yan menü, hızlı ekleme ve faturalardan dönüş daha hızlı tepki verir. Oturuma kaldığınız yerden devam edin; taslaklar korunur. Çevrimiçi kayıtlar yerel kayıttan sonra eşitlenmeye başlar ve sunucu onayı kabulden sonra görünür. Kasa bakiyelerini para birimine göre kaydırın, sade müşteri kartları ve hesap ekstrelerini açın, hizalanmış menü ve zilin altındaki üç özet sekmesi arasında geçiş yapın.",
-    "fr": "Le menu, les actions rapides et le retour des factures réagissent plus vite. Reprenez votre session au même endroit avec protection des brouillons. En ligne, la synchronisation démarre après la sauvegarde locale et la confirmation s’affiche après acceptation par le serveur. Faites défiler les soldes par devise, consultez des fiches clients et des relevés plus lisibles, et passez d’un des trois résumés du tableau de bord à l’autre.",
-    "ru": "Меню, быстрые действия и возврат из счетов реагируют быстрее. Сеанс сохраняет позицию, черновики защищены. При подключении синхронизация начинается после локального сохранения, а подтверждение появляется после ответа сервера. Листайте остатки касс по валютам, открывайте обновлённые карточки клиентов и выписки, переключайте три сводки на главном экране."
+    "en": "Quick Add opens faster in the Android Accounting app. The update keeps the sidebar stable, preserves drafts on return, and confirms saves when the server accepts them.",
+    "ar": "تفتح الإضافة السريعة باستجابة أفضل في تطبيق المحاسبة على أندرويد. يحافظ التحديث على ثبات القائمة والمسودات عند الرجوع، ويعرض تأكيد المزامنة بعد قبول السيرفر للحفظ.",
+    "tr": "Android Muhasebe uygulamasında Hızlı Ekle daha hızlı açılır. Yan menü sabit kalır, geri dönüşte taslaklar korunur ve sunucu kaydı kabul edince eşitleme onayı gösterilir.",
+    "fr": "L’ajout express s’ouvre plus rapidement dans l’application de comptabilité Android. Le menu reste stable, les brouillons sont protégés au retour et la synchronisation est confirmée après acceptation par le serveur.",
+    "ru": "Панель быстрого добавления открывается быстрее в приложении бухгалтерии для Android. Боковое меню стабильно, черновики сохраняются при возврате, а синхронизация подтверждается после принятия записи сервером."
   }
 }

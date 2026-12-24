@@ -198,9 +198,23 @@ function compact(html, read, files, generated, release, chat) {
     });
 }
 
+// Accounting cannot open the Management owner application cards. Leaving
+// these selectors in its CSS makes dialog/ARIA changes invalidate owner layout.
+const managementOwnerSelectors=new Set([
+  'html[data-owner-view=apps] #mkWork .wf-owner-bar:has(strong[aria-expanded=true])',
+  'html[data-owner-view=apps] #mkWork .wf-owner-brand:has(strong[aria-expanded=true])',
+  'html[data-wow-edition=management][data-owner-view=apps] #page-dashboard #mkWork .wf-owner-bar:has(strong[aria-expanded=true])',
+  'html[data-wow-edition=management][data-owner-view=apps] #mkWork .wf-owner-bar:has(strong[aria-expanded=true])::before'
+]);
+function accountingManagementStyles(bytes){
+  const rules=/^[\t ]*(html\[data-(?:owner-view|wow-edition)[^\r\n{]*)\{[^{}]*\}/gm;
+  return Buffer.from(bytes.toString('utf8').replace(rules,
+    (rule,selector)=>managementOwnerSelectors.has(selector.trim())?'':rule));
+}
+
 // APK assets only. Do not mirror the project tree, a WebView cache or a logged-in session.
-export function buildBusinessStartup(root, chat=false, lazy=new Map(), management=false) {
-  if(chat&&management)throw Error("Choose one signed workspace");
+export function buildBusinessStartup(root, chat=false, lazy=new Map(), management=false, accounting=false) {
+  if(Number(chat)+Number(management)+Number(accounting)>1)throw Error("Choose one signed workspace");
   const native=chat||management;
 
   let html=fs.readFileSync(path.join(root,'index.html'),'utf8');
@@ -257,7 +271,7 @@ export function buildBusinessStartup(root, chat=false, lazy=new Map(), managemen
     if(!fs.realpathSync(p).startsWith(fs.realpathSync(root)+path.sep))throw Error('Outside application root');
     const bytes=fs.readFileSync(p);
     if (!bytes.length || /-----BEGIN (?:RSA |EC )?PRIVATE KEY-----|sb_secret_[a-zA-Z0-9_-]/.test(bytes.toString('latin1'))) throw Error('Invalid public asset '+file);
-    return bytes;
+    return accounting&&file==='management/dashboard.css'?accountingManagementStyles(bytes):bytes;
   }
   // Modules loaded after permission checks, rather than in the initial HTML.
   const secondary=['cashboxes.mjs?v=843','modules/finance/workspace.js?v=841',
@@ -367,9 +381,10 @@ if (process.argv[1] && fs.realpathSync(process.argv[1])===fs.realpathSync(fileUR
   const root=process.env.WOW_BUSINESS_PUBLIC_ROOT||path.resolve(path.dirname(process.argv[1]),'..');
   const chat=process.argv[3]==='chat';
   const management=process.argv[3]==='management';
+  const accounting=process.argv[3]==='accounting';
   const out=chat||management?path.resolve(process.argv[2],'wow-workspace.pack'):path.resolve(process.argv[2],'flutter_assets','wow-business.pack');
   const lazy=new Map();
-  const pack=buildBusinessStartup(root,chat,lazy,management);
+  const pack=buildBusinessStartup(root,chat,lazy,management,accounting);
   if(!chat&&!management){
     const dir=path.join(path.dirname(out),'wow-static');
     fs.mkdirSync(dir,{recursive:true});

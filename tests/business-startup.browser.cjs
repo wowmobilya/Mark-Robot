@@ -58,6 +58,28 @@ async function startup(){
     return {contentType,body:pack.subarray(base+offset,base+offset+length)};
   };
 }
+test('only the Accounting APK omits Management owner-bar selectors',async()=>{
+  const root=path.resolve(__dirname,'..');
+  const {buildBusinessStartup}=await import('../scripts/build-business-startup.mjs');
+  const selector='.wf-owner-bar:has(strong[aria-expanded=true])';
+  const original=fs.readFileSync(path.join(root,'management/dashboard.css'),'utf8');
+  const generic=await startup();
+  const regular=indexedWorkspace(generic);
+  assert.equal(regular.includes(selector),original.includes(selector));
+  const bytes=buildBusinessStartup(root,false,new Map(),false,true);
+  const base=4+bytes.readUInt32BE();
+  const index=JSON.parse(bytes.subarray(4,base));
+  const key=Object.keys(index).find(url=>url.startsWith('/__wow_business__/workspace-'));
+  const [,offset,length]=index[key];
+  const accounting=bytes.subarray(base+offset,base+offset+length).toString();
+  assert.ok(!accounting.includes(selector));
+  assert.ok(accounting.includes('#wfSubscriptionDialog'));
+  assert.ok(accounting.includes('data-wf-group-open'));
+  function indexedWorkspace(read){
+    const release=fs.readFileSync(path.join(root,'index.html'),'utf8').match(/data-release="(\d+)"/)[1];
+    return read('/__wow_business__/workspace-'+release+'.js').body.toString();
+  }
+});
 for(const [app,engine] of [['accounting',chromium],['showroom',webkit]]){
   test(app+' accepts input and retry before workspace scripts finish, then keeps the original form',async t=>{
     const get=await startup();

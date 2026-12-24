@@ -23,6 +23,7 @@ val wowAssets = layout.buildDirectory.dir("generated/wowStartup")
 val assembleWowStartup = tasks.register<Exec>("assembleWowStartup") {
     val script = project.file("../../../scripts/build-business-startup.mjs")
     commandLine("node", script.absolutePath, wowAssets.get().asFile.absolutePath)
+    if (rootProject.projectDir.parentFile.name == "markaccounting") args("accounting")
     outputs.dir(wowAssets)
     outputs.upToDateWhen { false }
 }
