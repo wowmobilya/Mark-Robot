@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markaccounting",
-  "versionName": "1.0.117",
-  "versionCode": 118,
-  "sha256": "40f179f1ae6d9107e2754c4700dd500c603eae0bbae876ff59dadeea070b9af6",
-  "size": 99248546,
-  "url": "/business-updates/releases/mark-accounting-118.apk",
+  "versionName": "1.0.118",
+  "versionCode": 119,
+  "sha256": "994a78726e3d0c5e9beb7a01c124f79d54b10f4e509480ddd147e5a2740614cc",
+  "size": 99254774,
+  "url": "/business-updates/releases/mark-accounting-119.apk",
   "channel": "test",
   "notes": {
-    "en": "Account cards and transaction history with money in, money out and the person who recorded each entry when available. Personal dashboard layouts, smarter Back, clearer photos and smoother invoice lists.",
-    "ar": "بطاقات الحسابات وسجل الوارد والصادر مع اسم من سجّل الحركة عند توفره. ترتيب شخصي للرئيسية، ورجوع ذكي، وصور أوضح وتنقّل أسلس في الفواتير.",
-    "tr": "Hesap kartları ve işlem geçmişinde girişler, çıkışlar ve varsa kaydı yapan kişi. Kişisel ana ekran düzeni, akıllı geri dönüş, daha net görseller ve akıcı fatura listeleri.",
-    "fr": "Cartes de comptes et historique des entrées et sorties avec le nom de la personne qui a saisi chaque opération, si disponible. Accueil personnalisable, retour intelligent et navigation plus fluide.",
-    "ru": "Карточки счетов и история поступлений и расходов с именем автора операции, если оно доступно. Личная настройка главной страницы, умный возврат и плавная прокрутка счетов."
+    "en": "Clearer account and invoice cards, touch feedback on buttons and filters, and smoother menus, forms and dialogs. Reduced motion is respected.",
+    "ar": "بطاقات أوضح للحسابات والفواتير، واستجابة مرئية للمس الأزرار واختيار الفلاتر، وحركة أخف للقوائم والحقول والنوافذ مع دعم تقليل الحركة.",
+    "tr": "Hesap ve fatura kartları daha net. Düğmeler ve filtreler dokunmaya görsel yanıt verir. Menüler, formlar ve pencereler daha akıcı ve hareketi azaltma ayarına uyumlu.",
+    "fr": "Cartes de comptes et de factures plus claires, retour tactile visuel sur les boutons et filtres et transitions plus fluides. Le réglage de réduction des animations est respecté.",
+    "ru": "Карточки счетов и накладных стали нагляднее. Кнопки и фильтры откликаются на касание, меню и окна открываются плавнее. Поддерживается уменьшение движения."
   }
 }

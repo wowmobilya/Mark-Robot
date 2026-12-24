@@ -196,3 +196,124 @@
   }
   if(doc.readyState==='loading')doc.addEventListener('DOMContentLoaded',mount,{once:true});else mount();
 })();
+
+
+/* Accounting interaction layer. Original adaptations of Ripple Pad, Leaf Tabs,
+   Step Track and Snap Grid from https://guanmo-ai.github.io/ui-moments/.
+   No part of navigation, validation or saving depends on an animation. */
+;(() => {
+  'use strict';
+  if (window.WFBusinessApp !== 'accounting' || !window.document) return;
+  const doc = document, html = doc.documentElement;
+  const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+  const light = navigator.deviceMemory <= 4 || navigator.hardwareConcurrency <= 4;
+  const blocked = '[inert],[aria-busy=true],[aria-disabled=true],:disabled,[hidden]';
+  const item = '.co-stat-pill,.wow-status-bar [data-wow-status]';
+  const allowed = () => !doc.hidden && !reduce?.matches &&
+    !html.matches('[data-wf-motion=reduced],[data-wf-calm]');
+  // Buttons keep native Tab, Space and Enter. Arrows only move focus along the
+  // visible filter row. The direction follows the row, not the device locale.
+  doc.addEventListener('keydown', event => {
+    if (event.defaultPrevented || event.isComposing || event.ctrlKey || event.metaKey ||
+        event.altKey || event.shiftKey || !['ArrowLeft','ArrowRight','Home','End'].includes(event.key)) return;
+    const current = event.target.closest?.(item);
+    if (!current || current.closest(blocked) || !current.closest('.page.active')) return;
+    const bar = current.parentElement;
+    const options = [...bar.children].filter(el => el.matches(item) && !el.matches(blocked) && el.getClientRects().length);
+    const index = options.indexOf(current);
+    if (index < 0 || options.length < 2) return;
+    const step = (event.key === 'ArrowRight') !== (getComputedStyle(bar).direction === 'rtl') ? 1 : -1;
+    const target = event.key === 'Home' ? options[0] : event.key === 'End' ? options.at(-1) :
+      options[(index + step + options.length) % options.length];
+    event.preventDefault();
+    target.focus({preventScroll:true});
+    if (doc.activeElement !== target) return;
+    const edge = bar.getBoundingClientRect(), box = target.getBoundingClientRect();
+    if (box.left < edge.left) bar.scrollLeft += box.left - edge.left;
+    else if (box.right > edge.right) bar.scrollLeft += box.right - edge.right;
+    if (box.top < edge.top) bar.scrollTop += box.top - edge.top;
+    else if (box.bottom > edge.bottom) bar.scrollTop += box.bottom - edge.bottom;
+  });
+  if (!window.Element?.prototype?.animate || !reduce) return;
+  let frame = 0, layer, playing, last = -Infinity;
+  const ease = 'cubic-bezier(.22,.78,.24,1)';
+  function stop() {
+    if (frame) cancelAnimationFrame(frame);
+    frame = 0;
+    const old = playing;
+    playing = null;
+    if (old) { old.onfinish = old.oncancel = null; old.cancel(); }
+    layer?.remove();
+    layer = null;
+  }
+  function paint(el, frames, id, duration) {
+    try {
+      playing = el.animate(frames, {id:'wowMoment'+id,duration,easing:ease});
+      playing.onfinish = playing.oncancel = stop;
+    } catch { stop(); }
+  }
+  function sheet(type, left, top, width, height) {
+    const el = layer = doc.createElement('span');
+    el.setAttribute('data-wow-moment',type);
+    el.setAttribute('aria-hidden','true');
+    Object.assign(el.style,{left:left+'px',top:top+'px',width:width+'px',height:height+'px'});
+    doc.body.append(el);
+    return el;
+  }
+  // A single, short-lived accent follows the committed selection. Read the old
+  // geometry before the app updates. All other reads wait for the next frame.
+  doc.addEventListener('click', event => {
+    if (!event.isTrusted || !allowed() || event.button !== 0) return;
+    const target = event.target.closest?.(item+',.wf-home-drag-handle,button,.btn,[role=button],.sct-back-btn');
+    if (!target || target.closest(blocked+',dialog,[data-wf-own-press],.wf-home-visibility-target,[draggable=true]')) return;
+    const tab = target.matches(item);
+    const tile = target.closest('.wf-home-section-tile');
+    const chosen = tile && target.matches('.wf-home-drag-handle') ?
+      tile.parentElement.querySelector('.is-selected .wf-home-section-name') : null;
+    const previous = tab ? target.parentElement.querySelector('[aria-pressed=true]') : null;
+    const now = performance.now(), rapid = now - last < (light ? 235 : 125);
+    last = now;
+    stop();
+    if (rapid && !chosen || tab && previous === target) return;
+    const before = previous?.getBoundingClientRect() || chosen?.getBoundingClientRect();
+    if (!tab && !chosen && (light || !event.detail || target.closest('#wfHomeCustomizer,#sidebar,#toastBox,.modal-ov,#deliverModal,.wf-chat-camera, #page-quick-barcode video'))) return;
+    const {clientX:x,clientY:y} = event;
+    frame = requestAnimationFrame(() => {
+      frame = 0;
+      if (!allowed() || performance.now()-now > 100 || !target.isConnected || target.closest(blocked)) return;
+      if (chosen && before && chosen.isConnected) {
+        const after = chosen.getBoundingClientRect(), shift = Math.max(-12,Math.min(12,before.top-after.top));
+        if (after.width && Math.abs(shift)>1) paint(chosen,[{translate:'0 '+shift+'px',opacity:.65},{translate:'0 0',opacity:1}],'Snap',145);
+        return;
+      }
+      const box = target.getBoundingClientRect();
+      if (!box.width || !box.height || box.top >= innerHeight || box.bottom <= 0) return;
+      if (tab) {
+        if (!target.matches('[aria-pressed=true]')) return;
+        const width = Math.min(38,box.width*.52), mid = box.left+box.width/2;
+        const delta = before && Math.abs(before.top-box.top)<10 ? before.left+before.width/2-mid : 0;
+        const travel = Math.max(-42,Math.min(42,delta));
+        const line = sheet('leaf',mid-width/2,box.bottom-4,width,2);
+        line.style.backgroundColor = getComputedStyle(target).color;
+        paint(line,[{transform:'translateX('+travel+'px) scaleX(.3)',opacity:.18},
+          {transform:'translateX(0) scaleX(1)',opacity:.76,offset:.65},{opacity:0,transform:'scaleX(.8)'}],'Leaf',190);
+      } else if (x>=box.left && x<=box.right && y>=box.top && y<=box.bottom &&
+                 target.contains(doc.elementFromPoint(x,y))) {
+        const size = Math.min(40,box.width-4,box.height-4);
+        if (size < 14) return;
+        const cx = Math.min(box.right-size-2,Math.max(box.left+2,x-size/2));
+        const cy = Math.min(box.bottom-size-2,Math.max(box.top+2,y-size/2));
+        const color = getComputedStyle(target).color;
+        const dot = sheet('ripple',cx,cy,size,size);
+        dot.style.backgroundColor = color;
+        paint(dot,[{transform:'scale(.24)',opacity:.16},{transform:'scale(.95)',opacity:0}],'Ink',165);
+      }
+    });
+  },{capture:true,passive:true});
+  const clear = () => { if (frame || playing || layer) stop(); };
+  for (const name of ['pointerdown','pointercancel','scroll','visibilitychange']) doc.addEventListener(name,clear,{capture:true,passive:true});
+  for (const name of ['resize','pagehide','popstate','wf-account-access-change']) window.addEventListener(name,clear,{passive:true});
+  reduce.addEventListener?.('change',clear);
+  new MutationObserver(clear).observe(html,{attributes:true,attributeFilter:['data-wf-calm','data-wf-motion']});
+})();
+

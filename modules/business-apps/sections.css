@@ -1262,3 +1262,298 @@ html[data-mark-app=accounting] body #mainContent.main #page-invoices #invListCon
 }
 
 
+
+/* Original Accounting CSS inspired by UI Moments (https://guanmo-ai.github.io/ui-moments/).
+   The value, click target and focus ring are independent of every motion cue. */
+@media screen {
+  html[data-mark-app=accounting] .toggle-switch .toggle-slider,
+  html[data-mark-app=accounting] .toggle-switch .toggle-slider::before {
+    transition:none;
+  }
+  html[data-mark-app=accounting] .toggle-switch input:focus-visible + .toggle-slider {
+    outline:2px solid var(--wow-accent,currentColor);outline-offset:3px;
+  }
+  html[data-mark-app=accounting] body #toastBox .toast {animation:none}
+  html[data-mark-app=accounting]:is([data-wf-calm],[data-wf-motion=reduced]) .wow-record-note > summary::after {transition:none}
+}
+@media screen and (prefers-reduced-motion:no-preference) {
+  @keyframes wowMomentNote {
+    from {opacity:.5;translate:0 -4px}
+    to {opacity:1;translate:0 0}
+  }
+  @keyframes wowMomentCheck {
+    from {scale:.74;opacity:.64}
+    68% {scale:1.08}
+    to {scale:1;opacity:1}
+  }
+  html[data-mark-app=accounting]:not([data-wf-motion=reduced],[data-wf-calm]) body {
+    /* Toast + Accordion. Keep the dismiss control and the summary stationary. */
+    #toastBox .toast > [data-wf-toast-copy]:not([tabindex]),
+    #mainContent details.wow-record-note[open] > :not(summary),
+    #poCurrencyPanel[open] > #poCurrencyHint,
+    /* Field Status. Present existing guidance only when it has a message. */
+    #mainContent .wow-contact-tip:not(:empty) {
+      animation:wowMomentNote 145ms cubic-bezier(.2,.74,.2,1);
+    }
+    /* Ink Switch. Animate only the track and the thumb's existing transform. */
+    .toggle-switch .toggle-slider {transition:background-color 120ms ease-out}
+    .toggle-switch .toggle-slider::before {transition:transform 165ms cubic-bezier(.26,.78,.28,1.14)}
+    /* Stroke Checklist. The original checked state and native input remain authoritative. */
+    #page-payroll .wf-fin-pay-check:checked::before,
+    #printOptionsModal .print-opt-item:has(> input:checked:focus) .wf-po-icon > svg {
+      animation:wowMomentCheck 155ms ease-out;
+    }
+    :is(#wfHomeCustomizer .wf-home-visibility-target,#printOptionsModal .print-opt-item,.wf-fin-reward-choice) > input[type=checkbox]:enabled {
+      transition:opacity 105ms ease-out;
+    }
+    :is(#wfHomeCustomizer .wf-home-visibility-target,#printOptionsModal .print-opt-item,.wf-fin-reward-choice):active > input[type=checkbox]:enabled {
+      opacity:.78;transition-duration:45ms;
+    }
+    /* Plan Picker. Springs on the language flag and price label follow real selection. */
+    #printOptionsModal .print-lang-btn[aria-pressed=true] .wf14-pl-flag > img,
+    .wow-basket-sheet fieldset button[aria-pressed=true] > strong {
+      animation:wowMomentCheck 145ms ease-out;
+    }
+    /* Give focus to the caption without translating the editing surface. */
+    :is(.fg > .fl > span:not(.wf-ui-icon,.req,[role=button],[tabindex]),.wf-fin-field:not(.wf-fin-reward-choice) > span:first-child) {
+      transition:translate 130ms ease-out;
+    }
+    :is(.fg:focus-within > .fl > span:not(.wf-ui-icon,.req,[role=button],[tabindex]),.wf-fin-field:focus-within:not(.wf-fin-reward-choice) > span:first-child) {
+      translate:0 -2px;
+    }
+    /* Odometer Stepper. Only the displayed quantity follows pressure, never the plus/minus keys. */
+    :is(#qblQtyNum,.qbl-cart-qty-num,.wf-cart-quantity > output) {
+      transition:translate 120ms ease-out;
+    }
+    button:enabled:active + :is(#qblQtyNum,.qbl-cart-qty-num,.wf-cart-quantity > output) {
+      translate:0 3px;transition-duration:48ms;
+    }
+    :is(#qblQtyNum,.qbl-cart-qty-num,.wf-cart-quantity > output):has(+ button:enabled:active) {
+      translate:0 -3px;transition-duration:48ms;
+    }
+  }
+}
+/* Accounting card details. Original CSS inspired by Guanmo UI Moments
+   (https://guanmo-ai.github.io/ui-moments/). Fixed targets, no animated values. */
+@media screen and (forced-colors:none) {
+  html[data-mark-app=accounting] body #mainContent.main {
+    /* Metric tiles: an understated arc on the leading tile echoes the account face.
+       Use a decorative glyph for Magnet Grid feedback; amounts never move. */
+    :is(#page-dashboard #mkWork.mk-board .mk-launch,#page-finance #mkFinance) .mk-kpis:has(>button.mk-metric)
+      >button.mk-metric:nth-of-type(n):first-of-type:not(:active) {
+      --wow-moment-end:0%;
+      &:dir(ltr){--wow-moment-end:100%}
+      background:
+        radial-gradient(circle at var(--wow-moment-end) 100%,transparent 33px,#ffffff20 34px,transparent 35px 43px,#ffffff1a 44px,transparent 45px),
+        linear-gradient(128deg,var(--mk-fill),var(--wow-deep))!important;
+    }
+    /* Plan Picker: only the invoked shortcut gets the filled icon well. */
+    :is(#page-dashboard #mkWork.mk-board .mk-launch,#page-finance #mkFinance) .mk-tools button.mk-action:not(:disabled,[aria-disabled=true]):is(:active,:focus-visible,[data-wf-pressed]) > .mk-glyph {
+      background:var(--mk-fill)!important;color:var(--mk-on-fill,#fff)!important;
+    }
+    /* Coin chip with a recessed rim. No change to the account's line box. */
+    .wow-bank-card .wow-bank-open .wow-bank-value small {
+      background:#ffffff16;border-radius:5px;
+      box-shadow:0 0 0 3px #ffffff16,0 0 0 4px #ffffff40;
+    }
+    .wow-bank-card .wow-bank-open:active {transform:none}
+    /* Accordion: keep the currently open entry attached to its details. */
+    .wow-bank-journal .wow-bank-entry[open] {
+      --wow-moment-rail:3px;
+      &:dir(rtl){--wow-moment-rail:-3px}
+      background:color-mix(in srgb,var(--bank-action) 5%,var(--bank-paper));
+      box-shadow:inset var(--wow-moment-rail) 0 var(--bank-action);
+    }
+    /* Paper Fold: a short, perforated docket edge beside the number. */
+    #page-dashboard #dashRecentInv >button.inv-hist .ih-num {
+      background-image:repeating-linear-gradient(to bottom,var(--mk-nav-line) 0 3px,transparent 3px 6px)!important;
+      background-size:2px 100%!important;background-repeat:no-repeat!important;background-position:left!important;
+      &:dir(ltr){background-position:right!important}
+    }
+    /* Keep a cue on the amount that still needs attention. The existing
+       labels, permissions and settlement state remain authoritative. */
+    #page-invoices #invListContainer>.inv-card.wow-record:not([data-wow-face]) .inv-card-pay.wow-position[data-state=due] .inv-card-pay-footer >span:last-child strong {
+      background:color-mix(in srgb,var(--acct-action-label) 9%,transparent);border-radius:4px;
+      box-shadow:0 0 0 2px color-mix(in srgb,var(--acct-action-label) 9%,transparent);font-variant-numeric:tabular-nums;
+    }
+    /* Monogram when the client has no photo. Leave uploaded logos untouched. */
+    #page-companies #coGrid>.co-card.wow-client:not([data-wow-face]) .co-logo:has(>span):not(:has(img)) {
+      background:var(--acct-action-soft)!important;color:var(--acct-action-label)!important;
+      box-shadow:inset 0 0 0 1px var(--book-hair),inset 0 0 0 3px var(--wow-paper)!important;
+      >span {color:inherit!important;font-weight:750}
+    }
+    /* Snap Grid: highlight the frame instead of zooming or cropping the picture. */
+    #page-products #prGrid>.pr-card-new.wow-record:is(:focus-within,:active) .pr-card-new-img[id]::before {
+      box-shadow:inset 0 0 0 2px var(--acct-action-label);
+    }
+    /* Active price tier as a quiet label beside the full tabular amount. */
+    #page-products #prGrid>.pr-card-new.wow-record .wf-product-price {
+      background:var(--wow-paper)!important;
+      box-shadow:inset 0 0 0 1px var(--book-hair)!important;
+      .wf-product-price-label {color:var(--acct-action-label)!important;font-weight:650}
+      .wf-product-price-value {font-variant-numeric:tabular-nums;font-weight:750!important}
+    }
+    /* Keep long collection lists readable at the point of action. */
+    :is(#page-dashboard,#page-finance) .mk-list>.mk-entry:focus-within {
+      background-color:var(--book-tint);
+      .mk-amount {color:var(--acct-action-label);text-decoration:underline;text-underline-offset:.18em}
+    }
+    /* Step Track: four equal intervals on the annual comparison track.
+       Only the unfilled background is marked. Never infer a percentage. */
+    #page-reports .wf-annual-month .wf-annual-bar {
+      background-image:repeating-linear-gradient(90deg,transparent 0 calc(25% - 1px),var(--mk-nav-line) calc(25% - 1px) 25%);
+    }
+    /* Tide Progress: the bright edge follows the real payment fill. Avoid
+       the previous overshooting width transition, including in calm mode. */
+    #page-payment-management .pay-progress-bar-big > #payMgmtFill {
+      transition:none!important;box-shadow:inset 0 2px 0 #fff3,inset 0 -1px 0 #0001;
+    }
+  }
+}
+@media screen and (prefers-reduced-motion:no-preference) and (forced-colors:none) {
+  html[data-mark-app=accounting]:not([data-wf-motion=reduced],[data-wf-calm]) body #mainContent.main {
+    :is(#page-dashboard #mkWork,#page-finance #mkFinance) .mk-kpis>button.mk-metric:not(:disabled)>.mk-glyph>svg {
+      transition:scale 140ms ease-out;transform-origin:center;
+    }
+    :is(#page-dashboard #mkWork,#page-finance #mkFinance) .mk-kpis>button.mk-metric:not(:disabled):is(:active,[data-wf-pressed])>.mk-glyph>svg {
+      scale:.85;
+    }
+    .wow-bank-open:dir(rtl) {--wow-moment-arrow:-3px}
+    .wow-bank-open .wow-bank-footer svg {transition:translate 145ms ease-out}
+    .wow-bank-open:is(:active,[data-wf-pressed],:focus-visible) .wow-bank-footer svg {
+      translate:var(--wow-moment-arrow,3px) 0;
+    }
+    @media (hover:hover) and (pointer:fine) {
+      .wow-bank-open:hover .wow-bank-footer svg {translate:var(--wow-moment-arrow,3px) 0;}
+      #page-products #prGrid>.pr-card-new.wow-record:hover .pr-card-new-img[id]::before {
+        box-shadow:inset 0 0 0 2px var(--acct-action-label);
+      }
+    }
+  }
+}
+/* WOW Accounting · UI Moments interaction vocabulary. Original lightweight
+   treatments of Leaf Tabs, the Drawer, Snap Grid, Bell Toggle and Step Track.
+   https://guanmo-ai.github.io/ui-moments/ — no remote assets or page snapshots. */
+[data-wow-moment] {
+  position:fixed!important;display:block!important;box-sizing:border-box!important;
+  pointer-events:none!important;user-select:none!important;touch-action:auto;
+  border-radius:100px!important;z-index:2147483000!important;
+  margin:0!important;padding:0!important;border:0!important;opacity:0;contain:strict;
+}
+@media print { [data-wow-moment] {display:none!important} }
+@media screen {
+  html[data-mark-app=accounting] body #mainContent.main {
+    .page.active .co-stat-pill .csp-num.updated {animation:none!important}
+    #page-products #prGrid .wf-product-details-toggle,
+    .page .wow-record .wf-product-details-toggle,
+    .page .wf-product-details-toggle,
+    .page .co-stat-pill, .page .wow-status-bar button {
+      transition-property:background-color,border-color,color!important;
+      transition-duration:105ms!important;
+    }
+    :is(.co-stat-pill,.wow-status-bar button,.wow-filter-toggle,.wow-refine):focus-visible {
+      outline:2px solid currentColor!important;outline-offset:-4px!important;
+    }
+    /* Filter search is highlighted only when the user is editing it. */
+    .wow-search:focus-within .wow-search-glyph {color:var(--acct-action-label,var(--wow-accent));opacity:1}
+    .wow-status-bar [aria-pressed=true] {font-variant-numeric:tabular-nums}
+  }
+  html[data-mark-app=accounting] #wfHomeCustomizer .wf-home-section-tile.is-selected .wf-home-section-name {
+    text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:2px;
+  }
+}
+@media screen and (prefers-reduced-motion:no-preference) {
+  @keyframes wowMomentAppear {from {opacity:.4} to {opacity:1}}
+  @keyframes wowMomentTick {from {translate:0 2px;opacity:.65} to {translate:0 0;opacity:1}}
+  @keyframes wowMomentFold {from {translate:0 -4px;opacity:.58} to {translate:0 0;opacity:1}}
+  @keyframes wowMomentDrawer {from {translate:var(--moment-edge,-7px) 0;opacity:.65} to {translate:0 0;opacity:1}}
+  @keyframes wowMomentBell {0%,100% {rotate:0deg} 38% {rotate:-11deg} 72% {rotate:6deg}}
+  @keyframes wowMomentTrack {from {scale:.22 1;opacity:.45} to {scale:1 1;opacity:1}}
+  @keyframes wowMomentChoice {from {scale:.87;opacity:.7} 68% {scale:1.04} to {scale:1;opacity:1}}
+  html[data-mark-app=accounting]:not([data-wf-motion=reduced],[data-wf-calm]) body {
+    &:dir(rtl){--moment-edge:7px}
+    /* Move the artwork only. The first and last items have identical timing. */
+    #sidebar.open:not(.wf-icon-rail) #wfSidebarBrand > strong {
+      animation:wowMomentDrawer 165ms cubic-bezier(.22,.78,.24,1);
+    }
+    #sidebar .wf-group-toggle[aria-expanded=true] .wf-group-icon {
+      animation:wowMomentChoice 140ms ease-out;
+    }
+    #sidebar #wfSidebarSearchToggle[aria-expanded=true] > svg,
+    .wow-search:focus-within .wow-search-glyph {scale:1.1;rotate:-8deg}
+    :is(.wow-search .wow-search-glyph,#wfSidebarSearchToggle > svg,.wow-refine > svg,.wow-filter-toggle > svg,.wow-invoice-details > svg,
+      #wowJump svg,.sct-back-btn svg,#wfHomeEdit > svg:not(.wf-dock-shape),#wowHomeDock button > svg){
+      transition-property:scale,translate,rotate,transform,color!important;
+      transition-duration:130ms!important;transition-timing-function:cubic-bezier(.22,.78,.24,1)!important;
+    }
+    #wfNotificationsButton:is(:active,[data-wf-pressed]) svg {transform-origin:50% 18%;animation:wowMomentBell .19s ease-out}
+    #wfHomeEdit:is(:active,[data-wf-pressed]) > svg:not(.wf-dock-shape) {rotate:12deg}
+    #wfHomeCustomizer .wf-home-section-tile.is-selected .wf-home-drag-handle svg {animation:wowMomentChoice .12s ease-out}
+    #wfHomeCustomizer .wf-home-editor-actions .is-primary:active {opacity:.85}
+    #wfHomeCustomizer .wf-home-section-name {display:inline-block}
+    /* Drawer and dialog captions enter once. Never animate the hit areas. */
+    #deliverModal.open #deliverModalBar {animation:wowMomentTrack .16s ease-out}
+    #deliverModal.open #deliverModalBar:dir(rtl) {transform-origin:right}
+    #deliverModal.open #deliverModalBar:dir(ltr) {transform-origin:left}
+    #deliverModal.open #deliverModalIconWrap > span {display:inline-block;animation:wowMomentChoice 160ms ease-out}
+    :is(dialog[open],.modal-ov.open) :is(.modal-title,.modal-t,.m-title,.wf-dialog-title,#wow-basket-title),
+    #wfHomeCustomizer:not([hidden]) #wfHomeCustomizerTitle {animation:wowMomentFold .14s ease-out}
+    #mainContent.main .page.active {
+      .co-stat-pill[aria-pressed=true] .csp-icon {animation:wowMomentChoice 145ms ease-out}
+      .co-stat-pill .csp-num.updated:not(:empty){animation:wowMomentTick 110ms ease-out!important}
+      .wow-refine[aria-expanded=true] svg {scale:1.12}
+      .wow-clear:not([hidden]){animation:wowMomentAppear 110ms ease-out}
+      .wow-record.wow-actions-open :is(.inv-card-actions,.wow-product-actions) :is(svg,.wf-ui-icon) {animation:wowMomentTick .13s ease-out}
+      .inv-card-meta[id^=wow-invoice-meta]:not([hidden]) {animation:wowMomentFold .14s ease-out}
+      .wf-product-details-toggle[aria-expanded=true] > svg {animation:wowMomentChoice .12s ease-out}
+      :is(.sct-back-btn,.wf-back-btn):is(:active,[data-wf-pressed]) svg {translate:var(--moment-edge,-6px) 0}
+      :is(.wow-commands,.wow-shortcuts) button:is(:active,[data-wf-pressed]) svg {scale:.9}
+    }
+    #wowHomeDock button:is(:active,[data-wf-pressed]) > svg {translate:0 -2px}
+    #wowJump[data-direction=up]:is(:active,[data-wf-pressed]) svg {translate:0 -3px}
+    #wowJump[data-direction=down]:is(:active,[data-wf-pressed]) svg {translate:0 3px}
+    @media (hover:hover) and (pointer:fine) {
+      :is(#wfSidebarClose,.wf-home-editor-close,[data-dialog-close]):hover {color:var(--acct-action-label,var(--wow-accent))}
+      :is(#wowHomeDock,.wow-commands,.wow-shortcuts) button:enabled:hover > svg {translate:0 -2px}
+    }
+  }
+}
+@media screen {
+  html[data-mark-app=accounting]:is([data-wf-motion=reduced],[data-wf-calm]) body #mainContent.main .page :is(.csp-num.updated,.wf-product-details-toggle,.co-stat-pill) {animation:none!important;transition:none!important}
+}
+@media (prefers-reduced-motion:reduce) {
+  html[data-mark-app=accounting] body #mainContent.main .page :is(.csp-num.updated,.wf-product-details-toggle,.co-stat-pill) {animation:none!important;transition:none!important}
+}
+
+@media screen {
+  html[data-mark-app=accounting] body #mainContent.main #page-dashboard #mkWork[data-wow-brief-off] :is(.wf-greeting-flip,.mk-view) {display:none!important}
+}
+
+/* WebKit can apply its native silver face over the notice CTA in dark mode. */
+@media screen and (forced-colors:none) {
+  html[data-mark-app=accounting][data-theme] body #mainContent.main .page.active .wf-ops-body > .wf-module-notice > button.btn:enabled {
+    appearance:none!important;-webkit-appearance:none!important;
+    background:var(--acct-action,#874f3c)!important;
+    color:var(--mk-on-fill,#fff)!important;
+    border-color:transparent!important;
+  }
+  html[data-mark-app=accounting][data-theme=dark] body #mainContent.main .page.active .wf-ops-body > .wf-module-notice > button.btn:enabled {
+    background:var(--acct-action-soft,#382924)!important;
+    color:var(--acct-action-label,#efb79e)!important;
+    border-color:currentColor!important;
+  }
+}
+@media screen and (max-width:390px) {
+  html[data-mark-app=accounting] body #mainContent.main .page.active:not(#page-dashboard):not(#page-settings) .sct-sticky-header.wf-heading-row .sct-sticky-title.wf-centered-heading h1[id^=wfOpsTitle-] {
+    font-size:clamp(14px,4.35vw,1rem)!important;line-height:1.28!important;text-wrap:balance;
+    margin-block:0!important;padding-block:0!important;
+  }
+}
+
+/* Below 350px allocate the full remaining header width to the section name.
+   All command icons and their accessible names stay in place. */
+@media screen and (max-width:349px) {
+  html[data-mark-app=accounting] body #mainContent.main .page.active:not(#page-dashboard):not(#page-settings) .sct-sticky-header.wf-heading-row .sct-sticky-title.wf-centered-heading h1[id^=wfOpsTitle-]::before {
+    display:none!important;content:none!important;
+  }
+}
