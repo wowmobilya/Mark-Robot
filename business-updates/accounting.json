@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markaccounting",
-  "versionName": "1.0.111",
-  "versionCode": 112,
-  "sha256": "8f1e56359c16f833f41b547ff318e4ce72d428c6b459d693a3b32be1d71b4bf0",
-  "size": 99216054,
-  "url": "/business-updates/releases/mark-accounting-112.apk",
+  "versionName": "1.0.112",
+  "versionCode": 113,
+  "sha256": "f44caf69e2656672ce3d84f3cda6df6479d946c909c1cb1c2d2b7d740ad46b74",
+  "size": 99218578,
+  "url": "/business-updates/releases/mark-accounting-113.apk",
   "channel": "test",
   "notes": {
-    "en": "Keep legacy invoice numbers together next to customer names in payments and sharing. Numbers and dates use 0–9 in all five languages.",
-    "ar": "يظهر رقم الفاتورة القديمة كاملًا بجوار اسم العميل في الدفعات والمشاركة. تظهر الأرقام والتواريخ بصيغة 0123456789 في اللغات الخمس.",
-    "tr": "Ödemelerde ve paylaşımda eski fatura numaraları müşteri adının yanında doğru sırada görünür. Beş dilde de sayılar ve tarihler 0–9 rakamlarını kullanır.",
-    "fr": "Les anciens numéros de facture restent groupés près du nom du client lors du paiement et du partage. Les nombres et les dates utilisent les chiffres de 0 à 9 dans les cinq langues.",
-    "ru": "Номера старых счетов отображаются целиком рядом с именем клиента при оплате и отправке. Во всех пяти языках для чисел и дат используются цифры от 0 до 9."
+    "en": "Faster invoice lists with totals, payments and remaining balances grouped together. Product sync keeps open invoice details in place. Customer names and invoice counts refresh after sync.",
+    "ar": "قائمة فواتير أسرع تجمع الإجمالي والمدفوع والمتبقي في بطاقة واحدة. تبقى التفاصيل مفتوحة عند مزامنة المنتجات، ويتحدّث اسم العميل وعدد فواتيره بعد المزامنة.",
+    "tr": "Fatura listeleri daha hızlı açılır. Toplam, ödenen ve kalan tutar bir arada görünür. Ürün eşitlemesi fatura ayrıntılarını kapatmaz. Müşteri adı ve fatura sayısı eşitlemeden sonra güncellenir.",
+    "fr": "La liste des factures est plus rapide et regroupe le total, les versements et le solde. Les détails restent ouverts pendant la synchronisation des produits. Le nom du client et le nombre de factures sont actualisés après synchronisation.",
+    "ru": "Список счетов открывается быстрее. Сумма, оплата и остаток показаны вместе. При синхронизации товаров детали счёта остаются открытыми. Имя клиента и число счетов обновляются после синхронизации."
   }
 }

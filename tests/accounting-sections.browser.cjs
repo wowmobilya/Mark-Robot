@@ -44,6 +44,11 @@ for(const engine of [chromium,webkit])test('Accounting section commands, focus a
     assert.ok(overlap<=0,'Daily brief controls overlap the customer queue');
   }
   assert.equal(await briefToggle.getAttribute('aria-label'),initial);
+  // A slow frame after a physical tap temporarily suppresses decorative motion.
+  // Observe recovery before exercising the normal-motion contract. Never override it.
+  if(engine===chromium){
+    await p.waitForFunction(()=>!document.documentElement.hasAttribute('data-wf-calm'),undefined,{timeout:3000});
+  }
   const routeFrames=await p.evaluate(async()=>{
     const play=Element.prototype.animate;
     const frames=[];
@@ -86,6 +91,28 @@ for(const engine of [chromium,webkit])test('Accounting section commands, focus a
     });
     assert.deepEqual(scroll,{both:[true,true],stable:true,stopped:true});
   }else assert.equal(routeFrames.length,0);
+  if(engine===chromium){
+    // Mid-drag the drawer is visible, but inert until touchend. Keep its rows painted.
+    const c=await p.context().newCDPSession(p);
+    const button=await p.locator('#desktopSidebarToggle').boundingBox();
+    const start=button.x+button.width/2, y=button.y+button.height/2;
+    const drag=(type,dx)=>c.send('Input.dispatchTouchEvent',{type,touchPoints:dx==null?[]:[
+      {x:start+dx*(start>195?-1:1),y,id:1,radiusX:2,radiusY:2}
+    ]});
+    await drag('touchStart',0);
+    await drag('touchMove',36);
+    await drag('touchMove',180);
+    await settle(p);
+    const state=await p.evaluate(()=>{
+      const d=document.getElementById('sidebar'),nav=document.getElementById('wf-nav-main');
+      return [d.hasAttribute('data-wf-sliding'),d.inert,getComputedStyle(nav).contentVisibility!=='hidden'];
+    });
+    await drag('touchCancel');
+    assert.deepEqual(state,[true,true,true]);
+    await p.waitForFunction(()=>!document.getElementById('sidebar').hasAttribute('data-wf-sliding'));
+    await c.detach();
+  }
+
   await p.locator('#desktopSidebarToggle').tap();
   await p.locator('#sidebar.open .wf-group-toggle').first().waitFor();
   const expanded=await p.evaluate(async()=>{
@@ -145,5 +172,32 @@ for(const engine of [chromium,webkit])test('Accounting section commands, focus a
     await settle(p);
     assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),id);
   }
+  // Legacy layout rules used to override the visibility of unavailable entries.
+  const settings=p.locator('#page-settings .wf-settings-workspace > .tabs');
+  assert.equal(await settings.locator('button.tab-btn[hidden]:visible').count(),0);
+  assert.ok(await settings.locator('button.tab-btn:visible').count()>0);
+  // Reuse is limited to the same, still-authorized, closed invoice cards.
+  // Mutate records in place, as offline payments and cloud merges can do.
+  const changes=await p.evaluate(()=>{
+    const inv={id:'i',companyId:'c',invNo:'WA-001',currency:'USD',date:'2026-11-16',
+      companyType:'external',grandTotal:750,remainingUSD:500,items:[]};
+    S.companies=[{id:'c',name:'Test'}];S.invoices=[inv];
+    showPage('invoices');
+    const card=()=>document.querySelector('#invListContainer .inv-card');
+    const first=card();renderInvList();
+    const kept=!!first&&first===card();
+    inv.payments=[{id:'p',invoiceId:'i',companyId:'c',amount:50,amountUSD:50,date:'2026-11-17'}];
+    renderInvList();
+    const paid=card(),updated=paid!==first&&paid.querySelector('.inv-card-pay-footer').textContent.includes('50.00');
+    inv.status='draft';renderInvList();
+    const draft=paid!==card()&&!card().querySelector('.wf-mark-invoice');
+    const old=card(),access=window.WFAccountAccess;
+    try{
+      window.WFAccountAccess={...access,can:k=>k==='payments.view'||k==='payments.edit'?false:access.can(k)};
+      renderInvList();
+      return {kept,updated,draft,revoked:old!==card()&&!card().querySelector('.inv-card-pay')};
+    }finally{window.WFAccountAccess=access;}
+  });
+  assert.deepEqual(changes,{kept:true,updated:true,draft:true,revoked:true});
   assert.deepEqual(errors,[]);
 });

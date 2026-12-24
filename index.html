@@ -6711,7 +6711,7 @@ button,.btn,.icon-btn,.nav-item,.tab-btn,.tg-opt,.pay-method-card{touch-action:m
 <script src="subscription-entry.js?v=760" defer></script>
 <script src="modules/account-recovery/dialog.js?v=790" defer></script>
 <script src="accounts-access.js?v=824" defer></script>
-<script src="cart-page.js?v=827" defer></script>
+<script src="cart-page.js?v=829" defer></script>
 <script src="mark-section-icons.js?v=751" defer></script>
 <script src="modules/finance/piecework-scan.js?v=768" defer></script>
 <script src="modules/finance/production-sync.js?v=772" defer></script>
@@ -6848,7 +6848,7 @@ if(window.WFAndroidEdition?.management){
 <script src="voice-profile-settings.js?v=754" defer></script>
 <script src="robot-face.js?v=754" defer></script>
 <script src="program-speech.js?v=268" defer></script>
-<script src="notifications-workspace.js?v=827" defer></script>
+<script src="notifications-workspace.js?v=829" defer></script>
 <script src="modules/platform/push/wow-push-device.js?v=691" defer></script>
 <script src="modules/platform/push/wow-push-client.js?v=776" defer></script>
 <script src="modules/platform/push/wow-device-feedback.js?v=823" defer></script>
@@ -6983,9 +6983,9 @@ if(window.WFAndroidEdition?.management){
 <script src="barcode-workspace.js?v=1" defer></script>
 <script src="touch-keyboard.js?v=819" defer></script>
 <script src="developer-profile.js?v=764" defer></script>
-<script src="app-updates.js?v=828" defer data-release="828"></script>
+<script src="app-updates.js?v=829" defer data-release="829"></script>
 <link rel="stylesheet" href="release-notes.css?v=521">
-<script src="release-notes-browser.js?v=828" defer data-surface="main" data-release="828"></script>
+<script src="release-notes-browser.js?v=829" defer data-surface="main" data-release="829"></script>
 <link rel="stylesheet" href="currency-calculator.css?v=656">
 <link rel="stylesheet" href="business-ui.css?v=1">
 <link rel="stylesheet" href="smart-select.css?v=774">
@@ -7052,10 +7052,10 @@ if(window.WFAndroidEdition?.management){
 <link rel="stylesheet" href="global-search.css?v=495">
 <link rel="stylesheet" href="modules/business-apps/apps.css?v=821">
 <link rel="stylesheet" href="modules/business-apps/navigation.css?v=825">
-<link rel="stylesheet" href="modules/business-apps/sections.css?v=827">
+<link rel="stylesheet" href="modules/business-apps/sections.css?v=829">
 <link rel="stylesheet" href="modules/business-apps/home-workspace.css?v=825">
 <script src="modules/business-apps/ledger.js?v=771" defer></script>
-<script src="modules/business-apps/home.js?v=827" defer></script>
+<script src="modules/business-apps/home.js?v=829" defer></script>
 <script src="modules/business-apps/sections.js?v=826" defer></script>
 </head>
 <body>
@@ -18133,6 +18133,46 @@ function wfCollectionText(){
   const [collect,history,settled,overdue,fill,duplicate,scheduled,future,account,after,paid]=words[S.lang]||words.en;
   return {collect,history,settled,overdue,fill,duplicate,scheduled,future,account,after,paid};
 }
+// Only reuse intact, collapsed accounting cards. The ledger, filters and
+// markup are still recomputed on every render, including offline edits.
+const wfInvoicePageMemo=(()=>{
+  let last=null;
+  const clear=()=>{ last=null; };
+  if(window.WFBusinessApp!=='accounting')return null;
+  // Eligibility for Mark can change even when visible totals do not.
+  const markKey=inv=>JSON.stringify([inv.id,inv.companyId,inv.archived,inv.deleted,inv.isDeleted,
+    inv.cancelled,inv.canceled,inv.voided,inv.status]);
+  window.addEventListener('pagehide',clear);
+  window.addEventListener('wf-account-access-change',clear);
+  window.addEventListener('wf-cloud-session-change',clear);
+  return {clear,apply(container,html,rows,companies,lang){
+    const previous=last;
+    clear();
+    const access=window.WFAccountAccess;
+    if(window.WFBusinessApp!=='accounting'||html.length>524288||!access||
+       document.documentElement.dataset.wfAccountState!=='ready'||access.isRevalidating?.()||
+       !container.closest('#page-invoices.active'))return false;
+    const cloud=window.WFCloud?.getSnapshot?.();
+    const scope=JSON.stringify([lang,access.cartKey?.(),access.actor?.()?.id,cloud?.workspaceId,
+      cloud?.userId,cloud?.authenticated,cloud?.sessionVersion,cloud?.authGeneration,
+      ...['invoices.view','invoices.edit','invoices.print','invoices.export','customers.view',
+        'invoices.delete','labels.view','archives.view','archives.edit',
+        'payments.view','payments.edit','manufacturing.view','communications.edit','communications.export']
+        .map(key=>access.can(key))]);
+    // Mark's send controls retain the precise objects captured at mount time.
+    const same=previous&&previous.scope===scope&&previous.html===html&&
+      previous.mount===window.WFMarkInvoice&&previous.cards.length===rows.length&&
+      container.childElementCount===rows.length&&!container.querySelector('.is-open,[aria-expanded=true]')&&
+      rows.every((inv,i)=>previous.cards[i]===container.children[i]&&
+        previous.rows[i]===inv&&previous.keys[i]===markKey(inv)&&previous.buyers[i]===companies.get(inv.companyId));
+    if(same){last=previous;return true;}
+    container.innerHTML=html;
+    window.WFMarkInvoice?.mount(container,rows,companies,lang);
+    last={scope,html,keys:rows.map(markKey),rows:rows.slice(),buyers:rows.map(inv=>companies.get(inv.companyId)),
+      cards:Array.from(container.children),mount:window.WFMarkInvoice};
+    return true;
+  }};
+})();
 function renderInvList(){
   wfCancelPendingRender('inv');
   const container=document.getElementById('invListContainer');
@@ -18168,7 +18208,11 @@ function renderInvList(){
   animBadge('badge-inv-ret',counts.internal_retail);
   animBadge('badge-inv-whl',counts.internal_wholesale);
   animBadge('badge-inv-arc',counts.archived);
-  const binv=document.getElementById('badge-inv');if(binv)binv.textContent=scopedClient?S.invoices.filter(row=>!row.archived).length:counts.all;
+  const binv=document.getElementById('badge-inv');
+  if(binv){
+    const value=String(scopedClient?S.invoices.filter(row=>!row.archived).length:counts.all);
+    if(window.WFBusinessApp!=='accounting'||binv.textContent!==value)binv.textContent=value;
+  }
 
   // ── نص تبويب الأرشيف حسب اللغة
   const arcLbls={ar:'أرشيف',tr:'Arşiv',en:'Archive',
@@ -18176,7 +18220,7 @@ function renderInvList(){
   ru: "Архив"
 };
   const arcEl=document.getElementById('invArchivedLbl');
-  if(arcEl)arcEl.textContent=arcLbls[S.lang]||arcLbls.en;
+  if(arcEl&&(window.WFBusinessApp!=='accounting'||arcEl.textContent!==(arcLbls[S.lang]||arcLbls.en)))arcEl.textContent=arcLbls[S.lang]||arcLbls.en;
 
   const list=[...S.invoices].reverse().filter(inv=>{
     if(typeof statusMatch==='function'&&!statusMatch(inv))return false;
@@ -18202,11 +18246,12 @@ function renderInvList(){
     const matchTab   = S.invTabFilter==='all'||category===S.invTabFilter;
     return matchTab&&matchSearch;
   });
-  if(businessMatch)container.dataset.wowMatches=String(list.length);
+  if(businessMatch&&container.dataset.wowMatches!==String(list.length))container.dataset.wowMatches=String(list.length);
   const visibleInvoices=typeof window!=='undefined'&&window.WFBusinessFocus?window.WFBusinessFocus.range('invoices',list,[search,S.invTabFilter,S.invClientFilter]):list;
 
 
   if(!list.length){
+    if(typeof wfInvoicePageMemo!=='undefined')wfInvoicePageMemo?.clear();
     container.innerHTML=`
       <div class="co-empty-state" style="grid-column:1/-1;">
         <div class="ei">${S.invTabFilter==='archived'?'🗂️':'📄'}</div>
@@ -18238,7 +18283,7 @@ function renderInvList(){
   ru: {pay:"Платёж",paid:"Оплачено",remain:"Остаток",items:"позиций",progress:"Платёж",preview:"Предпросмотр",edit:"Изменить",del:"Удалить",deliver:"Отметить доставку ✅",unarchive:"Вернуть из архива"}
 }[lang]||{pay:'Payment',paid:'Paid',remain:'Left',items:'items',progress:'Payment',preview:'Preview',edit:'Edit',del:'Delete',deliver:'Deliver ✅',unarchive:'Unarchive'};
 
-  container.innerHTML=visibleInvoices.map(inv=>{
+  const invoiceCardsHTML=visibleInvoices.map(inv=>{
     const category=wfInvoiceCategory(inv,wfCompanyIndex);
     const tm=typeMap[category];
     const wfPayRow=(wfInvPayments?.groups.get(String(inv.id))||[]).map(row=>row.raw);
@@ -18441,6 +18486,8 @@ function renderInvList(){
 
     </div>`;
   }).join('');
+  if(typeof wfInvoicePageMemo!=='undefined'&&wfInvoicePageMemo?.apply(container,invoiceCardsHTML,visibleInvoices,wfCompanyIndex,lang))return;
+  container.innerHTML=invoiceCardsHTML;
   window.WFMarkInvoice?.mount(container,visibleInvoices,wfCompanyIndex,lang);
 }
 
@@ -22372,7 +22419,14 @@ async function wfRefreshCloudView(){
     const page=document.querySelector('.page.active')?.id;
     if(page==='page-companies')renderCo();
     else if(page==='page-products')renderPr({reconcileProducts:stores.size===1&&stores.has('products')});
-    else if(page==='page-invoices')renderInvList();
+    else if(page==='page-invoices'){
+      // Stock-only sync does not change invoice snapshots. Preserve the
+      // expanded invoice and its focused command during background updates.
+      const accounting=window.WFBusinessApp==='accounting';
+      if(!accounting||stores.size!==1||!stores.has('products'))renderInvList();
+      if(accounting&&S.invClientFilter!=null&&S.invClientFilter!==''&&
+          (stores.has('companies')||stores.has('invoices')||stores.has('media')))updateInvClientFilterBar();
+    }
     window.dispatchEvent(new CustomEvent('wf-cloud-data-change',{detail:{stores:[...stores]}}));
   }catch(error){
     for(const store of stores)WF_CLOUD_REFRESH_STORES.add(store);
@@ -24636,7 +24690,8 @@ const invBtnLabels = {
   ru: tx.sticky_invoice || "Счёт"
 };
   const btnEl = document.getElementById('qblStickyInvoiceBtn');
-  if (btnEl) btnEl.textContent = invBtnLabels[lang] || 'Invoice';
+  const stickyLabel = invBtnLabels[lang] || 'Invoice';
+  if (btnEl && btnEl.textContent !== stickyLabel) btnEl.textContent = stickyLabel;
 
   /* عداد + إجمالي */
   const set = (id, v) => { const el = document.getElementById(id); if (el && el.textContent !== String(v)) el.textContent = v; };

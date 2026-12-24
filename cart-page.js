@@ -104,8 +104,8 @@
   try{restoring=!state().items.length&&JSON.parse(root.localStorage.getItem(root.WFAccountAccess?.cartKey?.()||'wf_qbl_cart')||'[]')?.length>0;}catch(_){/* Existing restoration owns invalid stored data. */}
   function closeLegacy(){
     state().open=false;
-    for(const id of ['qblCartOverlay','qblCartBar'])document.getElementById(id)?.classList.remove('open');
-    document.getElementById('qblStickyCart')?.classList.remove('visible');main.classList.remove('cart-bar-visible');
+    for(const id of ['qblCartOverlay','qblCartBar'])document.getElementById(id)?.classList.toggle('open',false);
+    document.getElementById('qblStickyCart')?.classList.toggle('visible',false);main.classList.toggle('cart-bar-visible',false);
   }
   function rowFor(item){
     if(rows.has(item))return rows.get(item);
