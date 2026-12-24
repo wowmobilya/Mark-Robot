@@ -1138,3 +1138,127 @@ html[data-mark-app=accounting] body #mainContent.main #page-invoices #invListCon
     transition:none!important;animation:none!important;
   }
 }
+
+@media screen {
+  @supports (content-visibility:auto) and (contain-intrinsic-block-size:auto 300px) {
+    html[data-mark-app=accounting] body #mainContent.main #page-invoices #invListContainer
+    > .inv-card.wow-record[data-wf-far-invoice]:not(.is-open,[data-wow-face],:focus-within) {
+      content-visibility:auto;
+      contain-intrinsic-inline-size:none;
+      contain-intrinsic-block-size:auto 304px;
+    }
+  }
+}
+
+/* Accounting: readable action icons, prices, notices and compact disclosures.
+   Use theme ink on paper and keep primary/selected controls white on their fill. */
+@media screen {
+  html[data-mark-app=accounting] body #mainContent.main {
+    #page-purchase-planner details.wf-purchase-diagnostics > summary,
+    #page-print-history details.wf-label-history-report > summary.wf-label-history-heading {
+      box-sizing:border-box!important;
+      min-block-size:44px!important;
+      padding-block:12px!important;
+      line-height:1.4!important;
+      overflow-wrap:anywhere;
+      touch-action:manipulation;
+    }
+  }
+}
+@media screen and (forced-colors:none) {
+  html[data-mark-app=accounting] {
+    --acct-readable-muted:#51637a;
+    --acct-readable-error:#b32731;
+    --acct-readable-paid:#177149;
+    &[data-theme=dark] {
+      --acct-readable-muted:#b1bfd0;
+      --acct-readable-error:#ff9a9f;
+      --acct-readable-paid:#76d6a4;
+    }
+    body #mainContent.main {
+      :is(#page-invoices,#page-products,#page-companies) .wow-filters :is(#coStatsBar,#prStatsBar,#invStatsBar) .co-stat-pill.active > span[id^="badge-"] {
+        color:#fff!important;
+        background:var(--mk-active,var(--mk-fill,#874f3c))!important;
+        box-shadow:inset 0 0 0 1px #ffffff47;
+        opacity:1!important;
+      }
+      :is(#page-select-client-type,#page-select-invoice-type) .client-type-step-card .ctsc-arrow {
+        color:var(--mk-ink)!important;opacity:1!important;
+      }
+      #page-exchange #currBar .wf-rate-status:is([data-state=failed],[data-state=invalid],[data-state=unsaved],[data-state=stale]),
+      .page :is(.fl .req,#pmRemain) {color:var(--acct-readable-error)!important}
+      #page-payment-management :is(#payMgmtPct,#pmPaid) {color:var(--acct-readable-paid)!important}
+      #page-daily-tasks .wf-task-metrics .wf-task-metric .wf-task-icon {
+        color:color-mix(in srgb,var(--task-state,var(--mk-ink)) 64%,var(--text))!important;
+      }
+      #page-add-product #prTypeStepCards .wf-category-choice .wf-category-count,
+      #page-payment-management .empty p,#page-create-invoice .ps-meta {color:var(--acct-readable-muted)!important}
+    }
+    body #deleteModal .delete-modal {
+      :is(#dmSubtitle,#dmInputHint) {color:var(--acct-readable-muted)!important}
+      :is(.dm-warning,.dm-warning span,#dmItemName,#dmKeyword,#dmInputHint strong) {color:var(--acct-readable-error)!important}
+    }
+    &[data-theme=dark] body #mainContent.main {
+      #page-dashboard :is(.wf-sales-action .wf-sales-action-label,.wf-insight-head .view-trigger,.wf-insight-head .view-trigger svg),
+      #page-create-invoice :is(#shareMainBtn,.wf-invoice-context,.fl,.wf-invoice-option-title,.btn-scanner-large,.ps-item) .wf-invoice-icon,
+      #page-payment-management :is(.card-title,.pay-add-header,.pay-history-header,.card-hdr) .wf-ui-icon,
+      #page-weather-day .wf-tr-place :is(button,button span,svg),
+      #page-add-product #prTypeStepCards .wf-category-placeholder .wf-ui-icon,
+      #page-products .wf-category-placeholder .wf-ui-icon,
+      #page-settings #wfLanguageTab .wf-ui-icon > svg,
+      #page-purchase-planner .wf-purchase-product-choice :is(.wf-purchase-photo,.wf-purchase-sales strong),
+      #page-settings [id^="wf-settings-tab-"]:not([aria-selected=true]) :is(.wf-ui-icon,.wf-cloud-icon,.wf-account-icon) {
+        color:var(--mk-ink,#efb79e)!important;
+      }
+    }
+  }
+}
+
+
+/* The photo owns its radius. Size its frame independently of the intrinsic
+   ratio so portrait, wide and category photos keep the same row height. */
+@media screen {
+  html[data-mark-app=accounting] body #mainContent.main #page-products #prGrid > .pr-card-new.wow-record .pr-card-new-img[id] {
+    --acct-photo-track:clamp(148px,50cqi,220px);
+    grid-template-rows:auto var(--acct-photo-track)!important;
+    &::before {
+      content:"";grid-column:1/-1;grid-row:2;align-self:stretch;justify-self:stretch;
+      border-radius:18px;pointer-events:none;
+      background:var(--book-tint,var(--wow-soft));
+      box-shadow:inset 0 0 0 1px var(--mk-nav-line,var(--wow-edge));
+    }
+    > .wf-category-product-fallback {
+      display:grid!important;place-items:center!important;grid-template:minmax(0,1fr) / minmax(0,1fr);
+      position:relative!important;overflow:visible!important;padding:0!important;
+    }
+    > .wf-category-product-fallback > :is(img,.wf-category-placeholder) {grid-area:1/1}
+    > .wf-category-product-fallback:has(>img) > .wf-category-placeholder {display:none!important}
+    > img[src], > .wf-category-product-fallback img {
+      position:relative!important;inset:auto!important;place-self:center!important;
+      inline-size:auto!important;block-size:auto!important;width:auto!important;height:auto!important;
+      max-inline-size:calc(100% - 12px)!important;max-block-size:calc(var(--acct-photo-track) - 12px)!important;
+      min-inline-size:0!important;min-block-size:0!important;aspect-ratio:auto!important;
+      object-fit:contain!important;object-position:center!important;
+      border-radius:13px!important;box-shadow:0 2px 5px #32180a15!important;
+    }
+  }
+  html[data-mark-app=accounting] body #mainContent.main .page :is(.qbl-product-img,.qbl-cart-item-img,.ps-thumb,.ptsc-icon,.wf-material-thumb,.co-logo) img {
+    border-radius:10px!important;object-fit:contain!important;object-position:center!important;
+  }
+  html:root[data-mark-app=accounting][data-wf-touch-drawer]:not([data-wf-sidebar-pinned]) body aside#sidebar.sidebar.open:not(.wf-icon-rail):not([inert]) > button#wfSidebarClose:not([hidden]) {
+    display:grid!important;place-items:center!important;opacity:1!important;visibility:visible!important;
+    inline-size:44px!important;block-size:44px!important;
+    inset-inline-start:auto!important;inset-inline-end:10px!important;
+    z-index:12!important;pointer-events:auto!important;
+    background:var(--mk-fill,#874f3c)!important;color:var(--mk-on-fill,#fff)!important;
+    border:1px solid var(--mk-nav-line,var(--wow-edge))!important;border-radius:15px!important;
+    box-shadow:0 2px 5px #32180a1a!important;
+    > svg[data-wf-menu-icon] {display:block!important;opacity:1!important;visibility:visible!important;stroke:currentColor!important;stroke-width:2.2!important;width:23px!important;height:23px!important}
+    &:focus-visible {outline:2px solid var(--mk-nav-ink,var(--text))!important;outline-offset:2px!important}
+    @media (max-height:340px) {
+      position:sticky!important;inset-block-start:6px!important;align-self:flex-end!important;
+    }
+  }
+}
+
+

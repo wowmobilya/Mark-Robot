@@ -6711,14 +6711,14 @@ button,.btn,.icon-btn,.nav-item,.tab-btn,.tg-opt,.pay-method-card{touch-action:m
 <script src="company-join.js?v=818" defer></script>
 <script src="subscription-entry.js?v=760" defer></script>
 <script src="modules/account-recovery/dialog.js?v=790" defer></script>
-<script src="accounts-access.js?v=824" defer></script>
+<script src="accounts-access.js?v=834" defer></script>
 <script src="cart-page.js?v=829" defer></script>
 <script src="mark-section-icons.js?v=751" defer></script>
 <script src="modules/finance/piecework-scan.js?v=768" defer></script>
 <script src="modules/finance/production-sync.js?v=772" defer></script>
 <script src="modules/finance/team-ledger.js?v=772" defer></script>
 <script src="modules/finance/cnc-dxf.js?v=775" defer></script><script src="modules/finance/cnc-reader.js?v=775" defer></script><script src="modules/finance/piecework-worker.js?v=820" defer></script>
-<script src="operations-workspace.js?v=783" defer></script>
+<script src="operations-workspace.js?v=834" defer></script>
 <link rel="stylesheet" href="workflow-workspace.css?v=271">
 <script src="workflow-core.js?v=270" defer></script>
 <script src="workflow-materials-core.js?v=270" defer></script>
@@ -6939,8 +6939,8 @@ if(window.WFAndroidEdition?.management){
 <script src="modules/communications/whatsapp.js?v=738" defer></script>
 <script src="modules/communications/workspace.js?v=760" defer></script>
 <link rel="stylesheet" href="modules/communications/styles.css?v=1">
-<script src="modules/finance/entry.js?v=783" defer></script>
-<link rel="stylesheet" href="modules/finance/styles.css?v=820">
+<script src="modules/finance/entry.js?v=834" defer></script>
+<link rel="stylesheet" href="modules/finance/styles.css?v=834">
 <script src="modules/server/core.js?v=1" defer></script>
 <script src="modules/server/workspace.js?v=760" defer></script>
 <link rel="stylesheet" href="modules/server/styles.css?v=1">
@@ -6970,7 +6970,7 @@ if(window.WFAndroidEdition?.management){
 <script src="turkey-calendar.js?v=768" defer></script>
 <link rel="stylesheet" href="shell-fullscreen.css?v=512"><script src="shell-fullscreen.js?v=702" defer></script>
 <script src="greeting-carousel.js?v=771" defer></script>
-<script src="home-layout.js?v=2" defer></script>
+<script src="home-layout.js?v=834" defer></script>
 <script src="mark-section-transition.js?v=487" defer></script>
 <script src="home-quick-tools.js?v=619" defer></script>
 <link rel="stylesheet" href="home-quick-tools.css?v=469">
@@ -6984,9 +6984,9 @@ if(window.WFAndroidEdition?.management){
 <script src="barcode-workspace.js?v=833" defer></script>
 <script src="touch-keyboard.js?v=832" defer></script>
 <script src="developer-profile.js?v=764" defer></script>
-<script src="app-updates.js?v=833" defer data-release="833"></script>
+<script src="app-updates.js?v=834" defer data-release="834"></script>
 <link rel="stylesheet" href="release-notes.css?v=521">
-<script src="release-notes-browser.js?v=833" defer data-surface="main" data-release="833"></script>
+<script src="release-notes-browser.js?v=834" defer data-surface="main" data-release="834"></script>
 <link rel="stylesheet" href="currency-calculator.css?v=656">
 <link rel="stylesheet" href="business-ui.css?v=1">
 <link rel="stylesheet" href="smart-select.css?v=774">
@@ -7028,7 +7028,7 @@ if(window.WFAndroidEdition?.management){
 <link rel="stylesheet" href="product-labels.css?v=733">
 <link rel="stylesheet" href="business-workspace.css?v=783">
 <link rel="stylesheet" href="home-layout.css?v=3">
-<link rel="stylesheet" href="home-customizer.css?v=5">
+<link rel="stylesheet" href="home-customizer.css?v=834">
 <link rel="stylesheet" href="invoice-workspace.css?v=773">
 <link rel="stylesheet" href="barcode-workspace.css?v=2">
 <link rel="stylesheet" href="touch-keyboard.css?v=273">
@@ -7053,11 +7053,11 @@ if(window.WFAndroidEdition?.management){
 <link rel="stylesheet" href="global-search.css?v=495">
 <link rel="stylesheet" href="modules/business-apps/apps.css?v=831">
 <link rel="stylesheet" href="modules/business-apps/navigation.css?v=831">
-<link rel="stylesheet" href="modules/business-apps/sections.css?v=833">
+<link rel="stylesheet" href="modules/business-apps/sections.css?v=834">
 <link rel="stylesheet" href="modules/business-apps/home-workspace.css?v=825">
 <script src="modules/business-apps/ledger.js?v=771" defer></script>
-<script src="modules/business-apps/home.js?v=833" defer></script>
-<script src="modules/business-apps/sections.js?v=833" defer></script>
+<script src="modules/business-apps/home.js?v=834" defer></script>
+<script src="modules/business-apps/sections.js?v=834" defer></script>
 </head>
 <body>
 <section id="wfStartupCover" aria-labelledby="wfStartupTitle">
@@ -7145,9 +7145,9 @@ if(window.WFAndroidEdition?.management){
     const label=progress||['Checking access…','Preparing data…','Offline','Retrying…','Retry','Checking…'];
     root.dataset.wfStartup='waiting';
     title.textContent=words[0];
-    const text=kind==='media'?(missingMedia[lang]||missingMedia.en):label[kind==='access'?0:kind==='offline'?2:kind==='retry'?3:1];
+    const text=window.WFBusinessApp==='accounting'&&kind==='access'?'':kind==='media'?(missingMedia[lang]||missingMedia.en):label[kind==='access'?0:kind==='offline'?2:kind==='retry'?3:1];
     if(detail.textContent!==text)detail.textContent=text;
-    retry.hidden=false;retry.disabled=!action;
+    retry.hidden=window.WFBusinessApp==='accounting'&&!action;retry.disabled=!action;
     if(kind==='access')timer=setTimeout(()=>{if(phase==='access'&&!revealReady())fail()},30000);
     retry.textContent=label[action?4:5];
     retry.onclick=action||null;
@@ -14550,11 +14550,80 @@ function wfIsTouchTablet(){
 /* ============================================================
    SIDEBAR / NAVIGATION
 ============================================================ */
+// A single browser entry for the current accounting task. Keep return points
+// in this tab only and resolve permissions again before navigating.
+const wfAccountingBack=(()=>{
+  let fromList='',client=null,fromCustomers=false;
+  const reset=()=>{fromList='';client=null;fromCustomers=false;};
+  window.addEventListener('wf-cloud-session-change',reset);
+  // Permission refreshes for the same account do not end the current task.
+  // The shell reloads on user or ledger changes; clear on session change too.
+  window.addEventListener('pagehide',reset);
+  function track(from,to){
+    if(from===to)return;
+    if(to==='dashboard'){reset();return;}
+    if((from==='products'&&to==='add-product')||
+       (from==='companies'&&to==='select-client-type')||
+       (from==='invoices'&&to==='select-invoice-type'))fromList=from;
+    else if(!((to==='select-client-type'||to==='add-company')&&fromList==='companies')&&
+            !((to==='select-invoice-type'||to==='create-invoice')&&fromList==='invoices'))fromList='';
+    if(from==='invoices'&&['payment-management','create-invoice','select-invoice-type'].includes(to)){
+      client=S.invClientFilter;
+    }else if(to==='invoices'){
+      if(['payment-management','create-invoice','select-invoice-type'].includes(from)){
+        if(client!=null&&S.companies.some(c=>c.id===client))S.invClientFilter=client;
+      }else fromCustomers=from==='companies'&&S.invClientFilter!=null;
+      client=null;
+    }else if(!['payment-management','select-invoice-type','create-invoice'].includes(to)){
+      client=null;fromCustomers=false;
+    }
+  }
+  function parent(id){
+    if(id==='invoices'&&fromCustomers&&S.invClientFilter!=null)return 'companies';
+    if(id==='create-invoice'&&S.editInvId!=null)return 'invoices';
+    if(id==='select-invoice-type'&&fromList==='invoices')return fromList;
+    if(id==='select-client-type'&&fromList==='companies')return fromList;
+    if(id==='add-product'&&fromList==='products')return fromList;
+    return '';
+  }
+  function dismiss(id){
+    const dialogs=document.querySelectorAll('dialog[open]');
+    const top=dialogs[dialogs.length-1];
+    if(top){
+      if(top.requestClose)top.requestClose();
+      else if(top.dispatchEvent(new Event('cancel',{cancelable:true})))top.close();
+      return true;
+    }
+    if(document.getElementById('sidebar')?.classList.contains('open')){closeSidebar();return true;}
+    for(const [name,close] of [['imgViewerModal',closeImgViewer],['deliverModal',closeDeliverModal],
+         ['deleteModal',closeDM],['wfRestoreModal',wfBackupCloseRestoreModal],['scannerModal',closeScanner]]){
+      if(document.getElementById(name)?.classList.contains('open')){close();return true;}
+    }
+    const layer=document.querySelector('.modal-ov.open');
+    if(layer){closeModal(layer.id);return true;}
+    if(id==='quick-barcode'&&QBL_CART.open){qblCloseCart();return true;}
+    if(id!=='invoices'&&id!=='products')return false;
+    const page=document.getElementById('page-'+id);
+    const button=page?.querySelector('.wow-product-actions[aria-expanded=true]')||
+      page?.querySelector('.wf-product-details-toggle[aria-expanded=true],.wow-invoice-details[aria-expanded=true]');
+    if(!button)return false;
+    button.click();
+    button.focus({preventScroll:true});
+    return true;
+  }
+  function sync(id,afterPop=false){
+    const add=afterPop||!history.state?.wfAccountingSlot;
+    history[add?'pushState':'replaceState']({page:id,wfAccountingSlot:true},'',wfPageUrl(id));
+  }
+  return {track,parent,dismiss,sync};
+})();
+
 let _isPopState=false;
 function showPage(id,pushHistory=true){
   if(window.WFWorkspaceUI&&window.WFBusinessHome?.deferRoute?.(id,pushHistory))return false;
   if(window.WFMarkChatApp&&id!=='chat')return false;
   if(window.WFAccountAccess&&!window.WFAccountAccess.canRoute(id)){window.WFAccountAccess.allow('unknown.route');return false;}
+  if(window.WFBusinessApp==='accounting')wfAccountingBack.track(getCurrentPage(),id);
   // Read before changing the page. A no-op scrollTo forces synchronous layout.
   const wfWasScrolled = window.scrollY !== 0 || window.scrollX !== 0;
   wfCancelPendingRenders();
@@ -14610,7 +14679,9 @@ if(id==='add-product'){
 closeSidebar();
 updateQabActive(id); // ✅ أضف هنا
 if(wfWasScrolled)window.scrollTo({top:0,behavior:window.WFBusinessApp==='accounting'?'instant':'auto'});
-  if(pushHistory&&!_isPopState){
+  if(pushHistory&&!_isPopState&&window.WFBusinessApp==='accounting'&&id!=='notifications'){
+    wfAccountingBack.sync(id);
+  }else if(pushHistory&&!_isPopState){
     const url=window.WFMarkChatApp?location.pathname+location.search+'#chat':wfPageUrl(id);
     if(window.location.hash==='#'+id)history.replaceState({...history.state,page:id},'',url);
     else history.pushState({page:id},'',url);
@@ -14627,6 +14698,12 @@ window.addEventListener('popstate',(e)=>{
   if(window.WFMarkChatApp){showPage('chat',false);return;}
   if(window.WFOperations?.handleHistory(e))return;
   if(window.WFNotifications?.handleHistory(e))return;
+  if(window.WFBusinessApp==='accounting'){
+    _isPopState=true;
+    try{goBack();}finally{_isPopState=false;}
+    wfAccountingBack.sync(getCurrentPage(),true);
+    return;
+  }
   const openModalEl=document.querySelector('.modal-ov.open');
   if(openModalEl){openModalEl.classList.remove('open');if(openModalEl.id==='scannerModal')closeScanner();history.pushState({page:getCurrentPage()},'',wfPageUrl(getCurrentPage()));return;}
   if(document.getElementById('sidebar').classList.contains('open')){closeSidebar();history.pushState({page:getCurrentPage()},'',wfPageUrl(getCurrentPage()));return;}
@@ -14707,14 +14784,26 @@ function goBack() {
   if(window.WFCad?.backFromWardrobe?.())return;
   if(window.WFMarkChatApp)return;
   const cur = getCurrentPage();
+  const accounting=window.WFBusinessApp==='accounting';
+  if(accounting&&wfAccountingBack.dismiss(cur))return;
+  // A system resume may already be in progress. Never start another check for
+  // Back. Reuse the bounded, identity-scoped continuation used by shortcuts.
+  if(accounting&&cur!=='dashboard'&&window.WFAccountAccess?.isRevalidating?.()&&
+      window.WFBusinessHome?.deferBack?.())return;
+  function navigate(target){
+    if(!accounting)return showPage(target);
+    showPage(target,false);
+    if(!_isPopState&&getCurrentPage()===target)wfAccountingBack.sync(target);
+  }
   function backTo(target){
+    if(accounting)target=wfAccountingBack.parent(cur)||target;
     const access=window.WFAccountAccess;
-    if(!access||access.canRoute(target))return showPage(target);
+    if(!access||access.canRoute(target))return navigate(target);
     // An employee can have a workspace without permission to view dashboard reports.
     if(!access.canRoute(cur))return;
     const business=window.WFBusinessRoutes;
     const home=access.initialRoute(business?.initial('dashboard')??'dashboard');
-    if(home&&home!==cur&&business?.directory(home)!==false&&access.canRoute(home))return showPage(home);
+    if(home&&home!==cur&&business?.directory(home)!==false&&access.canRoute(home))return navigate(home);
     const sidebar=document.getElementById('sidebar');
     if(!sidebar)return;
     if(wfCompactSidebarMedia().matches){
@@ -14727,6 +14816,11 @@ function goBack() {
 
   // ── صفحة إضافة/تعديل منتج
   if (cur === 'add-product') {
+    if(accounting&&(S.editPrId!=null||S._editPrReturnToProducts)){
+      S._editPrReturnToProducts=false;
+      backTo('products');
+      return;
+    }
     const form = document.getElementById('pr-form-view');
     if (form && form.style.display !== 'none') {
 
@@ -14766,6 +14860,7 @@ function goBack() {
 
   // ── الرئيسية → لا رجوع (منع إغلاق التطبيق)
   if (cur === 'dashboard') {
+    if(accounting)return;
     window.WFManagementDashboard?.back();
     history.pushState({page:'dashboard'},'',wfPageUrl('dashboard'));
     return;
@@ -17225,6 +17320,7 @@ function editPr(id){
   showPage('add-product');
 
   setTimeout(() => {
+    if(window.WFBusinessApp==='accounting'&&(getCurrentPage()!=='add-product'||S.editPrId!==id))return;
 
     // ── إظهار نموذج التعديل وإخفاء شاشة الاختيار
     document.getElementById('pr-type-select-view').style.display = 'none';
@@ -18140,8 +18236,20 @@ function wfCollectionText(){
 // refresh may preserve an open card, and only within the same account scope.
 const wfInvoicePageMemo=(()=>{
   let last=null;
-  const clear=()=>{ last=null; };
+  const clear=()=>{ last=null; nearby?.disconnect(); };
   if(window.WFBusinessApp!=='accounting')return null;
+  // Subgrid needs all visible siblings in normal flow. Defer only distant
+  // rows, restoring their full layout before they enter the viewport.
+  const constrained=(navigator.deviceMemory>0&&navigator.deviceMemory<=4)||
+    (navigator.hardwareConcurrency>0&&navigator.hardwareConcurrency<=4);
+  const nearby=typeof IntersectionObserver==='function'&&window.CSS?.supports?.('content-visibility','auto')?
+    new IntersectionObserver(entries=>{
+      for(const {target,isIntersecting} of entries){
+        if(!isIntersecting)continue;
+        target.removeAttribute('data-wf-far-invoice');
+        nearby.unobserve(target);
+      }
+    },{rootMargin:constrained?'260px 0px':'550px 0px'}):null;
   // Eligibility for Mark can change even when visible totals do not.
   const markKey=inv=>JSON.stringify([inv.id,inv.companyId,inv.archived,inv.deleted,inv.isDeleted,
     inv.cancelled,inv.canceled,inv.voided,inv.status]);
@@ -18202,6 +18310,15 @@ const wfInvoicePageMemo=(()=>{
     last={scope,html,parts,ids:rows.map(inv=>inv.id),clients:rows.map(inv=>inv.companyId),
       keys:rows.map(markKey),rows:rows.slice(),buyers:rows.map(inv=>companies.get(inv.companyId)),
       cards:Array.from(container.children),mount:window.WFMarkInvoice};
+    if(nearby){
+      const first=12;
+      for(let i=first;i<last.cards.length;i++){
+        const card=last.cards[i];
+        if(incremental&&previous.cards[i]===card&&!card.hasAttribute('data-wf-far-invoice'))continue;
+        card.setAttribute('data-wf-far-invoice','');
+        nearby.observe(card);
+      }
+    }
     return true;
   }};
 })();
@@ -19161,7 +19278,7 @@ function editInv(id){
   
   const populateInvoice=()=>{
     const sv=(id,val)=>{const el=document.getElementById(id);if(el)el.value=val||'';};
-    if(S.editInvId!==id)return;
+    if(S.editInvId!==id||(window.WFBusinessApp==='accounting'&&getCurrentPage()!=='create-invoice'))return;
     sv('invCoSel',inv.companyId);
     sv('invRegDate',inv.regDate); // استرجاع تاريخ التسجيل
     sv('invLoadDate',inv.loadDate);
@@ -28141,6 +28258,7 @@ function closeImgViewer() {
 // دالة التقاط زر Esc
 function imgViewerEscHandler(e) {
   if (e.key === 'Escape') {
+    if(window.WFBusinessApp==='accounting')e.preventDefault();
     closeImgViewer();
   }
 }

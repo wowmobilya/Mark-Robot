@@ -136,7 +136,7 @@
     back.addEventListener('click', () => {
       if(current()!==id)return;
       const parent=definition.parent||'dashboard';
-      if(root.WFAccountAccess?.canRoute?.(parent)===false)return root.goBack();
+      if(root.WFBusinessApp==='accounting'||root.WFAccountAccess?.canRoute?.(parent)===false)return root.goBack();
       root.showPage(parent);
     });
     const heading = make('div', 'sct-sticky-title wf-centered-heading');
@@ -186,6 +186,7 @@
     if(event && registry.get(from)?.definition.onHistory?.(event)){
       event.stopImmediatePropagation();return true;
     }
+    if(event&&root.WFBusinessApp==='accounting'&&from!=='notifications'&&root.location.hash!=='#notifications')return false;
     const hash = root.location.hash.slice(1);
     const target = [hash, event?.state?.page, hash ? '' : 'dashboard'].find(id =>
       typeof id === 'string' && id && document.getElementById('page-' + id));

@@ -1192,7 +1192,7 @@
   };
   const functionMatchers=Object.entries(functionPermissions).map(([name,key])=>[new RegExp('(?:^|[^\\w])'+name+'\\s*\\('),key]);
   const selectorPermissions={
-    '#headerSettingsBtn':'settings.view','#wfNotificationsButton':'@route:notifications','#wfHomeEdit':'settings.edit',
+    '#headerSettingsBtn':'settings.view','#wfNotificationsButton':'@route:notifications','#wfHomeEdit':surface==='accounting'?'reports.view':'settings.edit',
     '#wfProductCostsOpen,[data-wf-cost-action]':'costs.view',
     '#wfProductLabelsOpen,.wf-label-card-action':'products.print','.wf-label-print':'products.print',
     '#wfPackageLabelsOpen,[data-wf-package-action]':'labels.view','#wfPackagePrint':'labels.print',

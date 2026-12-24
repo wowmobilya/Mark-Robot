@@ -243,9 +243,19 @@ test('DOM: Search commits before its action and navigation closes a draft exactl
 test('DOM: the actual barcode formatter keeps the caret after its inserted space',()=>{
   const f=domFixture(),field=f.make('input','qblInput',f.scope);
   const html=fs.readFileSync(path.join(root,'index.html'),'utf8'),start=html.lastIndexOf('function onQblInput()'),end=html.indexOf('function qblPickFromDropdown',start);
-  const context=vm.createContext({document:f.doc,QBL:{phase:1},qblDropdownOpen:false});vm.runInContext(html.slice(start,end),context);field.oninput=context.onQblInput;
+  const context=vm.createContext({window:{},document:f.doc,QBL:{phase:1},qblDropdownOpen:false});vm.runInContext(html.slice(start,end),context);field.oninput=context.onQblInput;
   f.tap(field);for(const character of ['k','4','0','0'])f.key(character);
   assert.equal(field.value,'k 400');assert.equal(f.byId('wfTouchKeyboardEditor').value,'k 400');assert.equal(f.byId('wfTouchKeyboardEditor').selectionStart,5);
+});
+
+test('DOM: Accounting preserves model identifiers and leading zeroes across localized digits',()=>{
+  const f=domFixture(),field=f.make('input','qblInput',f.scope);
+  const html=fs.readFileSync(path.join(root,'index.html'),'utf8'),start=html.lastIndexOf('function onQblInput()'),end=html.indexOf('function qblPickFromDropdown',start);
+  const context=vm.createContext({window:{WFBusinessApp:'accounting'},document:f.doc,QBL:{phase:1},qblDropdownOpen:false,qblSearchTimer:null,clearTimeout});
+  vm.runInContext(html.slice(start,end),context);
+  field.value='AB٠۰0٤۵';field.setSelectionRange(4,6);context.onQblInput();
+  assert.equal(field.value,'AB00045');
+  assert.deepEqual([field.selectionStart,field.selectionEnd],[4,6]);
 });
 
 test('DOM: a redraw from the old model cannot discard an uncommitted quantity draft',()=>{

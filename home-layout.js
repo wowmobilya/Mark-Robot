@@ -140,9 +140,43 @@
     }
     let storage = suppliedStorage;
     if (storage === undefined) { try { storage = win.localStorage; } catch (_) {} }
-    const model = createModel(storage, apply, detail => win.dispatchEvent(new win.CustomEvent('wf-home-layout-change', { detail })));
-    const api = { keys, defaults, normalize, get: model.get, preview: model.preview, save: model.save,
-      restore: model.restore, element: key => regions.get(key) || null };
+    // A layout belongs to one accounting identity. The unconfigured local
+    // edition retains the original preferences. Never copy a shared preference
+    // into a signed-in profile, or commit a draft into another session.
+    const personal = win.WFBusinessApp === 'accounting';
+    function scope() {
+      if (!personal) return storageKey;
+      const access = win.WFAccountAccess;
+      if (!access?.canRoute?.('dashboard')) return null;
+      if (!access.hasAccounts()) return storageKey;
+      const state = access.service?.getSnapshot?.(), id = state?.currentAccount?.id;
+      if (!id || (access.isRemote() && !state.workspaceId)) return null;
+      return storageKey + '.accounting.' + JSON.stringify([access.isRemote() ? state.workspaceId : null, id]);
+    }
+    const announce = detail => win.dispatchEvent(new win.CustomEvent('wf-home-layout-change', { detail }));
+    let activeKey, model;
+    function refresh() {
+      const key = scope();
+      if (key === activeKey) return;
+      win.WFHomeCustomizer?.close();
+      activeKey = key;
+      model = key === storageKey ? createModel(storage, apply, announce) :
+        layoutFor(keys, key, null, ['insights']).createModel(key ? storage : null, apply, announce);
+      if (win.WFHomeLayout) model.restore();
+    }
+    refresh();
+    if (personal) {
+      win.addEventListener('wf-account-access-change', refresh);
+      win.addEventListener('wf-cloud-session-change', refresh);
+      win.addEventListener('load', refresh);
+      win.WFAccountAccess?.ready?.then(refresh, refresh);
+    }
+    const api = { keys, defaults, normalize, get: () => model.get(), preview: prefs => model.preview(prefs),
+      save(prefs) {
+        if (!activeKey || scope() !== activeKey) throw new Error('HOME_LAYOUT_ACCESS_CHANGED');
+        return model.save(prefs);
+      },
+      restore: () => model.restore(), element: key => regions.get(key) || null };
     win.WFHomeLayout = api;
     translate(); model.restore();
     if (win.MutationObserver) new win.MutationObserver(translate).observe(doc.documentElement, { attributes: true, attributeFilter: ['lang'] });

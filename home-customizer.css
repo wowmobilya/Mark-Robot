@@ -161,3 +161,23 @@
 @media print {
   #wfHomeDock, .wf-dashboard-dock-backdrop { display: none !important; }
 }
+
+/* Accounting personal layout */
+@media screen {
+  html[data-mark-app=accounting] #wfHomeDock[data-side],
+  html[data-mark-app=accounting] #wfHomeDock #wfHomeEdit {
+    width:44px!important; min-width:44px!important; max-width:44px!important;
+  }
+  html[data-mark-app=accounting] #wfHomeDock #wfHomeEdit {
+    height:46px!important; min-height:46px!important;
+    color:var(--brand-primary)!important; background:var(--card)!important;
+    border:1px solid var(--brand-primary)!important; border-radius:0 15px 15px 0!important;
+    box-shadow:0 3px 9px rgb(0 0 0 / .08)!important;
+  }
+  html[data-mark-app=accounting] #wfHomeDock[data-side=right] #wfHomeEdit {border-radius:15px 0 0 15px!important}
+  html[data-mark-app=accounting] #wfHomeEdit .wf-dock-shape,
+  html[data-mark-app=accounting] #wfHomeEdit::after {display:none!important}
+  html[data-mark-app=accounting] #wfHomeEdit svg:not(.wf-dock-shape) {
+    width:22px!important;height:22px!important;flex:0 0 22px!important;
+  }
+}

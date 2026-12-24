@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markaccounting",
-  "versionName": "1.0.116",
-  "versionCode": 117,
-  "sha256": "e2281beb092100987445e94ad25660595949f8b4974cd52c3c7e021e731684ba",
-  "size": 99242318,
-  "url": "/business-updates/releases/mark-accounting-117.apk",
+  "versionName": "1.0.117",
+  "versionCode": 118,
+  "sha256": "40f179f1ae6d9107e2754c4700dd500c603eae0bbae876ff59dadeea070b9af6",
+  "size": 99248546,
+  "url": "/business-updates/releases/mark-accounting-118.apk",
   "channel": "test",
   "notes": {
-    "en": "A barcode shortcut on the dashboard, a camera that starts on tap and quick search by code, product or model. Pick a price, adjust quantity and review the product in one place.",
-    "ar": "زر الباركود في لوحة الأعمال. تفتح الكاميرا عند الضغط، ويمكن البحث بالرمز أو المنتج أو الموديل. حدّد السعر والكمية وراجع صورة المنتج في المكان نفسه.",
-    "tr": "Ana ekranda barkod kısayolu. Kamera dokununca açılır. Kod, ürün veya model ile arayın, fiyat ve miktarı seçin ve ürün görselini aynı ekranda inceleyin.",
-    "fr": "Un raccourci pour les codes-barres sur l’accueil. La caméra s’ouvre à la demande. Recherchez par code, produit ou modèle, puis choisissez le prix et la quantité.",
-    "ru": "Кнопка сканирования на главной панели. Камера включается по нажатию. Ищите по коду, товару или модели и выбирайте цену и количество на одном экране."
+    "en": "Account cards and transaction history with money in, money out and the person who recorded each entry when available. Personal dashboard layouts, smarter Back, clearer photos and smoother invoice lists.",
+    "ar": "بطاقات الحسابات وسجل الوارد والصادر مع اسم من سجّل الحركة عند توفره. ترتيب شخصي للرئيسية، ورجوع ذكي، وصور أوضح وتنقّل أسلس في الفواتير.",
+    "tr": "Hesap kartları ve işlem geçmişinde girişler, çıkışlar ve varsa kaydı yapan kişi. Kişisel ana ekran düzeni, akıllı geri dönüş, daha net görseller ve akıcı fatura listeleri.",
+    "fr": "Cartes de comptes et historique des entrées et sorties avec le nom de la personne qui a saisi chaque opération, si disponible. Accueil personnalisable, retour intelligent et navigation plus fluide.",
+    "ru": "Карточки счетов и история поступлений и расходов с именем автора операции, если оно доступно. Личная настройка главной страницы, умный возврат и плавная прокрутка счетов."
   }
 }
