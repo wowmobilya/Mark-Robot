@@ -11,12 +11,17 @@ async function startup(){
   const lazy=new Map();
   const pack=buildBusinessStartup(path.resolve(__dirname,'..'),false,lazy),base=4+pack.readUInt32BE();
   const index=JSON.parse(pack.subarray(4,base));
+  // The offline copy must match the version requested by the lazy finance loader.
+  const loader=fs.readFileSync(path.join(__dirname,'../modules/finance/entry.js'),'utf8');
+  const matches=Array.from(loader.matchAll(/['"](workspace\.js\?v=\d+)['"]/g));
+  assert.equal(matches.length,1,'finance loader has exactly one versioned workspace');
+  const financeWorkspace='modules/finance/'+matches[0][1];
   assert(index['/cashboxes.mjs?v=760']);
   assert(!Object.keys(index).some(url=>/^\/(cad-(?:workspace|core|entry|photo-ui)|mark-designer-entry)\./.test(url)),'designer is reserved for the full Mark shell');
   const parcel=Object.keys(index).find(url=>url.startsWith('/__wow_business__/workspace-'));
   const [,offset,size]=index[parcel];
   assert(!pack.subarray(base+offset,base+offset+size).includes('cad-runtime-scripts'));
-  for(const file of ['modules/finance/workspace.js?v=821','modules/finance/core.js?v=783',
+  for(const file of [financeWorkspace,'modules/finance/core.js?v=783',
     'assets/wow-reward-50.jpg','assets/wow-reward-100.jpg','assets/wow-reward-ivory.webp','assets/wow-furniture-logo.svg',
     'vendor/zxing-browser.min.js?v=26','vendor/pdfjs/pdf.min.mjs','vendor/pdfjs/pdf.worker.min.mjs'])assert(index['/'+file],file);
   assert(lazy.size>500);
@@ -30,7 +35,7 @@ async function startup(){
   }
   for(const url of ['/vendor/pdfjs/pdf.worker.min.mjs','/vendor/pdfjs/pdf.min.mjs',
     '/vendor/zxing-browser.min.js?v=26','/assets/wow-reward-100.jpg','/developer-portrait.jpg',
-    '/accounting/icon-512.png','/showroom/icon-512.png','/modules/finance/workspace.js?v=821']){
+    '/accounting/icon-512.png','/showroom/icon-512.png','/'+financeWorkspace]){
     const file=url.split('?')[0],body=fs.readFileSync(path.join(__dirname,'..',file));
     const key='wow-static/'+require('node:crypto').createHash('sha256').update(body).digest('hex')+path.extname(file);
     assert.equal(index[url][1],key,url);

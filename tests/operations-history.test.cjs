@@ -95,7 +95,7 @@ function fixture(legacyFirst = false) {
   }
   root.window=root;root.root=root;
   const context=vm.createContext(root);
-  vm.runInContext(section(html,'let _isPopState=false;','function wfApplySidebarLayout()'),context);
+  vm.runInContext(section(html,'const wfAccountingBack=(()=>{','function wfApplySidebarLayout()'),context);
   vm.runInContext(section(html,'const PARENT_MAP = {','/* ============================================================'),context);
   vm.runInContext(read('operations-workspace.js'),context);
   // Run the complete published handler with its real closure, including
