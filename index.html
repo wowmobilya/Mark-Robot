@@ -281,7 +281,8 @@ html[data-wf-chat-app] #wf-mark-chat-access{max-width:32rem;margin:10dvh auto;pa
   document.title=labels[lang][window.WFBusinessApp==='showroom'?0:1];
   const toneColors={cad:'#4e5f6f',teal:'#0b756e',management:'#975f4b',ocean:'#427b94',cobalt:'#285a9d',forest:'#32634c'};
   const showroom=window.WFBusinessApp==='showroom';
-  let tone=showroom?'ocean':'cad';
+  if(!showroom)toneColors.management='#874f3c';
+  let tone=showroom?'ocean':'management';
   try{
     const value=localStorage.getItem('wf.'+window.WFBusinessApp+'.tone.v1');
     if(Object.prototype.hasOwnProperty.call(toneColors,value))tone=value;
@@ -6731,7 +6732,7 @@ body:has(#page-cad.active) #mainContent{margin:0!important;padding:0!important;m
 #page-cad>.wf-cad-route-title{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip-path:inset(50%);margin:0!important;padding:0!important;white-space:nowrap}
 #page-cad.active .wf-ops-body{padding:0}
 </style><template id="cad-runtime-scripts"><link rel="stylesheet" href="cad-workspace.css?v=614"><link rel="stylesheet" href="cad-photo-ui.css?v=441"><link rel="stylesheet" href="cad-vector-ui.css?v=326"><script src="cad-core.js?v=610" defer></script><script src="cad-recipe-core.js?v=271" defer></script><script src="cad-copy.js?v=591" defer></script><script src="cad-workspace.js?v=813" defer></script><script src="cad-cloud.js?v=272" defer></script></template><script src="cad-entry.js?v=813" defer></script><script src="mark-designer-entry.js?v=709" defer></script><script src="modules/cad/smart-studio-entry.js?v=709" defer></script>
-<script src="vendor/motion-15.0.2/dom-mini.js" defer></script><script src="ui-navigation-motion.js?v=825" defer></script>
+<script src="vendor/motion-15.0.2/dom-mini.js" defer></script><script src="ui-navigation-motion.js?v=831" defer></script>
 <script src="modules/business-apps/routes.js?v=785" defer></script>
 <script src="ui-navigation.js?v=826" defer></script>
 <script src="bottomnav-fit.js?v=823" defer></script>
@@ -6755,7 +6756,7 @@ body:has(#page-cad.active) #mainContent{margin:0!important;padding:0!important;m
 <script src="modules/platform/permission-welcome.js?v=703" defer></script>
 <link rel="stylesheet" href="wow-language.css?v=722">
 <script src="wow-language.js?v=722" defer></script>
-<script src="location-share.js?v=760" defer></script>
+<script src="location-share.js?v=831" defer></script>
 <script src="app-identity.js?v=764" defer></script>
 <script src="mark-voice-profile.js?v=270" defer></script>
 <script src="voice-loudness.js?v=270" defer></script>
@@ -6983,9 +6984,9 @@ if(window.WFAndroidEdition?.management){
 <script src="barcode-workspace.js?v=1" defer></script>
 <script src="touch-keyboard.js?v=819" defer></script>
 <script src="developer-profile.js?v=764" defer></script>
-<script src="app-updates.js?v=830" defer data-release="830"></script>
+<script src="app-updates.js?v=831" defer data-release="831"></script>
 <link rel="stylesheet" href="release-notes.css?v=521">
-<script src="release-notes-browser.js?v=830" defer data-surface="main" data-release="830"></script>
+<script src="release-notes-browser.js?v=831" defer data-surface="main" data-release="831"></script>
 <link rel="stylesheet" href="currency-calculator.css?v=656">
 <link rel="stylesheet" href="business-ui.css?v=1">
 <link rel="stylesheet" href="smart-select.css?v=774">
@@ -7050,13 +7051,13 @@ if(window.WFAndroidEdition?.management){
 <link rel="stylesheet" href="procurement-followup.css?v=1">
 <link rel="stylesheet" href="review-center.css?v=1">
 <link rel="stylesheet" href="global-search.css?v=495">
-<link rel="stylesheet" href="modules/business-apps/apps.css?v=821">
-<link rel="stylesheet" href="modules/business-apps/navigation.css?v=825">
-<link rel="stylesheet" href="modules/business-apps/sections.css?v=830">
+<link rel="stylesheet" href="modules/business-apps/apps.css?v=831">
+<link rel="stylesheet" href="modules/business-apps/navigation.css?v=831">
+<link rel="stylesheet" href="modules/business-apps/sections.css?v=831">
 <link rel="stylesheet" href="modules/business-apps/home-workspace.css?v=825">
 <script src="modules/business-apps/ledger.js?v=771" defer></script>
-<script src="modules/business-apps/home.js?v=829" defer></script>
-<script src="modules/business-apps/sections.js?v=826" defer></script>
+<script src="modules/business-apps/home.js?v=831" defer></script>
+<script src="modules/business-apps/sections.js?v=831" defer></script>
 </head>
 <body>
 <section id="wfStartupCover" aria-labelledby="wfStartupTitle">
@@ -14607,7 +14608,7 @@ if(id==='add-product'){
 
 closeSidebar();
 updateQabActive(id); // ✅ أضف هنا
-if(wfWasScrolled)window.scrollTo({top:0,behavior:'auto'});
+if(wfWasScrolled)window.scrollTo({top:0,behavior:window.WFBusinessApp==='accounting'?'instant':'auto'});
   if(pushHistory&&!_isPopState){
     const url=window.WFMarkChatApp?location.pathname+location.search+'#chat':wfPageUrl(id);
     if(window.location.hash==='#'+id)history.replaceState({...history.state,page:id},'',url);
@@ -14825,7 +14826,7 @@ function updateDash(){
       <span class="ih-num" dir="auto">${wfEsc(wfAccountingDisplayDigits(inv.invNo))}</span>
       <span class="ih-info">
         <span class="ih-co">${wfEsc(wfCategoryName(inv.companyName,wfInvoiceCategory(inv)))}</span>
-        <span class="ih-meta">${wfEsc(inv.province||inv.country||'')} · ${wfEsc(wfAccountingDisplayDigits(inv.date||''))} · ${(inv.items||[]).length} ${dashTx.items_lbl[dl]} · 🎯${wfEsc(inv.tier||'A')}</span>
+        <span class="ih-meta">${window.WFBusinessApp==='accounting'?[inv.province||inv.country,wfAccountingDisplayDigits(inv.date||inv.regDate||''),(inv.items||[]).length+' '+dashTx.items_lbl[dl],inv.tier].filter(Boolean).map(value=>'<bdi>'+wfEsc(wfAccountingDisplayDigits(String(value)))+'</bdi>').join(' · '):`${wfEsc(inv.province||inv.country||'')} · ${wfEsc(wfAccountingDisplayDigits(inv.date||''))} · ${(inv.items||[]).length} ${dashTx.items_lbl[dl]} · 🎯${wfEsc(inv.tier||'A')}`}</span>
       </span>
       <span class="ih-amt" dir="ltr">${fmtCurr(inv.grandTotal||0, inv.currency||'USD')}</span>
     </button>`).join('');
@@ -18134,8 +18135,8 @@ function wfCollectionText(){
   const [collect,history,settled,overdue,fill,duplicate,scheduled,future,account,after,paid]=words[S.lang]||words.en;
   return {collect,history,settled,overdue,fill,duplicate,scheduled,future,account,after,paid};
 }
-// Only reuse intact, collapsed accounting cards. The ledger, filters and
-// markup are still recomputed on every render, including offline edits.
+// Rebuild ledger, filters and card markup on every render. Only a background
+// refresh may preserve an open card, and only within the same account scope.
 const wfInvoicePageMemo=(()=>{
   let last=null;
   const clear=()=>{ last=null; };
@@ -18146,7 +18147,7 @@ const wfInvoicePageMemo=(()=>{
   window.addEventListener('pagehide',clear);
   window.addEventListener('wf-account-access-change',clear);
   window.addEventListener('wf-cloud-session-change',clear);
-  return {clear,apply(container,html,rows,companies,lang){
+  return {clear,apply(container,html,parts,rows,companies,lang,refresh){
     const previous=last;
     clear();
     const access=window.WFAccountAccess;
@@ -18160,16 +18161,45 @@ const wfInvoicePageMemo=(()=>{
         'invoices.delete','labels.view','archives.view','archives.edit',
         'payments.view','payments.edit','manufacturing.view','communications.edit','communications.export']
         .map(key=>access.can(key))]);
-    // Mark's send controls retain the precise objects captured at mount time.
-    const same=previous&&previous.scope===scope&&previous.html===html&&
-      previous.mount===window.WFMarkInvoice&&previous.cards.length===rows.length&&
-      container.childElementCount===rows.length&&!container.querySelector('.is-open,[aria-expanded=true]')&&
-      rows.every((inv,i)=>previous.cards[i]===container.children[i]&&
-        previous.rows[i]===inv&&previous.keys[i]===markKey(inv)&&previous.buyers[i]===companies.get(inv.companyId));
+    const intact=previous&&previous.scope===scope&&previous.mount===window.WFMarkInvoice&&
+      previous.cards.length===rows.length&&container.childElementCount===rows.length&&
+      previous.cards.every((card,i)=>card===container.children[i]);
+    const same=intact&&previous.html===html&&
+      (refresh||!container.querySelector('.is-open,[aria-expanded=true]'))&&
+      rows.every((inv,i)=>previous.rows[i]===inv&&previous.keys[i]===markKey(inv)&&
+        previous.buyers[i]===companies.get(inv.companyId));
     if(same){last=previous;return true;}
-    container.innerHTML=html;
+
+    // IndexedDB issues fresh objects even for untouched invoices. Keep the
+    // live card and its focused controls only when both identity and every
+    // rendered value match. A move, scope change or damaged grid falls back
+    // to a full mount. Never transfer a live control to another invoice.
+    const incremental=refresh&&intact&&rows.every((inv,i)=>
+      previous.ids[i]===inv.id&&previous.clients[i]===inv.companyId&&
+      previous.cards[i].dataset.invoiceId===String(inv.id));
+    const focused=incremental&&document.activeElement?.closest('.wf-mark-invoice')?.closest('.inv-card');
+    if(incremental){
+      for(let i=0;i<rows.length;i++){
+        if(previous.parts[i]===parts[i]&&previous.keys[i]===markKey(rows[i]))continue;
+        const template=document.createElement('template');
+        template.innerHTML=parts[i].trim();
+        previous.cards[i].replaceWith(template.content);
+      }
+    }else container.innerHTML=html;
+    // Mark captures invoice and buyer objects at mount time. Rebind even
+    // when a refreshed contact or line item is absent from the summary.
     window.WFMarkInvoice?.mount(container,rows,companies,lang);
-    last={scope,html,keys:rows.map(markKey),rows:rows.slice(),buyers:rows.map(inv=>companies.get(inv.companyId)),
+    if(incremental){
+      for(const card of previous.cards){
+        if(card.parentElement!==container||!card.classList.contains('wow-record'))continue;
+        const send=card.querySelector('.wf-mark-invoice');
+        if(!send)continue;
+        card.querySelector('.inv-card-actions')?.append(send);
+        if(card===focused)send.querySelector('button')?.focus({preventScroll:true});
+      }
+    }
+    last={scope,html,parts,ids:rows.map(inv=>inv.id),clients:rows.map(inv=>inv.companyId),
+      keys:rows.map(markKey),rows:rows.slice(),buyers:rows.map(inv=>companies.get(inv.companyId)),
       cards:Array.from(container.children),mount:window.WFMarkInvoice};
     return true;
   }};
@@ -18287,7 +18317,7 @@ function renderInvList(){
   ru: {pay:"Платёж",paid:"Оплачено",remain:"Остаток",items:"позиций",progress:"Платёж",preview:"Предпросмотр",edit:"Изменить",del:"Удалить",deliver:"Отметить доставку ✅",unarchive:"Вернуть из архива"}
 }[lang]||{pay:'Payment',paid:'Paid',remain:'Left',items:'items',progress:'Payment',preview:'Preview',edit:'Edit',del:'Delete',deliver:'Deliver ✅',unarchive:'Unarchive'};
 
-  const invoiceCardsHTML=visibleInvoices.map(inv=>{
+  const invoiceParts=visibleInvoices.map(inv=>{
     const category=wfInvoiceCategory(inv,wfCompanyIndex);
     const tm=typeMap[category];
     const wfPayRow=(wfInvPayments?.groups.get(String(inv.id))||[]).map(row=>row.raw);
@@ -18489,8 +18519,10 @@ function renderInvList(){
               </div><!-- end inv-card-actions -->
 
     </div>`;
-  }).join('');
-  if(typeof wfInvoicePageMemo!=='undefined'&&wfInvoicePageMemo?.apply(container,invoiceCardsHTML,visibleInvoices,wfCompanyIndex,lang))return;
+  });
+  const invoiceCardsHTML=invoiceParts.join('');
+  if(typeof wfInvoicePageMemo!=='undefined'&&wfInvoicePageMemo?.apply(container,invoiceCardsHTML,invoiceParts,
+      visibleInvoices,wfCompanyIndex,lang,arguments[0]?.reconcileInvoices===true))return;
   container.innerHTML=invoiceCardsHTML;
   window.WFMarkInvoice?.mount(container,visibleInvoices,wfCompanyIndex,lang);
 }
@@ -22314,6 +22346,14 @@ window.addEventListener('pagehide',()=>{
 // offline session may reopen only the same previously completed projection.
 let WF_CLOUD_INITIALIZING=null,WF_CLOUD_BOOT_READY=false,WF_CLOUD_REFRESH_TIMER=null;
 const WF_CLOUD_REFRESH_STORES=new Set();
+// A slower IndexedDB projection must not roll back a newer invoice list.
+// Share only store names across overlapping reads, never the projected data.
+let wfAccountingRead=null;
+function wfAccountingReadScope(){
+  const cloud=window.WFCloud?.getSnapshot?.(),access=window.WFAccountAccess;
+  return JSON.stringify([cloud?.workspaceId,cloud?.userId,cloud?.authGeneration,cloud?.sessionVersion,
+    cloud?.authenticated,access?.actor?.()?.id,access?.cartKey?.()]);
+}
 // Only the already authorized engine may finish startup. Its normal backoff,
 // online/visibility listeners and scoped lease own retries, including media.
 function wfAwaitFirstBusinessSync(engine,cause){
@@ -22382,6 +22422,7 @@ async function wfInitializeCloudSync(){
 }
 function wfApplyCloudChanges({stores=[],changes=[],delay=150,projectionReset=false}={}){
   if(projectionReset){
+    wfAccountingRead=null;
     WF_MEDIA_CACHE.clear();WF_MEDIA_REVERSE.clear();WF_MEDIA_PERSISTED.clear();
     for(const store of ['companies','products','invoices','payments'])S[store]=[];
     S.settings={};
@@ -22406,11 +22447,17 @@ async function wfRefreshCloudView(){
   if(!WF_CLOUD_REFRESH_STORES.size)return;
   if(wfCloudViewBlocked()){wfApplyCloudChanges({delay:1200});return;}
   const stores=new Set(WF_CLOUD_REFRESH_STORES);WF_CLOUD_REFRESH_STORES.clear();
+  const read=window.WFBusinessApp==='accounting'?{stores,scope:wfAccountingReadScope()}:null;
+  if(read){
+    if(wfAccountingRead?.scope===read.scope)for(const name of wfAccountingRead.stores)stores.add(name);
+    wfAccountingRead=read;
+  }
   try{
     const business=['companies','products','invoices','payments'];
     const refresh=stores.has('media')?business:business.filter(store=>stores.has(store));
     const rows=await Promise.all(refresh.map(store=>dbGetAll(store)));
     const settings=stores.has('settings')?await Promise.all([dbGet('settings','main'),dbGet('settings','nextInvNo'),dbGet('settings','usdTry')]):null;
+    if(read&&(read!==wfAccountingRead||read.scope!==wfAccountingReadScope()))return;
     if(wfCloudViewBlocked()){for(const store of stores)WF_CLOUD_REFRESH_STORES.add(store);wfApplyCloudChanges();return;}
     refresh.forEach((store,index)=>{S[store]=rows[index];});
     if(settings){
@@ -22427,14 +22474,17 @@ async function wfRefreshCloudView(){
       // Stock-only sync does not change invoice snapshots. Preserve the
       // expanded invoice and its focused command during background updates.
       const accounting=window.WFBusinessApp==='accounting';
-      if(!accounting||stores.size!==1||!stores.has('products'))renderInvList();
+      if(!accounting||stores.size!==1||!stores.has('products'))renderInvList({reconcileInvoices:accounting});
       if(accounting&&S.invClientFilter!=null&&S.invClientFilter!==''&&
           (stores.has('companies')||stores.has('invoices')||stores.has('media')))updateInvClientFilterBar();
     }
     window.dispatchEvent(new CustomEvent('wf-cloud-data-change',{detail:{stores:[...stores]}}));
   }catch(error){
+    if(read&&read!==wfAccountingRead)return;
     for(const store of stores)WF_CLOUD_REFRESH_STORES.add(store);
     wfApplyCloudChanges();throw error;
+  }finally{
+    if(read&&read===wfAccountingRead)wfAccountingRead=null;
   }
 }
 
@@ -22766,7 +22816,12 @@ function openDeliverModal(invId, mode = 'deliver') {
   if (inv.loadDate)     metaParts.push(`📅 ${inv.loadDate}`);
   if (inv.deliveryDate) metaParts.push(`🚚 ${inv.deliveryDate}`);
   if (inv.grandTotal)   metaParts.push(`💰 ${fmtCurr(inv.grandTotal, inv.currency || 'USD')}`);
-  setTxt('deliverModalInvMeta', metaParts.join(' · ') || '—');
+  const accountingDelivery = window.WFBusinessApp === 'accounting';
+  if(accountingDelivery){
+    const rows=[inv.loadDate,inv.deliveryDate,inv.grandTotal!=null?fmtCurr(inv.grandTotal,inv.currency||'USD'):null];
+    const captions=({ar:['التحميل','التسليم'],tr:['Yükleme','Teslimat'],en:['Loading','Delivery'],fr:['Chargement','Livraison'],ru:['Погрузка','Доставка']})[lang]||['Loading','Delivery'];
+    setTxt('deliverModalInvMeta',rows.map((v,i)=>v?(captions[i]?captions[i]+' ':'')+wfAccountingDisplayDigits(String(v)):'').filter(Boolean).join(' · ')||'—');
+  }else setTxt('deliverModalInvMeta', metaParts.join(' · ') || '—');
 
   // ── أفاتار الشركة
   const co     = S.companies.find(c => c.id === inv.companyId);
@@ -22789,6 +22844,16 @@ function openDeliverModal(invId, mode = 'deliver') {
   if (confirmBtn) {
     confirmBtn.textContent = texts.confirm;
     confirmBtn.className   = `deliver-modal-btn-confirm ${color}`;
+  }
+
+  if(accountingDelivery){
+    // Use the same line icons as the navigation, with textual button labels.
+    const symbol=path=>'<svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+path+'"/></svg>';
+    if(iconEmoji)iconEmoji.innerHTML=symbol(isDeliver?'M3 4h12v12H3z M15 8h3l3 4v4h-6 M5 18a2 2 0 1 0 4 0 2 2 0 1 0-4 0 M15 18a2 2 0 1 0 4 0 2 2 0 1 0-4 0 M6 9l2 2 4-4':'M4 5v5h5 M4 10a8 8 0 1 1 2 8');
+    if(avatarEl&&!coLogo)avatarEl.innerHTML=symbol('M5 3h14v18l-3-2-4 2-4-2-3 2z M8 8h8 M8 12h6');
+    const notice=document.getElementById('deliverModalInfoIcon');
+    if(notice)notice.innerHTML=symbol('M3 4h18v4H3z M5 8v12h14V8 M10 12h4');
+    if(confirmBtn)confirmBtn.textContent=texts.confirm.replace(/^(✅|🔄)\s*/u,'');
   }
 
   // ── حفظ الـ callback
@@ -22841,12 +22906,17 @@ async function confirmDeliverModal() {
   box.classList.add('confirming');
   box.setAttribute('aria-busy','true');
   confirm.disabled=true;
+  const label=confirm.textContent;
+  if(window.WFBusinessApp==='accounting'){
+    confirm.textContent=({ar:'جارٍ الحفظ…',tr:'Kaydediliyor…',fr:'Enregistrement…',ru:'Сохранение…'})[S.lang]||'Saving…';
+  }
   try{
     await callback();
   }finally{
     box.classList.remove('confirming');
     box.removeAttribute('aria-busy');
     confirm.disabled=false;
+    if(window.WFBusinessApp==='accounting')confirm.textContent=label;
   }
   closeDeliverModal();
 }

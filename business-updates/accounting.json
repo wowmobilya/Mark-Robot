@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markaccounting",
-  "versionName": "1.0.113",
-  "versionCode": 114,
-  "sha256": "13948d40adaebb422319c799e4c50e9c8b2b8efc0b7e9d5f7bd3770dea8277be",
-  "size": 99221198,
-  "url": "/business-updates/releases/mark-accounting-114.apk",
+  "versionName": "1.0.114",
+  "versionCode": 115,
+  "sha256": "63ee66710a52cc4d931333afba2d3887a46a1184b3e2c277e05eecdea647aa1c",
+  "size": 99232570,
+  "url": "/business-updates/releases/mark-accounting-115.apk",
   "channel": "test",
   "notes": {
-    "en": "A lighter home screen with grouped shortcuts, clearer balances and subtle touch feedback. Manual barcode search stays close at hand when the camera is unavailable.",
-    "ar": "رئيسية أخف باختصارات مرتّبة وأرصدة أوضح، مع حركات قصيرة تستجيب للمس. أصبح البحث اليدوي أقرب عند تعذّر تشغيل كاميرا الباركود.",
-    "tr": "Gruplanmış kısayollar, daha net bakiyeler ve hafif dokunma efektleriyle daha sade bir ana ekran. Kamera kullanılamadığında elle barkod aramak artık daha kolay.",
-    "fr": "Accueil allégé avec raccourcis regroupés, soldes plus lisibles et animations discrètes au toucher. La recherche manuelle reste accessible si la caméra est indisponible.",
-    "ru": "Обновлённый главный экран с группами быстрых действий, наглядными остатками и плавным откликом на касания. Если камера недоступна, ручной поиск штрихкода теперь ближе."
+    "en": "A redesigned sidebar and clearer touch feedback. A new sales and receipts overview, aligned cards, full product photos and the default WOW Chat color. Faster navigation and steadier invoice details during sync. New recent invoice cards, bottom bar and app icon. Simpler device settings.",
+    "ar": "قائمة جانبية جديدة واستجابة أوضح للمس. ملخص جديد للمبيعات والمقبوضات، وبطاقات متناسقة بصور كاملة ولون واو شات الافتراضي. تنقّل أسرع وتفاصيل فواتير أكثر ثباتًا أثناء المزامنة. بطاقات جديدة لآخر الفواتير وشريط سفلي ورمز للتطبيق، وإعدادات جهاز أبسط.",
+    "tr": "Yeni yan menü ve daha belirgin dokunma geri bildirimi. Yeni satış ve tahsilat özeti, hizalı kartlar, tam ürün görselleri ve varsayılan WOW Chat rengi. Daha hızlı geçişler ve eşitleme sırasında daha kararlı fatura ayrıntıları. Son faturalar için yeni kartlar, alt çubuk ve simge. Sadeleştirilmiş cihaz ayarları.",
+    "fr": "Nouveau menu latéral et retour tactile plus clair. Nouveau résumé des ventes et encaissements, cartes alignées, photos complètes et couleur par défaut de WOW Chat. Navigation plus rapide et détails des factures plus stables pendant la synchronisation. Nouvelles cartes des dernières factures, barre du bas et icône. Réglages simplifiés.",
+    "ru": "Новое боковое меню и более чёткий отклик на касание. Новая сводка продаж и поступлений, выровненные карточки, полные фото товаров и цвет WOW Chat по умолчанию. Ускорены переходы и улучшена стабильность счетов при синхронизации. Обновлены карточки последних счетов, нижняя панель и значок. Упрощены настройки устройства."
   }
 }

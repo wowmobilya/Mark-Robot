@@ -554,3 +554,14 @@
   html[data-mark-app=showroom] body dialog.wow-basket-sheet .wow-projection {grid-area:3/2}
   html[data-mark-app=showroom] body dialog.wow-basket-sheet .wow-add-cart {grid-area:4/2}
 }
+/* WOW Chat default copper, without changing a saved Accounting palette. */
+@media screen {
+ html[data-mark-app=accounting]:is(:not([data-mk-tone]),[data-mk-tone=management]) {
+  --mk-fill:#874f3c;--mk-ink:#743b29;--mk-tint:#f5e6dd;--mk-line:#e0cabe;
+  --mk-active:#693c2d;--mk-hover:#794634;--wow-deep:#66392c;--wow-light:#efb79e;
+ }
+ html[data-mark-app=accounting]:is(:not([data-mk-tone]),[data-mk-tone=management])[data-theme=dark] {
+  --mk-ink:#efb79e;--mk-tint:#382924;--mk-line:#645048;
+ }
+ html[data-mark-app=accounting] .mk-palette [value=management] + * {background-color:#874f3c}
+}

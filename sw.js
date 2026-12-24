@@ -1,10 +1,10 @@
 importScripts('./install-identity.js?v=822');
 importScripts('./modules/platform/push/wow-push-sw.js?v=691');
-const CACHE_NAME = 'wow-furniture-v830-cloud';
+const CACHE_NAME = 'wow-furniture-v831-cloud';
 const urlsToCache = [
   './chat/brand.css?v=822',
-  './app-updates.js?v=830',
-  './release-notes-browser.js?v=830',
+  './app-updates.js?v=831',
+  './release-notes-browser.js?v=831',
   './install-guide.js?v=822',
   './management/dashboard.js?v=822',
   './modules/chat/video-effects.js?v=818',
@@ -20,7 +20,7 @@ const urlsToCache = [
 
   './subscription-workspace.css?v=821',
   './modules/platform/cloud/wow-cloud-client.js?v=820',
-  './modules/business-apps/apps.css?v=821',
+  './modules/business-apps/apps.css?v=831',
   './modules/customer-auth/workspace.js?v=792',
   './app-permissions.css?v=822',
   './app-permissions.js?v=788',
@@ -33,7 +33,7 @@ const urlsToCache = [
   './platform/admin-icon-192.png?v=624',
   './digits.css?v=827',
   './wow-language.css?v=722', './wow-language.js?v=722',
-  './context-nav.js?v=823', './modules/business-apps/navigation.css?v=825',
+  './context-nav.js?v=823', './modules/business-apps/navigation.css?v=831',
   './management/status-settings.js?v=821',
   './management/reward-rules.js?v=821',
   './chat/team-card.css?v=820', './modules/communications/customer-automation.js?v=738', './modules/communications/customer-automation.css?v=738', './modules/finance/piecework-scan.js?v=768', './modules/finance/production-sync.js?v=772', './modules/finance/team-ledger.js?v=772', './modules/finance/company-books.js?v=821', './modules/finance/company-books.css?v=820', './modules/finance/company-books-offline.js?v=779', './modules/finance/company-switch.js?v=779', './modules/finance/company-switch.css?v=776', './modules/finance/cnc-reader.css?v=775', './modules/finance/cnc-dxf.js?v=775', './modules/finance/cnc-reader.js?v=775', './modules/finance/piecework-worker.js?v=820', './modules/business-apps/robot.css?v=775', './modules/business-apps/furniture-fairs.css?v=820', './modules/business-apps/furniture-fairs.js?v=821', './assets/noto-animated-emoji/thumbs-up.webp', './assets/noto-animated-emoji/red-heart.webp', './assets/noto-animated-emoji/tears-of-joy.webp', './assets/noto-animated-emoji/party-popper.webp', './modules/business-apps/robot.js?v=821', './modules/business-apps/robot-catalog.js?v=821', './subscription-workspace.js?v=822', './modules/finance/piecework-scan.css?v=768', './modules/finance/team-ledger.css?v=820', './modules/finance/piecework-worker.css?v=820',
@@ -49,7 +49,7 @@ const urlsToCache = [
   './worker-devices.css?v=726', './worker-reward-entry.css?v=822', './worker-devices.js?v=771', './worker-reward-entry.js?v=822',
   './modules/platform/offline/grant.js?v=779', './modules/platform/offline/transport.js?v=793',
   './member-apps.css?v=685', './company-join.js?v=818', './accounts-settings.js?v=789', './member-apps.js?v=685', './order-mail.js?v=711', './modules/platform/cloud/wow-cloud-settings.js?v=760',
-  './ui-navigation.js?v=826', './modules/business-apps/home.js?v=829', './modules/business-apps/sections.css?v=830', './modules/business-apps/home-workspace.css?v=825', './modules/business-apps/sections.js?v=826',
+  './ui-navigation.js?v=826', './modules/business-apps/home.js?v=831', './modules/business-apps/sections.css?v=831', './modules/business-apps/home-workspace.css?v=825', './modules/business-apps/sections.js?v=831',
   './modules/business-apps/routes.js?v=785',
   './modules/chat/sticker-catalog.js?v=646', './modules/chat/stickers.js?v=754',
   './modules/chat/stickers.css?v=820', './modules/chat/sticker-shell.svg?v=1',
@@ -57,7 +57,7 @@ const urlsToCache = [
   './modules/chat/proforma.js?v=760', './modules/chat/proforma.css?v=821',
   './chat-automation.js?v=666', './chat-automation.css?v=666',
   './modules/chat/phone-files.js?v=768', './modules/chat/camera.js?v=821', './modules/chat/camera.css?v=821', './modules/chat/emoji-picker.js?v=774',
-  './ui-navigation-motion.js?v=825', './greeting-carousel.js?v=771',
+  './ui-navigation-motion.js?v=831', './greeting-carousel.js?v=771',
   './modules/business-apps/launch.js?v=822',
   './chat/login-sad.svg?v=1',
   './install-identity.js?v=822', './wow-dialog.js?v=631', './chat/access.css?v=822', './app-updates.css?v=785', './accounting/icon-512.png', './showroom/icon-192.png?v=626', './showroom/icon-180.png?v=626',
@@ -894,7 +894,7 @@ const urlsToCache = [
   './assets/wow-reward-50.jpg',
   './assets/wow-reward-100.jpg',
   './assets/wow-reward-ivory.webp',
-  './location-share.js?v=760',
+  './location-share.js?v=831',
   './location-share.css?v=391',
   './app-identity.css?v=2',
   './settings-unified.css?v=3',

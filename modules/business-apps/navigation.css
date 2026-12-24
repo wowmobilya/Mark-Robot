@@ -219,4 +219,98 @@
     html:is([data-mark-app=accounting],[data-mark-app=showroom]) #wowHomeDock {max-inline-size:900px}
   }
 }
-@media screen and (forced-colors:none){html[data-mark-app=accounting] body aside#sidebar.sidebar{--mk-glass:color-mix(in srgb,var(--mk-fill) 13%,var(--card));--mk-lens:color-mix(in srgb,var(--card) 76%,transparent);--mk-glint:inset 0 1px 0 rgb(255 255 255 / .35),inset 0 0 0 1px var(--mk-nav-line);background:radial-gradient(ellipse 115% 42% at 50% 0%,color-mix(in srgb,var(--mk-fill) 23%,transparent),transparent),linear-gradient(150deg,var(--mk-glass),var(--card) 65%,var(--mk-glass))!important;border-inline-end:1px solid var(--mk-nav-line)!important;border-start-end-radius:24px!important;border-end-end-radius:24px!important;box-shadow:var(--mk-glint),0 6px 24px #1021341f!important}html[data-mark-app=accounting] body aside#sidebar.sidebar:before{background:transparent!important}html[data-mark-app=accounting] body aside#sidebar.sidebar:not(.wf-icon-rail) :is(#wfSidebarSearchToggle,.mk-quick-links,#wfSidebarClose,#wfDevCredit){background:var(--mk-lens)!important;border-color:transparent!important;box-shadow:var(--mk-glint)!important}html[data-mark-app=accounting] body aside#sidebar.sidebar:not(.wf-icon-rail) #wf-nav-main[data-wf-directory=true] .wf-nav-group{margin-block:0 5px!important}html[data-mark-app=accounting] body aside#sidebar.sidebar:not(.wf-icon-rail) #wf-nav-main[data-wf-directory=true] .wf-group-toggle:has(.wf-group-icon){background:var(--mk-lens)!important;box-shadow:var(--mk-glint)!important;border-radius:var(--wow-control-radius)!important;min-height:48px;touch-action:manipulation}html[data-mark-app=accounting] body aside#sidebar.sidebar #wf-nav-main[data-wf-directory=true] .wf-group-toggle .wf-group-icon{border-radius:50%!important;background:var(--mk-glass)!important}html[data-mark-app=accounting] body aside#sidebar.sidebar #wf-nav-main[data-wf-directory=true] .wf-group-toggle[aria-expanded=true]:has(.wf-group-icon),html[data-mark-app=accounting] body aside#sidebar.sidebar.wf-icon-rail #wf-nav-main[data-wf-directory=true] .wf-current-group .wf-group-toggle{background:var(--mk-fill)!important;color:#fff!important;box-shadow:inset 0 1px #ffffff59!important}html[data-mark-app=accounting] body aside#sidebar.sidebar #wf-nav-main[data-wf-directory=true] .wf-group-toggle[aria-expanded=true] :is(.wf-group-label,.wf-group-hint,.wf-group-icon,.wf-group-count),html[data-mark-app=accounting] body aside#sidebar.sidebar.wf-icon-rail #wf-nav-main[data-wf-directory=true] .wf-current-group .wf-group-icon{color:#fff!important;background:transparent!important}html[data-mark-app=accounting] body aside#sidebar.sidebar #wf-nav-main .wf-group-toggle[aria-expanded=true]:after{border-color:currentColor!important;color:#fff!important}html[data-mark-app=accounting] body aside#sidebar.sidebar:not(.wf-icon-rail) #wf-nav-main .nav-item:not(.active,[aria-current=page]) .nav-icon{background:var(--mk-lens)!important;border-radius:50%!important}html[data-mark-app=accounting] body aside#sidebar.sidebar.wf-icon-rail #wf-nav-main .wf-group-toggle{border-radius:50%!important;box-shadow:var(--mk-glint)!important;background:var(--mk-lens)!important}html[data-mark-app=accounting] body aside#sidebar.sidebar #wf-nav-main button:enabled:is([data-wf-pressed],:active,:focus-visible){outline:2px solid var(--mk-nav-ink)!important;outline-offset:-2px!important}@media(hover:hover)and (pointer:fine){html[data-mark-app=accounting] body aside#sidebar.sidebar:not(.wf-icon-rail) #wf-nav-main[data-wf-directory=true] .wf-group-toggle[aria-expanded=false]:hover{background:var(--card)!important}}}@media screen and (forced-colors:none){html[data-mark-app=accounting] body aside#sidebar.sidebar:not(.wf-icon-rail) #wf-nav-main[data-wf-directory] .nav-item:is(.active,[aria-current=page]){color:var(--mk-nav-ink)!important;background:var(--acct-tint)!important;box-shadow:inset var(--acct-rail) 0 var(--acct-icon)!important;font-weight:700!important}html[data-mark-app=accounting] body aside#sidebar.sidebar:not(.wf-icon-rail) #wf-nav-main[data-wf-directory=true] .wf-group-toggle[aria-expanded=false]:has(.wf-group-icon){background:transparent!important;box-shadow:none!important;border:1px solid transparent!important}html[data-mark-app=accounting] body aside#sidebar.sidebar #wf-nav-main[data-wf-directory=true] .wf-group-toggle[aria-expanded=false] .wf-group-icon{color:var(--acct-icon)!important;background:var(--acct-tint)!important}html[data-mark-app=accounting] body aside#sidebar.sidebar #wf-nav-main .wf-group-toggle:focus-visible{outline:2px solid var(--acct-icon)!important;outline-offset:1px!important}html[data-mark-app=accounting] body aside#sidebar.sidebar #wf-nav-main .wf-group-toggle[aria-expanded=true]:focus-visible{outline:2px solid white!important;outline-offset:-4px!important}@media(hover:hover)and (pointer:fine){html[data-mark-app=accounting] body aside#sidebar.sidebar:not(.wf-icon-rail) #wf-nav-main[data-wf-directory=true] .wf-group-toggle[aria-expanded=false]:has(.wf-group-icon):hover{background:var(--mk-lens)!important}}}@media screen{html[data-mark-app=accounting] body #wf-nav-main .nav-item[aria-current=page]>.nav-icon{animation:none!important}html[data-mark-app=accounting] #mkWork .mk-tabs>button,html[data-mark-app=accounting] #wf-nav-main .wf-group-toggle{touch-action:manipulation}html[data-mark-app=accounting] body #mainContent :is(.wf-heading-row,.wow-commands,.wow-invoice-shortcuts,.wow-client-quick,.mk-tools) button:enabled:is([data-wf-pressed],:active),html[data-mark-app=accounting] body #sidebar #wf-nav-main button:enabled:is([data-wf-pressed],:active){opacity:.82}}@media screen and (prefers-reduced-motion:no-preference){html[data-mark-app=accounting]:not([data-wf-motion=reduced],[data-wf-calm]){--wf-choice-start:1}html[data-mark-app=accounting]:not([data-wf-motion=reduced],[data-wf-calm]) body :is(#wf-nav-main .wf-group-toggle,#mkWork .mk-tabs button,.wow-commands .btn,.wow-client-quick button,.wow-invoice-shortcuts button,.wf-heading-row button){transition:background-color .12s ease-out,border-color .12s ease-out,opacity .1s ease-out}html[data-mark-app=accounting]:not([data-wf-motion=reduced],[data-wf-calm]) body #mainContent .wf-heading-row button:is([data-wf-pressed],:active){transition-duration:40ms}html[data-mark-app=accounting]:not([data-wf-motion=reduced],[data-wf-calm]) body :is(#wowQuickCreate[open],#mainContent details[open]>[role=menu]){animation:acct-disclose 145ms cubic-bezier(.16,1,.3,1)}@keyframes acct-disclose{0%{opacity:.72}to{opacity:1}}}
+/* A single low-contrast canvas keeps the current destination visually distinct
+   from expanded groups. No backdrop filter or nested scrolling surface. */
+@media screen and (forced-colors:none) {
+  html[data-mark-app=accounting] body aside#sidebar.sidebar {
+    --dir-surface:color-mix(in srgb,var(--mk-fill) 4%,var(--card));
+    --dir-stroke:color-mix(in srgb,var(--mk-fill) 16%,var(--card));
+    --dir-well:color-mix(in srgb,var(--mk-fill) 10%,var(--card));
+    background:var(--dir-surface)!important;
+    border-inline-end:1px solid var(--dir-stroke)!important;
+    border-start-end-radius:22px!important;border-end-end-radius:22px!important;
+    box-shadow:0 6px 24px #1021341f!important;
+    &::before {background:transparent!important}
+    button {touch-action:manipulation}
+    &:not(.wf-icon-rail) {
+      > #wfSidebarBrand {min-block-size:56px;gap:12px}
+      :is(#wfSidebarSearchToggle,#wfSidebarClose,#wfDevCredit,#wfAccountSession) {
+        border:1px solid var(--dir-stroke)!important;
+        border-radius:15px!important;background:var(--card)!important;box-shadow:none!important;
+      }
+      #wfSidebarSearchToggle {margin-block:4px 8px;color:var(--text)!important;min-block-size:48px!important}
+      > .mk-quick-links {
+        border-radius:0!important;gap:6px!important;padding:0!important;
+        background:none!important;box-shadow:none!important;border:none!important;
+        > button {
+          border-radius:14px!important;background:var(--card)!important;color:var(--mk-nav-ink)!important;
+          min-block-size:52px;box-shadow:inset 0 0 0 1px var(--dir-stroke)!important;border:0!important;
+          &:is(:active,[data-wf-pressed]) {background:var(--dir-well)!important}
+        }
+      }
+      #wf-nav-main[data-wf-directory=true] {
+        scroll-padding-block:8px;
+        .wf-nav-group {
+          background:var(--card)!important;box-shadow:inset 0 0 0 1px var(--dir-stroke)!important;
+          margin-block:0 5px!important;border-radius:17px!important;
+          &:has(>.wf-group-toggle[aria-expanded=true]) {padding-block-end:6px!important}
+        }
+        .wf-group-toggle:has(.wf-group-icon) {
+          padding-inline:10px!important;min-block-size:52px!important;
+          border:0!important;background:transparent!important;box-shadow:none!important;
+          border-radius:16px!important;color:var(--text)!important;
+          .wf-group-icon {
+            border-radius:11px!important;color:var(--mk-nav-ink)!important;
+            background:var(--dir-well)!important;
+          }
+          .wf-group-count {color:var(--mk-nav-ink)!important;background:var(--dir-surface)!important}
+          &[aria-expanded=true] {
+            color:var(--mk-nav-ink)!important;
+            .wf-group-label {color:inherit!important}
+            .wf-group-icon {background:var(--mk-fill)!important;color:white!important}
+          }
+        }
+        .wf-current-group>.wf-group-toggle[aria-expanded=false] .wf-group-icon {
+          color:white!important;background:var(--mk-fill)!important;
+        }
+        .nav-item {
+          border-radius:12px!important;min-block-size:44px!important;
+          .nav-icon {background:transparent!important;color:var(--mk-nav-ink)!important}
+          &:is(.active,[aria-current=page]) {
+            background:var(--mk-fill)!important;color:white!important;font-weight:700!important;
+            box-shadow:none!important;
+            :is(.nav-icon,.nav-icon svg,span) {color:inherit!important}
+            .nav-badge {background:rgb(255 255 255 / .18)!important}
+          }
+        }
+        .wf-nav-group > .nav-item {margin-inline:6px!important;inline-size:calc(100% - 12px)!important}
+        :is(.wf-group-toggle,.nav-item):not(.active,[aria-current=page]):is(:active,[data-wf-pressed]) {
+          background:var(--dir-well)!important;
+        }
+      }
+    }
+    &.wf-icon-rail #wf-nav-main[data-wf-directory=true] .wf-group-toggle {
+      border-radius:15px!important;box-shadow:inset 0 0 0 1px var(--dir-stroke)!important;background:var(--card)!important;
+    }
+    &.wf-icon-rail #wf-nav-main[data-wf-directory=true] .wf-current-group .wf-group-toggle {
+      background:var(--mk-fill)!important;color:white!important;
+      .wf-group-icon {color:white!important;background:transparent!important}
+    }
+    button:focus-visible {outline:2px solid var(--mk-nav-ink)!important;outline-offset:-3px!important}
+    #wf-nav-main .nav-item:is(.active,[aria-current=page]):focus-visible {outline-color:white!important}
+  }
+}
+@media screen and (hover:hover) and (pointer:fine) and (forced-colors:none) {
+  html[data-mark-app=accounting] body aside#sidebar.sidebar:not(.wf-icon-rail) #wf-nav-main[data-wf-directory=true]
+    :is(.wf-group-toggle:has(.wf-group-icon),.nav-item):not(.active,[aria-current=page]):hover {
+      background:var(--dir-well)!important;
+  }
+}
+@media screen and (prefers-reduced-motion:no-preference) {
+  html[data-mark-app=accounting]:not([data-wf-motion=reduced],[data-wf-calm]) body #sidebar:not(.wf-icon-rail) #wf-nav-main {
+    .wf-group-toggle .wf-group-icon,.nav-item .nav-icon {transition:scale 120ms ease-out}
+    button:is(:active,[data-wf-pressed]) :is(.wf-group-icon,.nav-icon) {scale:.91;transition-duration:45ms}
+  }
+}
+
+@media screen{html[data-mark-app=accounting] body #wf-nav-main .nav-item[aria-current=page]>.nav-icon{animation:none!important}html[data-mark-app=accounting] #mkWork .mk-tabs>button,html[data-mark-app=accounting] #wf-nav-main .wf-group-toggle{touch-action:manipulation}html[data-mark-app=accounting] body #mainContent :is(.wf-heading-row,.wow-commands,.wow-invoice-shortcuts,.wow-client-quick,.mk-tools) button:enabled:is([data-wf-pressed],:active),html[data-mark-app=accounting] body #sidebar #wf-nav-main button:enabled:is([data-wf-pressed],:active){opacity:.82}}@media screen and (prefers-reduced-motion:no-preference){html[data-mark-app=accounting]:not([data-wf-motion=reduced],[data-wf-calm]){--wf-choice-start:1}html[data-mark-app=accounting]:not([data-wf-motion=reduced],[data-wf-calm]) body :is(#wf-nav-main .wf-group-toggle,#mkWork .mk-tabs button,.wow-commands .btn,.wow-client-quick button,.wow-invoice-shortcuts button,.wf-heading-row button){transition:background-color .12s ease-out,border-color .12s ease-out,opacity .1s ease-out}html[data-mark-app=accounting]:not([data-wf-motion=reduced],[data-wf-calm]) body #mainContent .wf-heading-row button:is([data-wf-pressed],:active){transition-duration:40ms}html[data-mark-app=accounting]:not([data-wf-motion=reduced],[data-wf-calm]) body :is(#wowQuickCreate[open],#mainContent details[open]>[role=menu]){animation:acct-disclose 145ms cubic-bezier(.16,1,.3,1)}@keyframes acct-disclose{0%{opacity:.72}to{opacity:1}}}

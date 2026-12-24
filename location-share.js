@@ -5,6 +5,7 @@
   const languages=['ar','en','tr','fr','ru'];
   const copy={
     device:['الجهاز والخصوصية','Device & privacy','Cihaz ve gizlilik','Appareil et confidentialité','Устройство и конфиденциальность'],
+    deviceLanguage:['لغة التطبيق على هذا الجهاز','App language on this device','Bu cihazdaki uygulama dili','Langue de l’application sur cet appareil','Язык приложения на этом устройстве'],
     deviceDescription:['أذونات هذا الجهاز ومشاركة الموقع','Device permissions and location sharing','Cihaz izinleri ve konum paylaşımı','Autorisations de l’appareil et partage de position','Разрешения устройства и передача местоположения'],
     title:['موقعي للإدارة','My location for management','Yönetimle konum paylaşımı','Ma position pour la direction','Моё местоположение для руководства'],
     recipient:['يرى هذه المشاركة مالك شركتك ومسؤولو منصة مارك المخوّلون.','Your company owner and authorized Mark platform administrators can see this share.','Bu paylaşımı şirket sahibi ve yetkili Mark platformu yöneticileri görebilir.','Le propriétaire de votre société et les administrateurs Mark autorisés peuvent voir ce partage.','Эти данные доступны владельцу вашей компании и уполномоченным администраторам платформы Mark.'],
@@ -256,10 +257,12 @@
     dialog.title.textContent=word('device',lang);
     deviceView={dialog,initial};
     const tools=make('div','wf-device-privacy-actions');
-    const permissions=make('button');root.WFAppPermissions?.mount?.(permissions);
-    if(root.WFAppPermissions)tools.append(permissions);
+    const accounting=root.WFBusinessApp==='accounting'||doc.documentElement.dataset.markApp==='accounting';
+    if(!accounting&&root.WFAppPermissions){
+      const permissions=make('button');root.WFAppPermissions.mount?.(permissions);tools.append(permissions);
+    }
     if(authenticated()){
-      const sharing=make('button');mount(sharing);tools.append(sharing);
+      if(!accounting){const sharing=make('button');mount(sharing);tools.append(sharing);}
       if(cloud().currentAccount.role==='owner'){
         const list=action('',()=>{
           if(!authenticated()||scope()!==initial||cloud().currentAccount.role!=='owner')return;
@@ -272,7 +275,8 @@
       }
     }
     root.WOWLanguage?.mount(dialog.panel,true,dialog.dismiss);
-    dialog.panel.append(tools);return true;
+    if(tools.childElementCount)dialog.panel.append(tools);
+    return true;
   }
   function refreshTools(){
     const tabs=doc.querySelector('#page-settings .tabs');
@@ -291,7 +295,7 @@
     }
     if(settingsCard){
       settingsCard.label.textContent=word('device',ui.language());
-      settingsCard.description.textContent=word('deviceDescription',ui.language());
+      settingsCard.description.textContent=word(root.WFBusinessApp==='accounting'||doc.documentElement.dataset.markApp==='accounting'?'deviceLanguage':'deviceDescription',ui.language());
       settingsCard.button.hidden=!canOpenDeviceSettings()||root.WFAccountAccess?.can?.('settings.view')===false;
     }
     for(const button of doc.querySelectorAll('[data-wf-location-share]')){if(!mounted.has(button))mount(button);else button.querySelector('span').textContent=word('title',ui.language());}

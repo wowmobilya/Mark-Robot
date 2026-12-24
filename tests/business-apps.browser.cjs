@@ -118,7 +118,7 @@ for(const [engine,width] of [[chromium,390],[webkit,820]])test(engine.name()+' b
       for(const tab of ['factory','daily','factory'])await p.locator('.mk-tabs [data-tab='+tab+']').tap();
       await p.locator('#mkWork [data-mk-route=product-costs]').waitFor();
     }
-    const fill=app==='accounting'?'rgb(78, 95, 111)':'rgb(66, 123, 148)';
+    const fill=app==='accounting'?'rgb(135, 79, 60)':'rgb(66, 123, 148)';
     assert.equal(await p.locator('#mkWork [aria-pressed=true]').first().evaluate(el=>getComputedStyle(el).backgroundColor),fill);
     assert.equal(await p.locator('#mkWork .mk-palette').count(),0);
     assert.equal(await p.locator('#themeBtn').isVisible(),false);
@@ -145,7 +145,7 @@ for(const [engine,width] of [[chromium,390],[webkit,820]])test(engine.name()+' b
       await appearance();
       const picker=p.locator('#stab-appearance .mk-palette');
       const waitForPalette=async tone=>{
-        const color=tone==='cad'?fill:'rgb(11, 117, 110)';
+        const color=tone==='cad'?'rgb(78, 95, 111)':'rgb(11, 117, 110)';
         assert.equal(await picker.locator('input:checked').inputValue(),tone);
         await p.evaluate(()=>showPage('dashboard'));
         await main.waitFor();
@@ -191,7 +191,7 @@ for(const [engine,width] of [[chromium,390],[webkit,820]])test(engine.name()+' b
     assert.equal(await p.evaluate(key=>localStorage.getItem('wf.'+key+'.tone.v1'),app),'forest');
     assert.equal(await p.locator('#stab-app-identity .mk-palette input:checked').inputValue(),'forest');
     await swatches.locator('.mk-reset-tone').tap();
-    assert.equal(await swatches.locator('input:checked').inputValue(),app==='accounting'?'cad':'ocean');
+    assert.equal(await swatches.locator('input:checked').inputValue(),app==='accounting'?'management':'ocean');
     await p.evaluate(()=>showPage('dashboard'));
     assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
     const target=app==='showroom'?'cart':'cashboxes';
