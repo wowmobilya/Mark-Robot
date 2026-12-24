@@ -260,8 +260,8 @@
     doc.body.append(el);
     return el;
   }
-  // A single, short-lived accent follows the committed selection. Read the old
-  // geometry before the app updates. All other reads wait for the next frame.
+  // Store the previous filter, not its coordinates. Measure both together
+  // after selection. Only manual tile reordering needs a pre-change read.
   doc.addEventListener('click', event => {
     if (!event.isTrusted || !allowed() || event.button !== 0) return;
     const target = event.target.closest?.(item+',.wf-home-drag-handle,button,.btn,[role=button],.sct-back-btn');
@@ -275,26 +275,46 @@
     last = now;
     stop();
     if (rapid && !chosen || tab && previous === target) return;
-    const before = previous?.getBoundingClientRect() || chosen?.getBoundingClientRect();
+    const origin = chosen?.getBoundingClientRect();
     if (!tab && !chosen && (light || !event.detail || target.closest('#wfHomeCustomizer,#sidebar,#toastBox,.modal-ov,#deliverModal,.wf-chat-camera, #page-quick-barcode video'))) return;
     const {clientX:x,clientY:y} = event;
-    frame = requestAnimationFrame(() => {
+    // Context navigation commits category aria-pressed on its next frame.
+    // Give it one chance to finish. Never delay the actual click or synthesize state.
+    let retried = false;
+    frame = requestAnimationFrame(function confirmSelection() {
       frame = 0;
-      if (!allowed() || performance.now()-now > 100 || !target.isConnected || target.closest(blocked)) return;
-      if (chosen && before && chosen.isConnected) {
-        const after = chosen.getBoundingClientRect(), shift = Math.max(-12,Math.min(12,before.top-after.top));
+      if (!allowed() || performance.now()-now > 100 || !target.isConnected) return;
+      if (tab && !target.matches('[aria-pressed=true]')) {
+        if (!retried) { retried = true; frame = requestAnimationFrame(confirmSelection); }
+        return;
+      }
+      if (target.closest(blocked)) {
+        // Status choices collapse the panel. Acknowledge the selected value
+        // at the visible filter toggle, never inside the hidden option row.
+        const row = tab && target.closest('.wow-status-bar[hidden][id]');
+        if (!row || !target.matches('[data-wow-status]')) return;
+        const button = row.closest('.page.active')?.querySelector('.wow-refine[aria-expanded=false]');
+        const glyph = button?.querySelector('svg');
+        if (glyph && button.getAttribute('aria-controls')===row.id && !button.closest(blocked))
+          paint(glyph,[{scale:.84,opacity:.68},{scale:1,opacity:1}],'Filter',130);
+        return;
+      }
+      if (chosen && origin && chosen.isConnected) {
+        const after = chosen.getBoundingClientRect(), shift = Math.max(-12,Math.min(12,origin.top-after.top));
         if (after.width && Math.abs(shift)>1) paint(chosen,[{translate:'0 '+shift+'px',opacity:.65},{translate:'0 0',opacity:1}],'Snap',145);
         return;
       }
       const box = target.getBoundingClientRect();
       if (!box.width || !box.height || box.top >= innerHeight || box.bottom <= 0) return;
       if (tab) {
-        if (!target.matches('[aria-pressed=true]')) return;
+        const before = previous?.isConnected && previous.parentElement===target.parentElement ?
+          previous.getBoundingClientRect() : null;
         const width = Math.min(38,box.width*.52), mid = box.left+box.width/2;
         const delta = before && Math.abs(before.top-box.top)<10 ? before.left+before.width/2-mid : 0;
         const travel = Math.max(-42,Math.min(42,delta));
+        const color = getComputedStyle(target).color;
         const line = sheet('leaf',mid-width/2,box.bottom-4,width,2);
-        line.style.backgroundColor = getComputedStyle(target).color;
+        line.style.backgroundColor = color;
         paint(line,[{transform:'translateX('+travel+'px) scaleX(.3)',opacity:.18},
           {transform:'translateX(0) scaleX(1)',opacity:.76,offset:.65},{opacity:0,transform:'scaleX(.8)'}],'Leaf',190);
       } else if (x>=box.left && x<=box.right && y>=box.top && y<=box.bottom &&

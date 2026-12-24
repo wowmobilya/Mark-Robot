@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markaccounting",
-  "versionName": "1.0.118",
-  "versionCode": 119,
-  "sha256": "994a78726e3d0c5e9beb7a01c124f79d54b10f4e509480ddd147e5a2740614cc",
-  "size": 99254774,
-  "url": "/business-updates/releases/mark-accounting-119.apk",
+  "versionName": "1.0.119",
+  "versionCode": 120,
+  "sha256": "791a727bd78f75416a71a1ff0e28fe37fcf1756990e813b4a52fcfac5eaf53f7",
+  "size": 99254946,
+  "url": "/business-updates/releases/mark-accounting-120.apk",
   "channel": "test",
   "notes": {
-    "en": "Clearer account and invoice cards, touch feedback on buttons and filters, and smoother menus, forms and dialogs. Reduced motion is respected.",
-    "ar": "بطاقات أوضح للحسابات والفواتير، واستجابة مرئية للمس الأزرار واختيار الفلاتر، وحركة أخف للقوائم والحقول والنوافذ مع دعم تقليل الحركة.",
-    "tr": "Hesap ve fatura kartları daha net. Düğmeler ve filtreler dokunmaya görsel yanıt verir. Menüler, formlar ve pencereler daha akıcı ve hareketi azaltma ayarına uyumlu.",
-    "fr": "Cartes de comptes et de factures plus claires, retour tactile visuel sur les boutons et filtres et transitions plus fluides. Le réglage de réduction des animations est respecté.",
-    "ru": "Карточки счетов и накладных стали нагляднее. Кнопки и фильтры откликаются на касание, меню и окна открываются плавнее. Поддерживается уменьшение движения."
+    "en": "Refined cards and controls. Invoice filters now follow the selected tab and show the applied status when the panel closes, with lighter touch feedback.",
+    "ar": "بطاقات وأزرار أوضح، ومؤشر يتبع الفلتر المحدد في الفواتير، وإشارة عند تطبيق حالة الفاتورة وإغلاق لوحة التصفية، مع استجابة أخف للمس.",
+    "tr": "Kartlar ve düğmeler daha net. Faturalarda gösterge seçili filtreyi izliyor. Filtre paneli kapanırken uygulanan durum vurgulanıyor ve dokunma tepkisi daha hafif.",
+    "fr": "Cartes et boutons plus lisibles. Le repère suit le filtre choisi. Le statut de la facture est mis en évidence à la fermeture du panneau, avec un retour tactile plus léger.",
+    "ru": "Карточки и кнопки стали нагляднее. Индикатор следует за выбранным фильтром накладных, а статус подсвечивается при закрытии панели. Отклик на касание стал легче."
   }
 }
