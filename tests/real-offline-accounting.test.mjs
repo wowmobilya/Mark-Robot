@@ -43,7 +43,7 @@ async function serveApp(req,res,origin){
   res.end(bytes);
 }
 
-async function saveFromUI(page){
+async function saveFromUI(page,{expectQueued=true,excludeIds=[]}={}){
   await page.evaluate(()=>{
     selectInvTypeAndContinue('external');
   });
@@ -58,22 +58,26 @@ async function saveFromUI(page){
   assert.deepEqual(draft,['buyer-test','USD',1,275]);
   await page.locator('#page-create-invoice [onclick="saveInvoice()"]').tap();
   await page.locator('#page-invoices.active .inv-card').first().waitFor();
-  const result=await page.evaluate(async()=>{
+  const result=await page.evaluate(async previousIds=>{
     const rows=await dbGetAll('invoices'),queue=await readStore(WFCloudSync.STORES[0]);
-    const invoice=rows[0];
+    const invoice=rows.find(row=>!previousIds.includes(row.id));
     return {count:rows.length,queued:queue.length,batch:queue[0]?.batchId,
       invoice:{id:invoice.id,invNo:invoice.invNo,currency:invoice.currency,grandTotal:invoice.grandTotal},
       line:[invoice.items.length,invoice.items[0].qty,invoice.items[0].priceUSD,invoice.items[0].totalUSD]};
-  });
-  assert.equal(result.count,1);assert.equal(result.queued,1);
+  },excludeIds);
+  assert.equal(result.count,excludeIds.length+1);
+  if(expectQueued){assert.equal(result.queued,1);assert.ok(result.batch);}
   assert.deepEqual(result.line,[1,1,275,275]);
   assert.equal(result.invoice.currency,'USD');assert.equal(result.invoice.grandTotal,275);
-  assert.ok(result.invoice.invNo&&result.invoice.id&&result.batch);
+  assert.ok(result.invoice.invNo&&result.invoice.id);
   return result;
 }
 
-for(const scenario of ['normal','lost','accounting UI'])test('offline invoice after tab restart · '+scenario,{timeout:105000},async t=>{
-  const lostReply=scenario==='lost',fullUI=scenario==='accounting UI';
+for(const scenario of ['normal','lost','accounting UI','online Accounting UI'])test(
+  scenario==='online Accounting UI'?'online Accounting UI save to authoritative SQL':'offline invoice after tab restart · '+scenario,
+  {timeout:105000},async t=>{
+  const onlineUI=scenario==='online Accounting UI';
+  const lostReply=scenario==='lost',fullUI=scenario==='accounting UI'||onlineUI;
   const db=await createProviderTestDatabase();
   t.after(()=>db.close());
   const sql=async(text,...values)=>(await db.query(text,values)).rows;
@@ -220,6 +224,13 @@ for(const scenario of ['normal','lost','accounting UI'])test('offline invoice af
         getLocalSnapshot:()=>({configured:true,currentAccount:{id:'test-local',role:'owner',status:'active',sessionVersion:1}}),
         fetch:(url,init)=>{
           if(url!==endpoint)throw Error('Unexpected endpoint');
+          if(window.onlineSaveTrace){
+            const sentAt=performance.now(),body=JSON.parse(init.body);
+            window.onlineSaveTrace.requests.push({
+              action:body.action,sentAt,batchId:body.batchId,
+              ids:(body.operations||[]).map(op=>op.id)
+            });
+          }
           return fetch('/functions/v1/wow-cloud',init);
         }
       });
@@ -257,6 +268,125 @@ for(const scenario of ['normal','lost','accounting UI'])test('offline invoice af
   let {page:writer}=await open(primary,'owner');
   const {page:reader}=await open(peer,'manager');
   const baseline=commits;
+  if(onlineUI){
+    await writer.waitForFunction(()=>navigator.onLine&&engine.getSnapshot().pending===0);
+    assert.deepEqual(await sql("select revision from wow_records where store='invoices'"),[]);
+    async function measureSave(excludeIds){
+      await writer.evaluate(()=>{
+        const trace=window.onlineSaveTrace={localCommitAt:null,requests:[]};
+        const transaction=IDBDatabase.prototype.transaction;
+        IDBDatabase.prototype.transaction=function(stores,mode,...options){
+          const tx=transaction.call(this,stores,mode,...options);
+          if(this===fixtureDb&&mode==='readwrite'&&
+             tx.objectStoreNames.contains('invoices')&&tx.objectStoreNames.contains(WFCloudSync.STORES[0])){
+            tx.addEventListener('complete',()=>{
+              trace.localCommitAt??=performance.now();
+            },{once:true});
+          }
+          return tx;
+        };
+        trace.restore=()=>{IDBDatabase.prototype.transaction=transaction;};
+      });
+      const beforeSave=commits;
+      const {invoice}=await saveFromUI(writer,{expectQueued:false,excludeIds});
+      const badge=writer.locator('#invListContainer .inv-card[data-invoice-id='+JSON.stringify(String(invoice.id))+'] .wf-invoice-sync[data-sync-state=synced]');
+      await badge.waitFor();
+      assert.match(await badge.textContent(),/تمّت المزامنة|Synced|Eşitlendi|Synchronisée|Синхронизировано/);
+      const trace=await writer.evaluate(()=>{
+        const {localCommitAt,requests,restore}=window.onlineSaveTrace;
+        restore();
+        delete window.onlineSaveTrace;
+        return {localCommitAt,requests};
+      });
+      const invoicePushes=trace.requests.filter(row=>row.action==='sync.push'&&row.ids.includes(invoice.id));
+      assert.equal(invoicePushes.length,1);
+      const push=invoicePushes[0];
+      assert.ok(Number.isFinite(trace.localCommitAt)&&push.sentAt>=trace.localCommitAt);
+      assert.equal(commits-beforeSave,1);
+      assert.equal(replayed,0);
+      const databaseRows=await sql("select revision::int,payload->>'invNo' ref,payload->>'currency' currency,payload->'grandTotal' amount from wow_records where store='invoices' and record_id=$1::jsonb",JSON.stringify(invoice.id));
+      assert.deepEqual(databaseRows,[{revision:1,ref:invoice.invNo,currency:'USD',amount:275}]);
+      assert.deepEqual(await sql('select batch_id from wow_batches where batch_id=$1',push.batchId),[{batch_id:push.batchId}]);
+      assert.equal(await writer.evaluate(async()=>(await readStore(WFCloudSync.STORES[0])).length),0);
+      await reader.evaluate(()=>engine.syncNow());
+      const readback=await reader.evaluate(()=>readStore('invoices'));
+      assert.equal(readback.length,excludeIds.length+1);
+      assert.equal(readback.find(row=>row.id===invoice.id)?.grandTotal,275);
+      t.diagnostic(JSON.stringify({
+        scenario:'online Accounting UI save',sample:excludeIds.length?'warm':'first',transport:'loopback HTTP',
+        durationFrom:'invoice and outbox IndexedDB transaction complete',
+        durationTo:'dispatch of first invoice sync.push in fixture fetch adapter',
+        commitToPushMs:Math.round((push.sentAt-trace.localCommitAt)*10)/10,
+        requestActionsBeforePush:trace.requests.filter(row=>row.sentAt<=push.sentAt).map(row=>row.action),
+        pushes:invoicePushes.length,commits:1,sqlRevision:databaseRows[0].revision,peerInvoiceCount:readback.filter(row=>row.id===invoice.id).length,baseTotalUSD:275
+      }));
+      return invoice;
+    }
+    const first=await measureSave([]);
+    await measureSave([first.id]);
+
+    // These five operations use the app's production write entrypoint.
+    // Their UI forms are intentionally outside the invoice timing sample.
+    const priorCommits=commits,priorRequests=requests.length;
+    const writes=await writer.evaluate(async invoiceId=>{
+      const date=WOWStatementCore.today();
+      const entries=[
+        {store:'companies',value:{id:'online-customer',name:'Online test buyer',type:'external'}},
+        {store:'products',value:{id:'online-product',name:'Online test table',type:'coffee_table',priceUSD:19,priceA:19}},
+        {store:'payments',value:{id:'online-payment',invoiceId,companyId:'buyer-test',date,method:'cash',
+          currency:'USD',originalCurrency:'USD',amount:25,originalAmount:25,amountUSD:25}},
+        {store:'settings',value:{id:'main',companyName:'Online synthetic settings'}},
+        {store:'settings',value:{id:'cashbox-entry/online-receipt',type:'receipt',date,
+          note:'Online synthetic cashbox',legs:[{currency:'USD',units:500}]}}
+      ];
+      const committed=await wfWriteBatch(entries);
+      return {keys:entries.map(({store,value})=>({store,id:value.id})),
+        summary:{applied:committed.length,linked:!!engine.linkedScope(),
+          pending:(await readStore(WFCloudSync.STORES[0])).length,sameDatabase:fixtureDb===(await initDB())}};
+
+    },first.id);
+    assert.equal(writes.summary.applied,5,JSON.stringify(writes.summary));
+    const until=Date.now()+5000;
+    while(commits===priorCommits&&Date.now()<until)await new Promise(resolve=>setTimeout(resolve,20));
+    assert.equal(commits-priorCommits,1,JSON.stringify(writes.summary));
+    await writer.waitForFunction(async()=>(await readStore(WFCloudSync.STORES[0])).length===0);
+    const writePushes=requests.slice(priorRequests).filter(row=>row.action==='sync.push');
+    assert.equal(writePushes.length,1);
+    assert.deepEqual(await sql('select batch_id from wow_batches where batch_id=$1',writePushes[0].batchId),
+      [{batch_id:writePushes[0].batchId}]);
+    await reader.evaluate(()=>engine.syncNow());
+    const expectedVisible={
+      'online-customer':{store:'companies',property:'name',value:'Online test buyer'},
+      'online-product':{store:'products',property:'name',value:'Online test table'},
+      'online-payment':{store:'payments',property:'amountUSD',value:25}
+    };
+    const coverage=[];
+    for(const {store,id} of writes.keys){
+      const rows=await sql('select revision::int,payload from wow_records where store=$1 and record_id=$2::jsonb',store,JSON.stringify(id));
+      assert.equal(rows.length,1);
+      assert.equal(rows[0].payload.id,id);
+      assert.ok(rows[0].revision>0);
+      if(id==='main')assert.equal(rows[0].payload.companyName,'Online synthetic settings');
+      if(id==='cashbox-entry/online-receipt'){
+        assert.equal(rows[0].payload.type,'receipt');
+        assert.deepEqual(rows[0].payload.legs,[{currency:'USD',units:500}]);
+      }
+      const expected=expectedVisible[id];
+      if(expected){
+        assert.equal(rows[0].payload[expected.property],expected.value);
+        const seen=await reader.evaluate(async ({store,id})=>
+          (await readStore(store)).find(row=>row.id===id),{store,id});
+        assert.equal(seen?.[expected.property],expected.value);
+      }
+      coverage.push({store,id,revision:rows[0].revision,peerReadback:!!expected});
+    }
+    t.diagnostic(JSON.stringify({
+      scenario:'shared Accounting wfWriteBatch',commits:commits-priorCommits,
+      operations:coverage
+    }));
+    assert.deepEqual(problems,[]);
+    return;
+  }
   // The transport fixtures carry an EUR display selection. grandTotal is the
   // stored USD base amount; the UI case additionally verifies its USD label.
   let invoice={id:randomUUID(),invNo:'TEST-318',currency:'EUR',grandTotal:275,items:[]};

@@ -381,6 +381,7 @@
    the existing safe-area, translation and keyboard geometry of the controls. */
 @media screen {
   html:root[data-mark-app=accounting] body aside#sidebar.sidebar:not(.wf-icon-rail) {
+    overflow-anchor:none;
     & > #wf-nav-main[data-wf-directory=true], & > #wfSearchDialog, & #wfSearchResults {
       overflow-anchor:none;overscroll-behavior-y:contain;scroll-padding-block:8px;
     }
@@ -813,10 +814,10 @@
     & > .nav-item:not([hidden]) {animation:none!important}
   }
   @media (forced-colors:none) {
-    &:has(> .wf-nav-group[data-wf-group-open]:not([hidden])) > .wf-nav-group:not([data-wf-group-open],[hidden],:focus-within,:active) {
+    &[data-wf-directory-selection] > .wf-nav-group:not([data-wf-group-open],[hidden],:focus-within) > .wf-group-toggle:not(:active) {
       background:color-mix(in srgb,var(--directory-canvas,var(--dir-well)) 72%,var(--card))!important;
       @media (prefers-reduced-motion:no-preference) {
-       &:is(html:not([data-wf-motion=reduced],[data-wf-calm]) #wf-nav-main[data-wf-soft-focus] > *) {filter:blur(.42px)}
+        &:is(html:not([data-wf-motion=reduced],[data-wf-calm]) #wf-nav-main[data-wf-soft-focus] button) {filter:blur(.42px)}
       }
     }
   }

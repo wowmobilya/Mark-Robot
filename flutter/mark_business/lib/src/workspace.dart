@@ -40,7 +40,8 @@ const _probeWorkspace =
 
 const _dismissSurface = r'''(()=>{
   const visible=e=>e?.getClientRects().length>0&&getComputedStyle(e).visibility==='visible';
-  const modal=[...document.querySelectorAll('dialog[open]')].filter(visible).pop();
+  const focused=document.activeElement?.closest?.('dialog[open]');
+  const modal=visible(focused)?focused:[...document.querySelectorAll('dialog[open]')].filter(visible).pop();
   if(modal){
     if(modal.requestClose)modal.requestClose();
     else if(modal.dispatchEvent(new Event('cancel',{cancelable:true})))modal.close();

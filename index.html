@@ -221,9 +221,9 @@ html[data-wf-chat-app] #wf-mark-chat-access{max-width:32rem;margin:10dvh auto;pa
 <script src="./modules/customer-auth/workspace.js?v=792"></script>
 <link rel="stylesheet" href="mark-night.css?v=453"><link rel="stylesheet" href="./modules/customer-auth/styles.css?v=1">
 <!-- WOW V22: read-only statement model and scoped UI; no database migration. -->
-<link rel="stylesheet" href="./account-statement.css?v=840">
+<link rel="stylesheet" href="./account-statement.css?v=842">
 <script src="./account-statement-core.js?v=762" defer></script>
-<script src="./account-statement.js?v=840" defer></script>
+<script src="./account-statement.js?v=842" defer></script>
 <script src="./statement-delivery.js?v=760" defer></script>
 <script src="./mark-invoice.js?v=267" defer></script>
 <script id="wf-bg-pair-bootstrap-v3">
@@ -6704,7 +6704,7 @@ button,.btn,.icon-btn,.nav-item,.tab-btn,.tg-opt,.pay-method-card{touch-action:m
 <script src="modules/platform/cloud/installation.js?v=818" defer></script><script src="modules/platform/offline/store.js?v=793" defer></script>
 <script src="modules/platform/offline/grant.js?v=779" defer></script>
 <script src="modules/platform/cloud/wow-cloud-client.js?v=820" defer></script>
-<script src="modules/platform/cloud/wow-cloud-sync.js?v=841" defer></script>
+<script src="modules/platform/cloud/wow-cloud-sync.js?v=842" defer></script>
 <link rel="stylesheet" href="wow-dialog.css?v=774">
 <script src="wow-dialog.js?v=631" defer></script>
 <script src="owner-invite.js?v=771" defer></script>
@@ -6735,9 +6735,9 @@ body:has(#page-cad.active) #mainContent{margin:0!important;padding:0!important;m
 <script src="vendor/motion-15.0.2/dom-mini.js" defer></script><script src="ui-navigation-motion.js?v=840" defer></script>
 <script src="modules/business-apps/routes.js?v=841" defer></script>
 <script src="vendor/compute-scroll-into-view-4.0.0/compute.js?v=840" defer></script>
-<script src="ui-navigation.js?v=840" defer></script>
+<script src="ui-navigation.js?v=843" defer></script>
 <script src="bottomnav-fit.js?v=840" defer></script>
-<script src="context-nav.js?v=841" defer></script>
+<script src="context-nav.js?v=842" defer></script>
 <link rel="stylesheet" href="bottomnav-fit.css?v=786">
      <script src="ui-logo.js?v=4" defer></script>
 <script src="ui-settings.js?v=2" defer></script>
@@ -6799,11 +6799,13 @@ if(window.WFAndroidEdition?.management){
 <script src="branding-settings.js?v=282" defer></script>
 <script src="company-identity.js?v=771" defer></script>
 <script src="color-picker.js?v=840" defer></script>
-<script src="business-overview.js?v=840" defer></script>
+<script src="cashbox-carousel.js?v=842" defer></script>
+<link rel="stylesheet" href="cashbox-carousel.css?v=842">
+<script src="business-overview.js?v=842" defer></script>
 <script src="annual-sales.js?v=760" defer></script>
 <script src="currency-bank-catalog.js?v=1" defer></script>
 <script src="currency-sources.js?v=3" defer></script>
-<script src="rate-refresh.js?v=840" defer></script>
+<script src="rate-refresh.js?v=843" defer></script>
 <script src="settings-actions.js?v=3" defer></script>
 <script src="product-workspace.js?v=760" defer></script>
 <script src="vendor/JsBarcode.code128.min.js?v=3.11.5" defer></script>
@@ -6989,9 +6991,9 @@ if(window.WFAndroidEdition?.management){
 <script src="barcode-workspace.js?v=833" defer></script>
 <script src="touch-keyboard.js?v=832" defer></script>
 <script src="developer-profile.js?v=764" defer></script>
-<script src="app-updates.js?v=841" defer data-release="841"></script>
+<script src="app-updates.js?v=842" defer data-release="842"></script>
 <link rel="stylesheet" href="release-notes.css?v=521">
-<script src="release-notes-browser.js?v=841" defer data-surface="main" data-release="841"></script>
+<script src="release-notes-browser.js?v=842" defer data-surface="main" data-release="842"></script>
 <link rel="stylesheet" href="currency-calculator.css?v=656">
 <link rel="stylesheet" href="business-ui.css?v=1">
 <link rel="stylesheet" href="smart-select.css?v=774">
@@ -7056,14 +7058,14 @@ if(window.WFAndroidEdition?.management){
 <link rel="stylesheet" href="procurement-followup.css?v=1">
 <link rel="stylesheet" href="review-center.css?v=1">
 <link rel="stylesheet" href="global-search.css?v=839">
-<link rel="stylesheet" href="modules/business-apps/apps.css?v=841">
-<link rel="stylesheet" href="modules/business-apps/navigation.css?v=841">
-<link rel="stylesheet" href="modules/business-apps/sections.css?v=842">
-<link rel="stylesheet" href="modules/business-apps/home-workspace.css?v=841">
+<link rel="stylesheet" href="modules/business-apps/apps.css?v=842">
+<link rel="stylesheet" href="modules/business-apps/navigation.css?v=843">
+<link rel="stylesheet" href="modules/business-apps/sections.css?v=843">
+<link rel="stylesheet" href="modules/business-apps/home-workspace.css?v=842">
 <script src="modules/business-apps/invoice-sync.js?v=841" defer></script>
 <link rel="stylesheet" href="modules/business-apps/invoice-sync.css?v=841">
 <link rel="stylesheet" href="modules/business-apps/accounting-charts.css?v=840">
-<link rel="stylesheet" href="modules/business-apps/brief-wide.css?v=840">
+<link rel="stylesheet" href="modules/business-apps/brief-wide.css?v=842">
 <link rel="stylesheet" href="accounting-customize.css?v=840">
 <script src="modules/business-apps/ledger.js?v=839" defer></script>
 <script src="modules/business-apps/accounting-charts.js?v=840" defer></script>
@@ -10678,6 +10680,9 @@ function wfNewRecordId(){
   return globalThis.crypto?.randomUUID?.() || Date.now().toString(36)+'_'+Math.random().toString(36).slice(2);
 }
 async function wfWriteBatch(operations){
+  const accounting=window.WFBusinessApp==='accounting';
+  if(accounting&&!db)await initDB();
+  const preparedConnection=db;
   if(window.WFAccountAccess)operations=await window.WFAccountAccess.prepareWrites(operations);
   if(window.WF_RESTORE_WRITE_LOCK)throw new Error('Restore in progress');
   if(!operations.length)return [];
@@ -10689,9 +10694,12 @@ async function wfWriteBatch(operations){
   const baseStores=[...new Set(prepared.map(op=>op.store).concat(mediaRows.size?[WF_MEDIA_STORE]:[],costSource?['products']:[]))];
   const stores=sync?sync.writeStores(baseStores):baseStores;
   for(let attempt=0;attempt<2;attempt++){
+    if(accounting&&attempt===0&&db!==preparedConnection)throw new Error('SESSION_REVOKED');
     if(!db)await initDB();
     if(window.WF_RESTORE_WRITE_LOCK)throw new Error('Restore in progress');
-    await window.WFAccountAccess?.assertCurrentSession();
+    // prepareWrites already verifies the session on the open Accounting
+    // connection. Re-verify if we race a retry or use another app's write path.
+    if(!accounting||attempt>0)await window.WFAccountAccess?.assertCurrentSession();
     const connection=db;
     try{return await new Promise((resolve,reject)=>{
     let tx,failed;
@@ -10955,6 +10963,12 @@ function wfInstallPersistentStorageHooks(){
   // based on engagement and may deny an early startup request.
   const retry=()=>{
     wfRequestPersistentStorage().then(()=>{
+      // The grant still follows the user gesture. Paint its settings panel
+      // on entry instead of rebuilding hidden text during the first tap.
+      if(window.WFBusinessApp==='accounting'){
+        const panel=document.querySelector('#page-settings.active #stab-data');
+        if(!panel||panel.style.display==='none')return;
+      }
       if(document.getElementById('wfStorageText'))wfUpdateDataPanel();
     }).catch(()=>{});
   };
@@ -11065,7 +11079,10 @@ function wfFmtBytes(n){
 
 async function wfUpdateDataPanel(){
   const T=wfBackupTexts();
-  const set=(id,v)=>{const el=document.getElementById(id);if(el)el.textContent=v;};
+  const set=(id,value)=>{
+    const el=document.getElementById(id), text=String(value??'');
+    if(el&&el.textContent!==text)el.textContent=text;
+  };
   set('wfDataTitle',T.title);set('wfDataDesc',T.desc);
   set('wfDataCompanies',(S.companies||[]).length);set('wfDataProducts',(S.products||[]).length);
   set('wfDataInvoices',(S.invoices||[]).length);set('wfDataPayments',(S.payments||[]).length);
@@ -14819,7 +14836,8 @@ const wfAccountingBack=(()=>{
   }
   function protectDraft(id){
     if(!draftRoutes.has(id)||confirmed===id)return false;
-    if(id==='create-invoice'&&saveInvoice.pending)return true;
+    if((id==='create-invoice'&&saveInvoice.pending)||
+       (id==='add-company'&&saveCo.pending)||(id==='add-product'&&savePr.pending))return true;
     if(dirtyPage!==id&&!(id==='create-invoice'&&S.editInvId==null&&S.invItems.length))return false;
     const labels={
       ar:['تغييرات غير محفوظة','ستفقد التعديلات إذا غادرت الآن.','متابعة التحرير','مغادرة دون حفظ'],
@@ -14867,13 +14885,31 @@ const wfAccountingBack=(()=>{
          opener.getClientRects().length)opener.focus({preventScroll:true});
     });
   }
-  let fromList='',client=null,fromCustomers=false;
+  let fromList='',client=null,fromCustomers=false,returning='';
+  function navigateBack(target){
+    returning=offsets.has(target)?target:'';
+    try{showPage(target,false);}finally{returning='';}
+  }
   const resetParent=()=>{fromList='';client=null;fromCustomers=false;};
   const reset=()=>{generation++;offsets.clear();layers.clear();dirtyPage='';document.getElementById('wfDraftReturn')?.close();resetParent()};
-  window.addEventListener('wf-cloud-session-change',reset);
-  // Permission refreshes for the same account do not end the current task.
-  // The shell reloads on user or ledger changes; clear on session change too.
-  window.addEventListener('pagehide',reset);
+  function authority(cloud=window.WFCloud?.getSnapshot?.()){
+    const account=cloud?.mode==='remote'?cloud.currentAccount:
+      window.WFAccountAccess?.service?.getSnapshot?.()?.currentAccount;
+    return JSON.stringify([cloud?.mode,cloud?.workspaceId,cloud?.userId,account?.id,
+      account?.sessionVersion,account?.status,account?.bookAccess]);
+  }
+  if(window.WFBusinessApp==='accounting'){
+    let previousAuthority=authority();
+    function authorityChanged(event){
+      const current=authority(event.type==='wf-cloud-session-change'?event.detail:undefined);
+      if(current===previousAuthority)return;
+      previousAuthority=current;
+      reset();
+    }
+    window.addEventListener('wf-cloud-session-change',authorityChanged);
+    window.addEventListener('wf-account-access-change',authorityChanged);
+    window.addEventListener('pagehide',reset);
+  }
   function track(from,to){
     if(from===to)return;
     dirtyPage='';generation++;
@@ -14943,7 +14979,8 @@ const wfAccountingBack=(()=>{
     const add=afterPop||!history.state?.wfAccountingSlot;
     history[add?'pushState':'replaceState']({page:id,wfAccountingSlot:true},'',wfPageUrl(id));
   }
-  return {track,parent,dismiss,sync,restore,opened,closed,protectDraft};
+  return {track,parent,dismiss,sync,restore,opened,closed,protectDraft,navigateBack,
+    restoresScroll:target=>returning===target};
 })();
 
 let _isPopState=false;
@@ -14951,9 +14988,11 @@ function showPage(id,pushHistory=true){
   if(window.WFWorkspaceUI&&window.WFBusinessHome?.deferRoute?.(id,pushHistory))return false;
   if(window.WFMarkChatApp&&id!=='chat')return false;
   if(window.WFAccountAccess&&!window.WFAccountAccess.canRoute(id)){window.WFAccountAccess.allow('unknown.route');return false;}
-  if(window.WFBusinessApp==='accounting')wfAccountingBack.track(getCurrentPage(),id);
-  // Read before changing the page. A no-op scrollTo forces synchronous layout.
-  const wfWasScrolled = window.scrollY !== 0 || window.scrollX !== 0;
+  const accounting=window.WFBusinessApp==='accounting';
+  const previousPage=accounting?getCurrentPage():'';
+  if(accounting)wfAccountingBack.track(previousPage,id);
+  // On Back, the saved offset is the only scroll for this transition.
+  const wfWasScrolled=(!accounting||!wfAccountingBack.restoresScroll(id))&&(window.scrollY!==0||window.scrollX!==0);
   wfCancelPendingRenders();
   const root=document.documentElement;
   root.classList.toggle('wf-section-mode',id!=='dashboard');
@@ -14970,7 +15009,13 @@ function showPage(id,pushHistory=true){
     (item.dataset.page||item.dataset.wfModuleRoute)===selectedRoute);
   document.querySelectorAll('.nav-item.active').forEach(n=>{if(n!==menuItem)n.classList.remove('active');});
   if(menuItem&&!menuItem.classList.contains('active'))menuItem.classList.add('active');
-  if(id==='dashboard'||id==='reports')updateDash();
+  if(id==='dashboard'&&accounting&&wfAccountingBack.restoresScroll(id)){
+    // This return has a rendered dashboard in the current account. Give
+    // the restored controls a frame before rebuilding its summaries.
+    wfDebouncedRender('accounting-return-dashboard',()=>{
+      if(getCurrentPage()==='dashboard'&&window.WFAccountAccess?.canRoute('dashboard')!==false)updateDash();
+    },60);
+  }else if(id==='dashboard'||id==='reports')updateDash();
   if(id==='companies')renderCo();
   if(id==='products')renderPr();
 if(id==='add-product'){
@@ -14996,7 +15041,7 @@ if(id==='add-product'){
   const mainEl = document.getElementById('mainContent');
   if (mainEl) mainEl.classList.remove('cart-bar-visible');
   qblUpdateCartUI();
-} else {
+} else if(!accounting||previousPage==='quick-barcode'||QBL_CART.open) {
   qblStopCamera();
   qblCloseCart();
   wfDebouncedRender('qbl-cart',qblUpdateCartUI,100);
@@ -15120,7 +15165,7 @@ function goBack() {
       window.WFBusinessHome?.deferBack?.())return;
   function navigate(target){
     if(!accounting)return showPage(target);
-    showPage(target,false);
+    wfAccountingBack.navigateBack(target);
     if(getCurrentPage()!==target)return;
     wfAccountingBack.restore(target);
     if(!_isPopState)wfAccountingBack.sync(target);
@@ -16480,6 +16525,7 @@ function updateCoFormFields(tp) {
 }
 
 async function saveCo(){
+  if(saveCo.pending)return;
   if(window.WFAccountAccess&&!window.WFAccountAccess.allow('customers.edit'))return;
 
   const isRetail=S.clientType==='internal_retail';const isInternal=S.clientType==='internal_retail'||S.clientType==='internal_wholesale';
@@ -16503,10 +16549,13 @@ async function saveCo(){
     logo:isRetail?null:S.logoData,
     createdAt:S.companies.find(c=>c.id===S.editCoId)?.createdAt||new Date().toISOString(),
   };
-  await dbPut('companies',co);
-  const idx=S.companies.findIndex(c=>c.id===co.id);
-  if(idx>=0)S.companies[idx]=co;else S.companies.push(co);
-  showToast(t('saved_co'));resetCoForm();updateDash();showPage('companies');
+  saveCo.pending=true;
+  try{
+    await dbPut('companies',co);
+    const idx=S.companies.findIndex(c=>c.id===co.id);
+    if(idx>=0)S.companies[idx]=co;else S.companies.push(co);
+    showToast(t('saved_co'));resetCoForm();updateDash();showPage('companies');
+  }finally{saveCo.pending=false;}
 }
 function resetCoForm(){
   S.editCoId=null;
@@ -16625,7 +16674,7 @@ function renderCo(){
           <div class="co-hdr">
             <div class="co-logo">${logo}</div>
             <div style="flex:1;min-width:0;">
-              <div class="co-name">${wfEsc(c.name)}</div>
+              <div class="co-name"><bdi>${wfEsc(c.name)}</bdi></div>
               <span class="badge ${tm.cls}">${tm.icon} ${tm.lbl()}</span>
             </div>
           </div>
@@ -16944,6 +16993,7 @@ showToast(delMsgs[S.lang]||delMsgs.en,'in');
 
    
 async function savePr(){
+  if(savePr.pending)return;
   if(window.WFAccountAccess&&!window.WFAccountAccess.allow('products.edit'))return;
 
   const name=document.getElementById('prName').value.trim();
@@ -16977,7 +17027,9 @@ async function savePr(){
     barcode:name.toUpperCase(),createdAt:existing?.createdAt||new Date().toISOString(),
   };
   const attachments=window.MarkModelAttachments?.prepare(document.getElementById('prImgInput')?.files[0]);
-  await dbPut('products',pr);
+  savePr.pending=true;
+  try{await dbPut('products',pr);}
+  catch(error){savePr.pending=false;throw error;}
   // The product is committed; a display error must not report a failed write.
   try{
     const idx=S.products.findIndex(p=>p.id===pr.id);
@@ -16998,7 +17050,7 @@ async function savePr(){
     console.error('WOW product saved, display refresh failed:',err);
     const msg=({ar:'تم حفظ المنتج. أعد تحميل الصفحة لتحديث العرض.',tr:'Ürün kaydedildi. Görünümü yenilemek için sayfayı yeniden yükleyin.',en:'Product saved. Reload the page to refresh the display.',fr:"Produit enregistré. Rechargez la page pour actualiser l’affichage.",ru:"Товар сохранён. Перезагрузите страницу для обновления."})[S.lang];
     try{showToast(msg,'in');}catch(_){}
-  }
+  }finally{savePr.pending=false;}
   return true;
 }
 

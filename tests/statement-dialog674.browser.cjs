@@ -53,6 +53,7 @@ test(app+' statement prevents stale totals, restores focus and dismisses only on
   await p.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done()))));
   assert(await p.locator('#wfsa .wsa-shell').evaluate(e=>e.scrollWidth<=e.clientWidth+1&&e.getBoundingClientRect().left>=-1&&e.getBoundingClientRect().right<=innerWidth+1&&getComputedStyle(e.parentElement).overflowX==='hidden'),'width '+width);
  }
+ if(app==='accounting')await p.locator('#wfsaRange').tap();
  await p.locator('#wfsaFrom').fill('2026-12-01');
  await p.locator('#wfsaFrom').blur();
  await p.locator('#wfsaTo').fill('2026-11-01');
@@ -147,7 +148,8 @@ for(const [engine,app] of [[chromium,'accounting'],[webkit,'showroom']]){
    S.invoices=Array.from({length:25},(_,i)=>({id:'i'+i,invNo:'A'+i,date:'2025-04-01',companyId:'c',grandTotal:20,currency:'USD',items:[]}));
    wfOpenStatement('c');
   });
-  const button=p.locator('#wfsa .wsa-head .wsa-tool[data-action=excel]');
+  const action=app==='accounting'?'preview':'excel';
+  const button=p.locator('#wfsa .wsa-head .wsa-tool[data-action='+action+']');
   await button.waitFor();
   assert(await button.isEnabled());
   await button.hover();

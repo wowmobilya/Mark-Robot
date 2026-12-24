@@ -52,7 +52,10 @@ for(const [engine,app] of [[chromium,'accounting'],[webkit,'showroom']]){
       for(const [width,height] of [[702,960],[768,1024],[1024,768],[1180,460]]){
         await page.setViewportSize({width,height});
         await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done()))));
-        const sizes=await page.locator('#wfsa .wsa-head .wsa-actions button').evaluateAll(buttons=>buttons.map(b=>{
+        const targets=app==='accounting'
+          ?'#wfsa .wsa-head .wsa-actions > button, #wfsa .wsa-output-menu > summary, #wfsa .wsa-head > [data-action=close]'
+          :'#wfsa .wsa-head .wsa-actions button';
+        const sizes=await page.locator(targets).evaluateAll(buttons=>buttons.map(b=>{
           const r=b.getBoundingClientRect();
           return {label:b.textContent.trim(),w:r.width,h:r.height,overflow:b.scrollWidth-b.clientWidth,
             hit:b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))};
@@ -60,6 +63,15 @@ for(const [engine,app] of [[chromium,'accounting'],[webkit,'showroom']]){
         assert.equal(sizes.length,4);
         assert.ok(sizes.every(x=>x.w>=44&&x.h>=44&&x.h<=48&&x.overflow<=1&&x.hit),
           JSON.stringify({lang,width,sizes}));
+      }
+      if(app==='accounting'){
+        assert.equal(await page.locator('#wfsa .wsa-print-options').evaluate(node=>node.open),false);
+        const more=page.locator('#wfsa .wsa-output-menu > summary');
+        await more.focus();
+        await page.keyboard.press('Enter');
+        await page.locator('#wfsa .wsa-output-menu [data-action=print]').waitFor();
+        await more.press('Space');
+        await page.locator('#wfsa .wsa-output-menu [data-action=print]').waitFor({state:'hidden'});
       }
       await page.locator('#wfsa .wsa-head [data-action=close]').tap();
     }

@@ -1,5 +1,29 @@
 const currencies = ['TRY', 'SYP', 'USD', 'EUR'];
 const prefix = 'cashbox-entry/';
+const deckCopy = {
+  ar:['الصندوق السابق','الصندوق التالي','صندوق الحركة'],
+  en:['Previous cashbox','Next cashbox','Cashbox for this movement'],
+  tr:['Önceki kasa','Sonraki kasa','İşlem kasası'],
+  fr:['Caisse précédente','Caisse suivante','Caisse du mouvement'],
+  ru:['Предыдущая касса','Следующая касса','Касса для операции']
+};
+const balanceFormats = new Map();
+
+export function formatCashboxBalance(units, language = 'ar', currency) {
+  if (!Number.isSafeInteger(units)) return '—';
+  const lang = localeKey(language);
+  const key = lang + ':' + (currency || '');
+  if (!balanceFormats.has(key)) {
+    const options = { numberingSystem: 'latn', minimumFractionDigits: 2, maximumFractionDigits: 2 };
+    if (currency) Object.assign(options, { style: 'currency', currency });
+    balanceFormats.set(key, new Intl.NumberFormat(lang, options));
+  }
+  const exact = BigInt(units), magnitude = exact < 0n ? -exact : exact;
+  const whole = magnitude / 100n, fraction = String(magnitude % 100n).padStart(2, '0');
+  const integer = exact < 0n ? whole ? -whole : -0 : whole;
+  return balanceFormats.get(key).formatToParts(integer).map(part => part.type === 'fraction' ? fraction : part.value).join('');
+}
+
 const labels = {receipt:'قبض', expense:'صرف', transfer:'تحويل', opening:'رصيد افتتاحي', invoice:'دفعة فاتورة نقدية'};
 const TEXT = {
   ar: {
@@ -198,10 +222,127 @@ export function mount() {
   const text=key=>cashboxText(key,language());
   for (const key of currencies) fields.currency.add(new Option(text(key)+' · '+key,key));
   for (const key of ['receipt','expense','transfer','opening']) fields.type.add(new Option(text(key),key));
-  let version=0, saving=false, viewState='idle', displayedRows=[], statusMessage=null;
+  let version=0, saving=false, viewState='idle', statusMessage=null;
+  let balances=new Map(), rowsByCurrency=new Map(), dataScope='', refreshFrame=0;
+  const statement=globalThis.WFBusinessApp==='accounting';
+  const viewAllowed=()=>!statement||!globalThis.WFAccountAccess||globalThis.WFAccountAccess.can('payments.view');
+  let deck=null, deckController=null, deckTrack=null, deckPrev=null, deckNext=null;
+  let viewedCurrency=fields.currency.value;
+  const balanceCards=new Map();
+  const format=(units,currency)=>formatCashboxBalance(units,language(),currency);
+  const balanceScope=()=>{
+    const cloud=globalThis.WFCloud?.getSnapshot?.();
+    const access=globalThis.WFAccountAccess;
+    return JSON.stringify([cloud?.workspaceId,cloud?.userId,cloud?.authGeneration,cloud?.sessionVersion,
+      cloud?.authenticated,access?.actor?.()?.id,access?.cartKey?.()]);
+  };
+  const replaceText=(node,text)=>{if(node.textContent!==text)node.textContent=text;};
+  function setBalanceGlyph(icon,value) {
+    const role=!Number.isSafeInteger(value)?'unknown':value<0?'negative':'balance';
+    if (icon.dataset.cashEmphasis===role) return;
+    icon.dataset.cashEmphasis=role;
+    if (role==='balance') icon.innerHTML=globalThis.WFMarkSectionIcons?.svg('cashboxes')||'';
+    else icon.textContent=role==='negative'?'↓':'—';
+  }
+  function updateDeck({ realign=true }={}) {
+    if (!deck) return;
+    deckTrack.setAttribute('aria-label',text('title'));
+    const [previous,next,source]=deckCopy[language()];
+    replaceText(box.querySelector('[data-cashbox-copy="cashbox"]'),source);
+    deckPrev.setAttribute('aria-label',previous);
+    deckNext.setAttribute('aria-label',next);
+    for (const [code,card] of balanceCards) {
+      const value=viewState==='ready'?balances.get(code):undefined;
+      replaceText(card.name,text(code));
+      replaceText(card.caption,text('balance'));
+      replaceText(card.value,formatCashboxBalance(value,language()));
+      setBalanceGlyph(card.icon,value);
+    }
+    const show=viewState==='ready'&&viewAllowed();
+    const wasHidden=deck.hidden;
+    deck.hidden=!show;
+    box.toggleAttribute('data-cash-deck-ready',show);
+    if (show&&(realign||wasHidden)) deckController.select(currencies.indexOf(viewedCurrency),{ smooth:false, notify:false });
+  }
+  function chooseCurrency(code) {
+    if (!currencies.includes(code)||!viewAllowed()) return;
+    if (viewedCurrency===code) return;
+    // Browsing changes the balance and history only. FormData still reads
+    // the explicit source and destination controls in the movement form.
+    viewedCurrency=code;
+    paintRows();
+    if (deck&&document.documentElement.dataset.wfMotion!=='reduced'&&!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      const icon=balanceCards.get(code)?.icon;
+      if (icon&&page.classList.contains('active')) globalThis.WFNavigationMotion?.reveal?.(icon);
+    }
+  }
+  if (statement&&globalThis.WFCashCarousel) {
+    deck=document.createElement('section');
+    deck.className='cashbox-deck';
+    deck.dataset.cashCarousel='';
+    deck.hidden=true;
+    deckTrack=document.createElement('div');
+    deckTrack.dataset.cashCarouselTrack='';
+    deckTrack.tabIndex=0;
+    deckTrack.setAttribute('role','region');
+    const controls=document.createElement('div');
+    controls.className='cash-deck-controls';
+    const arrow=(dataset,direction)=>{
+      const button=document.createElement('button');
+      button.type='button';
+      button.dataset[dataset]='';
+      button.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+direction+'"/></svg>';
+      return button;
+    };
+    deckPrev=arrow('cashPrev','m15 6-6 6 6 6');
+    deckNext=arrow('cashNext','m9 6 6 6-6 6');
+    const index=document.createElement('span');
+    index.dataset.cashIndex='';
+    index.dir='ltr';
+    index.setAttribute('role','status');
+    index.setAttribute('aria-live','polite');
+    index.setAttribute('aria-atomic','true');
+    controls.append(deckPrev,index,deckNext);
+    for(const code of currencies){
+      const card=document.createElement('article');
+      card.className='cashbox-balance-slide';
+      card.dataset.cashSlide='';
+      card.dataset.cashCurrency=code;
+      const header=document.createElement('div');
+      header.className='cashbox-balance-head';
+      const title=document.createElement('span');
+      title.className='cashbox-balance-title';
+      const identity=document.createElement('span');
+      identity.className='cashbox-balance-identity';
+      const icon=document.createElement('span');
+      icon.className='cashbox-balance-icon';
+      icon.setAttribute('aria-hidden','true');
+      const currencyCode=document.createElement('bdi');
+      currencyCode.className='cashbox-balance-code';
+      currencyCode.dir='ltr';
+      currencyCode.textContent=code;
+      identity.append(icon,title);
+      header.append(identity,currencyCode);
+      const data=document.createElement('div');
+      data.className='cashbox-balance-data';
+      const caption=document.createElement('span');
+      caption.className='cashbox-balance-caption';
+      const value=document.createElement('bdi');
+      value.dir='ltr';
+      value.className='cashbox-balance-value';
+      data.append(caption,value);
+      card.append(header,data);
+      deckTrack.append(card);
+      balanceCards.set(code,{name:title,caption,value,icon});
+    }
+    deck.append(deckTrack,controls);
+    box.prepend(deck);
+    deckController=globalThis.WFCashCarousel.mount(deck,{
+      index:currencies.indexOf(fields.currency.value),
+      onChange(index,card){chooseCurrency(card.dataset.cashCurrency);}
+    });
+  }
   const projection=form.querySelector('.wow-projection');
-  const formatters=new Map();
-  let balances=new Map();
   function preview(){
     projection.hidden=true;projection.textContent='';
     if(viewState!=='ready'||saving||!fields.amount.value||globalThis.WFAccountAccess&&!globalThis.WFAccountAccess.can('payments.edit'))return;
@@ -209,8 +350,9 @@ export function mount() {
     try{
       const entry=makeEntry(Object.fromEntries(new FormData(form)), 'preview', '');
       const after=entry.legs.map(({currency,units})=>{
-        const next=balances.get(currency)+units;
-        if(!Number.isSafeInteger(next))throw Error();
+        const before=balances.get(currency);
+        const next=before+units;
+        if(!Number.isSafeInteger(before)||!Number.isSafeInteger(next))throw Error();
         return format(next,currency);
       });
       projection.textContent=caption[language()]+' · '+after.join('  /  ');
@@ -218,16 +360,11 @@ export function mount() {
     }catch{ /* Partial input: the submit path owns validation messages. */ }
   }
   form.oninput=()=>{if(!saving&&statusMessage){statusMessage=null;paintStatus();}preview();};
-  const format=(units,currency)=>{
-    const lang=language(), key=lang+':'+currency;
-    if(!formatters.has(key))formatters.set(key,new Intl.NumberFormat(lang==='ar'?'ar-u-nu-latn':lang,{style:'currency',currency,minimumFractionDigits:2,maximumFractionDigits:2}));
-    return formatters.get(key).format(units/100);
-  };
   function paintStatus() {
     status.textContent=statusMessage?.key ? text(statusMessage.key) : statusMessage?.error ? cashboxErrorMessage(statusMessage.error,language()) : '';
     form.querySelector('button').textContent=text(saving?'saving':'save');
   }
-  const statement=globalThis.WFBusinessApp==='accounting';
+
   const history=box.querySelector('ol');
   function reveal(el){
     if(page.classList.contains('active')&&!document.documentElement.hasAttribute('data-wf-calm')&&
@@ -240,12 +377,15 @@ export function mount() {
       if(event.target.matches('details.cash-more[open]'))reveal(event.target.querySelector('.cash-note'));
     },true);
   }
-  function paintRows() {
-    const output=box.querySelector('output'), list=box.querySelector('ol'), currency=fields.currency.value;
-    list.replaceChildren();preview();
-    if(viewState!=='ready') { output.textContent=viewState==='loading'?text('loading'):viewState==='error'?text('loadError'):''; return; }
+  function paintRows({ animate=true, refreshHistory=true }={}) {
+    const output=box.querySelector('output'), list=box.querySelector('ol'), currency=deckController?viewedCurrency:fields.currency.value;
+    const displayedRows=rowsByCurrency.get(currency)||[];
+    if (refreshHistory) list.replaceChildren();
+    preview();
+    if(viewState!=='ready') { replaceText(output,viewState==='loading'?text('loading'):viewState==='error'?text('loadError'):''); return; }
     const value=balances.get(currency);
-    output.textContent=Number.isSafeInteger(value)?text('balance')+'  '+format(value,currency):text('loadError');
+    replaceText(output,Number.isSafeInteger(value)?text('balance')+'  '+format(value,currency):text('loadError'));
+    if (!refreshHistory) return;
     if(statement){
       list.setAttribute('aria-label',text('history')+' · '+currency);
       if(!displayedRows.length){list.textContent=text('empty');return;}
@@ -254,7 +394,7 @@ export function mount() {
       const fragment=document.createDocumentFragment();
       for(const row of displayedRows)fragment.append(statementLine(row,currency,numbers,lang));
       list.append(fragment);
-      reveal(list);
+      if (animate) reveal(list);
       return;
     }
     for(const row of displayedRows) {
@@ -276,7 +416,7 @@ export function mount() {
     for(const label of document.querySelectorAll('[data-wf-ui="Cashboxes"]'))label.textContent=text('title');
     // Repaint the already read rows, preserving selected options and every
     // draft input. A language change does not need another storage request.
-    paintRows(); paintStatus();
+    updateDeck(); paintRows(); paintStatus();
   }
   function updateType() {
     const currency=fields.currency.value;
@@ -290,34 +430,100 @@ export function mount() {
       input.required=transfer;
     }
   }
-  async function render() {
-    const revision=++version, currency=fields.currency.value;
-    updateType();
-    viewState='loading'; displayedRows=[]; paintRows();
+  function clearView(state='idle') {
+    balances=new Map();
+    rowsByCurrency=new Map();
+    viewState=state;
+    updateDeck();
+    paintRows();
+  }
+  function historyDiffers(previous,next) {
+    return previous.length!==next.length||previous.some((row,i)=>{
+      const other=next[i];
+      return row.date!==other.date||row.type!==other.type||row.units!==other.units||row.note!==other.note;
+    });
+  }
+  async function render({ background=false }={}) {
+    const revision=++version, scope=balanceScope();
+    const permitted=viewAllowed();
+    const retain=background&&permitted&&viewState==='ready'&&dataScope===scope;
+    if (!background) updateType();
+    dataScope=scope;
+    if (!retain) clearView(permitted?'loading':'idle');
+    const current=()=>revision===version&&scope===balanceScope()&&viewAllowed();
+    if (!permitted) return;
     try {
       const [keys,invoices,payments]=await Promise.all([dbGetAllKeysRaw('settings'),dbGetAll('invoices'),dbGetAll('payments')]);
+      if (!current()) return;
       const entries=await Promise.all(keys.filter(k=>String(k).startsWith(prefix)).map(k=>dbGet('settings',k)));
-      if (revision!==version) return;
+      if (!current()) return;
       const {groups,unattached}=WOWStatementCore.collectPayments(invoices,payments);
-      const records=entries.filter(Boolean);
       const receipts=[...Array.from(groups.values()).flat(),...unattached];
-      const indexed=cashIndex(records,receipts);
-      balances=new Map();
-      for(const [code,rows] of indexed){
-        if(code===currency)displayedRows=rows.sort(newestFirst);
-        balances.set(code,rows.reduce((sum,row)=>sum+row.units,0));
+      const index=cashIndex(entries.filter(Boolean),receipts);
+      const nextBalances=new Map();
+      for (const [code,rows] of index) {
+        rows.sort(newestFirst);
+        const exact=rows.reduce((sum,row)=>sum+BigInt(row.units),0n);
+        nextBalances.set(code,Number(exact));
       }
-      viewState='ready'; paintRows();
+      const currency=deckController?viewedCurrency:fields.currency.value;
+      const refreshHistory=!retain||historyDiffers(rowsByCurrency.get(currency)||[],index.get(currency)||[]);
+      balances=nextBalances;
+      rowsByCurrency=index;
+      viewState='ready';
+      updateDeck({ realign:!retain });
+      paintRows({ animate:!background,refreshHistory });
     } catch {
-      if (revision===version) { viewState='error'; paintRows(); }
+      if (current()) clearView('error');
     }
   }
-  const refreshWhenOpen=()=>{if(page.classList.contains('active')) render();};
-  new MutationObserver(refreshWhenOpen).observe(page,{attributes:true,attributeFilter:['class']});
+  function cancelRefresh() {
+    if (refreshFrame) cancelAnimationFrame(refreshFrame);
+    refreshFrame=0;
+  }
+  const refreshWhenOpen=()=>{
+    cancelRefresh();
+    if (page.classList.contains('active')) render();
+    else {
+      version++;
+      dataScope='';
+      clearView();
+    }
+  };
+  let lastActive=page.classList.contains('active');
+  new MutationObserver(()=>{
+    const active=page.classList.contains('active');
+    if (active===lastActive) return;
+    lastActive=active;
+    refreshWhenOpen();
+  }).observe(page,{attributes:true,attributeFilter:['class']});
   new MutationObserver(translate).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+  if (statement) {
+    const onScopeChange=()=>{
+      if (!page.classList.contains('active')) return;
+      // An equivalent connection/session signal must not cancel de-duplicated
+      // refreshes or clear the user's active cash movement.
+      if (dataScope===balanceScope()&&((viewState==='idle')===!viewAllowed())) return;
+      refreshWhenOpen();
+    };
+    for (const event of ['wf-cloud-session-change','wf-account-access-change']) window.addEventListener(event,onScopeChange);
+    window.addEventListener('wf-cloud-data-change',event=>{
+      if (!page.classList.contains('active')||!viewAllowed()||refreshFrame) return;
+      const stores=event.detail?.stores;
+      if (!Array.isArray(stores)||!stores.some(store=>['settings','payments','invoices'].includes(store))) return;
+      refreshFrame=requestAnimationFrame(()=>{
+        refreshFrame=0;
+        if (page.classList.contains('active')&&viewAllowed()) render({ background:true });
+      });
+    });
+  }
   translate();
   refreshWhenOpen();
-  fields.currency.onchange=render;
+  fields.currency.onchange=()=>{
+    if (!deckController) return render();
+    updateType();
+    preview();
+  };
   fields.type.onchange=()=>{updateType();preview();};
   form.onsubmit=async event=>{
     event.preventDefault();
@@ -338,7 +544,7 @@ export function mount() {
         form.dispatchEvent(new CustomEvent('wf-cashbox-entry-saved',{bubbles:true}));
       }else statusMessage=null;
       paintStatus();
-      await render();
+      await render({ background:statement });
     } catch(error) { statusMessage={error}; paintStatus(); }
     finally { saving=false; button.disabled=false; paintStatus(); preview(); }
   };

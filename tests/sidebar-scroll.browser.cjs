@@ -61,7 +61,8 @@ for(const engine of [chromium,webkit])test(engine.name()+' offline drawer reveal
     await page.evaluate(y=>window.scrollTo({top:y,behavior:'instant'}),y);
     await page.waitForFunction(y=>scrollY===y&&document.documentElement.classList.contains('wf-dashboard-scrolled')===(y>0),y);
     assert.equal((await mast.boundingBox()).height,heightAtTop);
-    assert.equal(await mast.evaluate(b=>parseFloat(getComputedStyle(b,'::before').borderBottomLeftRadius)),y?17:0);
+    // The scroll state updates immediately; the corner itself transitions.
+    await page.waitForFunction(radius=>parseFloat(getComputedStyle(document.querySelector('nav.navbar'),'::before').borderBottomLeftRadius)===radius,y?17:0);
   }
   await page.emulateMedia({reducedMotion:'no-preference'});
   await page.locator('#desktopSidebarToggle').tap();
@@ -69,20 +70,40 @@ for(const engine of [chromium,webkit])test(engine.name()+' offline drawer reveal
   await page.waitForFunction(()=>!document.documentElement.hasAttribute('data-wf-calm'));
   const dailyHead=page.locator('#wf-nav-main [data-wf-section=home]>.wf-group-toggle');
   const financeHead=page.locator('#wf-nav-main [data-wf-section=finance]>.wf-group-toggle');
-  const initialY=(await dailyHead.boundingBox()).y;
-  await dailyHead.tap();await settle();
+  await page.waitForFunction(()=>{
+    const drawer=document.getElementById('sidebar');
+    const transform=getComputedStyle(drawer).transform;
+    return transform==='none'||Math.abs(new DOMMatrixReadOnly(transform).m41)<.5;
+  });
+  const initial=await dailyHead.boundingBox();
+  const initialY=initial.y;
+  const point={x:initial.x+initial.width/2,y:initial.y+initial.height/2};
+  // Locator.tap can scroll a partially clipped element before the click.
+  // An actual finger touches the visible heading without that auto-scroll.
+  await dailyHead.evaluate((el,point)=>{
+    if(!el.contains(document.elementFromPoint(point.x,point.y)))throw Error('The visible group heading is not hittable');
+  },point);
+  await page.touchscreen.tap(point.x,point.y);await settle();
   await page.waitForFunction(()=>!document.documentElement.hasAttribute('data-wf-calm'));
   assert.ok(Math.abs((await dailyHead.boundingBox()).y-initialY)<=1);
   const focus=()=>page.evaluate(()=>{
     const list=document.querySelector('#wf-nav-main');
+    const groups=[...list.querySelectorAll('.wf-nav-group:not([hidden])')];
     return {open:list.querySelector('[data-wf-group-open]')?.dataset.wfSection,
-      blur:[...list.querySelectorAll('.wf-nav-group:not([hidden])')].filter(g=>getComputedStyle(g).filter!=='none').map(g=>g.dataset.wfSection),
+      blur:groups.filter(g=>getComputedStyle(g.querySelector('.wf-group-toggle')).filter!=='none').map(g=>g.dataset.wfSection),
+      groupBlur:groups.filter(g=>getComputedStyle(g).filter!=='none').map(g=>g.dataset.wfSection),
       soft:list.hasAttribute('data-wf-soft-focus')&&document.documentElement.dataset.wfMotion!=='reduced'};
   });
   const state=await focus();
   assert.equal(state.open,'home');
   assert.ok(!state.blur.includes('home'));
-  if(state.soft)assert.ok(state.blur.includes('finance'));
+  assert.deepEqual(state.groupBlur,[]);
+  if(state.soft){
+    assert.ok(state.blur.includes('finance'));
+    await financeHead.evaluate(el=>el.focus({preventScroll:true}));
+    assert.ok(!(await focus()).blur.includes('finance'));
+    await dailyHead.evaluate(el=>el.focus({preventScroll:true}));
+  }
   // Start recording before the click handler and follow the moving heading until it settles.
   await financeHead.evaluate(el=>el.addEventListener('click',()=>{
     window.headerTrace=[el.getBoundingClientRect().top];
@@ -152,8 +173,20 @@ for(const engine of [chromium,webkit])test(engine.name()+' offline drawer reveal
       return scrollY;
     });
     const last=page.locator('#sidebar .wf-group-toggle:visible').last();
-    if(await last.getAttribute('aria-expanded')!=='true')await last.tap();
-    await settle();
+    if(await last.getAttribute('aria-expanded')!=='true'){
+      await last.evaluate(el=>el.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'}));
+      await settle();
+      const target=await last.boundingBox();
+      const point={x:target.x+target.width/2,y:target.y+target.height/2};
+      assert.ok(await last.evaluate((el,point)=>el.contains(document.elementFromPoint(point.x,point.y)),point));
+      await page.touchscreen.tap(point.x,point.y);
+    }
+    // Check past the scroll event and animation frames in short WebKit viewports.
+    await page.evaluate(()=>new Promise(resolve=>{
+      let count=0;
+      const frame=()=>++count<10?requestAnimationFrame(frame):resolve();
+      requestAnimationFrame(frame);
+    }));
     const location=await last.evaluate(el=>{
       const nav=document.getElementById('wf-nav-main'),drawer=document.getElementById('sidebar');
       const box=el.parentElement.getBoundingClientRect(),rect=el.getBoundingClientRect();

@@ -129,7 +129,8 @@ const scripts=[
   },[app,lang]);
   assert.equal(await page.locator('#wfsaInk').inputValue(),'original');
   if(process.env.WOW_STATEMENT_QA)await page.screenshot({path:path.join(process.env.WOW_STATEMENT_QA,'head-'+lang+'.png')});
-  if(!await page.locator('#wfsaInk').isVisible())await page.locator('.wsa-print-options summary').click();
+  if(!await page.locator('#wfsaInk').isVisible())await page.locator('.wsa-print-options > summary').click();
+  if(app==='accounting')await page.locator('.wsa-advanced > summary').click();
   await page.locator('#wfsaInk').selectOption('custom');
   await page.locator('#wfsaCustom').fill('#82321a');
   await page.locator('#wfsaInk').selectOption('smart');
@@ -163,7 +164,7 @@ const scripts=[
  const dialog=page.locator('#wfsa');
  if(!await dialog.locator('#wfsaFrom').isVisible())await dialog.locator('#wfsaRange').tap();
  await dialog.locator('#wfsaFrom').fill('2026-11-01');await dialog.locator('#wfsaFrom').blur();
- if(!await dialog.locator('.wsa-print-options').evaluate(el=>el.open))await dialog.locator('.wsa-print-options summary').tap();
+ if(!await dialog.locator('.wsa-print-options').evaluate(el=>el.open))await dialog.locator('.wsa-print-options > summary').tap();
  const prepare=async()=>{
   await dialog.locator('[data-action=shareExcel]').tap();
   await dialog.locator('[data-action=shareReady]').waitFor({timeout:10000});

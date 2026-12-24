@@ -450,7 +450,15 @@
     tr: ['Bakiyelerim','Kasaları aç'], fr: ['Mes soldes','Ouvrir les caisses'],
     ru: ['Мои остатки','Открыть кассы']
   };
-  let cashHost, cashData, cashScope = null, cashEpoch = 0;
+  const cashNavigation = {
+    ar: ['الصندوق السابق','الصندوق التالي'],
+    en: ['Previous cashbox','Next cashbox'],
+    tr: ['Önceki kasa','Sonraki kasa'],
+    fr: ['Caisse précédente','Caisse suivante'],
+    ru: ['Предыдущая касса','Следующая касса']
+  };
+  let cashHost, cashData, cashCarousel, cashCurrency = '', cashPainted = '';
+  let cashScope = null, cashEpoch = 0;
   function currentCashScope() {
     const access = root.WFAccountAccess;
     if (root.WFBusinessApp !== 'accounting' || document.documentElement.dataset.wfAccountState !== 'ready' ||
@@ -467,9 +475,12 @@
     return JSON.stringify([actor?.id, workspace || cloud?.workspaceId, cloud?.sessionVersion, access.cartKey?.()]);
   }
   function clearCashHost() {
+    cashCarousel?.destroy();
+    cashCarousel = null;
+    cashPainted = '';
     if (!cashHost) return;
     cashHost.hidden = true;
-    cashHost.replaceChildren();
+    if (cashHost.firstChild) cashHost.replaceChildren();
   }
   function syncCashAccess() {
     const next = currentCashScope();
@@ -477,6 +488,7 @@
     cashScope = next;
     cashEpoch++;
     cashData = null;
+    cashCurrency = '';
     clearCashHost();
     return true;
   }
@@ -487,8 +499,12 @@
       return;
     }
     const lang = document.documentElement.lang || 'en';
+    const stamp = JSON.stringify([lang, cashData]);
+    if (stamp === cashPainted) return;
+    cashPainted = stamp;
     const words = text[lang] || text.en;
     const [label, open] = cashLabels[lang] || cashLabels.en;
+    const [previous, next] = cashNavigation[lang] || cashNavigation.en;
     const title = node('button','mk-cash-open');
     title.type = 'button';
     title.title = open;
@@ -503,22 +519,54 @@
         root.showPage('cashboxes');
       }
     };
+    const carousel = node('div','mk-cash-swipe');
+    carousel.dataset.cashCarousel = '';
     const strip = node('dl','mk-cash-list');
+    strip.dataset.cashCarouselTrack = '';
     strip.setAttribute('aria-label', words.cash + ' · ' + words.asOf + ' ' + cashData.date);
-    const isolated = arabicAccounting(lang);
-    const number = isolated ? null : new Intl.NumberFormat(lang, {numberingSystem:'latn',minimumFractionDigits:2,maximumFractionDigits:2});
     for (const row of cashData.rows) {
-      const cell = node('div'), amount = node('dd');
+      const cell = node('div','mk-cash-tile'), amount = node('dd');
+      cell.dataset.cashSlide = '';
+      cell.dataset.currency = row.currency;
       if (row.valid && row.balance < 0) cell.dataset.negative = 'true';
-      amount.append(amountNode(row.valid ? (isolated ? displayAmount(row.balance) : number.format(row.balance)) : '—', isolated));
+      const digits = row.valid ? new Intl.NumberFormat(lang,{style:'currency',currency:row.currency}).resolvedOptions() : null;
+      const formatted = digits ? new Intl.NumberFormat(lang,{numberingSystem:'latn',
+        minimumFractionDigits:digits.minimumFractionDigits,
+        maximumFractionDigits:digits.maximumFractionDigits}).format(row.balance) : '—';
+      amount.append(amountNode(formatted,true));
       cell.append(node('dt','',row.currency),amount);
       strip.append(cell);
     }
+    carousel.append(strip);
+    if (cashData.rows.length > 1 && root.WFCashCarousel) {
+      const controls = node('div','mk-cash-carousel-controls');
+      const arrow = (direction, label) => {
+        const button = node('button','mk-cash-carousel-arrow');
+        button.type = 'button';
+        button.setAttribute('data-cash-' + direction, '');
+        button.setAttribute('aria-label',label);
+        button.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>';
+        return button;
+      };
+      const status = node('span','mk-cash-page');
+      status.dataset.cashIndex = '';
+      status.dir = 'ltr';
+      controls.append(arrow('prev',previous),status,arrow('next',next));
+      carousel.append(controls);
+    }
     const keepFocus = cashHost.contains(document.activeElement);
+    cashCarousel?.destroy();
+    cashCarousel = null;
     cashHost.replaceChildren(title);
-    if (cashData.rows.length) cashHost.append(strip);
+    if (cashData.rows.length) cashHost.append(carousel);
     if (cashData.review) cashHost.append(node('span','mk-cash-review',words.partial));
     cashHost.hidden = false;
+    if (cashData.rows.length && root.WFCashCarousel) {
+      cashCarousel = root.WFCashCarousel.mount(carousel,{
+        index:Math.max(0,cashData.rows.findIndex(row=>row.currency === cashCurrency)),
+        onChange(_index,slide){cashCurrency = slide.dataset.currency;}
+      });
+    }
     if (keepFocus) title.focus({preventScroll:true});
   }
   function updateCash(snapshot, epoch) {

@@ -481,7 +481,7 @@
       if(choices.length)prepareTools(choices,parseFloat(getComputedStyle(root).fontSize),{w:innerWidth,h:innerHeight},true);
     });
   }
-  function openTools(){
+  function openTools(touch){
     if(isFanOpen()||covered())return;
     const compact=app==='accounting';
     const choices=tools.filter(allowedTool);
@@ -506,7 +506,13 @@
       sheet.showPopover();
       sheet.setAttribute('data-quick-open','');
       dock.setAttribute('data-fan-covered','');
-      exit.focus({preventScroll:true});
+      if(touch){
+        const launch=restore;
+        requestAnimationFrame(()=>requestAnimationFrame(()=>{
+          if(restore===launch&&isFanOpen()&&!sheet.contains(document.activeElement))
+            exit.focus({preventScroll:true});
+        }));
+      }else exit.focus({preventScroll:true});
     }else sheet.showModal();
     if(!compact)window.WFNavigationMotion?.reveal(sheet);
   }
@@ -528,7 +534,7 @@
     }else symbol.innerHTML=window.WFMarkSectionIcons?.svg(route)||'';
     if(route==='cart')symbol.append(document.createElement('bdi'));
     button.append(symbol,document.createElement('span'));
-    button.addEventListener('click',()=>{
+    button.addEventListener('click',event=>{
       if(covered()||button.hidden||dock.hidden||app==='accounting'&&dock.dataset.forPage!==activeRoute())return;
       // Use the same bounded, account-scoped retry as the home shortcuts.
       // Never queue the create sheet, an editor or a hidden destination.
@@ -540,7 +546,7 @@
       }
       // Reject stale clicks after a session change or an overlay taking focus.
       if(!available()||!button.getClientRects().length)return;
-      if(route===add){openTools();return;}
+      if(route===add){openTools(event.pointerType==='touch');return;}
       if(!can(route))return;
       if(app==='accounting'&&route===activeRoute()){
         window.scrollTo({top:0,behavior:'instant'});return;

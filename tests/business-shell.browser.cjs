@@ -32,6 +32,21 @@ for(const [app,name,engine] of [['accounting','واو للمحاسبة',chromium
     assert.equal(hits,2);
     assert.equal(await page.locator('.rings').isVisible(),false);
   });
+  test(app+' native Back closes the focused dialog before an older layer',async t=>{
+    const browser=await engine.launch();t.after(()=>browser.close());
+    const page=await browser.newPage();
+    await page.setContent('<dialog id="front"><button>Front</button></dialog><dialog id="behind"><button>Behind</button></dialog>');
+    const focused=await page.evaluate(()=>{
+      document.getElementById('behind').showModal();
+      document.getElementById('front').showModal();
+      return document.activeElement.closest('dialog')?.id;
+    });
+    assert.equal(focused,'front');
+    assert.equal(await page.evaluate(dismiss),true);
+    assert.deepEqual(await page.locator('dialog[open]').evaluateAll(elements=>elements.map(el=>el.id)),['behind']);
+    assert.equal(await page.evaluate(dismiss),true);
+    assert.equal(await page.locator('dialog[open]').count(),0);
+  });
   test(app+' waits for the actual company gate and closes one layer per Back',async t=>{
     const b=await engine.launch();t.after(()=>b.close());
     const page=await b.newPage({locale:'ar',hasTouch:true,isMobile:true,viewport:{width:393,height:832},serviceWorkers:'block',reducedMotion:'reduce'});

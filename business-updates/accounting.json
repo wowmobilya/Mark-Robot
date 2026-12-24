@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markaccounting",
-  "versionName": "1.0.127",
-  "versionCode": 128,
-  "sha256": "db86a2e21cf22d905484dd23df6ac22b536b336ca2bce4b5f63c0fdd8874fcef",
-  "size": 99447580,
-  "url": "/business-updates/releases/mark-accounting-128.apk",
+  "versionName": "1.0.132",
+  "versionCode": 133,
+  "sha256": "107f76222fc26aa95f4ac338fd2a4c95676202f77615ffc940bd7e6ce4371bd9",
+  "size": 99458340,
+  "url": "/business-updates/releases/mark-accounting-133.apk",
   "channel": "test",
   "notes": {
-    "en": "Blue and silver styling, clearer invoice cards, simplified headings and reliable sidebar shortcuts. Accounting keeps the display awake while open. Review bank CSV matches and duplicates, see invoice and payment sync status, and browse long registers in smaller batches.",
-    "ar": "واجهة زرقاء وفضية وبطاقات فواتير أوضح، مع عناوين مختصرة وتصحيح اختصارات القائمة الجانبية. تبقى الشاشة مضاءة أثناء استخدام المحاسبة. راجع مطابقات كشف البنك بصيغة CSV والمكررات، وتابع حالة مزامنة الفواتير والدفعات وتصفّح السجلات الطويلة على صفحات أخف.",
-    "tr": "Mavi ve gümüş tasarım, daha anlaşılır fatura kartları, sade başlıklar ve düzeltilen yan menü kısayolları. Muhasebe açıkken ekran açık kalır. CSV banka ekstresindeki eşleşmeleri ve yinelenen satırları inceleyin, fatura ve ödeme eşitleme durumunu görün ve uzun kayıtları daha küçük sayfalarda gezin.",
-    "fr": "Interface bleue et argentée, fiches de factures plus lisibles, titres simplifiés et raccourcis latéraux corrigés. L’écran reste allumé pendant l’utilisation. Examinez les rapprochements et les doublons d’un relevé bancaire CSV, suivez la synchronisation des factures et paiements et parcourez les registres par pages plus légères.",
-    "ru": "Сине-серебристый интерфейс, более понятные карточки счетов, короткие заголовки и исправленные команды в боковом меню. Экран остаётся включённым во время работы. Проверяйте совпадения и дубли банковской выписки CSV, следите за синхронизацией счетов и платежей и просматривайте длинные журналы небольшими страницами."
+    "en": "The menu, quick actions and return from invoices respond more promptly. Resume your session at the same place and protect drafts. Online saves start syncing after local commit and show server confirmation after acceptance. Swipe cash balances by currency, open cleaner customer cards and account statements, and switch between the three dashboard summaries beneath the aligned menu and bell.",
+    "ar": "استجابة أسرع للقائمة والإضافة السريعة والرجوع من الفواتير. استأنف الجلسة من موضعها مع حماية المسودات. تبدأ مزامنة الحفظ المتصل بعد اعتماده محلياً، ويظهر تأكيد السيرفر بعد قبوله. اسحب بين أرصدة الصناديق حسب العملة، وتصفّح بطاقات العملاء وكشف الحساب بتوزيع أوضح، وبدّل بين تبويبات الملخص الثلاثة تحت ترويسة منسّقة لزر القائمة والجرس.",
+    "tr": "Yan menü, hızlı ekleme ve faturalardan dönüş daha hızlı tepki verir. Oturuma kaldığınız yerden devam edin; taslaklar korunur. Çevrimiçi kayıtlar yerel kayıttan sonra eşitlenmeye başlar ve sunucu onayı kabulden sonra görünür. Kasa bakiyelerini para birimine göre kaydırın, sade müşteri kartları ve hesap ekstrelerini açın, hizalanmış menü ve zilin altındaki üç özet sekmesi arasında geçiş yapın.",
+    "fr": "Le menu, les actions rapides et le retour des factures réagissent plus vite. Reprenez votre session au même endroit avec protection des brouillons. En ligne, la synchronisation démarre après la sauvegarde locale et la confirmation s’affiche après acceptation par le serveur. Faites défiler les soldes par devise, consultez des fiches clients et des relevés plus lisibles, et passez d’un des trois résumés du tableau de bord à l’autre.",
+    "ru": "Меню, быстрые действия и возврат из счетов реагируют быстрее. Сеанс сохраняет позицию, черновики защищены. При подключении синхронизация начинается после локального сохранения, а подтверждение появляется после ответа сервера. Листайте остатки касс по валютам, открывайте обновлённые карточки клиентов и выписки, переключайте три сводки на главном экране."
   }
 }

@@ -237,5 +237,5 @@
 })(typeof window==='undefined'?globalThis:window);
 
 if (typeof document !== 'undefined' && document.getElementById('page-exchange')) {
-  import('./cashboxes.mjs?v=840').then(module => module.mount()).catch(console.error);
+  import('./cashboxes.mjs?v=843').then(module => module.mount()).catch(console.error);
 }

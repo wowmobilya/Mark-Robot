@@ -1,0 +1,154 @@
+/* Cash balance decks share the screen's native scroll physics. */
+[data-cash-carousel] {
+  min-inline-size: 0;
+  --cash-deck-radius: 20px;
+}
+
+[data-cash-carousel-track] {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: var(--cash-slide-width, 100%);
+  gap: .625rem;
+  min-inline-size: 0;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  scroll-snap-type: x mandatory;
+  scroll-behavior: auto;
+  scrollbar-width: none;
+}
+
+[data-cash-carousel-track]::-webkit-scrollbar { display: none; }
+[data-cash-slide] { min-inline-size: 0; scroll-snap-align: center; }
+
+[data-cash-carousel-track]:focus-visible {
+  outline: 2px solid var(--mk-ink, var(--text));
+  outline-offset: 3px;
+  border-radius: var(--cash-deck-radius);
+}
+
+.cash-deck-controls {
+  display: grid;
+  grid-template-columns: 44px 1fr 44px;
+  justify-content: space-between;
+  align-items: center;
+  gap: .5rem;
+  margin-block-start: .5rem;
+  min-inline-size: 0;
+}
+
+.cash-deck-controls :is([data-cash-prev], [data-cash-next]) {
+  inline-size: 44px;
+  block-size: 44px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--mk-line, var(--border));
+  border-radius: 14px;
+  background: var(--card);
+  color: var(--mk-ink, var(--text));
+  touch-action: manipulation;
+}
+
+.cash-deck-controls :is([data-cash-prev], [data-cash-next])[hidden] { display: none; }
+.cash-deck-controls :is([data-cash-prev], [data-cash-next]):disabled { opacity: .45; }
+.cash-deck-controls :is([data-cash-prev], [data-cash-next]) svg { inline-size: 19px; block-size: 19px; }
+.cash-deck-controls:dir(rtl) :is([data-cash-prev], [data-cash-next]) svg { transform: scaleX(-1); }
+.cash-deck-controls [data-cash-index] {
+  grid-column: 2;
+  color: var(--muted, var(--text2));
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+[data-cash-carousel-count="1"] > .cash-deck-controls { display: none; }
+
+.cashbox-deck {
+  margin-block: 0 .875rem;
+}
+
+.cashbox-deck .cashbox-balance-slide {
+  position: relative;
+  display: grid;
+  align-content: space-between;
+  gap: clamp(.6rem, 2vw, 1.1rem);
+  min-block-size: clamp(9.25rem, 26vw, 13rem);
+  padding: clamp(.85rem, 3vw, 1.75rem);
+  border: 1px solid var(--mk-line, var(--border));
+  border-radius: var(--cash-deck-radius);
+  background: linear-gradient(138deg, var(--mk-fill, #0f305c), var(--mk-hover, #295b9e));
+  color: #fff;
+}
+
+.cashbox-deck .cashbox-balance-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+}
+
+.cashbox-deck .cashbox-balance-identity {
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+}
+
+.cashbox-deck .cashbox-balance-icon {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 30px;
+  block-size: 30px;
+  background: #ffffff20;
+  border-radius: .6rem;
+}
+
+.cashbox-deck .cashbox-balance-icon svg {
+  inline-size: 18px;
+  block-size: 18px;
+}
+
+.cashbox-deck .cashbox-balance-title {
+  color: inherit;
+  font-size: clamp(.9rem, 2.4vw, 1.2rem);
+  font-weight: 650;
+}
+
+.cashbox-deck .cashbox-balance-code {
+  background: #ffffff20;
+  padding: .3rem .55rem;
+  border-radius: .55rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+.cashbox-deck .cashbox-balance-data {
+  display: grid;
+  justify-items: start;
+  gap: .3rem;
+  min-inline-size: 0;
+}
+
+.cashbox-deck .cashbox-balance-caption {
+  color: #eff5fe;
+  font-size: .85rem;
+}
+
+.cashbox-deck .cashbox-balance-value {
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
+  font-size: clamp(1.1rem, 5.2vw, 2.65rem);
+  font-variant-numeric: tabular-nums;
+  font-weight: 720;
+  line-height: 1.25;
+}
+
+html[data-mark-app="accounting"] .cashboxes[data-cash-deck-ready] form .cashbox-overview output { display: none; }
+
+@media (forced-colors: active) {
+  .cashbox-deck .cashbox-balance-slide,
+  .cashbox-deck .cashbox-balance-code {
+    color: CanvasText;
+    background: Canvas;
+    border-color: ButtonBorder;
+  }
+  .cashbox-deck .cashbox-balance-caption { color: CanvasText; }
+}

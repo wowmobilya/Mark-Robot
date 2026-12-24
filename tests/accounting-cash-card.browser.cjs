@@ -76,7 +76,10 @@ for(const engine of [chromium,webkit])test(engine.name()+' · cash balances from
  await card.waitFor({state:'hidden'});
  await p.locator('.mk-reel-nav .mk-fold').tap();
  await card.waitFor();
- await card.locator('button').tap();
+ await card.locator('[data-cash-next]').tap();
+ await p.waitForFunction(()=>document.querySelector('#mkCashBalances [data-cash-slide][aria-current=true]')?.dataset.currency==='TRY');
+ assert.ok(await p.locator('#page-dashboard.active').isVisible());
+ await card.locator('.mk-cash-open').tap();
  await p.locator('#page-cashboxes.active').waitFor();
  assert.deepEqual(errors,[]);
 });

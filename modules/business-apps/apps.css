@@ -744,7 +744,6 @@ SOFTWARE.
    & .wf-settings-workspace:has(>#wfSettingsDialog) > .tabs > button.tab-btn[id]:not([hidden]) {
     border-color:var(--acct-paper-line)!important;box-shadow:var(--acct-paper-lift)!important;
    }
-   & #coGrid .co-card.wow-client .wow-client-amounts,
    & #mkFinance .mk-kpis > .mk-metric:first-child,
    & #wfReportsOverview .wf-business-primary-metrics > .wf-business-emphasis,
    & .wf-settings-workspace:has(>#wfSettingsDialog) > .tabs > button.tab-btn[id].active:not([hidden]) {

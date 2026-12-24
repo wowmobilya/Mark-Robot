@@ -774,9 +774,22 @@
     }]});
     for(const {el,top:offset} of actions){
       const end=el===nav ? anchoredOffset??offset : offset;
-      if(el===drawer||Math.abs(end-el.scrollTop)>=.5)el.scrollTo({top:end,behavior:'instant'});
+      if(Math.abs(end-el.scrollTop)>=.5)el.scrollTo({top:end,behavior:'instant'});
     }
     settleDirectory(group,anchor,entry?.row);
+  }
+  function placeDirectory(group,ticket,entry,anchor,open,touch){
+    const position=()=>{
+      if(ticket!==selection||drawer.inert||group.hidden||isRail())return;
+      if(open)revealDirectory(group,ticket,entry,anchor);
+      else settleDirectory(group,anchor,entry?.row);
+    };
+    // Let the touched header and newly exposed controls paint first. The
+    // selection ticket cancels a pending scroll on rapid switches or Back.
+    if(accounting&&touch&&root.dataset.wfMotion!=='reduced'&&!root.hasAttribute('data-wf-calm')&&
+      !matchMedia('(prefers-reduced-motion: reduce), (max-height:470px)').matches)
+      requestAnimationFrame(()=>requestAnimationFrame(position));
+    else position();
   }
   const groupHints=[];
   const groupCounts=[];
@@ -784,6 +797,9 @@
     const button=document.createElement('button');
     button.className='wf-group-toggle';
     button.type='button';
+    // The directory has its own pressed/expanded feedback. Sampling that
+    // same press in the global motion controller can restyle the page again.
+    if(accounting)button.setAttribute('data-wf-own-press','');
     const caption=group.querySelector('.side-sec');
     const label=document.createElement('span');
     if(directory){
@@ -818,14 +834,16 @@
       event.preventDefault();available[next].focus();
     });
     group.prepend(button);
-    button.onclick=()=>{
+    button.onclick=event=>{
       const ticket=++selection;
       const anchor=directoryAnchor(group);
+      const switching=!!expanded&&expanded!==group;
       if(directory&&isRail()){window.wfToggleDesktopSidebar();expanded=group;}
       else expanded=expanded===group?null:group;
       layout();
-      if(expanded===group)revealDirectory(group,ticket,null,anchor);
-      else settleDirectory(group,anchor);
+      // Switching folds another group in the same layout pass. Preserve
+      // the tapped row before painting, so it cannot jump and snap back.
+      if(accounting)placeDirectory(group,ticket,null,anchor,expanded===group,!switching&&event.pointerType==='touch');
     };
     return button;
   });
@@ -858,6 +876,7 @@
     row.className='wf-destination-row';
     const expander=document.createElement('button');
     expander.type='button';expander.className='wf-destination-toggle';
+    if(accounting)expander.setAttribute('data-wf-own-press','');
     expander.setAttribute('aria-controls',submenu.id);
     expander.setAttribute('aria-expanded','false');
     expander.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m7 10 5 5 5-5"/></svg>';
@@ -881,7 +900,7 @@
     submenus.push(entry);
     parent.onclick=expander.onclick=()=>toggleSubmenu(entry);
   }
-  function toggleSubmenu(entry,force){
+  function toggleSubmenu(entry,force,touch=false){
     if(!permitted(entry.parent))return;
     const open=force??(entry.submenu.hidden||isRail());
     const group=entry.parent.closest('.wf-nav-group');
@@ -890,8 +909,7 @@
     expanded=group;expandedSubmenu=open?entry:null;layout();
     if(accounting){
       const ticket=++selection;
-      if(open)revealDirectory(group,ticket,entry,anchor);
-      else settleDirectory(group,anchor,entry.row);
+      placeDirectory(group,ticket,entry,anchor,open,touch);
     }
   }
   // Capture parent-row clicks before old inline or delegated navigation can
@@ -899,7 +917,7 @@
   nav.addEventListener('click',event=>{
     const entry=submenus.find(item=>item.parent.contains(event.target)||item.expander.contains(event.target)||item.row===event.target);
     if(!entry)return;
-    event.preventDefault();event.stopImmediatePropagation();toggleSubmenu(entry);
+    event.preventDefault();event.stopImmediatePropagation();toggleSubmenu(entry,undefined,event.pointerType==='touch');
   },true);
   nav.addEventListener('keydown',event=>{
     const entry=submenus.find(item=>item.row.contains(event.target)||item.submenu.contains(event.target));
@@ -981,6 +999,7 @@
       if(expander.getAttribute('aria-label')!==label)expander.setAttribute('aria-label',label);
       if(expander.title!==label)expander.title=label;
     });
+    if(accounting&&directory)nav.toggleAttribute('data-wf-directory-selection',!!expanded&&!rail&&!drawer.inert);
     if(rail&&!directory){filter();submenus.forEach(({parent,row,expander})=>{if(row.hidden!==parent.hidden)row.hidden=parent.hidden;if(!expander.hidden)expander.hidden=true;});return;}
     if(pager&&!pager.hidden)pager.hidden=true;
     if(nav.classList.contains('wf-nav-paged'))nav.classList.remove('wf-nav-paged');
@@ -1028,6 +1047,7 @@
     lastDestination=destination;
     if(accounting){
       expanded=null;expandedSubmenu=null;
+      nav.removeAttribute('data-wf-directory-selection');
       layout();return;
     }
     const route=destination.replace(/^page-/,'');
@@ -1245,16 +1265,27 @@
     selection++;
     expanded=null;
     expandedSubmenu=null;
+    nav.removeAttribute('data-wf-directory-selection');
     nav.scrollTop=0;
     drawer.scrollTop=0;
     layout();
   }
   drawer.addEventListener('wf-sidebar-dismiss',resetDirectory);
-  // Escape, swipe and backdrop close without using the close button. Reset while
-  // closed so the next entrance has no selection work on its first frame.
-  if(accounting)new MutationObserver(()=>{
-    if(drawer.inert&&(expanded||expandedSubmenu||!dialog.hidden))resetDirectory();
-  }).observe(drawer,{attributes:true,attributeFilter:['inert']});
+  // Back, swipe and the backdrop do not use the close button. Observe the
+  // transition as well as the final state because a same-frame reopen can
+  // otherwise leave the old accordion or search visible.
+  if(accounting)new MutationObserver(changes=>{
+    if(!(expanded||expandedSubmenu||!dialog.hidden))return;
+    if(drawer.inert){resetDirectory();return;}
+    if(!compactSidebar?.matches)return;
+    let isOpen=drawer.classList.contains('open');
+    for(let i=changes.length-1;i>=0;i--){
+      if(changes[i].attributeName!=='class')continue;
+      const wasOpen=(changes[i].oldValue||'').split(/\s+/).includes('open');
+      if(wasOpen&&!isOpen){resetDirectory();return;}
+      isOpen=wasOpen;
+    }
+  }).observe(drawer,{attributes:true,attributeOldValue:true,attributeFilter:['inert','class']});
   toggle.onclick=()=>{
     if(!permitted(toggle)||window.WFAccountAccess?.isRevalidating?.())return;
     if(!dialog.hidden){closeSearch();return;}

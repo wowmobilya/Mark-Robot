@@ -83,3 +83,146 @@
  }
  @keyframes wsa-results-in {from {opacity:.7;transform:translateY(3px)} to {opacity:1;transform:none}}
 }
+
+/* Accounting's statement uses the same blue and silver surfaces as the ledger. */
+@media screen {
+ html[data-mark-app=accounting] #wfsa {
+   --sa-paper:var(--card,#fff);
+   --sa-quiet:var(--mk-tint,#eaf1fa);
+   --sa-ink:var(--mk-ink,#244f86);
+   --sa-edge:var(--mk-line,#d7e1ef);
+ }
+ html[data-mark-app=accounting] #wfsa .wsa-shell {
+   display:grid;grid-template-columns:minmax(0,1fr);align-items:start;gap:12px;
+   max-width:1260px;padding:0 clamp(10px,2vw,24px) 18px;
+ }
+ html[data-mark-app=accounting] #wfsa .wsa-shell .wsa-head {
+   grid-column:1;grid-template-columns:minmax(0,1fr) auto auto;
+   align-items:center;gap:9px 12px;margin:0;
+   background:var(--sa-paper);border:1px solid var(--sa-edge);
+   border-radius:0 0 17px 17px;padding:8px clamp(9px,1.5vw,16px);
+   box-shadow:0 4px 14px #102b4910;
+ }
+ html[data-mark-app=accounting] #wfsa .wsa-head .wsa-brand :is(.wsa-mark,.wsa-muted) {display:none}
+ html[data-mark-app=accounting] #wfsa .wsa-shell .wsa-head h1 {
+   color:var(--text);font-size:clamp(18px,2.2vw,24px);line-height:1.4;
+ }
+ html[data-mark-app=accounting] #wfsa .wsa-shell .wsa-head > .wsa-actions {
+   grid-row:1;grid-column:2;display:grid;grid-template-columns:repeat(3,minmax(44px,auto));gap:6px;
+   align-items:stretch;width:auto;
+ }
+ html[data-mark-app=accounting] #wfsa .wsa-shell .wsa-head>[data-action=close] {
+   grid-column:3;grid-row:1;min-width:44px;min-height:44px;border-color:var(--sa-edge);
+ }
+ html[data-mark-app=accounting] #wfsa .wsa-output-menu {position:relative;min-width:0}
+ html[data-mark-app=accounting] #wfsa .wsa-output-menu>summary,
+ html[data-mark-app=accounting] #wfsa :is(.wsa-advanced,.wsa-basis)>summary {
+   display:flex;align-items:center;gap:6px;list-style:none;cursor:pointer;min-height:44px;
+   padding:7px 10px;color:var(--sa-ink);font-size:13px;font-weight:650;
+   background:var(--sa-quiet);border:1px solid var(--sa-edge);border-radius:12px;
+ }
+ html[data-mark-app=accounting] #wfsa :is(.wsa-output-menu,.wsa-advanced,.wsa-basis)>summary::-webkit-details-marker {display:none}
+ html[data-mark-app=accounting] #wfsa :is(.wsa-output-menu,.wsa-advanced,.wsa-basis)>summary::after {
+   content:"";inline-size:7px;block-size:7px;border-block-end:1.5px solid currentColor;border-inline-end:1.5px solid currentColor;
+   transform:rotate(45deg);margin-inline-start:auto;margin-block-end:4px;flex:none;
+ }
+ html[dir=rtl][data-mark-app=accounting] #wfsa :is(.wsa-output-menu,.wsa-advanced,.wsa-basis)>summary::after {transform:rotate(-45deg)}
+ html[data-mark-app=accounting] #wfsa :is(.wsa-output-menu,.wsa-advanced,.wsa-basis)[open]>summary::after {
+   rotate:180deg;margin-block:-3px 0;
+ }
+ html[data-mark-app=accounting] #wfsa .wsa-output-panel {
+   position:absolute;inset-inline-end:0;inset-block-start:calc(100% + 7px);
+   z-index:5;min-width:min(255px,calc(100vw - 38px));padding:7px;
+   background:var(--sa-paper);border:1px solid var(--sa-edge);border-radius:14px;
+   box-shadow:0 10px 26px #102b4929;display:grid;gap:4px;
+   max-height:calc(90dvh - 120px);overflow:auto;
+ }
+ html[data-mark-app=accounting] #wfsa .wsa-output-panel .wsa-tool {justify-content:start;text-align:start;white-space:normal}
+ html[data-mark-app=accounting] #wfsa .wsa-output-panel .wsa-tool[data-action=print] {background:var(--sa-quiet)}
+ html[data-mark-app=accounting] #wfsa .wsa-shell .wsa-filters {
+   grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,1.5fr);gap:8px 12px;
+   margin:0;padding:11px;border-color:var(--sa-edge);
+ }
+ html[data-mark-app=accounting] #wfsa .wsa-shell .wsa-filters>label:nth-child(-n+2) {grid-column:auto}
+ html[data-mark-app=accounting] #wfsa .wsa-shell label[hidden] {display:none!important}
+ html[data-mark-app=accounting] #wfsa .wsa-shell .wsa-filters #wfsaRange {
+   display:flex;grid-column:auto;align-items:center;gap:8px;
+   background:var(--sa-quiet);color:var(--sa-ink);text-align:start;min-height:46px;
+ }
+ html[data-mark-app=accounting] #wfsa #wfsaRange>span {flex:1;min-width:0;overflow-wrap:anywhere}
+ html[data-mark-app=accounting] #wfsa #wfsaRange small {display:block;color:var(--text2);font-size:.82rem;font-weight:500}
+ html[data-mark-app=accounting] #wfsa #wfsaRange[aria-expanded=false]~label {display:none}
+ html[data-mark-app=accounting] #wfsa .wsa-shell .wsa-current {
+   display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.7fr) 20px;
+   align-items:center;width:100%;min-height:68px;margin:0;padding:10px 14px;gap:3px 10px;
+   text-align:start;border:1px solid var(--sa-edge);border-radius:16px;background:var(--sa-quiet);
+ }
+ html[data-mark-app=accounting] #wfsa .wsa-current>b {grid-column:1;grid-row:1;font-size:clamp(14px,2.25vw,18px)}
+ html[data-mark-app=accounting] #wfsa .wsa-current>span:not(.wsa-figures-label) {
+   grid-column:1;grid-row:2;display:flex;align-items:center;gap:4px;
+   color:var(--text2);font-size:12px;font-weight:600;
+ }
+ html[data-mark-app=accounting] #wfsa .wsa-current>strong {
+   grid-column:2;grid-row:1;min-width:0;font-size:clamp(16px,3.4vw,25px);
+   color:var(--sa-ink);font-variant-numeric:tabular-nums;text-align:end;
+ }
+ html[data-mark-app=accounting] #wfsa .wsa-current>.wsa-figures-label {
+   grid-column:2;grid-row:2;text-align:end;color:var(--text2);font-size:11px;line-height:1.45;
+ }
+ html[data-mark-app=accounting] #wfsa .wsa-current>svg {grid-column:3;grid-row:1/3}
+ html[data-mark-app=accounting] #wfsa :is(#wfsaRange,.wsa-current) svg {width:18px;height:18px;flex:none}
+ html[data-mark-app=accounting] #wfsa :is(#wfsaRange,.wsa-current)[aria-expanded=true]>svg:last-of-type {transform:rotate(180deg)}
+ html[data-mark-app=accounting] #wfsa #wfsaFigures[aria-expanded=false]~:is(.wsa-client,.wsa-kpis) {display:none}
+ html[data-mark-app=accounting] #wfsa .wsa-client {
+   padding:0 3px;margin:-4px 0 0;
+ }
+ html[data-mark-app=accounting] #wfsa .wsa-client strong,
+ html[data-mark-app=accounting] #wfsa .wsa-client>.wsa-muted,
+ html[data-mark-app=accounting] #wfsa .wsa-client:not(:has(>div>.wsa-muted:not(:empty))),
+ html[data-mark-app=accounting] #wfsa .wsa-kpi.emphasis {display:none}
+ html[data-mark-app=accounting] #wfsa .wsa-shell .wsa-kpis {
+   grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0;
+ }
+ html[data-mark-app=accounting] #wfsa .wsa-shell .wsa-kpis .wsa-kpi {grid-column:auto;border-color:var(--sa-edge);padding:11px}
+ html[data-mark-app=accounting] #wfsa .wsa-shell .wsa-print-options {
+   margin:0;padding-inline:12px;border-color:var(--sa-edge);
+ }
+ html[data-mark-app=accounting] #wfsa .wsa-shell .wsa-print-options>summary {padding-block:8px;min-height:44px}
+ html[data-mark-app=accounting] #wfsa .wsa-shell .wsa-print-options .wsa-format {margin-block-end:10px}
+ html[data-mark-app=accounting] #wfsa .wsa-advanced {margin:0 0 12px;}
+ html[data-mark-app=accounting] #wfsa .wsa-advanced[open]>summary {margin-block-end:12px}
+ html[data-mark-app=accounting] #wfsa .wsa-advanced .wsa-color-pair {
+   margin-block-end:12px;grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+ }
+ html[data-mark-app=accounting] #wfsa .wsa-advanced .wsa-color-pair:not(:has(>label:nth-child(2))) {grid-template-columns:minmax(0,1fr)}
+ html[data-mark-app=accounting] #wfsa .wsa-advanced .wsa-color-pair #wfsaPick {margin-inline-start:0;width:100%}
+ html[data-mark-app=accounting] #wfsa .wsa-advanced .wsa-signatures {margin-block-end:12px}
+ html[data-mark-app=accounting] #wfsa .wsa-basis>div {padding:1px 10px}
+ html[data-mark-app=accounting] #wfsa .wsa-foot {padding:0}
+ html[data-mark-app=accounting] #wfsa .wsa-shell .wsa-tabs {margin:0;padding:4px;border:0;border-radius:15px;background:var(--sa-quiet)}
+ html[data-mark-app=accounting] #wfsa .wsa-tabs button[aria-selected=true] {border-color:var(--sa-edge);background:var(--sa-paper);color:var(--sa-ink)}
+ html[data-mark-app=accounting] #wfsa .wsa-shell .wsa-content {margin:0;border:0}
+ html[data-mark-app=accounting] #wfsa .wsa-shell .wsa-pager {padding:8px 12px}
+ html[data-mark-app=accounting] #wfsa .wsa-shell .wsa-pager .wsa-actions {width:auto}
+}
+@media screen and (max-width:620px) {
+ html[data-mark-app=accounting] #wfsa .wsa-shell {gap:9px}
+ html[data-mark-app=accounting] #wfsa .wsa-shell .wsa-head {grid-template-columns:minmax(0,1fr) auto;gap:6px 9px}
+ html[data-mark-app=accounting] #wfsa .wsa-shell .wsa-head > .wsa-actions {
+   grid-column:1/-1;grid-row:2;
+   grid-template-columns:repeat(2,minmax(0,1fr)) minmax(44px,.82fr);
+ }
+ html[data-mark-app=accounting] #wfsa .wsa-shell .wsa-head>[data-action=close] {grid-column:2}
+ html[data-mark-app=accounting] #wfsa .wsa-shell .wsa-filters {grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ html[data-mark-app=accounting] #wfsa .wsa-shell .wsa-filters #wfsaRange {grid-column:1/-1}
+ html[data-mark-app=accounting] #wfsa .wsa-shell .wsa-kpis {grid-template-columns:repeat(2,minmax(0,1fr))}
+ html[data-mark-app=accounting] #wfsa .wsa-shell .wsa-current {padding-inline:10px;gap:2px 7px}
+ html[data-mark-app=accounting] #wfsa .wsa-output-panel {max-height:calc(95dvh - 112px)}
+}
+@media screen and (max-width:370px) {
+ html[data-mark-app=accounting] #wfsa .wsa-advanced .wsa-color-pair {grid-template-columns:minmax(0,1fr)}
+}
+@media screen and (prefers-reduced-motion:no-preference) {
+ html[data-mark-app=accounting]:not([data-wf-motion=reduced],[data-wf-calm]) #wfsa
+   :is(.wsa-output-menu,.wsa-advanced,.wsa-basis)>summary::after {transition:rotate 140ms ease-out}
+}

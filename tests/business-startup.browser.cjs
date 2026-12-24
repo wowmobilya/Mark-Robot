@@ -16,7 +16,7 @@ async function startup(){
   const matches=Array.from(loader.matchAll(/['"](workspace\.js\?v=\d+)['"]/g));
   assert.equal(matches.length,1,'finance loader has exactly one versioned workspace');
   const financeWorkspace='modules/finance/'+matches[0][1];
-  assert(index['/cashboxes.mjs?v=840']);
+  assert(index['/cashboxes.mjs?v=843']);
   assert(!Object.keys(index).some(url=>/^\/(cad-(?:workspace|core|entry|photo-ui)|mark-designer-entry)\./.test(url)),'designer is reserved for the full Mark shell');
   const parcel=Object.keys(index).find(url=>url.startsWith('/__wow_business__/workspace-'));
   const [,offset,size]=index[parcel];
@@ -194,7 +194,7 @@ for(const [app,engine] of [['accounting',chromium],['showroom',webkit]]){
     await p.locator('#wfEntrySheet-companyQr').waitFor();
     assert.deepEqual(await p.evaluate(async()=>{
       await window.WFFinanceEntry.loadCore();
-      await import('/cashboxes.mjs?v=840');
+      await import('/cashboxes.mjs?v=843');
       return [window.WFBusinessApp,window.WFCloudClient.isRemoteMode(),document.documentElement.dataset.wfAccountState,!!window.WFFinanceCore];
     }),[app,true,'locked',true]);
     await p.waitForFunction(()=>swCalls.retired===1);

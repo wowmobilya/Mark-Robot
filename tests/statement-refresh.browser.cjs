@@ -58,6 +58,10 @@ test('statement settings preserve localized format, currency activity and previe
   const {page,errors}=await fixture(t);
   const box=page.locator('#wfsa'),settings=box.locator('.wsa-print-options');
   await box.waitFor();
+  await screenshot(page,'statement-home-phone');
+  await page.setViewportSize({width:768,height:1024});
+  await screenshot(page,'statement-home-tablet');
+  await page.setViewportSize({width:390,height:934});
   const figures=box.locator('#wfsaFigures');
   assert.equal(await figures.getAttribute('data-balance'),'due');
   await figures.tap();
@@ -70,7 +74,7 @@ test('statement settings preserve localized format, currency activity and previe
   await box.evaluate(el=>{el.scrollTop+=el.querySelector('.wsa-kpis').getBoundingClientRect().top-el.querySelector('.wsa-head').getBoundingClientRect().bottom-8;});
   await screenshot(page,'statement-currencies');
   await figures.tap();
-  await settings.locator('summary').tap();
+  await settings.locator(':scope > summary').tap();
   const layout=box.locator('#wfsaLayout'),language=box.locator('#wfsaPrintLang');
   await layout.selectOption('compact');
   await language.selectOption('tr');
@@ -78,6 +82,7 @@ test('statement settings preserve localized format, currency activity and previe
   await box.locator('[data-paper-form="0"]').tap();
   assert.equal(await box.locator('[data-paper-form="0"]').getAttribute('aria-pressed'),'true');
   assert.match(await box.locator('#wfsaPaperStatus').textContent(),/اقتصادي.*مختصر.*Türkçe/);
+  await box.locator('.wsa-advanced > summary').tap();
   await box.locator('#wfsaExecutive').fill('Demo');
   await box.locator('#wfsaContact').fill('Finance');
   await box.locator('#wfsaInk').selectOption('custom');

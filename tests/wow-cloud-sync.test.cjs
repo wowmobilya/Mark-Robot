@@ -1052,7 +1052,7 @@ test('accounting saves keep a due reconnect and a fixed first wake during an edi
   assert.equal(h.engine.getSnapshot().pending,0);
   await localBatch(h,[record('products',1,{name:'A'})]);h.engine.afterCommit();
   const [[first,dispatch]]=h.scheduled;
-  assert.equal(dispatch.ms,150);
+  assert.equal(dispatch.ms,0);
   for(let id=2;id<=4;id++){
     h.advance(40);
     await localBatch(h,[record('products',id,{name:'B'})]);h.engine.afterCommit();
@@ -1062,6 +1062,34 @@ test('accounting saves keep a due reconnect and a fixed first wake during an edi
   assert.equal(h.remote.batches.size,6);
   assert.equal(h.remote.calls.filter(c=>c.action==='sync.push').length,6);
   assert.equal(h.rows(sync.STORES[0]).length,0);
+});
+
+test('a committed accounting save sends before the next pull page',async t=>{
+  accountingHost(t);
+  const h=harness({}, {mode:'remote'});
+  t.after(()=>h.engine.stop());
+  await h.engine.start({initialPull:true});
+  for(let id=0;id<101;id++)h.remote.put('products','remote-'+id,{id:'remote-'+id});
+  const from=h.remote.calls.length;
+  const release=h.remote.pause();
+  const pulling=h.engine.syncNow();
+  while(h.remote.calls.length===from)await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(h.remote.calls.at(-1).action,'sync.pull');
+  await localBatch(h,[record('invoices','local-sale',{invNo:'QA-SALE'})]);
+  h.engine.afterCommit();
+  assert.equal(await h.engine.recordStatuses('invoices',['local-sale']).then(states=>states.get('local-sale')),'queued');
+  release();
+  await pulling;
+  assert.deepEqual(h.remote.calls.slice(from).map(call=>call.action),['sync.pull']);
+  const [[wake,dispatch]]=h.scheduled;
+  assert.equal(dispatch.ms,0);
+  h.scheduled.delete(wake);
+  dispatch.fn();
+  await h.engine.syncNow();
+  assert.deepEqual(h.remote.calls.slice(from).map(call=>call.action),['sync.pull','sync.push','sync.pull']);
+  assert.equal(h.remote.batches.size,1);
+  assert.equal(h.rows('products').length,101);
+  assert.equal((await h.engine.recordStatuses('invoices',['local-sale'])).get('local-sale'),'synced');
 });
 
 test('accounting local edits preserve the existing network backoff after a failed read',async t=>{

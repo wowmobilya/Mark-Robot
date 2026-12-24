@@ -95,10 +95,12 @@
 @media screen {
  html:root[data-mark-app=accounting][data-wf-account-state=ready]:not(.wf-section-mode) body:has(#page-dashboard.active #wfHomeSection-welcome:not([hidden],.dashboard-off) #mkBriefCard:not([inert])):not(:has(#wfAccountingCardEditor,.wf-nav-wordmark[data-cart=true])) {
   & #mainContent.main {padding-block-start:0!important}
-  & nav.navbar::before {
-    inset-block-end:0!important;
-    border-end-start-radius:var(--brief-corner,0px)!important;
-    border-end-end-radius:var(--brief-corner,0px)!important;
+  & nav.navbar {
+    --mast-bottom:0px;
+    &::before {
+      border-end-start-radius:var(--brief-corner,0px)!important;
+      border-end-end-radius:var(--brief-corner,0px)!important;
+    }
   }
   & #mainContent.main #page-dashboard.page #wfHomeLayout #mkWork.mk-board #wfHomeSection-welcome.wf-greeting-flip #mkBriefCard {
    border-radius:0 0 17px 17px!important;box-shadow:0 2px 4px #23130a0a!important;
@@ -218,3 +220,29 @@
  }
 }
 
+
+/* Keep the content plane distinct from the slide controls. */
+@media screen and (forced-colors:none) {
+ html:root[data-mark-app=accounting] body #mainContent.main #page-dashboard.page #wfHomeLayout #mkWork.mk-board #mkBriefCard {
+   .wf-greeting-faces > [aria-hidden=false] {
+     background-image:linear-gradient(145deg,var(--mk-tint),transparent 68%)!important;
+   }
+   .wf-smart-pager:not([hidden]) {
+     background:var(--card)!important;
+     border-block-start:1px solid var(--mk-line)!important;
+     .wf-smart-page {min-block-size:44px;border-radius:13px!important}
+     .wf-smart-page::before,.wf-smart-page::after {box-shadow:none!important}
+     .wf-smart-page .mk-glyph {background:var(--mk-tint)!important;color:var(--mk-ink)!important}
+     .wf-smart-page[aria-current=page] .mk-glyph {
+       background:var(--mk-fill)!important;color:#fff!important;
+     }
+     .wf-smart-playback {
+       background:var(--mk-tint)!important;border:1px solid var(--mk-line)!important;
+       color:var(--mk-ink)!important;border-radius:13px!important;
+     }
+     :is(.wf-smart-page,.wf-smart-playback,.wf-deck-arrow):focus-visible {
+       outline:2px solid var(--mk-ink)!important;outline-offset:-3px!important;
+     }
+   }
+ }
+}
