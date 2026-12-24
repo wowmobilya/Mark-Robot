@@ -128,7 +128,12 @@
   function render(){
     const cart=state();if(!cart)return;
     closeLegacy();const data=cartSummary(cart.items),hasItems=data.rows.length>0,pending=restoring&&!hasItems;
-    page.lang=locale();page.dir=locale()==='ar'?'rtl':'ltr';
+    // Route updates are also sent after the cart has been hidden. Do not
+    // rewrite an unchanged empty cart during the destination's first paint.
+    const lang=locale();
+    if(root.WFBusinessApp==='accounting'&&!pending&&!hasItems&&
+       page.dataset.cartState==='empty'&&page.lang===lang&&!page.classList.contains('active'))return;
+    page.lang=lang;page.dir=lang==='ar'?'rtl':'ltr';
     for(const [el,key]of labels){const text=word(key);if(el.textContent!==text)el.textContent=text;}
     loading.hidden=!pending;empty.hidden=hasItems||pending;content.hidden=!hasItems;intro.hidden=!hasItems;
     page.dataset.cartState=pending?'restoring':hasItems?'filled':'empty';

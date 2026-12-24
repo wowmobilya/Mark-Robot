@@ -181,7 +181,7 @@
   }
   function count(value, dialect) {
     if (!Number.isSafeInteger(value) || value < 0) fail('invalid-count');
-    const formatter = new Intl.NumberFormat('ar');
+    const formatter = new Intl.NumberFormat(root.WFBusinessApp==='accounting'?'ar-u-nu-latn':'ar');
     const digits = asciiDigits(formatter.formatToParts(value).filter(part => part.type === 'integer').map(part => part.value).join(''));
     return { display: formatter.format(value), speech: quantityWords({kind:'count',value:digits},{dialect:dialect || 'formal'}) };
   }
@@ -206,7 +206,7 @@
     // Match business-overview.localize's currency normalization exactly.
     const code = /^[A-Z]{3}$/.test(currency) ? currency : 'USD';
     if (!Object.prototype.hasOwnProperty.call(CURRENCIES, code)) fail('unsupported-currency');
-    const formatter = new Intl.NumberFormat('ar', { style: 'currency', currencyDisplay: 'name', currency: code, minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const formatter = new Intl.NumberFormat(root.WFBusinessApp==='accounting'?'ar-u-nu-latn':'ar', { style: 'currency', currencyDisplay: 'name', currency: code, minimumFractionDigits: 2, maximumFractionDigits: 2 });
     const parts = formatter.formatToParts(value);
     const integer = asciiDigits(parts.filter(part => part.type === 'integer').map(part => part.value).join(''));
     const fraction = asciiDigits(parts.find(part => part.type === 'fraction')?.value || '');
@@ -311,7 +311,7 @@
     else if (day < 30) ordinal = (day === 21 ? 'الْحَادِي' : ORDINALS[day - 20]) + ' وَالْعِشْرُون';
     else ordinal = day === 30 ? 'الثَّلَاثُون' : 'الْحَادِي وَالثَّلَاثُون';
     return {
-      display: new Intl.DateTimeFormat('ar', { dateStyle: 'long', timeZone: 'UTC' }).format(instant),
+      display: new Intl.DateTimeFormat(root.WFBusinessApp==='accounting'?'ar-u-nu-latn':'ar', { dateStyle: 'long', timeZone: 'UTC' }).format(instant),
       speech: dialect === 'sy'
         ? (day === 1 ? 'أَوَّل' : integerWords(String(day), false, false, dialect)) + ' ' + SY_MONTHS[month - 1] + ', سَنِة ' + integerWords(String(year), false, false, dialect)
         : ordinal + ' مِنْ شَهْرِ ' + MONTHS[month - 1] + ', عَامِ ' + integerWords(String(year), true)

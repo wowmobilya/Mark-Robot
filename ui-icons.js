@@ -189,14 +189,17 @@ function schedule(scope=document){
  pendingScopes.add(scope);
  if(queued)return;
  queued=true;
- requestAnimationFrame(()=>{
+ const flush=()=>{
   queued=false;
   const scopes=[...pendingScopes];pendingScopes.clear();
   if(scopes.includes(document)){refresh();return;}
   for(const region of scopes){
    if(region.isConnected && !scopes.some(other=>other!==region && other.contains(region)))refresh(region);
   }
- });
+ };
+ // Decorate new accounting routes before any toolbar reads their geometry.
+ if(window.WFBusinessApp==='accounting' && scope.matches?.('.page.active'))queueMicrotask(flush);
+ else requestAnimationFrame(flush);
 }
 const renderRegions={renderCo:'page-companies',renderPr:'page-products',renderInvList:'page-invoices',
  updateQblTexts:'page-quick-barcode',qblBuildResult:'page-quick-barcode',qblRenderCartList:'page-quick-barcode'};

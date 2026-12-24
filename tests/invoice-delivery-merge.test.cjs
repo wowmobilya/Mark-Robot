@@ -8,7 +8,8 @@ const costing = require('../product-cost-core.js');
 const source = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8').replaceAll('\r\n','\n');
 const categories = source.slice(source.indexOf('function wfCompanyCategory('),source.indexOf('function wfSelectedCategory('));
 const labels = {en:{t_ext:'External',t_int_whl:'Internal Wholesale',t_int_retail:'Internal Retail'}};
-const delivery = categories+source.slice(source.indexOf('let _deliverModalCallback'),source.indexOf("document.addEventListener('DOMContentLoaded'",source.indexOf('function unarchiveInv')));
+const formatDisplay = source.slice(source.indexOf('function wfAccountingDisplayDigits('),source.indexOf('function wfInvoiceOrderDate('));
+const delivery = formatDisplay+categories+source.slice(source.indexOf('let _deliverModalCallback'),source.indexOf("document.addEventListener('DOMContentLoaded'",source.indexOf('function unarchiveInv')));
 const pos = source.indexOf('const list=[...S.invoices].reverse().filter(inv=>',source.indexOf('function renderInvList'));
 const listFilter = categories+source.slice(source.indexOf("const wfCompanyIndex=",source.indexOf("function renderInvList(")),source.indexOf("  S.invoices.forEach(inv=>",source.indexOf("const wfCompanyIndex=",source.indexOf("function renderInvList("))))+source.slice(pos, source.indexOf('if(!list.length)', pos));
 

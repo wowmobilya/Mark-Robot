@@ -111,3 +111,17 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     font-family:"WOW Input Digits",var(--wow-family,var(--wow-font,var(--wow-control-font,"WOW Alexandria","WOW Manrope",system-ui,sans-serif)))!important;
   }
 }
+/* Accounting only. Map the two legacy digit blocks with the bundled face.
+   Keep the original text, the direction and the language-specific typefaces. */
+@layer wowNumericFields {
+  html[data-mark-app=accounting],
+  html[data-mark-app=accounting] body :is(#wfAccountLock,#sidebar,#mainContent,.navbar,#wfSettingsDialog,dialog) {
+    --wow-family:"WOW Input Digits","WOW Alexandria","WOW Manrope",system-ui,sans-serif!important;
+    --wow-control-font:var(--wow-family)!important;
+    --wow-font:var(--wow-family)!important;
+  }
+  html[data-mark-app=accounting] body,
+  html[data-mark-app=accounting] :is(input,textarea,select,option,output,time,bdi,.toast,.wf-date-context) {
+    font-family:var(--wow-family)!important;
+  }
+}

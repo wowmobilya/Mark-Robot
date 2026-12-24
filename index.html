@@ -255,7 +255,7 @@ html[data-wf-chat-app] #wf-mark-chat-access{max-width:32rem;margin:10dvh auto;pa
 <meta name="google" content="notranslate">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <script src="label-business-icons.js?v=269" defer></script>
-<script src="ui-icons.js?v=773" defer></script>
+<script src="ui-icons.js?v=827" defer></script>
 <title>مارك ربوت</title>
 
 <!-- ربط ملف الـ Manifest -->
@@ -6679,7 +6679,7 @@ button,.btn,.icon-btn,.nav-item,.tab-btn,.tg-opt,.pay-method-card{touch-action:m
      <link rel="stylesheet" href="ui-identity.css?v=750">
      <link rel="stylesheet" href="accounts-access.css?v=821">
 <link rel="stylesheet" href="modules/account-recovery/dialog.css?v=788">
-     <link rel="stylesheet" href="digits.css?v=760">
+     <link rel="stylesheet" href="digits.css?v=827">
      <link rel="stylesheet" href="chat/brand.css?v=822">
      <link rel="stylesheet" href="chat/access.css?v=822">
 <link rel="stylesheet" href="accounts-settings.css?v=820">
@@ -6711,7 +6711,7 @@ button,.btn,.icon-btn,.nav-item,.tab-btn,.tg-opt,.pay-method-card{touch-action:m
 <script src="subscription-entry.js?v=760" defer></script>
 <script src="modules/account-recovery/dialog.js?v=790" defer></script>
 <script src="accounts-access.js?v=824" defer></script>
-<script src="cart-page.js?v=793" defer></script>
+<script src="cart-page.js?v=827" defer></script>
 <script src="mark-section-icons.js?v=751" defer></script>
 <script src="modules/finance/piecework-scan.js?v=768" defer></script>
 <script src="modules/finance/production-sync.js?v=772" defer></script>
@@ -6835,7 +6835,7 @@ if(window.WFAndroidEdition?.management){
 <script src="global-search.js?v=771" defer></script>
 <script src="business-workspace.js?v=784" defer></script>
 <script src="topbar-dock.js?v=721" defer></script>
-<script src="arabic-report-speech.js?v=270" defer></script>
+<script src="arabic-report-speech.js?v=827" defer></script>
 <script src="turkish-report-speech.js?v=1" defer></script>
 <script src="robot-report.js?v=798" defer></script>
 <script src="robot-expression.js?v=1" defer></script>
@@ -6848,7 +6848,7 @@ if(window.WFAndroidEdition?.management){
 <script src="voice-profile-settings.js?v=754" defer></script>
 <script src="robot-face.js?v=754" defer></script>
 <script src="program-speech.js?v=268" defer></script>
-<script src="notifications-workspace.js?v=798" defer></script>
+<script src="notifications-workspace.js?v=827" defer></script>
 <script src="modules/platform/push/wow-push-device.js?v=691" defer></script>
 <script src="modules/platform/push/wow-push-client.js?v=776" defer></script>
 <script src="modules/platform/push/wow-device-feedback.js?v=823" defer></script>
@@ -6983,9 +6983,9 @@ if(window.WFAndroidEdition?.management){
 <script src="barcode-workspace.js?v=1" defer></script>
 <script src="touch-keyboard.js?v=819" defer></script>
 <script src="developer-profile.js?v=764" defer></script>
-<script src="app-updates.js?v=826" defer data-release="826"></script>
+<script src="app-updates.js?v=827" defer data-release="827"></script>
 <link rel="stylesheet" href="release-notes.css?v=521">
-<script src="release-notes-browser.js?v=826" defer data-surface="main" data-release="826"></script>
+<script src="release-notes-browser.js?v=827" defer data-surface="main" data-release="827"></script>
 <link rel="stylesheet" href="currency-calculator.css?v=656">
 <link rel="stylesheet" href="business-ui.css?v=1">
 <link rel="stylesheet" href="smart-select.css?v=774">
@@ -7052,10 +7052,10 @@ if(window.WFAndroidEdition?.management){
 <link rel="stylesheet" href="global-search.css?v=495">
 <link rel="stylesheet" href="modules/business-apps/apps.css?v=821">
 <link rel="stylesheet" href="modules/business-apps/navigation.css?v=825">
-<link rel="stylesheet" href="modules/business-apps/sections.css?v=826">
+<link rel="stylesheet" href="modules/business-apps/sections.css?v=827">
 <link rel="stylesheet" href="modules/business-apps/home-workspace.css?v=825">
 <script src="modules/business-apps/ledger.js?v=771" defer></script>
-<script src="modules/business-apps/home.js?v=826" defer></script>
+<script src="modules/business-apps/home.js?v=827" defer></script>
 <script src="modules/business-apps/sections.js?v=826" defer></script>
 </head>
 <body>
@@ -14821,10 +14821,10 @@ function updateDash(){
   }
   const markup=recent.map(inv=>`
     <button type="button" class="inv-hist" onclick="previewSaved(${wfJsArg(inv.id)})">
-      <span class="ih-num" dir="auto">${wfEsc(inv.invNo)}</span>
+      <span class="ih-num" dir="auto">${wfEsc(wfAccountingDisplayDigits(inv.invNo))}</span>
       <span class="ih-info">
         <span class="ih-co">${wfEsc(wfCategoryName(inv.companyName,wfInvoiceCategory(inv)))}</span>
-        <span class="ih-meta">${wfEsc(inv.province||inv.country||'')} · ${wfEsc(inv.date||'')} · ${(inv.items||[]).length} ${dashTx.items_lbl[dl]} · 🎯${wfEsc(inv.tier||'A')}</span>
+        <span class="ih-meta">${wfEsc(inv.province||inv.country||'')} · ${wfEsc(wfAccountingDisplayDigits(inv.date||''))} · ${(inv.items||[]).length} ${dashTx.items_lbl[dl]} · 🎯${wfEsc(inv.tier||'A')}</span>
       </span>
       <span class="ih-amt" dir="ltr">${fmtCurr(inv.grandTotal||0, inv.currency||'USD')}</span>
     </button>`).join('');
@@ -18306,7 +18306,7 @@ function renderInvList(){
                 :`<span style="font-size:22px;line-height:1;">${fallbackIcon}</span>`}
             </div>
             <div class="inv-card-hdr-info">
-              <div class="inv-card-num">${wfEsc(inv.invNo)} ${archivedBadgeHTML}</div>
+              <div class="inv-card-num">${wfEsc(wfAccountingDisplayDigits(inv.invNo))} ${archivedBadgeHTML}</div>
               <div class="inv-card-co" title="${wfEsc(inv.companyName||'—')}">${wfEsc(inv.companyName||'—')}</div>
             </div>
             <div class="inv-card-hdr-amount">
@@ -18329,7 +18329,7 @@ function renderInvList(){
           <div class="inv-card-meta">
             <div class="inv-card-meta-row">
               <span class="meta-icon">📅</span>
-              <span class="meta-val">${wfEsc(inv.loadDate||inv.regDate||inv.orderDate||inv.date||'—')}</span>
+              <span class="meta-val">${wfEsc(wfAccountingDisplayDigits(inv.loadDate||inv.regDate||inv.orderDate||inv.date||'—'))}</span>
               ${inv.plate?`<span class="meta-tag">🚛 ${wfEsc(inv.plate)}</span>`:''}
             </div>
             <div class="inv-card-meta-row">
@@ -20337,6 +20337,12 @@ function _toWordsCore(n, lang) {
 
 
 // Keep calendar dates independent of the browser locale and timezone.
+// Keep source IDs intact for storage and lookups. On the accounting
+// surface only, format the displayed digits before bidirectional layout.
+function wfAccountingDisplayDigits(value) {
+  return window.WFBusinessApp==='accounting' && typeof value==='string'
+    ? value.replace(/[٠-٩۰-۹]/g,c=>String(c.charCodeAt(0)&15)) : value;
+}
 function wfInvoiceOrderDate(inv, lang='en') {
   const formatISO = value => {
     const match = String(value || '').trim().match(/^(\d{4})-(\d{2})-(\d{2})(?:$|T)/);
@@ -20438,7 +20444,11 @@ function buildInvoiceHTML(inv, lang, opts) {
     : 'border-left:1px solid #e2e8f0;  border-right:1px solid #e2e8f0;';
 
   const L   = PDF_TR[lang] || PDF_TR.en;
-  const orderDate = wfInvoiceOrderDate(inv, lang);
+  // Only display typed dates in the accounting printout with Latin digits.
+  // Keep the original record, customer text and document identifiers intact.
+  const printDate=value=>typeof window!=='undefined'&&window.WFBusinessApp==='accounting'&&typeof value==='string'
+    ? value.replace(/[٠-٩۰-۹]/g,c=>String(c.charCodeAt(0)&15)) : value;
+  const orderDate = wfInvoiceOrderDate({...inv,regDate:printDate(inv.regDate)}, lang);
   const cur = inv.currency || 'USD';
   const sym = symOf(cur);
   const usdTry = Number(inv.usdTry || S.usdTry) || 0;
@@ -20557,7 +20567,7 @@ function buildInvoiceHTML(inv, lang, opts) {
     `${ql.coName}: ${inv.companyName || '-'}`,
     `${ql.country}: ${qrCountryVal}`,
     `${ql.city}: ${inv.city || '-'}`,
-    `${ql.loadDate}: ${inv.loadDate || '-'}`,
+    `${ql.loadDate}: ${printDate(inv.loadDate) || '-'}`,
     `${ql.plate}: ${inv.plate || '-'}`,
     `${ql.truck}: ${inv.truck || '-'}`,
     ql.sep,
@@ -21130,7 +21140,7 @@ function buildInvoiceHTML(inv, lang, opts) {
       const hasConv = p.originalCurrency && p.originalAmount;
       return `<tr style="background:${i%2===0?'#fff':'#fafafa'};">
         <td style="padding:4px 5px;text-align:center;font-weight:700;color:#1a1a2e;">${i+1}</td>
-        <td style="padding:4px 5px;text-align:center;color:#555;">${wfEsc(p.date||'—')}</td>
+        <td style="padding:4px 5px;text-align:center;color:#555;">${wfEsc(printDate(p.date)||'—')}</td>
         <td style="padding:4px 5px;text-align:center;">
           <span style="background:#f8f9fa;border:1px solid #e2e8f0;border-radius:8px;
             padding:1px 5px;font-size:7.5px;font-weight:700;">
@@ -21736,13 +21746,13 @@ const sellerSig = `
           const countryOrProvVal   = walkInCountry || (inv.companyType === 'external' ? (inv.country || '—') : (inv.province || '—'));
           
           return [
-            [L.no,          inv.invNo || '—', true], // true تعني أن هذا الحقل هو رقم الفاتورة
+            [L.no,          wfAccountingDisplayDigits(inv.invNo || '—'), true], // true تعني أن هذا الحقل هو رقم الفاتورة
             [L.orderDate,   orderDate],
             [L.companyName, inv.companyName || '—'],
             [TR[lang]?.client_type||TR.en.client_type, wfCategoryLabel(inv.companyType,lang)],
             [countryOrProvLabel, countryOrProvVal],
             [L.city || 'CITY', inv.city || '—'],
-            [L.loadDate,    inv.loadDate || '—'],
+            [L.loadDate,    printDate(inv.loadDate) || '—'],
             [L.plate,       inv.plate || '—'],
             [L.truck,       inv.truck || '—'],
           ].map(([lbl, val, isInvNo]) => {
@@ -21943,7 +21953,7 @@ const sellerSig = `
       <!-- ══ VERIFY BAR ══ -->
       <div style="page-break-inside: avoid; break-inside: avoid; display: block; width: 100%;">
         <div style="background:#54545c;padding:6px 18px;text-align:center; font-size:8px;font-weight:700;color:#fff;letter-spacing:.8px; direction:${dir};">
-          ${L.verify} &nbsp;|&nbsp; ${wfEsc(st.phone||'')} &nbsp;|&nbsp; ${wfEsc(inv.invNo||'—')}
+          ${L.verify} &nbsp;|&nbsp; ${wfEsc(wfAccountingDisplayDigits(st.phone||''))} &nbsp;|&nbsp; ${wfEsc(wfAccountingDisplayDigits(inv.invNo||'—'))}
         </div>
       </div>
       ${finalPageNumberHTML}
@@ -22685,7 +22695,7 @@ function openDeliverModal(invId, mode = 'deliver') {
   setTxt('deliverModalInfoIcon', texts.infoIcon);
 
   // ── بطاقة الفاتورة
-  setTxt('deliverModalInvNo', inv.invNo || '—');
+  setTxt('deliverModalInvNo', wfAccountingDisplayDigits(inv.invNo || '—'));
   setTxt('deliverModalInvCo', wfCategoryName(inv.companyName,wfInvoiceCategory(inv)));
 
   const metaParts = [];
