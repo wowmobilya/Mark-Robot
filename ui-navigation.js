@@ -159,7 +159,7 @@
  document.addEventListener('click',trackOutsideClick);
 
  function syncScroll(){
-  const dashboard=!!document.querySelector('#page-dashboard.active'),y=Math.max(0,scrollY),scrolled=dashboard&&y>24;
+  const dashboard=!!document.querySelector('#page-dashboard.active'),y=dashboard?Math.max(0,scrollY):0,scrolled=dashboard&&y>24;
   const distance=dashboard&&y>0?Math.max(0,root.scrollHeight-innerHeight):0;
   const progress=String(distance?Math.min(1,y/distance):0);
   if(root.classList.contains('wf-dashboard-scrolled')!==scrolled)root.classList.toggle('wf-dashboard-scrolled',scrolled);
@@ -170,7 +170,7 @@
   const page=document.querySelector('.page.active');
   const fullscreen=page?.id==='page-chat'||page?.id==='page-cad';
   if(fullscreen!==suspendPin){suspendPin=fullscreen;syncPin();}
-  const rateHost=document.getElementById(page?.id==='page-exchange'?'wfExchangeRates':'wfDashRates');if(rates&&rateHost&&rates.parentElement!==rateHost)rateHost.append(rates);const section=!!page&&page.id!=='page-dashboard';if(root.classList.contains('wf-section-mode')!==section)root.classList.toggle('wf-section-mode',section);scheduleScroll();syncControls();}
+  const rateHost=document.getElementById(page?.id==='page-exchange'?'wfExchangeRates':'wfDashRates');if(rates&&rateHost&&rates.parentElement!==rateHost)rateHost.append(rates);const section=!!page&&page.id!=='page-dashboard';if(root.classList.contains('wf-section-mode')!==section)root.classList.toggle('wf-section-mode',section);if(root.dataset.markApp!=='accounting'||section||root.classList.contains('wf-dashboard-scrolled')||root.classList.contains('wf-header-hidden'))scheduleScroll();syncControls();}
  const drawerPaths={menu:'M4 6h16M4 12h16M4 18h16',fold:'M3 7a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3z M9 4v16 M16 8l-4 4 4 4',close:'m6 6 12 12M18 6 6 18'};
  function syncControls(){
   lastControlsRoot=controlsRootState();
@@ -1301,7 +1301,11 @@
   new MutationObserver(()=>{updatePosition();scheduleHome()}).observe(root,{attributes:true,attributeFilter:['lang']});
   const before=window.showPage;
   if(typeof before==='function')window.showPage=function(...args){
-    const ret=before.apply(this,args);updatePosition();scheduleHome();return ret;
+    const ret=before.apply(this,args);updatePosition();
+    // Route changes start at the top. A real scroll, resize or an active
+    // return-to-top state already has a reason to measure the viewport.
+    if(root.dataset.markApp!=='accounting'||root.classList.contains('wf-home-scroll-top'))scheduleHome();
+    return ret;
   };
   updatePosition();scheduleHome();
 

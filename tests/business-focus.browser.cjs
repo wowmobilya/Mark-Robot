@@ -69,8 +69,30 @@ for(const [engine,width,height,lang] of [[chromium,320,640,'ar'],[webkit,820,720
       await field.fill(value);
     };
     const co=await visit(p,'companies');
-    await co.locator('.wow-range button:last-child').first().click();
-    assert.equal(await co.locator('.wow-range bdi').first().textContent(),'37–48 / 48');
+    const checkPages=async (section,grid,selector,attribute,prefix)=>{
+      const size=width<=900?12:36,records=[];
+      const top=section.locator('.wow-range').first(),bottom=section.locator('.wow-range').last();
+      for(let start=0;start<48;start+=size){
+        const end=Math.min(start+size,48);
+        for(const bar of [top,bottom]){
+          assert(await bar.isVisible());
+          assert.equal(await bar.locator('bdi').textContent(),(start+1)+'–'+end+' / 48');
+          const buttons=bar.locator('button');
+          assert.equal(await buttons.first().isDisabled(),start===0);
+          assert.equal(await buttons.last().isDisabled(),end===48);
+          for(const button of [buttons.first(),buttons.last()]){
+            assert.equal(await button.getAttribute('aria-controls'),grid);
+            assert((await button.textContent()).trim());
+          }
+        }
+        const rows=section.locator('#'+grid+' '+selector);
+        assert.equal(await rows.count(),end-start);
+        records.push(...await rows.evaluateAll((els,key)=>els.map(el=>key?el.getAttribute(key):el.textContent),attribute));
+        if(end<48)await (start?top:bottom).locator('button').last().click();
+      }
+      assert.deepEqual(records.sort(),Array.from({length:48},(_,i)=>prefix+i).sort());
+    };
+    await checkPages(co,'coGrid','.co-name',null,'Client ');
     await co.locator('.wow-refine').click();
     await co.locator('[data-wow-status=credit]').click();
     assert(await co.locator('.wow-status-bar').isHidden());
@@ -103,6 +125,7 @@ for(const [engine,width,height,lang] of [[chromium,320,640,'ar'],[webkit,820,720
     await reading.click();
     await p.waitForFunction(y=>Math.abs(scrollY-y)<=2,checkpoint);
     const invoices=await visit(p,'invoices');
+    await checkPages(invoices,'invListContainer','.inv-card','data-invoice-id','inv');
     await invoices.locator('.wow-refine').click();
     await invoices.locator('[data-wow-status=late]').click();
     assert(await invoices.locator('.wow-status-bar').isHidden());

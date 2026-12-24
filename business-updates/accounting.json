@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markaccounting",
-  "versionName": "1.0.108",
-  "versionCode": 109,
-  "sha256": "5e2708e7fac9501a85b42174586ef964f729ca9e4febdb655dd350592b11a039",
-  "size": 99213874,
-  "url": "/business-updates/releases/mark-accounting-109.apk",
+  "versionName": "1.0.109",
+  "versionCode": 110,
+  "sha256": "ac5cb489dba435130752e9362f667e86c4906cbba3a554ac0a69f821c3ca9e7c",
+  "size": 99214134,
+  "url": "/business-updates/releases/mark-accounting-110.apk",
   "channel": "test",
   "notes": {
-    "en": "A short fade replaces sideways motion and stops as you scroll. A redesigned home puts invoice and customer actions first, with clearer payment totals.",
-    "ar": "تظهر الأقسام بتدرّج خفيف وتتوقف الحركة عند التمرير، وتبقى الأزرار ثابتة عند التنقّل. رئيسية جديدة لبدء الفاتورة وتسجيل العميل، وبطاقات أوضح للمدفوع والمتبقي.",
-    "tr": "Bölümler kısa bir geçişle açılır ve kaydırmaya başlayınca efekt durur. Yeni ana sayfada fatura ve müşteri işlemleri önde, ödeme tutarları daha okunaklı.",
-    "fr": "Les rubriques s’affichent en fondu et l’effet cesse dès le défilement. Accueil réorganisé pour créer des factures et des clients, avec des montants plus lisibles.",
-    "ru": "Разделы плавно появляются, эффект прекращается при прокрутке. На главной проще создавать счета и добавлять клиентов, а суммы платежей стали заметнее."
+    "en": "Faster invoice, product and customer lists on phones. Open 12 records at a time, search the full list, and keep your place when rotating. More responsive dashboard tabs.",
+    "ar": "فتح أسرع للفواتير والعملاء والمنتجات على الهاتف. تظهر 12 بطاقة في الصفحة، ويشمل البحث كل السجلات. يبقى موضع الصفحة عند تدوير الهاتف ويصبح تبديل تبويبات الرئيسية أسرع.",
+    "tr": "Telefonda fatura, müşteri ve ürün listeleri daha hızlı açılır. Her sayfada 12 kayıt gösterilir. Arama tüm listeyi kapsar ve ekranı döndürünce sayfa korunur. Ana ekran sekmeleri daha hızlı yanıt verir.",
+    "fr": "Ouverture plus rapide des factures, clients et produits sur téléphone. Affichage par 12, recherche sur toute la liste et page conservée à la rotation. Onglets plus réactifs.",
+    "ru": "Списки счетов, клиентов и товаров на телефоне открываются быстрее. По 12 записей на странице, поиск по всему списку и сохранение страницы при повороте экрана. Вкладки стали отзывчивее."
   }
 }
