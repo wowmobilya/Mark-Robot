@@ -1,0 +1,220 @@
+/* The accounting report, daily shortcuts and event slides share one surface. */
+@media screen {
+ html[data-mark-app=accounting] body #mainContent #page-dashboard #mkWork #wfHomeSection-welcome #mkBriefCard {
+   .wf-greeting-faces {touch-action:pan-y pinch-zoom}
+   #tipCardStandalone .tip-card-icon svg {inline-size:26px;block-size:26px;color:var(--mk-ink)}
+   #wfGreetingRobot {
+     background:var(--card)!important;
+     .wf-brief-date {display:none}
+     .wf-robot-report {
+       gap:9px!important;background:var(--mk-fill)!important;color:var(--mk-on-fill,#fff)!important;
+       border:0!important;min-height:44px!important;box-shadow:none!important;
+       svg:not(.wf-brief-wave) {display:none!important}
+       .wf-brief-wave {
+          display:block!important;inline-size:27px!important;block-size:22px!important;flex:none;
+          fill:none!important;stroke:currentColor!important;stroke-linecap:round;stroke-width:2.4;
+       }
+     }
+     .mk-today button {border-radius:13px!important;color:var(--text)!important}
+     .mk-today button svg {color:var(--mk-ink)!important;background:var(--home-wash)!important}
+   }
+   .wf-smart-pager:not([hidden]) {
+     min-width:0;align-items:center!important;
+     .wf-smart-page {position:relative!important}
+     .wf-smart-page::before {
+       content:""!important;display:block!important;position:absolute!important;inset:auto auto 0 50%!important;
+       transform:translateX(-50%)!important;inline-size:4px!important;block-size:4px!important;
+       border-radius:6px!important;background:var(--mk-ink)!important;opacity:.4!important;pointer-events:none;
+     }
+     .wf-smart-page[aria-current=page]::before {inline-size:16px!important;opacity:1!important}
+     .wf-smart-page .mk-glyph {inline-size:34px!important;block-size:34px!important;flex:none;border-radius:11px!important}
+     .wf-smart-playback {border:1px solid var(--home-edge)!important;color:var(--mk-ink)!important}
+   }
+   @container brief (min-width:565px) {
+     #wfGreetingRobot {
+       grid-template-columns:minmax(0,min(42%,340px)) minmax(0,1fr)!important;
+       grid-template-rows:auto auto!important;align-content:center!important;align-items:center!important;
+       gap:14px clamp(14px,3cqi,36px)!important;padding:16px clamp(16px,3cqi,40px)!important;
+       .wf-robot-heading {
+         display:grid!important;grid-area:1/1!important;align-content:center!important;justify-content:stretch!important;
+         grid-template-columns:minmax(0,1fr)!important;grid-template-rows:repeat(3,max-content)!important;gap:5px!important;line-height:1.34!important;text-align:start!important;
+       }
+       #wfRobotTitle {
+         display:flex!important;align-items:center!important;font-size:14px!important;
+         color:var(--mk-ink)!important;font-weight:700!important;
+       }
+       #wfRobotStatus {
+         display:block!important;justify-self:start!important;font-weight:800!important;
+         color:var(--text)!important;background:none!important;padding:0!important;max-width:100%!important;
+         font-size:clamp(21px,3.6cqi,29px)!important;line-height:1.38!important;
+       }
+       .wf-brief-date {display:block;color:var(--text2);font-size:14px;font-weight:550}
+       .wf-robot-actions {grid-area:2/1!important;justify-content:flex-start!important}
+       .wf-robot-report {max-inline-size:340px!important;min-height:48px!important;font-size:15px!important}
+       .mk-today:not([hidden]) {
+         grid-area:1/2/3/3!important;display:flex!important;gap:clamp(7px,1.4cqi,15px)!important;
+         align-items:stretch!important;justify-content:center!important;
+         button:not([hidden]) {
+           display:flex!important;flex:1 1 0!important;flex-direction:column;align-items:center!important;
+           justify-content:center!important;max-width:260px;min-width:0;min-height:126px!important;
+           border:1px solid var(--home-edge)!important;background:var(--home-wash)!important;
+           gap:9px!important;padding:8px 4px!important;font-size:clamp(13px,1.9cqi,16px)!important;line-height:1.45!important;
+         }
+         svg {width:42px!important;height:42px!important;padding:7px!important;background:var(--card)!important}
+       }
+       &:has(.mk-today[hidden]) {grid-template-columns:minmax(0,340px)!important;justify-content:center!important}
+     }
+     .wf-smart-pager:not([hidden]) {gap:clamp(5px,1.4cqi,14px)!important;padding-inline:12px!important}
+     .wf-smart-playback {inline-size:auto!important;gap:6px!important;padding-inline:12px!important}
+     .wf-smart-playback .mk-play-label {display:inline!important}
+     #tipCardStandalone .tip-card-inner {max-width:780px;margin-inline:auto}
+     #tipCardStandalone .tip-card-text {font-size:clamp(17px,2.5cqi,21px)!important;line-height:1.65!important}
+   }
+   @container brief (min-width:1120px) {
+     .wf-smart-pager:not([hidden]) .wf-smart-page {
+        display:flex!important;justify-content:center!important;align-items:center!important;
+        gap:5px!important;flex:1 1 auto!important;min-width:44px!important;width:auto!important;max-width:none!important;
+        &::after {content:attr(title)!important;font-size:13px;font-weight:650;line-height:1.35;
+          color:var(--text);overflow:hidden;white-space:normal;overflow-wrap:anywhere}
+     }
+   }
+ }
+}
+@media screen and (prefers-reduced-motion:no-preference) {
+ html[data-mark-app=accounting]:not([data-wf-motion=reduced],[data-wf-calm]) #mkBriefCard {
+   #wfGreetingRobot[data-voice-active=true][aria-hidden=false] .wf-brief-wave path {
+     transform-origin:center;animation:wfBriefSpeaking .52s ease-in-out infinite alternate;
+     &:nth-child(2) {animation-delay:-.23s}
+     &:nth-child(3) {animation-delay:-.4s}
+   }
+ }
+}
+@keyframes wfBriefSpeaking {from{transform:scaleY(.45)}to{transform:scaleY(1)}}
+
+/* Flush join at rest. The mast keeps its box and only the brief scrolls. */
+@media screen {
+ html:root[data-mark-app=accounting][data-wf-account-state=ready]:not(.wf-section-mode) body:has(#page-dashboard.active #wfHomeSection-welcome:not([hidden],.dashboard-off) #mkBriefCard:not([inert])):not(:has(#wfAccountingCardEditor,.wf-nav-wordmark[data-cart=true])) {
+  & #mainContent.main {padding-block-start:0!important}
+  & nav.navbar::before {
+    inset-block-end:0!important;
+    border-end-start-radius:var(--brief-corner,0px)!important;
+    border-end-end-radius:var(--brief-corner,0px)!important;
+  }
+  & #mainContent.main #page-dashboard.page #wfHomeLayout #mkWork.mk-board #wfHomeSection-welcome.wf-greeting-flip #mkBriefCard {
+   border-radius:0 0 17px 17px!important;box-shadow:0 2px 4px #23130a0a!important;
+   & .wf-greeting-faces,& .wf-greeting-faces>[aria-hidden=false] {border-start-start-radius:0!important;border-start-end-radius:0!important}
+  }
+ }
+ /* One threshold in ui-navigation owns this state. Do not change bar dimensions. */
+ html:root[data-mark-app=accounting].wf-dashboard-scrolled:not(.wf-section-mode) body nav.navbar::before {
+   --brief-corner:17px;
+ }
+ @media(prefers-reduced-motion:no-preference) {
+   html[data-mark-app=accounting]:not(.wf-section-mode,[data-wf-calm],[data-wf-motion=reduced]) body nav.navbar::before {
+     transition:border-bottom-left-radius 140ms ease-out,border-bottom-right-radius 140ms ease-out!important;
+   }
+ }
+}
+
+@media screen {
+ html:root[data-mark-app=accounting] body:has(nav.navbar .wf-nav-wordmark[data-cart=false]) #mainContent.main #page-dashboard.page #mkWork #wfHomeSection-welcome #mkBriefCard #wfGreetingRobot .wf-robot-heading {
+   & #wfRobotTitle {
+    position:absolute!important;inline-size:1px!important;block-size:1px!important;
+    overflow:hidden!important;clip-path:inset(50%)!important;white-space:nowrap!important;
+   }
+   @media (max-width:420px) { & #wfRobotStatus {font-size:1.05rem!important;font-weight:720!important;background:transparent!important;padding-inline:0!important;color:var(--text)!important} }
+ }
+}
+
+/* The live holiday and furniture-fair controls share the brief's touch surface. */
+@media screen {
+ html[data-mark-app=accounting] body #mainContent.main #page-dashboard.page #wfHomeLayout #mkWork.mk-board #wfHomeSection-welcome.wf-greeting-flip #mkBriefCard {
+  .wf-brief-event {
+   padding:0!important;background:var(--card)!important;
+   :is(#wfFairCard,#wfTurkeyCalendar):not([hidden]) {
+    display:grid!important;position:relative!important;box-sizing:border-box!important;
+    width:100%!important;max-width:none!important;height:100%!important;min-height:0!important;
+    grid-template-columns:42px minmax(0,1fr) auto!important;
+    grid-template-rows:auto!important;align-content:center!important;align-items:center!important;
+    gap:8px 10px!important;border:0!important;border-radius:0!important;box-shadow:none!important;
+    padding:10px clamp(12px,3.2cqi,42px)!important;background:var(--card)!important;
+    text-align:start!important;touch-action:pan-y pinch-zoom;overflow:auto!important;
+    &:focus-visible {outline:2px solid var(--mk-ink)!important;outline-offset:-4px}
+   }
+   :is(.wf-fair-logo,.wf-calendar-icon) {
+    display:grid!important;place-items:center!important;grid-area:1/1!important;
+    width:42px!important;height:42px!important;border-radius:14px!important;
+    background:var(--home-wash)!important;color:var(--mk-ink)!important;
+    svg {inline-size:24px!important;block-size:24px!important}
+   }
+   :is(.wf-fair-meta,.wf-calendar-summary) {grid-area:1/2!important;display:grid!important;gap:4px!important;min-width:0}
+   :is(.wf-fair-meta,.wf-calendar-summary) strong {
+    color:var(--text)!important;font-size:clamp(17px,4.5cqi,24px)!important;line-height:1.35!important;
+    font-weight:760!important;white-space:normal!important;
+   }
+   .wf-fair-date,.wf-calendar-summary time,.wf-calendar-next-details small {
+    color:var(--text2)!important;font-size:clamp(12px,2.7cqi,14px)!important;font-weight:550!important;
+   }
+   .wf-calendar-arrow {grid-area:1/3!important;color:var(--mk-ink)!important}
+   .wf-calendar-next-details {display:flex!important;flex-wrap:wrap!important;gap:8px!important;align-items:center!important}
+   .wf-calendar-countdown {font-size:14px!important;padding:5px 10px!important;border-radius:10px!important}
+   .wf-fair-meta {grid-column:2/-1!important}
+   .wf-fair-time {
+    grid-area:2/1/auto/-1!important;display:flex!important;align-items:center!important;justify-content:space-between!important;
+    padding:0!important;gap:4px!important;flex-wrap:nowrap!important;
+   }
+   .wf-fair-caption {font-size:13px!important;color:var(--text2)!important;white-space:normal!important}
+   .wf-fair-digits:not([hidden]) {display:flex!important;gap:5px!important}
+   .wf-fair-part {
+    display:grid!important;align-content:center!important;justify-items:center!important;
+    min-width:clamp(40px,12cqi,69px)!important;padding:5px 2px!important;gap:1px!important;min-height:50px;
+    b {font-size:clamp(18px,4.6cqi,24px)!important;font-variant-numeric:tabular-nums;line-height:1.12!important}
+    small {color:var(--text2)!important;font-size:11px!important}
+   }
+   .wf-fair-together:not([hidden]) {
+    grid-area:3/1/auto/-1!important;background:none!important;color:var(--text2)!important;padding:0!important;
+    font-size:12px!important;line-height:1.4!important;white-space:normal!important;
+   }
+   #wfFairCard::after {
+    content:attr(title);grid-area:4/1/auto/-1;justify-self:start;font-weight:700;font-size:13px;
+    color:var(--mk-ink);line-height:1.4;text-decoration:underline;text-underline-offset:4px;
+   }
+  }
+  @container brief (min-width:565px) {
+   .wf-brief-event #wfFairCard:not([hidden]) {
+    grid-template-columns:42px minmax(0,1fr) auto!important;gap:10px 14px!important;
+    .wf-fair-meta {grid-column:2!important}
+    .wf-fair-time {grid-area:1/3/4/4!important;flex-direction:column;gap:8px!important}
+    .wf-fair-part {min-width:clamp(48px,8.4cqi,76px)!important;padding-block:10px!important}
+    .wf-fair-together:not([hidden]) {grid-area:2/2!important}
+    &::after {grid-area:3/2}
+   }
+   .wf-brief-event #wfTurkeyCalendar:not([hidden]) {
+    gap:18px!important;
+    .wf-calendar-summary {gap:8px 18px!important;grid-template-columns:minmax(0,1fr) auto!important;align-items:center!important}
+    .wf-calendar-next-details {display:contents!important}
+    .wf-calendar-countdown {grid-area:1/2/5/3!important}
+    .wf-calendar-summary :is(time,strong,.wf-calendar-today,small) {grid-column:1!important}
+    .wf-calendar-countdown {font-size:17px!important;padding:9px 18px!important}
+   }
+  }
+  @container brief (max-width:564px) {
+   .wf-smart-pager:not([hidden]):has(.wf-smart-page:nth-child(7)) {
+    gap:1px!important;padding-inline:3px!important;
+    .wf-smart-page {min-width:37px!important;flex:1 1 44px!important;max-width:52px!important}
+    .wf-smart-playback {min-width:40px!important;width:40px!important;inline-size:40px!important;padding:0!important}
+    .mk-play-label {display:none!important}
+    .mk-deck-arrow {display:none!important}
+   }
+  }
+  @container brief (max-width:352px) {
+   .wf-smart-pager:not([hidden]):has(.wf-smart-page:nth-child(7)) {
+    display:grid!important;grid-template-columns:repeat(4,1fr) auto!important;grid-template-rows:44px 44px!important;
+    min-height:94px!important;justify-items:center;
+    .wf-smart-page {width:100%!important}
+    .wf-smart-playback {grid-area:1/5/3/6!important}
+   }
+  }
+ }
+}
+

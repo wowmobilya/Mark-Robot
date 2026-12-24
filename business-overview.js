@@ -290,17 +290,37 @@
       root.scrollTo({ top: Math.max(0, root.scrollY + panel.getBoundingClientRect().top - gap), behavior: reduced ? 'auto' : 'smooth' });
     });
   }
+  // Visual amounts only. Narration retains its localized currency names.
+  // Currency strips have a separate ISO label in dt, so dd only needs digits.
+  const arabicAccounting = lang => root.WFBusinessApp === 'accounting' && /^ar(?:-|$)/i.test(lang);
+  let decimalMoney;
+  function displayAmount(value, code = '') {
+    if (!Number.isFinite(value) || (code && !/^[A-Z]{3}$/.test(code))) return '—';
+    decimalMoney ||= new Intl.NumberFormat('en-US', {numberingSystem:'latn', minimumFractionDigits:2, maximumFractionDigits:2});
+    return decimalMoney.format(value) + (code ? ' ' + code : '');
+  }
+  function amountNode(value, isolated) {
+    const field = node('bdi', '', value);
+    if (isolated) field.dir = 'ltr';
+    return field;
+  }
   function syncSalesHeadline(snapshot) {
     const total = document.getElementById('s-total');
     if (!total) return;
     const locale = snapshot.locale || document.documentElement.lang || 'en';
     const L = text[locale] || text.en;
+    const isolated = arabicAccounting(locale);
     const value = snapshot.complete && snapshot.totals
-      ? new Intl.NumberFormat(locale, {numberingSystem:'latn', style: 'currency', currency: 'USD', maximumFractionDigits: 2 }).format(snapshot.totals.salesUSD)
+      ? isolated ? displayAmount(snapshot.totals.salesUSD, 'USD')
+        : new Intl.NumberFormat(locale, {numberingSystem:'latn', style: 'currency', currency: 'USD', maximumFractionDigits: 2 }).format(snapshot.totals.salesUSD)
       : '—';
-    if (total.textContent !== value) total.textContent = value;
+    if (isolated) {
+      if (total.textContent !== value || total.firstElementChild?.dir !== 'ltr') {
+        total.replaceChildren(amountNode(value, true));
+      }
+    } else if (total.textContent !== value || total.firstElementChild) total.textContent = value;
     total.title = snapshot.complete ? L.sales + ' · ' + L.base : snapshot.unavailableReason || L.review;
-    total.setAttribute('aria-label', L.sales + ': ' + value);
+    total.setAttribute('aria-label', L.sales + ': ' + (isolated ? '\u2066' + value + '\u2069' : value));
     // cashboxes.mjs observes the headline and paints its native-currency list.
     // Apply the same committed as-of snapshot after that existing observer runs.
     const scope = activeScope;
@@ -309,14 +329,15 @@
       const list = total.closest('.wf-dash-sales')?.querySelector('.sales-currencies');
       if (!list) return;
       list.setAttribute('aria-label', L.nativeSales);
-      const format = new Intl.NumberFormat(locale, {numberingSystem:'latn', maximumFractionDigits: 2 });
+      const format = isolated ? null : new Intl.NumberFormat(locale, {numberingSystem:'latn', maximumFractionDigits: 2 });
       for (const cell of list.children) {
         const code = cell.querySelector('dt')?.textContent?.trim();
         const amount = cell.querySelector('dd');
         if (!amount || !code) continue;
         const row = snapshot.cashboxes?.find(item => item.currency === code);
         if (!snapshot.cashboxes) { amount.textContent = '—'; continue; }
-        amount.replaceChildren(document.createTextNode(row && !row.salesComplete ? '—' : format.format(row?.sales || 0)));
+        const digits = row && !row.salesComplete ? '—' : isolated ? displayAmount(row?.sales ?? 0) : format.format(row?.sales || 0);
+        amount.replaceChildren(isolated ? amountNode(digits, true) : document.createTextNode(digits));
         if (row && !row.salesComplete) amount.append(node('small', '', L.partial));
       }
     });
@@ -364,7 +385,8 @@
     heading.append(title, actions);
     panel.replaceChildren(heading);
     if (!snapshot.balances) { toggle.disabled = true; panel.append(node('p', 'wf-business-note', snapshot.unavailableReason || L.loading), details); return; }
-    const format = (value, code = 'USD') => new Intl.NumberFormat(lang, {numberingSystem:'latn', style: 'currency', currency: /^[A-Z]{3}$/.test(code) ? code : 'USD', maximumFractionDigits: 2 }).format(value);
+    const isolated = arabicAccounting(lang);
+    const format = (value, code = 'USD') => isolated ? displayAmount(value, currency(code)) : new Intl.NumberFormat(lang, {numberingSystem:'latn', style: 'currency', currency: /^[A-Z]{3}$/.test(code) ? code : 'USD', maximumFractionDigits: 2 }).format(value);
     const count = value => new Intl.NumberFormat(lang,{numberingSystem:'latn'}).format(value);
     panel.append(node('p', 'wf-business-basis', L.asOf + ' ' + snapshot.date + ' · ' + L.base));
     if (!snapshot.complete) panel.append(node('p', 'wf-business-review', L.review));
@@ -373,7 +395,10 @@
     const metric = (target, key, value, emphasis = false) => {
       const cell = node('div', emphasis ? 'wf-business-metric wf-business-emphasis' : 'wf-business-metric');
       const label = node('dt'); label.append(metricIcon(key), node('span', '', L[key]));
-      cell.append(label, node('dd', '', snapshot.complete ? format(value) : '—'));
+      const digits = snapshot.complete ? format(value) : '—';
+      const amount = node('dd');
+      amount.append(isolated ? amountNode(digits, true) : document.createTextNode(digits));
+      cell.append(label, amount);
       target.append(cell);
     };
     metric(metrics, 'receivables', snapshot.balances.receivables, true);
@@ -387,7 +412,7 @@
     const daily = node('div', 'wf-business-daily');
     daily.append(node('h4', '', L.today));
     for (const [key, value] of [['dailySales', snapshot.daily.salesUSD], ['dailyCollections', snapshot.daily.collectionsUSD], ['dailyRefunds', snapshot.daily.refundsUSD]]) {
-      const row = node('div'); row.append(node('span', '', L[key]), node('bdi', '', snapshot.complete ? format(value) : '—')); daily.append(row);
+      const row = node('div'); row.append(node('span', '', L[key]), amountNode(snapshot.complete ? format(value) : '—', isolated)); daily.append(row);
     }
     if (snapshot.daily.excludedUndatedDeposits) daily.append(node('small', '', L.depositNote));
     details.append(daily);
@@ -406,7 +431,7 @@
     for (const row of snapshot.cashboxes) {
       const tr = node('tr'); const th = node('th', '', row.currency); th.scope = 'row'; tr.append(th);
       for (const [value, valid] of [[row.sales, row.salesComplete], [row.balance, row.complete]]) {
-        const cell = node('td'); cell.append(node('bdi', '', valid ? format(value, row.currency) : '—'));
+        const cell = node('td'); cell.append(amountNode(valid ? format(value, row.currency) : '—', isolated));
         if (!valid) cell.title = L.partial;
         tr.append(cell);
       }
@@ -480,10 +505,12 @@
     };
     const strip = node('dl','mk-cash-list');
     strip.setAttribute('aria-label', words.cash + ' · ' + words.asOf + ' ' + cashData.date);
-    const number = new Intl.NumberFormat(lang, {numberingSystem:'latn',minimumFractionDigits:2,maximumFractionDigits:2});
+    const isolated = arabicAccounting(lang);
+    const number = isolated ? null : new Intl.NumberFormat(lang, {numberingSystem:'latn',minimumFractionDigits:2,maximumFractionDigits:2});
     for (const row of cashData.rows) {
       const cell = node('div'), amount = node('dd');
-      amount.append(node('bdi','',row.valid ? number.format(row.balance) : '—'));
+      if (row.valid && row.balance < 0) cell.dataset.negative = 'true';
+      amount.append(amountNode(row.valid ? (isolated ? displayAmount(row.balance) : number.format(row.balance)) : '—', isolated));
       cell.append(node('dt','',row.currency),amount);
       strip.append(cell);
     }
@@ -589,7 +616,13 @@
   }
   for (const key of ['page-dashboard', 'page-reports']) {
     const page = document.getElementById(key);
-    if (page) new MutationObserver(() => { if (page.classList.contains('active')) schedule(); }).observe(page, { attributes: true, attributeFilter: ['class'] });
+    if (!page) continue;
+    let wasActive = page.classList.contains('active');
+    new MutationObserver(() => {
+      const active = page.classList.contains('active');
+      if (active && (!wasActive || root.WFBusinessApp !== 'accounting')) schedule();
+      wasActive = active;
+    }).observe(page, { attributes: true, attributeFilter: ['class'] });
   }
   function scopeChanged() {
     const previous = activeScope, previousCash = cashEpoch;

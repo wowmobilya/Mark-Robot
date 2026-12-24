@@ -118,18 +118,28 @@
    trendFormats.set(lang,{percent,threshold});
   }
   const {percent,threshold}=trendFormats.get(lang);
+  const accounting=root.WFBusinessApp==='accounting';
+  const source=fx.normalizeSource(S.rateSource);
+  const comparison=source?source.id+'/'+source.side+'/'+source.via:history.at(-1)?.source;
+  const readable=!accounting||(!root.WFAccountAccess?.isRevalidating?.()&&root.WFAccountAccess?.canRoute?.('exchange'));
+  const observedAt=Date.parse(S.rateUpdatedAt);
+  const current={try:S.usdTry,eur:S.usdEur};
+  // Compare the displayed quote only with an earlier publication from the
+  // same provider, price side and feed. Never use an unlabelled baseline.
+  const comparable=readable&&source?.mode!=='manual'?history.filter(p=>p.source===comparison):[];
+  const prior=accounting&&source?.mode==='feed'&&Number.isFinite(observedAt)
+   ?comparable.findLast(p=>Date.parse(p.at)<observedAt):null;
   for(const quote of cards){
    const {pair,card,trend}=quote;
    const manual=(pair.includes('try')&&S.settings.manualUsdTry)||(pair.includes('eur')&&S.settings.manualUsdEur);
-   const latest=history.at(-1);
-   const source=fx.normalizeSource(S.rateSource);
-   const comparison=source?source.id+'/'+source.side+'/'+source.via:latest?.source;
-   const prices=manual||source?.mode==='manual'?[]:history.filter(p=>p.source===comparison).map(pairs[pair]);
-   const hasTrend=prices.length>1;
-   const delta=hasTrend?(prices.at(-1)-prices.at(-2))/prices.at(-2):0;
+   const before=accounting?prior:comparable.at(-2),after=accounting?current:comparable.at(-1);
+   const previous=before&&pairs[pair](before),price=after&&pairs[pair](after);
+   const raw=!manual&&positive(previous)&&positive(price)?(price-previous)/previous:NaN;
+   const hasTrend=Number.isFinite(raw);
+   const delta=hasTrend&&Math.abs(raw)>Number.EPSILON*4?raw:0;
    const change=delta!==0 && Math.abs(delta)<0.0001 ? (delta>0?'+':'−')+'<'+threshold : percent.format(delta);
    const direction=!hasTrend?'empty':delta===0?'flat':delta>0?'up':'down';
-   const signature=JSON.stringify([lang,hasTrend?history.at(-1).at:null,direction,change]);
+   const signature=JSON.stringify([lang,hasTrend?before.at:null,direction,change]);
    if(quote.lastTrend===signature)continue;
    quote.lastTrend=signature;
    card.dataset.quoteTrend=direction;
@@ -142,12 +152,19 @@
     const path=document.createElementNS(svg.namespaceURI,'path');
     path.setAttribute('d',direction==='up'?'M2 13l5-6 4 3 7-8m-6 0h6v6':'M2 3l5 6 4-3 7 8m-6 0h6V8');
     svg.append(path);arrow.append(svg);
-   }else arrow.textContent='–';
+   }else arrow.textContent=accounting&&direction==='flat'?'=':'–';
    trend.replaceChildren(arrow, document.createTextNode(hasTrend ? change : ''));
    trend.hidden=false;
    trend.title=hasTrend ? '' : ({ar:'الاتجاه غير متاح بعد',en:'Trend unavailable',tr:'Yön henüz mevcut değil',fr:'Tendance indisponible',ru:'Тенденция недоступна'}[lang]);
+   if(accounting){
+    const word={ar:['صعود','هبوط','ثابت'],en:['Up','Down','Unchanged'],tr:['Yükseliş','Düşüş','Sabit'],fr:['Hausse','Baisse','Stable'],ru:['Рост','Снижение','Без изменений']}[lang];
+    const description=hasTrend?word[direction==='up'?0:direction==='down'?1:2]+' '+change:trend.title;
+    trend.setAttribute('aria-label',description);
+    trend.setAttribute('role','img');
+   }
   }
  }
+ if(root.WFBusinessApp==='accounting')root.addEventListener('wf-account-access-change',renderTrends);
  let pending=null,state='';
  const panel=fx.mount(choice=>root.fetchRate({choice}));
  function stateText(){return ['unsaved','invalid','failed','stale','ok'].includes(state)?fx.word(state,S.lang):(text()[state]||'');}
@@ -160,6 +177,11 @@
   panel?.setState(state,Boolean(pending));
   origin.textContent=S.settings.manualUsdTry||S.settings.manualUsdEur?fx.word('manual',S.lang):
    S.rateSource?fx.describe(S.rateSource,S.lang):fx.word(S.rateTime||S.rateHasSaved?'legacy':'defaults',S.lang);
+  if(root.WFBusinessApp==='accounting'&&S.rateTime){
+   const stamp=Date.parse(S.rateUpdatedAt);
+   const date=Number.isFinite(stamp)?new Intl.DateTimeFormat(locales[S.lang]||locales.en,{dateStyle:'medium',timeZone:'UTC'}).format(stamp):'';
+   origin.textContent+=' · '+[date,words.last+' '+formatTime(S.rateTime,S.lang)].filter(Boolean).join(' · ');
+  }
   const time=document.getElementById('rateTime');if(time){time.textContent=S.rateTime?words.last+' · '+formatTime(S.rateTime,S.lang):words.last+' · —';time.dir='auto';}
  }
  const originalUpdate=root.updateRateUI;
@@ -215,5 +237,5 @@
 })(typeof window==='undefined'?globalThis:window);
 
 if (typeof document !== 'undefined' && document.getElementById('page-exchange')) {
-  import('./cashboxes.mjs?v=760').then(module => module.mount()).catch(console.error);
+  import('./cashboxes.mjs?v=840').then(module => module.mount()).catch(console.error);
 }

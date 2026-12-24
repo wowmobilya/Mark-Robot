@@ -1,12 +1,12 @@
 importScripts('./install-identity.js?v=822');
 importScripts('./modules/platform/push/wow-push-sw.js?v=837');
-const CACHE_NAME = 'wow-furniture-v839-cloud';
+const CACHE_NAME = 'wow-furniture-v840-cloud';
 const urlsToCache = [
   './chat/brand.css?v=822',
-  './app-updates.js?v=839',
-  './release-notes-browser.js?v=839',
+  './app-updates.js?v=840',
+  './release-notes-browser.js?v=840',
   './install-guide.js?v=822',
-  './management/dashboard.js?v=822',
+  './management/dashboard.js?v=840',
   './modules/chat/video-effects.js?v=818',
   './modules/chat/realtime-channel.js?v=813',
   './cad-workspace.js?v=813',
@@ -16,24 +16,24 @@ const urlsToCache = [
   './modules/cad/bedroom-studio.mjs?v=813',
   './modules/cad/bedroom-photo.mjs?v=813',
   './modules/cad/bedroom-still-worker.mjs?v=813',
-  './accounts-access.js?v=839',
+  './accounts-access.js?v=840',
 
   './subscription-workspace.css?v=821',
   './modules/platform/cloud/wow-cloud-client.js?v=820',
-  './modules/business-apps/apps.css?v=839',
+  './modules/business-apps/apps.css?v=840',
   './modules/customer-auth/workspace.js?v=792',
   './app-permissions.css?v=822',
   './app-permissions.js?v=788',
-  './modules/chat/styles.css?v=822', './accounts-access.css?v=821', './account-statement.css?v=819', './management/dashboard.css?v=822',
+  './modules/chat/styles.css?v=822', './accounts-access.css?v=821', './account-statement.css?v=840', './management/dashboard.css?v=840',
   './modules/account-recovery/dialog.css?v=788',
-  './modules/account-recovery/dialog.js?v=790',
+  './modules/account-recovery/dialog.js?v=840',
   './platform/login-experience.js?v=788',
   './platform/login-experience.css?v=789',
   './platform/admin-icon-192.png',
   './platform/admin-icon-192.png?v=624',
   './digits.css?v=827',
   './wow-language.css?v=722', './wow-language.js?v=722',
-  './context-nav.js?v=823', './modules/business-apps/navigation.css?v=839',
+  './context-nav.js?v=840', './modules/business-apps/navigation.css?v=840',
   './management/status-settings.js?v=821',
   './management/reward-rules.js?v=821',
   './chat/team-card.css?v=820', './modules/communications/customer-automation.js?v=738', './modules/communications/customer-automation.css?v=738', './modules/finance/piecework-scan.js?v=768', './modules/finance/production-sync.js?v=772', './modules/finance/team-ledger.js?v=772', './modules/finance/company-books.js?v=821', './modules/finance/company-books.css?v=820', './modules/finance/company-books-offline.js?v=779', './modules/finance/company-switch.js?v=779', './modules/finance/company-switch.css?v=776', './modules/finance/cnc-reader.css?v=775', './modules/finance/cnc-dxf.js?v=775', './modules/finance/cnc-reader.js?v=775', './modules/finance/piecework-worker.js?v=820', './modules/business-apps/robot.css?v=775', './modules/business-apps/furniture-fairs.css?v=820', './modules/business-apps/furniture-fairs.js?v=821', './assets/noto-animated-emoji/thumbs-up.webp', './assets/noto-animated-emoji/red-heart.webp', './assets/noto-animated-emoji/tears-of-joy.webp', './assets/noto-animated-emoji/party-popper.webp', './modules/business-apps/robot.js?v=821', './modules/business-apps/robot-catalog.js?v=821', './subscription-workspace.js?v=822', './modules/finance/piecework-scan.css?v=768', './modules/finance/team-ledger.css?v=820', './modules/finance/piecework-worker.css?v=820',
@@ -49,7 +49,7 @@ const urlsToCache = [
   './worker-devices.css?v=726', './worker-reward-entry.css?v=822', './worker-devices.js?v=771', './worker-reward-entry.js?v=822',
   './modules/platform/offline/grant.js?v=779', './modules/platform/offline/transport.js?v=793',
   './member-apps.css?v=685', './company-join.js?v=818', './accounts-settings.js?v=789', './member-apps.js?v=685', './order-mail.js?v=711', './modules/platform/cloud/wow-cloud-settings.js?v=760',
-  './ui-navigation.js?v=839', './modules/business-apps/home.js?v=839', './modules/business-apps/sections.css?v=839', './modules/business-apps/home-workspace.css?v=839', './modules/business-apps/sections.js?v=836',
+  './vendor/compute-scroll-into-view-4.0.0/compute.js?v=840', './ui-navigation.js?v=840', './modules/business-apps/accounting-charts.js?v=840', './modules/business-apps/accounting-charts.css?v=840', './modules/business-apps/home.js?v=840', './modules/business-apps/sections.css?v=840', './modules/business-apps/home-workspace.css?v=840', './modules/business-apps/sections.js?v=840',
   './modules/business-apps/routes.js?v=785',
   './modules/chat/sticker-catalog.js?v=646', './modules/chat/stickers.js?v=754',
   './modules/chat/stickers.css?v=820', './modules/chat/sticker-shell.svg?v=1',
@@ -57,7 +57,7 @@ const urlsToCache = [
   './modules/chat/proforma.js?v=760', './modules/chat/proforma.css?v=821',
   './chat-automation.js?v=666', './chat-automation.css?v=666',
   './modules/chat/phone-files.js?v=768', './modules/chat/camera.js?v=821', './modules/chat/camera.css?v=821', './modules/chat/emoji-picker.js?v=774',
-  './ui-navigation-motion.js?v=831', './greeting-carousel.js?v=839',
+  './ui-navigation-motion.js?v=840', './greeting-carousel.js?v=840',
   './modules/business-apps/launch.js?v=822',
   './chat/login-sad.svg?v=1',
   './install-identity.js?v=822', './wow-dialog.js?v=631', './chat/access.css?v=822', './app-updates.css?v=785', './accounting/icon-512.png', './showroom/icon-192.png?v=626', './showroom/icon-180.png?v=626',
@@ -65,7 +65,7 @@ const urlsToCache = [
   './modules/business-apps/ledger.js?v=839',
   './modules/business-apps/launch.js', './company-install.js?v=619', './app-identity.js?v=764',
   './showroom/index.html', './showroom/manifest.webmanifest', './showroom/icon-180.png', './showroom/icon-192.png', './showroom/icon-512.png',
-  './accounting/index.html', './accounting/manifest.webmanifest', './accounting/icon-180.png?v=839', './accounting/icon-192.png', './accounting/icon-192.png?v=839', './accounting/icon-512.png?v=839',
+  './accounting/index.html', './accounting/manifest.webmanifest', './accounting/icon-180.png?v=840', './accounting/icon-192.png', './accounting/icon-192.png?v=840', './accounting/icon-512.png?v=840',
   './modules/cad/sofa-studio.mjs?v=614',
   './modules/cad/sofa-mounts.mjs?v=614',
   './modules/cad/sofa-mount-export.mjs?v=614',
@@ -478,9 +478,9 @@ const urlsToCache = [
   './modules/communications/whatsapp.js?v=738',
   './modules/communications/workspace.js?v=760',
   './modules/communications/styles.css?v=1',
-  './modules/finance/entry.js?v=834',
+  './modules/finance/entry.js?v=840',
   './modules/finance/core.js?v=783', './modules/finance/core.js?v=776', './modules/finance/core.js?v=760',
-  './modules/finance/workspace.js?v=834',
+  './modules/finance/workspace.js?v=840',
   './modules/finance/styles.css?v=834',
   './modules/server/core.js?v=1',
   './modules/server/workspace.js?v=760',
@@ -488,10 +488,10 @@ const urlsToCache = [
   './modules/assistant/core.js?v=760',
   './modules/assistant/workspace.js?v=760',
   './modules/assistant/styles.css?v=1',
-  './invoice-preview.js?v=772',
-  './proforma-tools.js?v=669', './modules/business-apps/date-fields.js?v=768',
+  './invoice-preview.js?v=840',
+  './proforma-tools.js?v=840', './modules/business-apps/date-fields.js?v=768',
   './invoice-preview.css?v=747',
-  './proforma-tools.css?v=821', './modules/business-apps/date-fields.css?v=768',
+  './proforma-tools.css?v=840', './modules/business-apps/date-fields.css?v=768',
   './label-reprint-history-core.js?v=1',
   './label-reprint-history.js?v=760',
   './label-reprint-history.css?v=1',
@@ -508,7 +508,7 @@ const urlsToCache = [
   './purchase-planner.css?v=1',
   './review-center.js?v=760',
   './review-center.css?v=1',
-  './global-search.js?v=839',
+  './global-search.js?v=840',
   './global-search.css?v=839',
   './mark-section-icons.js?v=751', './operations-workspace.js?v=834',
   './operations-workspace.css?v=747',
@@ -539,16 +539,18 @@ const urlsToCache = [
   './product-label-core.js?v=2',
   './product-labels.js?v=733',
   './product-labels.css?v=733',
-  './business-workspace.js?v=784',
+  './business-workspace.js?v=840',
   './internal-workspace.css?v=2',
-  './notifications-workspace.js?v=829',
+  './notifications-workspace.js?v=840',
   './notifications-workspace.css?v=2',
   './unified-workspaces.css?v=747',
   './product-workspace.css?v=471',
   './business-workspace.css?v=783',
   './home-layout.js?v=834',
+  './vendor/sortable/Sortable.min.js?v=840', './accounting-customize.js?v=840',
+  './modules/business-apps/brief-wide.css?v=840', './accounting-customize.css?v=840',
   './home-layout.css?v=3',
-  './home-dock.js?v=740',
+  './home-dock.js?v=840',
   './home-customizer.js?v=760',
   './home-customizer.css?v=837',
   './invoice-workspace.js?v=1',
@@ -558,6 +560,7 @@ const urlsToCache = [
   './wow-dialog.css?v=774', './wow-dialog.css?v=768',
   './platform/index.html',
   './release-notes-browser.js?v=813',
+  './release-notes-browser.js?v=840',
   './chat/brand.css?v=788',
   './app-permissions.css?v=788',
   './install-identity.js?v=282',
@@ -685,7 +688,7 @@ const urlsToCache = [
   './settings-actions.css?v=1',
   './',
   './bottomnav-fit.css?v=786',
-  './bottomnav-fit.js?v=823',
+  './bottomnav-fit.js?v=840',
   './index.html',
   './accounts-policy.js?v=450',
   './accounts-data-policy.js?v=1',
@@ -693,7 +696,7 @@ const urlsToCache = [
   './accounts-local-provider.js?v=1',
   './modules/platform/cloud/wow-cloud-config.js?v=2',
   './modules/platform/cloud/installation.js?v=818',
-  './modules/platform/cloud/wow-cloud-sync.js?v=779',
+  './modules/platform/cloud/wow-cloud-sync.js?v=840',
   './modules/platform/cloud/wow-cloud-settings.css?v=820',
   './modules/platform/push/wow-push-device.js?v=837',
   './modules/platform/push/wow-push-client.js?v=776',
@@ -707,13 +710,13 @@ const urlsToCache = [
   './developer-portrait.jpg',
   './business-ui.css?v=1',
   './settings-responsive.css?v=6',
-  './smart-card-settings.js?v=760',
+  './smart-card-settings.js?v=840',
   './smart-card-settings.css?v=1',
   './ui-turn.js?v=785',
   './settings-navigation.js?v=442',
-  './dashboard-visuals.css?v=756',
-  './rate-refresh.js?v=760',
-  './cashboxes.mjs?v=760',
+  './dashboard-visuals.css?v=840',
+  './rate-refresh.js?v=840',
+  './cashboxes.mjs?v=840',
   './section-headings.css?v=7',
   './topbar-dock.css?v=442',
   './topbar-dock.js?v=721',
@@ -834,7 +837,7 @@ const urlsToCache = [
   './mark-help-entry.css?v=270',
   './robot-face.js?v=754',
   './robot-face.css?v=10',
-  './dialog-surfaces.css?v=774',
+  './dialog-surfaces.css?v=840',
   './label-business-icons.js?v=269',
   './label-translation-core.js?v=269',
   './label-translation-ui.js?v=269',
@@ -845,21 +848,21 @@ const urlsToCache = [
   './branding-settings.css?v=1',
   './company-identity.js?v=771',
   './company-identity.css?v=5',
-  './color-picker.js?v=2',
+  './color-picker.js?v=840',
   './color-picker.css?v=1',
   './cart-page.js?v=829',
   './cart-page.css?v=793',
   './currency-bank-catalog.js?v=1',
   './currency-sources.js?v=3',
   './currency-sources.css?v=3',
-  './business-overview.js?v=839',
+  './business-overview.js?v=840',
   './business-overview.css?v=839',
   './vendor/adhan/adhan.umd.min.js?v=1',
   './vendor/tz-lookup/tz.js?v=1',
   './country-picker.css?v=771', './modules/cad/floating-picker.web.mjs?v=529', './country-picker.js?v=781',
-  './location-data.js?v=772', './turkey-cities.js?v=782', './turkey-address.css?v=771', './turkey-address.js?v=832', './turkey-location-picker.js?v=785', './walk-in.css?v=772', './walk-in.js?v=782',
-  './prayer-card.css?v=771',
-  './prayer-card.js?v=773',
+  './location-data.js?v=772', './turkey-cities.js?v=782', './turkey-address.css?v=771', './turkey-address.js?v=832', './turkey-location-picker.js?v=840', './walk-in.css?v=772', './walk-in.js?v=782',
+  './prayer-card.css?v=840',
+  './prayer-card.js?v=840',
   './turkey-calendar.js?v=768',
   './turkey-calendar.css?v=768',
   './platform/hosting-billing.js?v=673',
@@ -869,11 +872,11 @@ const urlsToCache = [
   './currency-calculator.js?v=839',
   './ui-i18n.js?v=773',
   './modern-ui.css?v=47',
-  './ui-identity.css?v=750',
+  './ui-identity.css?v=750', './ui-identity.css?v=840',
   './vendor/motion-15.0.2/dom-mini.js',
   './ui-logo.js?v=4',
   './ui-settings.js?v=2',
-  './vendor/civil-date-3.12.4.js', './modules/business-apps/date-chooser.js?v=821', './modules/business-apps/date-chooser.css?v=820',
+  './vendor/civil-date-3.12.4.js', './modules/business-apps/date-chooser.js?v=840', './modules/business-apps/date-chooser.css?v=840',
   './smart-select.js?v=774', './smart-select.css?v=774',
   './ui-icons.js?v=827',
   './vendor/zxing-browser.min.js?v=26',
@@ -955,7 +958,7 @@ const urlsToCache = [
   './app-icon-192.png',
   './app-icon-512.png',
   './account-statement-core.js?v=762',
-  './account-statement.js?v=773',
+  './account-statement.js?v=840',
   './statement-delivery.js?v=760',
   './mark-invoice.js?v=267',
   './assets/prayer/makkah-sai-excerpt.mp3',
@@ -986,6 +989,56 @@ VERSIONED_SHELL_URLS.add(new URL('./vendor/motion-15.0.2/dom-mini.js',self.locat
 const SHELL_BRAND_URLS = new Set([
   './assets/mark-face.svg', './assets/mark-robot-logo.svg', './assets/wow-furniture-logo.svg'
 ].map(value => new URL(value, self.location.href).href));
+// Only warm Accounting documents may read these public, release-scoped assets.
+// Keep script, font and image requests distinct from fetch(), configuration and
+// private endpoints. Do not ignore query strings or search other cache versions.
+const ACCOUNTING_STATIC = new Map();
+for (const file of [
+  './vendor/civil-date-3.12.4.js',
+  './chat/fonts/alexandria.woff2', './chat/fonts/manrope.woff2',
+  './assets/country-flags/gb.svg', './assets/country-flags/tr.svg',
+  './assets/country-flags/sy.svg', './assets/country-flags/fr.svg', './assets/country-flags/ru.svg',
+  './assets/mark-section/chat.webp', './assets/mark-section/cad.webp', './assets/mark-section/designer.webp',
+  './assets/galeri-tr/orta-card.webp', './assets/galeri-tr/dresuar-card.webp',
+  './assets/galeri-tr/inventory-3.webp', './assets/galeri-tr/tv-card.webp',
+  './accounting/icon-192.png', './accounting/icon-512.png'
+]) {
+  if (!urlsToCache.includes(file)) continue;
+  const key = new URL(file, self.location.href).href;
+  const destination = file.endsWith('.js') ? 'script' : file.endsWith('.woff2') ? 'font' : 'image';
+  const asset = {key, destination};
+  ACCOUNTING_STATIC.set(key, asset);
+  if (file.startsWith('./accounting/icon-')) {
+    // The shared document uses v626 while the launcher uses its release tag.
+    ACCOUNTING_STATIC.set(key + '?v=626', asset);
+    for (const version of urlsToCache) {
+      if (version.startsWith(file + '?v=') && /^\d+$/.test(version.slice(file.length + 3))) {
+        const versionKey = new URL(version, self.location.href).href;
+        ACCOUNTING_STATIC.set(versionKey, {key:versionKey, destination});
+      }
+    }
+  }
+}
+async function wfAccountingStatic(clientId, asset, request, network) {
+  let client;
+  try { client = await self.clients.get(clientId); } catch (_) {}
+  if (client?.type !== 'window') return network();
+  const entry = new URL(client.url);
+  if (entry.origin !== self.location.origin || !/^\/accounting(?:\/index\.html|\/)?$/.test(entry.pathname)) return network();
+  try {
+    const saved = await caches.match(asset.key, {cacheName:CACHE_NAME});
+    if (saved?.status === 200 && !saved.redirected && saved.url === asset.key &&
+        !/(?:^|,)\s*(?:no-store|private)(?:\s|,|=|$)/i.test(saved.headers.get('cache-control') || '')) {
+      const type = saved.headers.get('content-type')?.split(';')[0].trim().toLowerCase();
+      if (asset.destination === 'image' ? ['image/png','image/svg+xml','image/webp'].includes(type) :
+          asset.destination === 'font' ? type === 'font/woff2' :
+          type === 'application/javascript' || type === 'text/javascript') return saved;
+    }
+  } catch (_) {}
+  // Eviction or an invalid cached response must not fall through to a different
+  // release. Fetch once without writing a runtime response into the shell.
+  return fetch(request, {cache:'no-cache'});
+}
 // This versioned filename is the only audio asset using this cache-first path.
 // Keep a full, bounded representation: media elements commonly request ranges.
 const GALLERY_MUSIC_URL = new URL('./assets/gallery/wow-ambient-v1.mp3', self.location.href).href;
@@ -1348,7 +1401,7 @@ self.addEventListener('fetch', event => {
     return;
   }
 
-  event.respondWith(
+  const network = () =>
     fetch(request, sameOrigin && (request.mode === 'navigate' || /\.(?:m?js|css)$/.test(url.pathname)) ? {cache:'no-cache'} : {})
       .then(async response => {
         // Only the installed generation's public bootstrap config can cover
@@ -1367,6 +1420,10 @@ self.addEventListener('fetch', event => {
       })
       .catch(async () => (sameOrigin ? await (await caches.open(CACHE_NAME)).match(request) : undefined) ||
         (await caches.match(request)) ||
-        (sameOrigin && request.mode === 'navigate' ? await (await caches.open(CACHE_NAME)).match(platformEntry?'./platform/index.html':'./index.html') : undefined) || Response.error())
-  );
+        (sameOrigin && request.mode === 'navigate' ? await (await caches.open(CACHE_NAME)).match(platformEntry?'./platform/index.html':'./index.html') : undefined) || Response.error());
+  const asset = ACCOUNTING_STATIC.get(url.href);
+  if (asset && event.clientId && request.destination === asset.destination && request.cache === 'default' &&
+      !request.headers.has('range') && !request.headers.has('if-range') && !request.headers.has('proxy-authorization')) {
+    event.respondWith(wfAccountingStatic(event.clientId, asset, request, network));
+  } else event.respondWith(network());
 });

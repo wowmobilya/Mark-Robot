@@ -16,7 +16,7 @@ async function startup(){
   const matches=Array.from(loader.matchAll(/['"](workspace\.js\?v=\d+)['"]/g));
   assert.equal(matches.length,1,'finance loader has exactly one versioned workspace');
   const financeWorkspace='modules/finance/'+matches[0][1];
-  assert(index['/cashboxes.mjs?v=760']);
+  assert(index['/cashboxes.mjs?v=840']);
   assert(!Object.keys(index).some(url=>/^\/(cad-(?:workspace|core|entry|photo-ui)|mark-designer-entry)\./.test(url)),'designer is reserved for the full Mark shell');
   const parcel=Object.keys(index).find(url=>url.startsWith('/__wow_business__/workspace-'));
   const [,offset,size]=index[parcel];
@@ -76,7 +76,8 @@ for(const [app,engine] of [['accounting',chromium],['showroom',webkit]]){
     assert.ok(gate.includes(config),'the real cloud configuration is preserved');
     assert.ok(Buffer.byteLength(gate)<750000,'sign-in document stays within the startup byte budget');
     assert(!gate.includes('wfBusinessArtwork'),'no duplicate inline brand payloads');
-    const expectedIcon='/'+app+'/icon-192.png'+(app==='accounting'?'?v=626':'');
+    const expectedIcon='/'+app+'/icon-192.png'+(app==='accounting'?
+      new URL(JSON.parse(fs.readFileSync(path.join(__dirname,'../accounting/manifest.webmanifest'),'utf8')).icons.find(i=>i.sizes==='192x192').src,origin).search:'');
     assert.equal(get(expectedIcon).contentType,'image/png');
     assert.doesNotMatch(gate,/<link rel="stylesheet"/,'no render-blocking section styles on the sign-in path');
     // Pause the private database after sign-in. Opening it can take several
@@ -193,7 +194,7 @@ for(const [app,engine] of [['accounting',chromium],['showroom',webkit]]){
     await p.locator('#wfEntrySheet-companyQr').waitFor();
     assert.deepEqual(await p.evaluate(async()=>{
       await window.WFFinanceEntry.loadCore();
-      await import('/cashboxes.mjs?v=760');
+      await import('/cashboxes.mjs?v=840');
       return [window.WFBusinessApp,window.WFCloudClient.isRemoteMode(),document.documentElement.dataset.wfAccountState,!!window.WFFinanceCore];
     }),[app,true,'locked',true]);
     await p.waitForFunction(()=>swCalls.retired===1);

@@ -22,6 +22,7 @@
 
     place:['الموقع وطريقة الحساب','Location and calculation','Konum ve hesaplama','Lieu et calcul','Место и расчёт'],
     preferences:['إعدادات المواقيت والأذان','Prayer and adhan settings','Vakit ve ezan ayarları','Réglages des horaires et de l’adhan','Настройки времени и азана'],
+    cancel:['إلغاء','Cancel','Vazgeç','Annuler','Отмена'],
     playAdhan:['استمع للأذان','Listen to the adhan','Ezanı dinle','Écouter l’adhan','Слушать азан'],
     saved:['تم حفظ إعدادات المواقيت.','Prayer settings saved.','Vakit ayarları kaydedildi.','Réglages enregistrés.','Настройки сохранены.'],
     cities:[['مكة المكرّمة','دمشق','إسطنبول','القاهرة','أنقرة','غازي عنتاب','مرسين','أضنة','حلب'],['Makkah','Damascus','Istanbul','Cairo','Ankara','Gaziantep','Mersin','Adana','Aleppo'],['Mekke','Şam','İstanbul','Kahire','Ankara','Gaziantep','Mersin','Adana','Halep'],['La Mecque','Damas','Istanbul','Le Caire','Ankara','Gaziantep','Mersin','Adana','Alep'],['Мекка','Дамаск','Стамбул','Каир','Анкара','Газиантеп','Мерсин','Адана','Алеппо']],
@@ -209,23 +210,36 @@
   const fmt=(at,zone,hourCycle)=>new Intl.DateTimeFormat(langs[lang()],{numberingSystem:'latn',timeZone:zone,hour:'2-digit',minute:'2-digit',hourCycle}).format(at);
   const name=(key,row)=>row?.friday?t('fridayPrayer'):t('names')[prayers.indexOf(key)];
   async function play(mode=config?.mode,chosen){
-    if(mode===preparedMode&&localUrl&&scope===storeId()){await audio.play();return true;}
-    stopAudio();const token=audioGeneration,owner=scope;
-    let blob;
+    const prepared=mode===preparedMode&&localUrl&&!chosen&&!audio.error&&scope===storeId();
+    if(!prepared)stopAudio();
+    const token=audioGeneration,owner=scope;
+    let blob,asset;
     try{
+      if(prepared){await audio.play();return token===audioGeneration&&owner===storeId();}
       if(mode==='local')blob=chosen||await recording(owner,config?.audioKey,'get');
       else if(recordings[mode]){
         pendingAudio=new AbortController();
-        const response=await fetch('./assets/prayer/'+recordings[mode].file+'.mp3',{signal:pendingAudio.signal});
+        asset='./assets/prayer/'+recordings[mode].file+'.mp3';
+        const response=await fetch(asset,{signal:pendingAudio.signal});
         if(!response.ok)throw Error('NO_AUDIO');
         blob=await response.blob();
       }
       if(token!==audioGeneration||owner!==storeId())return;
       if(!(blob instanceof Blob)||!blob.size)throw Error('NO_AUDIO');
-      localUrl=URL.createObjectURL(blob);preparedMode=mode;audio.src=localUrl;await audio.play();
+      localUrl=URL.createObjectURL(blob);preparedMode=mode;audio.src=localUrl;
+      try{await audio.play();}
+      catch(error){
+        // Some WebKit media backends require a byte-range source for MP3.
+        // Only bundled audio can retry by path. Private recordings stay in memory.
+        if(token!==audioGeneration||owner!==storeId())return;
+        if(!asset||error?.name!=='NotSupportedError')throw error;
+        URL.revokeObjectURL(localUrl);localUrl='';preparedMode='';
+        audio.src=asset;await audio.play();
+      }
       return token===audioGeneration&&owner===storeId();
     }catch(error){
       if(token!==audioGeneration||owner!==storeId())return;
+      stopAudio();
       if(mode!=='adhan'||error?.name==='NotAllowedError')throw error;
       if(await play('excerpt')&&owner===storeId()){message(t('fallback'),true,'excerpt');return true;}
     }finally{if(token===audioGeneration)pendingAudio=null;}
@@ -393,6 +407,7 @@
       return;
     }
     empty?.remove();
+    const accounting=root.WFBusinessApp==='accounting';
     const owner=scope,dialog=el('section');dialog.className='wf-prayer-settings';
     const active=()=>panel===modal&&prayerPage.page.classList.contains('active')&&storeId()===owner;
     const panel={close:cleanup};
@@ -477,6 +492,9 @@
     function show(){
       const state=candidate(),now=Date.now();
       setup.hidden=!!state;
+      if(accounting)for(const [i,button] of Array.from(buttons.children).entries()){
+        button.setAttribute('aria-pressed',String(state?.lat===cities[i].lat&&state?.lon===cities[i].lon));
+      }
       if(!state){preview.hidden=true;previewKey='';nextPreview=0;previewClock=null;return;}
       try{
         const zone=root.tzlookup(state.lat,state.lon);
@@ -522,7 +540,11 @@
     let previewing=false,listenRequest=0;
     const listenNow=el('button',t('playAdhan'));listenNow.type='button';listenNow.className='wf-prayer-listen-now';
     const syncListen=()=>{
-      const playing=previewing||!audio.paused;
+      const playing=previewing||(!audio.paused&&!audio.ended&&!audio.error);
+      for(const button of [listen,listenNow]){
+        button.setAttribute('aria-pressed',String(playing));
+        button.setAttribute('aria-busy',String(previewing));
+      }
       listen.textContent=playing?t('stop'):t('preview');
       listenNow.textContent=playing?t('stop'):t('playAdhan');
       listen.dataset.playing=listenNow.dataset.playing=String(playing);
@@ -537,7 +559,8 @@
       finally{if(request===listenRequest){previewing=false;syncListen();}}
     }
     listen.onclick=()=>listenTo(valueOf(sources),file.files[0]);
-    listenNow.onclick=()=>listenTo(audibleMode(config?.mode)?config.mode:'adhan');
+    listenNow.onclick=()=>accounting&&valueOf(mode)==='sound'
+      ?listenTo(valueOf(sources),file.files[0]):listenTo(audibleMode(config?.mode)?config.mode:'adhan');
     function audioControls(){
       listenRequest++;previewing=false;stopAudio();syncListen();const on=valueOf(mode)==='sound',key=valueOf(sources),record=recordings[key];
       sources.hidden=!on;listen.hidden=!on;fileField.hidden=!on||key!=='local';credit.hidden=!on||!record;
@@ -580,17 +603,28 @@
 
       notice.hidden=true;config=data;cache=null;forget.hidden=false;
       status.textContent=t('saved');preferences.open=false;preferencesSummary.focus();render();
+      if(accounting)scroll.scrollTop=0;
     };
     const forget=el('button',t('forget'));forget.type='button';forget.hidden=!config;forget.onclick=()=>{
       try{localStorage.removeItem(owner);localStorage.removeItem(owner+'.last');}catch{status.textContent=t('writeFail');return;}
       if(config?.audioKey)recording(owner,config.audioKey,'delete').catch(()=>{});
       notice.hidden=true;config=null;cache=null;panel.close();settings();render();
       prayerPage.body.querySelector('.wf-prayer-page-options summary')?.focus();};
-    const footer=el('footer');footer.append(save,forget);
+    const footer=el('footer'),scroll=el('div');
     const shortcuts=el('div');shortcuts.className='wf-prayer-page-actions';
     modalSermon=makeSermonButton();shortcuts.append(listenNow,modalSermon);
-    preferencesBody.append(location,mode,sources,fileField,morning,credit,listen,hint,notify,footer);
-    dialog.append(preview,setup,shortcuts,status,preferences);
+    preferencesBody.append(location,mode,sources,fileField,morning,credit,listen,hint,notify);
+    if(accounting){
+      const cancel=el('button',t('cancel'));cancel.type='button';cancel.className='btn wf-prayer-cancel';
+      cancel.onclick=()=>{if(active())prayerPage.page.querySelector('.sct-back-btn')?.click();};
+      scroll.className='wf-prayer-scroll';scroll.tabIndex=0;scroll.setAttribute('aria-label',t('preferences'));
+      scroll.append(preview,setup,shortcuts,preferences);
+      forget.className='wf-prayer-forget';preferencesBody.append(forget);
+      footer.append(status,save,cancel);dialog.append(scroll,footer);
+    }else{
+      footer.append(save,forget);preferencesBody.append(footer);
+      dialog.append(preview,setup,shortcuts,status,preferences);
+    }
     let countryPicker;
     function cleanup(){
       stopAudio();updatePreview=null;modalSermon=undefined;

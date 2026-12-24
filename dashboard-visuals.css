@@ -1507,3 +1507,40 @@ html body #mainContent #page-dashboard #wfWeatherStatus {font-size:.9rem;line-he
 .wf-weather-hours li time,.wf-weather-hours li bdi {font-weight:700;font-variant-numeric:tabular-nums;}
 .wf-weather-hours li .wf-weather-icon {width:26px;height:26px;margin:.25rem 0;}
 .wf-weather-hours li small {font-size:.8rem;line-height:1.4;}
+
+/* Single-tap chart styles on the two Accounting catalog cards. */
+@media screen {
+ html[data-mark-app=accounting] body #mainContent :is(#dashIntelligence,#wfReportsOverview) {
+   .wf-catalog-row i em {background:var(--mk-fill)!important}
+   .catalog-cycle {
+     grid-column:1/-1;display:grid;grid-template-columns:44px minmax(0,1fr);align-items:stretch;
+     flex:1 0 100%;width:100%;min-width:0;gap:7px;margin-block:6px;
+     >button {
+       min-width:0;min-height:44px;display:flex;align-items:center;justify-content:center;
+       cursor:pointer;touch-action:manipulation;border-radius:13px;border:1px solid var(--mk-nav-line);
+       background:var(--card);color:var(--mk-ink);font:inherit;font-size:max(.85rem,13px);font-weight:700;
+       &:focus-visible {outline:2px solid var(--mk-ink);outline-offset:2px}
+       &:active {box-shadow:inset 0 0 0 2px currentColor}
+       &[data-step="1"] {background:color-mix(in srgb,var(--mk-ink) 9%,var(--card));justify-content:space-between;gap:6px;padding:6px 12px}
+       >span {overflow-wrap:anywhere}
+       >svg {width:19px;height:19px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linejoin:round;stroke-linecap:round}
+       &:dir(rtl)>svg:last-child {transform:scaleX(-1)}
+     }
+   }
+ }
+ html[data-mark-app=accounting] body #mainContent #wfReportsOverview {
+   &:not([data-view="bars"]) .wf-catalog-row {display:flex;align-items:center;justify-content:space-between;gap:8px}
+   &:not([data-view="bars"]) .wf-catalog-row i {display:none}
+   &[data-view="tiles"] .wow-report-details[open]:has(.wf-catalog-summary) {
+     display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;
+     >summary {grid-column:1/-1}
+     .wf-catalog-row {display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;padding:8px;background:var(--acct-tint);border-radius:10px;text-align:center;overflow-wrap:anywhere}
+   }
+   .overview-chart {margin:8px auto;grid-column:1/-1}
+   &[data-view="ring"] .overview-chart {width:88px;aspect-ratio:1;border-radius:50%;mask:radial-gradient(circle,transparent 46%,black 48%)}
+   &[data-view="strip"] .overview-chart {width:100%;height:12px;border-radius:12px}
+   &:is([data-view="ring"],[data-view="strip"]) .wf-catalog-row span::before {
+     content:"";display:inline-block;width:9px;height:9px;border-radius:50%;margin-inline-end:5px;background:var(--category-color);
+   }
+ }
+}

@@ -8,7 +8,7 @@ const base=path.resolve(__dirname,'..');
 const origin='https://workspace.test';
 const apps=[
   [chromium,'showroom',390,['companies','products','select-invoice-type','cart','global-search']],
-  [webkit,'accounting',320,['cashboxes','reports','add-product','invoices','global-search']]
+  [webkit,'accounting',320,['cashboxes','reports','companies','add-product','invoices','global-search']]
 ];
 
 async function open(t,engine,app,width,device={}){
@@ -142,13 +142,20 @@ for(const [engine,app,width,routes] of apps){
       await scroll(p,0);
       const initial=await brief.boundingBox();
       const banner=await p.locator('#mkWork .mk-banner').boundingBox();
-      assert.ok(banner.y>=0&&banner.y<125&&initial.height<300,JSON.stringify({banner,initial}));
-      assert.ok(initial.y>=banner.y+banner.height-1,'work actions precede the daily brief');
+      if(app==='accounting'){
+        const top=await header.boundingBox();
+        assert.ok(initial.y>=top.y+top.height-1&&initial.y<top.y+top.height+32,JSON.stringify({top,initial}));
+        assert.ok(initial.width>=w*.86&&banner.y>=initial.y+initial.height-1,'wide brief opens the dashboard');
+      }else{
+        assert.ok(banner.y>=0&&banner.y<125&&initial.height<300,JSON.stringify({banner,initial}));
+        assert.ok(initial.y>=banner.y+banner.height-1,'work actions precede the daily brief');
+      }
       const work=p.locator('#mkWork .mk-banner .mk-primary');
       const reachable=()=>work.evaluate(el=>{
         const r=el.getBoundingClientRect();
         return r.height>=44&&el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
       });
+      if(app==='accounting')await work.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
       assert.ok(await reachable(),'primary action above the dock at '+w+'x'+h);
       const mode=p.locator('#mkWork .mk-view');
       for(const expanded of ['false','true']){
@@ -287,7 +294,7 @@ for(const [engine,app,width,routes] of apps){
     const {p,errors}=await open(t,engine,app,width);
     await home(p,app,routes);
     const dock=p.locator('#wowHomeDock');
-    const blocked=routes[2];
+    const blocked=app==='accounting'?'add-product':'select-invoice-type';
     // Simulate access changing after render but before the next tap. The old
     // button must reject the action even before the UI receives the event.
     await p.evaluate(id=>{
@@ -300,7 +307,7 @@ for(const [engine,app,width,routes] of apps){
     await create.waitFor();
     assert.equal(await create.locator('[data-quick-route="'+blocked+'"]').count(),0);
     assert.ok(await create.locator('[data-quick-route]:visible').count()>0);
-    await create.evaluate(dialog=>dialog.close());
+    await create.locator('header button').tap();
     await p.evaluate(()=>window.dispatchEvent(new Event('wf-account-access-change')));
     await home(p,app,routes);
     await p.reload();
@@ -316,9 +323,13 @@ for(const [engine,app,width,routes] of apps){
     await p.context().setOffline(true);
     for(const id of routes){
       await dock.locator('[data-wow-route="'+id+'"]').tap();
-      if(id===routes[2])await create.locator('[data-quick-route="'+id+'"]').tap();
+      if(id===blocked)await create.locator('[data-quick-route="'+id+'"]').tap();
       await p.locator('#page-'+id+'.active').waitFor();
-      assert.equal(await p.locator('#wowHomeDock:visible,#bottomNav:visible,#wfContextNav:visible').count(),0,id);
+      if(app==='accounting'&&['companies','invoices','reports'].includes(id)){
+        await dock.locator('[data-wow-route=dashboard]').waitFor();
+        assert.equal(await dock.locator('[aria-current=page]').getAttribute('data-wow-route'),id);
+        assert.ok(await dock.locator('#wowJump').isHidden());
+      }else assert.equal(await p.locator('#wowHomeDock:visible,#bottomNav:visible,#wfContextNav:visible').count(),0,id);
       await p.evaluate(()=>showPage('dashboard'));
       await dock.waitFor();
     }
@@ -363,7 +374,11 @@ for(const [engine,app] of [[chromium,'accounting'],[webkit,'showroom']]){
       const beside=app==='showroom'&&width>=820&&face.width<width*.6;
       if(beside)assert.ok(Math.abs(initial.y-face.y)<2&&
         (initial.x>=face.x+face.width||face.x>=initial.x+initial.width));
-      else assert.ok(initial.y>=face.y+face.height&&initial.y<=face.y+face.height+12);
+      else if(app==='accounting'){
+        const cards=await card.locator('#wfTurkeyCalendar:visible,#wfFairCard:visible').evaluateAll(nodes=>nodes.map(el=>el.getBoundingClientRect().bottom));
+        const last=Math.max(face.y+face.height,...cards);
+        assert.ok(initial.y>=last-1&&initial.y<=last+12,JSON.stringify({initial,last}));
+      }else assert.ok(initial.y>=face.y+face.height&&initial.y<=face.y+face.height+12);
       assert.ok(initial.height<95,'compact shortcuts');
       if(width<550)assert.ok(face.width>=width-22&&face.x>=5,JSON.stringify(face));
       const fits=await brief.locator('#wfPrayer').evaluate(surface=>{
@@ -384,7 +399,8 @@ for(const [engine,app] of [[chromium,'accounting'],[webkit,'showroom']]){
         assert.ok(Math.abs(row.y+offset-initial.y)<2&&(beside?Math.abs(box.y-row.y)<2:box.y+box.height<=row.y));
         if(y!==100000){
           const dock=await p.locator('#wowHomeDock').boundingBox();
-          if(row.y+row.height>dock.y||beside&&row.y<72)await scroll(p,initial.y-98);
+          const header=await p.locator('nav.navbar').boundingBox();
+          if(row.y+row.height>dock.y||row.y<(header?.height||0))await scroll(p,initial.y-(header?.height||0)-12);
           assert.ok(await front(),'shortcut touch surface at '+width+' / '+y);
         }
         assert.equal(await card.getAttribute('data-smart-face'),'wfPrayer');
@@ -578,7 +594,7 @@ for(const [engine,app,width,routes] of apps){
   test(app+' keeps the device theme bar in sync through color changes and default reset',async t=>{
     const {p,errors}=await open(t,engine,app,width,{reducedMotion:'reduce',colorScheme:'light'});
     await home(p,app,routes);
-    const ocean=app==='showroom',color=ocean?'#427b94':'#874f3c';
+    const ocean=app==='showroom',color=ocean?'#427b94':'#181c3d';
     const expectChrome=async value=>p.waitForFunction(v=>
       document.querySelector('meta[name=theme-color]').content===v&&
       document.documentElement.style.getPropertyValue('--wf-mobile-chrome').trim()===v,value,{timeout:4000});
@@ -654,6 +670,48 @@ test('showroom keeps composed searches intact during data refresh and stops at t
   assert.deepEqual(errors,[]);
 });
 
+const toolbarState=mode=>mode.evaluate(el=>{
+  const {x,y,width,height}=el.getBoundingClientRect();
+  const welcome=document.querySelector('#wfHomeSection-welcome')?.getBoundingClientRect();
+  return {box:[x,y,width,height],active:el.matches(':active'),count:window.toggleCount,
+    scroll:scrollY,maxScroll:document.scrollingElement.scrollHeight-innerHeight,
+    briefEnd:welcome?.bottom+scrollY,
+    glyph:getComputedStyle(el.querySelector('.mk-glyph')).transform,expanded:el.getAttribute('aria-expanded')};
+});
+function checkBriefToggle(before,after){
+  assert.deepEqual(after.box.slice(2),before.box.slice(2));
+  assert.equal(after.box[0],before.box[0]);
+  // The brief changes document height. Preserve the button in the viewport
+  // unless the browser reaches its scroll limit, typically zero on first fold.
+  const shift=after.briefEnd-before.briefEnd;
+  assert.ok(shift*(after.expanded==='true'?1:-1)>0);
+  const requested=before.scroll+shift;
+  const clamped=Math.max(0,Math.min(requested,after.maxScroll));
+  assert.ok(Math.abs(after.scroll-clamped)<=1,JSON.stringify({before,after,clamped}));
+  assert.ok(Math.abs(after.box[1]-before.box[1]-(requested-clamped))<=1,JSON.stringify({before,after}));
+}
+
+// WebKit has no CDP touch-cancel API. Exercise the same release geometry with native taps.
+test('accounting keeps the toolbar target anchored after real WebKit taps',async t=>{
+  const routes=apps.find(([,app])=>app==='accounting')[3];
+  const {p,errors}=await open(t,webkit,'accounting',320,{isMobile:true,viewport:{width:320,height:568}});
+  await home(p,'accounting',routes);
+  const mode=p.locator('#mkWork .mk-view');
+  await p.evaluate(()=>document.fonts.ready);
+  await mode.scrollIntoViewIfNeeded();
+  for(const reducedMotion of ['no-preference','reduce']){
+    await p.emulateMedia({reducedMotion});
+    for(const expanded of ['false','true']){
+      const before=await toolbarState(mode);
+      await mode.tap();
+      const after=await toolbarState(mode);
+      assert.equal(after.expanded,expanded);
+      checkBriefToggle(before,after);
+    }
+  }
+  assert.deepEqual(errors,[]);
+});
+
 for(const [,app,,routes] of apps)test(app+' keeps the toolbar target stable through interrupted presses and executes exactly once',async t=>{
   const {p,errors}=await open(t,chromium,app,320,{isMobile:true,viewport:{width:320,height:568}});
   await home(p,app,routes);
@@ -668,11 +726,7 @@ for(const [,app,,routes] of apps)test(app+' keeps the toolbar target stable thro
   });
   const cdp=await p.context().newCDPSession(p);
   const touch=(type,point)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:point?[point]:[]});
-  const state=()=>mode.evaluate(el=>{
-    const {x,y,width,height}=el.getBoundingClientRect();
-    return {box:[x,y,width,height],active:el.matches(':active'),count:window.toggleCount,
-      glyph:getComputedStyle(el.querySelector('.mk-glyph')).transform,expanded:el.getAttribute('aria-expanded')};
-  });
+  const state=()=>toolbarState(mode);
   for(const reducedMotion of ['no-preference','reduce']){
     await p.emulateMedia({reducedMotion});
     for(const action of ['touchCancel','touchEnd','touchEnd']){
@@ -688,7 +742,8 @@ for(const [,app,,routes] of apps)test(app+' keeps the toolbar target stable thro
       const after=await state();
       assert.equal(await mode.getAttribute('data-wf-pressed'),null);
       assert.ok(width>=44&&height>=44);
-      assert.deepEqual(after.box,before.box);
+      if(app==='accounting'&&action==='touchEnd')checkBriefToggle(before,after);
+      else assert.deepEqual(after.box,before.box);
       assert.equal(after.count,before.count+Number(action==='touchEnd'));
       assert.equal(after.expanded!==before.expanded,action==='touchEnd');
     }
@@ -846,7 +901,7 @@ for(const engine of [chromium,webkit])test(engine.name()+' keeps the sign-in act
   for(const file of ['accounts-access.css','chat/brand.css','chat/access.css','modules/business-apps/apps.css']){
     await page.addStyleTag({path:path.join(base,file)});
   }
-  for(const [app,colour] of [['showroom','rgb(66, 123, 148)'],['accounting','rgb(135, 79, 60)']]){
+  for(const [app,colour] of [['showroom','rgb(66, 123, 148)'],['accounting','rgb(24, 28, 61)']]){
     for(const theme of ['light','dark']){
       const bg=await page.evaluate(({app,theme})=>{
         const html=document.documentElement;

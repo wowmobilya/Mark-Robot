@@ -191,3 +191,82 @@ html[data-theme=dark] #wfPrayer{--prayer-blue:#92cadb}
 html[data-theme=dark] .wf-prayer-preview-next bdi{color:color-mix(in srgb,var(--prayer-accent) 40%,var(--text) 60%)}
 html[data-theme=dark] :is(#wfPrayer,.wf-prayer-preview)[data-prayer-urgency=near]{--prayer-accent:#f0bc6b}
 html[data-theme=dark] :is(#wfPrayer,.wf-prayer-preview)[data-prayer-urgency=soon]{--prayer-accent:#ff9f81}
+
+/* Accounting keeps the shared section header and the decision row in view. */
+html[data-mark-app=accounting] #mainContent.main #page-prayer-times.active:has(.wf-prayer-scroll){
+  display:flex!important;flex-direction:column;box-sizing:border-box;
+  block-size:100vh;block-size:100dvh;min-block-size:0;overflow:clip;
+}
+html[data-mark-app=accounting] #mainContent.main #page-prayer-times .sct-sticky-header{flex:none}
+html[data-mark-app=accounting] #mainContent.main #page-prayer-times .wf-ops-body:has(.wf-prayer-scroll){
+  flex:1 1 0;min-block-size:0;grid-template-rows:minmax(0,1fr);padding-block-end:0;
+}
+html[data-mark-app=accounting] #mainContent #page-prayer-times .wf-prayer-settings{
+  --prayer-accent:var(--mk-ink);grid-template-rows:minmax(0,1fr) auto;gap:0;min-block-size:0;
+}
+html[data-mark-app=accounting] #page-prayer-times .wf-prayer-scroll{
+  min-block-size:0;min-inline-size:0;display:flex;flex-direction:column;overflow:auto;
+  overscroll-behavior:contain;gap:.7rem;padding:.2rem .2rem 1rem;scroll-padding-block:.75rem;
+}
+.wf-prayer-scroll>*{flex:none}
+html[data-mark-app=accounting] #mainContent #page-prayer-times .wf-prayer-settings footer{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.55rem;
+  background:var(--card);border:1px solid var(--mk-line);border-radius:16px 16px 0 0;
+  padding:.6rem;padding-block-end:max(.6rem,env(safe-area-inset-bottom));box-shadow:0 -3px 12px #241c200a;
+}
+html[data-mark-app=accounting] #mainContent #page-prayer-times .wf-prayer-settings footer button{
+  margin:0;inline-size:100%;min-block-size:46px;min-inline-size:0;font-size:1rem;font-weight:700;
+}
+html[data-mark-app=accounting] #page-prayer-times footer p{grid-column:1/-1;color:var(--mk-ink);font-weight:650;text-align:center}
+html[data-mark-app=accounting] #mainContent #page-prayer-times .wf-prayer-cancel{background:var(--mk-tint);color:var(--mk-ink);border-color:var(--mk-line)}
+html[data-mark-app=accounting] #mainContent #page-prayer-times :is(.wf-prayer-page-options,.wf-prayer-place,.wf-prayer-setup,.wf-prayer-group label){border-color:var(--mk-line)}
+html[data-mark-app=accounting] #mainContent #page-prayer-times .wf-prayer-cities{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,7rem),1fr));gap:.45rem;
+}
+html[data-mark-app=accounting] #mainContent #page-prayer-times .wf-prayer-cities button{inline-size:100%;font-size:.9rem}
+html[data-mark-app=accounting] #mainContent #page-prayer-times :is(.wf-prayer-cities button[aria-pressed=true],.wf-prayer-group label:has(:checked)){
+  border-color:var(--mk-ink);color:var(--mk-ink);background:var(--mk-tint);
+}
+html[data-mark-app=accounting] #page-prayer-times .wf-prayer-page-actions>*{flex:1}
+html[data-mark-app=accounting] #mainContent #page-prayer-times :is(.wf-prayer-listen-now,.wf-prayer-listen)[data-playing=true]{
+  background:var(--mk-fill);color:white;
+}
+html[data-mark-app=accounting] #mainContent :is(#page-weather-day,#page-prayer-times) .wf-tr-place{
+  --prayer-accent:var(--mk-ink);gap:.7rem;box-sizing:border-box;
+}
+html[data-mark-app=accounting] #mainContent :is(#page-weather-day,#page-prayer-times) .wf-tr-place [data-wow-city-locate]{
+  color:var(--mk-ink);background:var(--mk-tint);border-color:var(--mk-line);white-space:normal;
+}
+html[data-mark-app=accounting] #mainContent :is(#page-weather-day,#page-prayer-times) .wf-tr-place small:not(:empty){
+  background:var(--mk-tint);border-radius:10px;padding:.65rem;color:var(--mk-ink);line-height:1.55;
+}
+.wf-weather-state{
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.7rem;
+  border-radius:16px;border:1px solid var(--border);padding:1rem;background:var(--card);color:var(--text);
+  box-sizing:border-box;inline-size:100%;max-inline-size:48rem;margin-inline:auto;
+}
+.wf-weather-state button{min-block-size:44px;touch-action:manipulation}
+@media (max-width:560px){
+  html[data-mark-app=accounting] #mainContent :is(#page-weather-day,#page-prayer-times) .wf-tr-place{grid-template-columns:repeat(2,minmax(0,1fr))}
+  html[data-mark-app=accounting] #mainContent :is(#page-weather-day,#page-prayer-times) [data-wow-city-locate]{grid-column:1/-1}
+}
+@media (prefers-reduced-motion:no-preference){
+  html[data-mark-app=accounting]:not([data-wf-motion=reduced]) #mainContent :is(#page-weather-day,#page-prayer-times) [data-wow-city-locate][aria-busy=true] svg{
+    animation:wf-location-seeking .8s ease-in-out alternate infinite;
+  }
+}
+@keyframes wf-location-seeking{to{transform:scale(.82);opacity:.58}}
+
+html[data-mark-app=accounting] body #mainContent.main:has(> #page-prayer-times.active .wf-prayer-scroll){padding-block-end:0!important}
+html[data-mark-app=accounting] body:has(#page-prayer-times.active .wf-prayer-scroll) :is(#wowJump,.wow-reading){display:none!important}
+html[data-mark-app=accounting] #mainContent #page-weather-day :is(.wf-tr-place,.wf-weather-detail,.wf-weather-state){
+  inline-size:100%;box-sizing:border-box;max-inline-size:48rem;border-color:var(--mk-line);
+}
+html[data-mark-app=accounting] #mainContent #page-weather-day .wf-weather-detail{
+  display:grid;gap:1rem;padding:clamp(1rem,2vw,1.5rem);
+}
+html[data-mark-app=accounting] #mainContent #page-weather-day .wf-weather-detail h2{
+  font-size:clamp(1.1rem,2.6vw,1.45rem);line-height:1.45;margin:0;
+}
+html[data-mark-app=accounting] #mainContent #page-weather-day .wf-weather-detail :is(dd,.wf-weather-icon){color:var(--mk-ink)}
+html[data-mark-app=accounting] #mainContent #page-weather-day .wf-weather-detail dl div{background:var(--mk-tint)}

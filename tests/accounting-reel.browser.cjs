@@ -36,12 +36,22 @@ async function drawer(page){
   const close=page.locator('#sidebar.open #wfSidebarClose');
   await close.waitFor();
   await settle(page);
+  // During the translated frame Chromium may report 43.999992px for the
+  // 44px close target. Measure the open drawer after its own entrance ends.
+  await close.evaluate(btn=>Promise.all(btn.closest('#sidebar').getAnimations()
+    .filter(a=>a.effect.getTiming().iterations===1)
+    .map(a=>a.finished.catch(()=>{}))));
   assert.ok(await close.evaluate(btn=>{
     const r=btn.getBoundingClientRect();
     const title=document.getElementById('wfSidebarBrand').getBoundingClientRect();
     const search=document.getElementById('wfSidebarSearchToggle').getBoundingClientRect();
+    const company=document.getElementById('wfAccountContext').getBoundingClientRect();
     return r.width>=44&&r.height>=44&&r.bottom<=search.top+1&&
-      Math.abs(r.top+r.height/2-title.top-title.height/2)<12;
+      Math.abs(r.top+r.height/2-title.top-title.height/2)<12&&
+      r.left>=title.left&&r.right<=title.right&&r.top>=title.top&&r.bottom<=title.bottom&&
+      btn.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2))&&
+      company.width>=44&&Math.abs(company.left+company.right-title.left-title.right)<=2&&
+      (company.left>=r.right||company.right<=r.left);
   }),'close control aligns with brand and stays above search');
   const last=page.locator('#sidebar .wf-group-toggle:visible').last();
   if(await last.getAttribute('aria-expanded')!=='true')await last.tap();
@@ -95,6 +105,14 @@ for(const engine of [chromium,webkit])test('Accounting dashboard · offline reel
   await reel.locator('#mkOverview-0').getByText(/250\.00/).first().waitFor();
   assert.equal(await page.locator('html').getAttribute('dir'),'rtl');
   assert.equal(await tabs.count(),3);
+  const positions=page.locator('#mkWork .mk-positions');
+  const openPosition=positions.locator('[data-queue=open]');
+  assert.match(await openPosition.locator('bdi').textContent(),/650\.00/);
+  await positions.locator('[data-queue=credits]').tap();
+  await queue.locator('[data-mk-mode=credits][aria-pressed=true]').waitFor();
+  await openPosition.tap();
+  await queue.locator('[data-mk-mode=open][aria-pressed=true]').waitFor();
+  await page.evaluate(()=>scrollTo({top:0,behavior:'instant'}));
   const categories=page.locator('#mkWork .mk-category');
   await categories.nth(1).tap();await categories.nth(2).tap();await categories.first().tap();
   await settle(page);
@@ -186,6 +204,7 @@ for(const engine of [chromium,webkit])test('Accounting dashboard · offline reel
   });
   await page.waitForFunction(()=>document.querySelectorAll('#mkWork .mk-reel-tab').length===2);
   assert.equal(await reel.locator('#mkOverview-2,.mk-figure-note').count(),0);
+  assert.equal(await positions.count(),0);
   await page.evaluate(()=>{
     const access=window.WFAccountAccess;
     window.WFAccountAccess={...access,can:key=>key==='reports.view'?false:access.can(key)};

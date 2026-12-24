@@ -20,6 +20,8 @@ function setup({permissions,search=false}={}){
   after(child){const parent=this.parentElement;child.remove();parent.children.splice(parent.children.indexOf(this)+1,0,child);child.parentElement=parent;}
   remove(){if(this.parentElement)this.parentElement.children=this.parentElement.children.filter(child=>child!==this);this.parentElement=null;}
   contains(element){return element===this||this.children.some(child=>child.contains(element));}
+  hasAttribute(key){return this.getAttribute(key)!==null;}
+  toggleAttribute(key,force=!this.hasAttribute(key)){if(force)this.setAttribute(key,'');else this.removeAttribute(key);return force;}
   setAttribute(key,value){this.attrs[key]=String(value);}getAttribute(key){if(key.startsWith('data-'))return this.dataset[key.slice(5).replace(/-([a-z])/g,(_,letter)=>letter.toUpperCase())]??this.attrs[key]??null;return this.attrs[key]??null;}removeAttribute(key){delete this.attrs[key];}
   matches(selector){return selector.split(',').some(part=>{const value=part.trim();if(value.startsWith('#'))return this.id===value.slice(1);if(value.startsWith('.'))return value.slice(1).split('.').every(name=>this.classes.has(name));if(value.startsWith('[')){const match=value.match(/^\[([^=\]]+)(?:="([^"]+)")?\]$/);return !!match&&(match[2]===undefined?this.getAttribute(match[1])!==null:this.getAttribute(match[1])===match[2]);}return this.tagName===value.toUpperCase();});}
   closest(selector){for(let current=this;current;current=current.parentElement)if(current.matches(selector))return current;return null;}

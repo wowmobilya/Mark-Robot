@@ -110,10 +110,19 @@
   function sourceLabel(input){return input.getAttribute('aria-label')||[...input.labels||[]].map(label=>label.textContent.trim()).filter(Boolean).join(' ')||t('choose');}
   function sync(binding){
     const {input,trigger,chip,value}=binding;
-    trigger.hidden=input.hidden||input.style.display==='none';trigger.disabled=input.disabled;
-    const color=normalizeHex(input.value)||'#000000';chip.style.background=color;value.textContent=color.toUpperCase();
-    trigger.setAttribute('aria-label',sourceLabel(input)+' · '+color.toUpperCase());trigger.title=t('choose');
-    if(input.getAttribute('aria-describedby'))trigger.setAttribute('aria-describedby',input.getAttribute('aria-describedby'));
+    const hidden=input.hidden||input.style.display==='none';
+    if(trigger.hidden!==hidden)trigger.hidden=hidden;
+    if(trigger.disabled!==input.disabled)trigger.disabled=input.disabled;
+    const color=normalizeHex(input.value)||'#000000',code=color.toUpperCase();
+    if(binding.color!==color){chip.style.background=color;binding.color=color;}
+    if(value.textContent!==code)value.textContent=code;
+    const label=sourceLabel(input)+' · '+code,description=input.getAttribute('aria-describedby');
+    if(trigger.getAttribute('aria-label')!==label)trigger.setAttribute('aria-label',label);
+    if(trigger.title!==t('choose'))trigger.title=t('choose');
+    if(trigger.getAttribute('aria-describedby')!==description){
+      if(description==null)trigger.removeAttribute('aria-describedby');
+      else trigger.setAttribute('aria-describedby',description);
+    }
   }
   function syncAll(){for(const binding of bindings.values())sync(binding);}
   function paintPreview(target,color){target.style.background=color;target.style.color=contrastText(color);}
@@ -259,7 +268,11 @@
   new MutationObserver(translate).observe(doc.documentElement,{attributes:true,attributeFilter:['lang']});
   new MutationObserver(records=>{
     for(const record of records){
-      if(record.type==='attributes'){syncAll();continue;}
+      if(record.type==='attributes'){
+        // Opening a menu is unrelated to the color fields in other forms.
+        for(const [input,binding] of bindings)if(record.target.contains(input))sync(binding);
+        continue;
+      }
       for(const child of record.addedNodes)if(child.nodeType===1&&!dialog.contains(child))enhance(child);
     }
     for(const [input,binding]of bindings)if(!input.isConnected){binding.observer.disconnect();binding.trigger.remove();bindings.delete(input);if(session?.input===input)finish(false);}

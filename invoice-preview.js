@@ -579,7 +579,13 @@
         const language=document.getElementById('pdfLangSel')?.value||'en';
         return {key:html,context:JSON.stringify([previewScope,invoiceKey(),language]),html,invNo:inv.invNo||'invoice',language};
       },
-      async build(snapshot){layoutError=false;status.hidden=false;status.textContent=lang().preparing;return window.wfBuildPageSet(snapshot.html,snapshot.invNo,snapshot.language);},
+      async build(snapshot){
+        layoutError=false;status.hidden=false;status.textContent=lang().preparing;
+        const accounting=window.WFBusinessApp==='accounting';
+        if(accounting)modal.setAttribute('data-wf-preparing','');
+        try{return await window.wfBuildPageSet(snapshot.html,snapshot.invNo,snapshot.language);}
+        finally{if(accounting)modal.removeAttribute('data-wf-preparing');}
+      },
       apply(result){
         if(!document.getElementById('wf-pdf-layout-css')&&typeof WF_PDF_BASE_CSS==='string'){
           const style=document.createElement('style');style.id='wf-pdf-layout-css';style.textContent=WF_PDF_BASE_CSS.slice(WF_PDF_BASE_CSS.indexOf('  .wf-pdf-page'));document.head.append(style);
@@ -600,6 +606,7 @@
       const current=open();
       if(current&&!wasOpen)startPreview();
       if(!current&&wasOpen){
+        if(window.WFBusinessApp==='accounting')modal.removeAttribute('data-wf-preparing');
         window.clearTimeout(prepareTimer);paperResize?.disconnect();observedPaper=null;observedInvoice=null;previewScope=null;
         if(readingFrame)window.cancelAnimationFrame(readingFrame);
         readingFrame=0;readingAnchor=null;pages=[];resetTools();

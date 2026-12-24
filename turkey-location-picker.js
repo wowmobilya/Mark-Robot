@@ -10,6 +10,7 @@
     center:['مركز الولاية','Province center','İl merkezi','Centre de la province','Центр провинции'],
     detect:['استخدام موقعي','Use my location','Konumumu kullan','Utiliser ma position','Моё местоположение'],
     busy:['جارٍ تحديد الموقع…','Finding your location…','Konum belirleniyor…','Localisation en cours…','Определяем местоположение…'],
+    denied:['إذن الموقع مرفوض. اختر الولاية والمدينة يدويًا.','Location permission denied. Choose the province and city manually.','Konum izni reddedildi. İl ve şehri elle seçin.','Accès à la position refusé. Sélectionnez la province et la ville.','Доступ к геолокации запрещён. Выберите провинцию и город вручную.'],
     failed:['تعذّر تحديد الموقع. اختر الولاية والمدينة يدويًا.','Location unavailable. Choose a province and city manually.','Konum bulunamadı. İl ve şehri elle seçin.','Localisation indisponible. Sélectionnez la province et la ville.','Местоположение недоступно. Выберите провинцию и город вручную.']
   };
   const compare=new Intl.Collator('tr',{sensitivity:'base'}).compare;
@@ -65,10 +66,13 @@
         }
       }
       action.textContent=t(button.disabled?'busy':'detect');
-      if(status.textContent)status.textContent=t('failed');
+      if(status.textContent)status.textContent=t(status.dataset.reason||'failed');
+    }
+    function idle(){
+      button.disabled=false;button.removeAttribute('aria-busy');delete button.dataset.locationAction;action.textContent=t('detect');
     }
     function set(value){
-      generation++;button.disabled=false;delete button.dataset.locationAction;status.textContent='';
+      generation++;idle();status.textContent='';
       const place=resolve(value);
       province.value=place?.province||'';
       district.replaceChildren(new Option('',''));
@@ -92,7 +96,7 @@
           if(permission?.state!=='granted'||current!==generation||!active()||document.hidden)return;
         }catch{return;}
       }
-      button.disabled=true;button.dataset.locationAction='capture';action.textContent=t('busy');status.textContent='';
+      button.disabled=true;button.setAttribute('aria-busy','true');button.dataset.locationAction='capture';action.textContent=t('busy');status.textContent='';
       try{
         const detected=await api.locate();
         if(current!==generation||!active())return;
@@ -107,14 +111,20 @@
         if(foreign&&error?.code==='OUTSIDE_TR'&&Number.isFinite(error.latitude)&&Number.isFinite(error.longitude)){
           set(null);foreign(error);return;
         }
-        if(!auto)status.textContent=t('failed');
+        if(!auto){
+          let denied=error?.code===1;
+          try{denied=denied||(await navigator.permissions?.query({name:'geolocation'}))?.state==='denied';}catch{}
+          if(current!==generation||!active())return;
+          status.dataset.reason=denied?'denied':'failed';
+          status.textContent=t(status.dataset.reason);
+        }
       }finally{
-        if(current===generation){button.disabled=false;delete button.dataset.locationAction;action.textContent=t('detect');}
+        if(current===generation)idle();
       }
     }
     button.onclick=event=>{if(event.isTrusted)locate(false);};
     function cancel(){
-      generation++;button.disabled=false;delete button.dataset.locationAction;action.textContent=t('detect');
+      generation++;idle();
       for(const menu of menus.values())menu?.dispose();
       menus.clear();
     }

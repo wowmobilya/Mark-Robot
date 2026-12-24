@@ -108,7 +108,14 @@
   const state=typeof S==='object'?S:{};
   active.bar.querySelectorAll('.co-stat-pill').forEach(pill=>{const value=pill.getAttribute('onclick')?.match(/'([^']+)'/)?.[1];const selected=value===(state[active.key]||'all');if(pill.classList.contains('active')!==selected)pill.classList.toggle('active',selected);if(pill.getAttribute('aria-pressed')!==String(selected))pill.setAttribute('aria-pressed',String(selected));});
  }
- function schedule(){if(!queued){queued=true;requestAnimationFrame(sync);}}
+ // In the accounting shell sync only updates existing destinations and
+ // accessibility state. Batch it with route mutations before the first layout.
+ function schedule(){
+  if(queued)return;
+  queued=true;
+  if(window.WFBusinessApp==='accounting'&&window.WFWorkspaceUI&&typeof queueMicrotask==='function')queueMicrotask(sync);
+  else requestAnimationFrame(sync);
+ }
  for(const item of entries){
   item.bar.addEventListener('keydown',event=>{
     if(event.altKey||event.ctrlKey||event.metaKey||event.shiftKey)return;
@@ -150,6 +157,12 @@
       const width=entry.contentRect.width,visible=dock.querySelectorAll('button:not([hidden])');
       if(dockLayout){cancelAnimationFrame(dockLayout);dockLayout=0;}
       if(!width||!visible.length)return;
+      if(app==='accounting'){
+        dockWidth=width;
+        const labelSize=parseFloat(getComputedStyle(visible[0].lastElementChild).fontSize);
+        dockSlot=Math.max(44,labelSize*3.5);
+        dockLayout=requestAnimationFrame(()=>{dockLayout=0;alignDock()});return;
+      }
       const size=parseFloat(getComputedStyle(visible[0]).fontSize);
       // Retain a touch target and a gap even when WebKit reports the unscaled font size.
       const minSlot=Math.max(50,size*4.3);
@@ -171,22 +184,29 @@
     'global-search':['بحث','Search','Ara','Chercher','Поиск'],
     'select-invoice-type':['فاتورة','Invoice','Fatura','Facture','Счёт'],
     'add-product':['منتج','Product','Ürün','Produit','Товар'],
+    issue:['إنشاء فاتورة','New invoice','Yeni fatura','Nouvelle facture','Новый счёт'],
     addInvoice:['بروفورما جديدة','New proforma','Yeni proforma','Nouvelle pro forma','Новая проформа'],
     addProduct:['إضافة منتج','Add product','Ürün ekle','Ajouter un produit','Добавить товар']
   };
   const can=route=>window.WFBusinessRoutes?.directory(route)&&window.WFAccountAccess?.canRoute(route)===true;
-  const available=()=>dashboard.classList.contains('active')&&root.dataset.wfAccountState==='ready'&&
-    !window.WFAccountAccess?.isRevalidating?.()&&can('dashboard');
+  const reading=app==='accounting'?['invoices','companies','products','reports'].map(id=>document.getElementById('page-'+id)).filter(Boolean):[];
+  const activeRoute=()=>dashboard.classList.contains('active')?'dashboard':reading.find(page=>page.classList.contains('active'))?.id.slice(5);
+  const covered=(inside=false)=>app==='accounting'&&(
+    root.matches('.wf-mobile-menu-open,.wf-touch-keyboard-open,[data-wf-dock-keyboard],.wf-booting')||
+    !!document.querySelector('dialog[open]'+(inside?':not(#wowQuickCreate)':'')+',.modal-ov.open,.deliver-modal-ov.open,.delete-modal-ov.open,.wf-restore-ov.open,#sidebar.open,#wfHomeDock[open],#wfUnifiedShareOverlay.open:not([hidden]):not([aria-hidden=true]),#wfAppUpdate:not([hidden]):not([aria-hidden=true])'));
+  const available=()=>!!activeRoute()&&root.dataset.wfAccountState==='ready'&&
+    !window.WFAccountAccess?.isRevalidating?.()&&can('dashboard')&&(activeRoute()==='dashboard'||can(activeRoute()));
   function dockFor(sales){
     const add=sales?'select-invoice-type':'add-product';
-    const routes=sales?['companies','products',add,'cart','global-search']:['cashboxes','reports',add,'invoices','global-search'];
+    const routes=sales?['companies','products',add,'cart','global-search']:
+      app==='accounting'?['cashboxes','reports','companies',add,'invoices','global-search']:['cashboxes','reports',add,'invoices','global-search'];
     const sections=sales?[
       ['saleActions',['select-client-type','select-invoice-type','quick-barcode','cart']],
       ['dailyTools',['calculator','daily-tasks']]
     ]:[
-      ['moneyActions',['purchase','operating','custody','boxes']],
+      ['moneyActions',app==='accounting'?['ledger','purchase','operating','custody','boxes']:['purchase','operating','custody','boxes']],
       ['staffActions',['piece','advance','payroll']],
-      ['dailyTools',['add-product','calculator','finance']]
+      ['dailyTools',app==='accounting'?['add-product','calculator','select-invoice-type','select-client-type']:['add-product','calculator','finance']]
     ];
     const tools=sections.flatMap(([,keys])=>keys);
     return {add,routes,tools,sections};
@@ -198,8 +218,12 @@
     piece:['payroll','attendance'],advance:['payroll','attendance']
   };
   // The account guard checks a page route, while several commands share that page.
-  const toolRoute=key=>tasks[key]?.[0]||(key==='boxes'?'finance':key==='calculator'?'exchange':key);
+  const toolRoute=key=>tasks[key]?.[0]||((key==='boxes'||key==='ledger')?'finance':key==='calculator'?'exchange':key);
   Object.assign(copy,{
+    dashboard:['الرئيسية','Home','Ana sayfa','Accueil','Главная'],
+    more:['المزيد','More','Diğer','Plus','Ещё'],
+    first:['الأولى','First','İlk','Début','В начало'],
+    ledger:['سجل الحركات','Ledger','Hesap hareketleri','Journal','Журнал'],
     quick:['إضافة سريعة','Quick actions','Hızlı işlemler','Actions rapides','Быстрые действия'],
     create:['إضافة','Add','Ekle','Ajouter','Создать'],
     close:['إغلاق','Close','Kapat','Fermer','Закрыть'],
@@ -223,7 +247,7 @@
     payroll:['كشف الرواتب','Payroll','Bordro','Paie','Зарплата']
   });
   const label=key=>copy[key][['ar','en','tr','fr','ru'].indexOf(root.lang)]||copy[key][1];
-  const names={'select-invoice-type':'addInvoice','add-product':'addProduct'};
+  const names={'select-invoice-type':app==='accounting'?'issue':'addInvoice','add-product':'addProduct'};
   const paths={
     custody:'M3 7h18v13H3zM8 7V4h8v3M3 12h18m-11 0v2h4v-2',
     boxes:'M3 6l9-4 9 4v2H3zM6 11v7m6-7v7m6-7v7M3 21h18',
@@ -239,6 +263,9 @@
     'daily-tasks':'M5 4h14v17H5zM9 2v4m6-4v4m-6 7 2 2 5-5',
     up:'M5 11l7-7 7 7m-7-7v16',down:'M5 13l7 7 7-7m-7 7V4',close:'M6 6l12 12M18 6 6 18',
     payroll:'M4 6h16v13H4zM8 10h8m-8 5h4M8 3v5m8-5v5',
+    more:'M5 12h.1m6.9 0h.1m6.9 0h.1M3 12a9 9 0 1 1 18 0 9 9 0 1 1-18 0',
+    first:'M3 12a9 9 0 1 0 3-6.7L3 8m0-5v5h5M12 7v5l3 2',
+    ledger:'M5 3h15v18H5zM9 3v18m3-13h5m-5 4h5m-5 4h3',
     finance:'M3 5h18v15H3zM3 10h18M8 10v10M12 15h5'
   };
   function icon(key){
@@ -246,22 +273,84 @@
   }
   const allowedTool=key=>{
     const owner=toolRoute(key),registry=window.WFModules;
+    // These editors are authorized subroutes, not sidebar directory entries.
+    if(app==='accounting'&&(key==='select-invoice-type'||key==='select-client-type')){
+      const customer=key==='select-client-type';
+      return (!customer||activeRoute()==='companies')&&can(customer?'companies':'invoices')&&window.WFAccountAccess?.canRoute(key)===true;
+    }
     if(!can(owner))return false;
+    if(key==='payroll'&&app==='accounting'&&!registry?.can('payroll.view'))return false;
     if(key==='calculator')return typeof window.openCurrCalc==='function';
-    if(key==='boxes')return registry?.can('finance.view')===true;
+    if(key==='boxes'||key==='ledger')return registry?.can('finance.view')===true;
     return !tasks[key]||registry?.can(owner+'.view')===true&&registry.can(owner+'.edit')===true;
   };
   const sheet=document.createElement('dialog'),head=document.createElement('header'),heading=document.createElement('h2');
   const exit=document.createElement('button'),grid=document.createElement('div');
   sheet.id='wowQuickCreate';
+  if(app==='accounting')sheet.setAttribute('data-wf-own-press','');
   heading.id='wowQuickTitle';
   sheet.setAttribute('aria-labelledby',heading.id);
   exit.type='button';exit.innerHTML=icon('close');
   head.append(heading,exit);sheet.append(head,grid);
   document.body.append(sheet);
-  const dismiss=()=>{if(sheet.open)sheet.close();};
+  // On supporting WebViews keep the action menu in the native top layer
+  // without toggling document-wide modal inertness and dialog[open] rules.
+  // Older engines retain the modal and its native interaction handling.
+  const floating=app==='accounting'&&typeof sheet.showPopover==='function'&&
+    typeof sheet.hidePopover==='function'&&CSS.supports('selector(:popover-open)')&&CSS.supports('overlay:auto');
+  const isFanOpen=()=>floating?sheet.hasAttribute('data-quick-open'):sheet.open;
+  let releaseShield;
+  function finishPopover(){
+    if(!isFanOpen())return;
+    releaseShield?.();releaseShield=null;
+    sheet.removeAttribute('data-quick-open');
+    dock.removeAttribute('data-fan-covered');
+    sheet.dispatchEvent(new Event('close'));
+  }
+  function dismiss(){
+    if(!isFanOpen())return;
+    if(!floating){sheet.close();return}
+    if(sheet.matches(':popover-open'))sheet.hidePopover();
+    finishPopover();
+  }
+  if(floating){
+    sheet.popover='manual';
+    sheet.setAttribute('role','dialog');sheet.setAttribute('aria-modal','true');
+    sheet.addEventListener('cancel',e=>{e.preventDefault();dismiss()});
+    sheet.addEventListener('toggle',()=>{if(!sheet.matches(':popover-open'))finishPopover()});
+    const outside=e=>isFanOpen()&&!sheet.contains(e.target);
+    const stop=e=>{
+      if(!outside(e))return;
+      e.preventDefault();e.stopImmediatePropagation();
+      if(e.type==='click')dismiss();
+    };
+    sheet.addEventListener('beforetoggle',event=>{
+      if(event.newState!=='open')return;
+      const types=['pointerdown','mousedown','click','wheel','touchmove'];
+      for(const type of types)document.addEventListener(type,stop,{capture:true,passive:false});
+      releaseShield=()=>{for(const type of types)document.removeEventListener(type,stop,true)};
+    });
+    document.addEventListener('focusin',event=>{
+      if(!outside(event))return;
+      if(event.target.closest('dialog[open],.modal-ov.open')){restore=null;dismiss();return}
+      exit.focus({preventScroll:true});
+    },true);
+    document.addEventListener('keydown',event=>{
+      if(!isFanOpen())return;
+      if(event.key==='Tab'){
+        const items=[...sheet.querySelectorAll('button:not([hidden]):not(:disabled)')];
+        const index=items.indexOf(document.activeElement);
+        event.preventDefault();
+        items[(index+(event.shiftKey?-1:1)+items.length)%items.length]?.focus({preventScroll:true});
+      }else if(event.key==='Escape'){event.preventDefault();dismiss()}
+      // Allow native button activation, suppress shortcuts for the page behind.
+      event.stopImmediatePropagation();
+    },true);
+    window.addEventListener('pagehide',dismiss);
+  }
   exit.addEventListener('click',dismiss);
   sheet.addEventListener('click',e=>{
+    if(app==='accounting'&&isFanOpen()&&!e.target.closest('button')){dismiss();return;}
     if(e.target===sheet){
       const r=sheet.getBoundingClientRect();
       if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dismiss();
@@ -269,43 +358,152 @@
   });
   grid.addEventListener('click',event=>{
     const target=event.target.closest('button[data-quick-action]');
-    if(!sheet.open||!target)return;
+    if(!isFanOpen()||!target)return;
     const key=target.dataset.quickAction;
     // Re-check at activation too. A role or session may change while reading.
-    const ok=available()&&tools.includes(key)&&target.dataset.quickRoute===toolRoute(key)&&allowedTool(key);
+    const ok=available()&&!covered(true)&&tools.includes(key)&&target.dataset.quickRoute===toolRoute(key)&&allowedTool(key);
+    restore=null;
     dismiss();
     if(!ok)return;
     if(key==='calculator')return window.openCurrCalc('usd-try');
     const job=tasks[key];
-    if(key==='boxes')return window.WFModules.open('finance',{tab:'boxes'});
+    if(key==='boxes'||key==='ledger')return window.WFModules.open('finance',{tab:key});
     if(job)return window.WFModules.open(job[0],{tab:job[1],action:key});
     window.showPage(key);
   });
-  function openTools(){
-    if(sheet.open)return;
-    const choices=tools.filter(allowedTool);
-    if(!choices.length){sync();return;}
+  let restore=null;
+  sheet.addEventListener('close',()=>{
+    if(isFanOpen())return;
+    const saved=restore;restore=null;
+    dock.querySelector('.wow-create')?.setAttribute('aria-expanded','false');
+    if(!saved)return;
+    requestAnimationFrame(()=>{
+      if((document.activeElement!==document.body&&!sheet.contains(document.activeElement))||isFanOpen()||covered()||!available()||activeRoute()!==saved.route||
+         root.dataset.wfAccountState!=='ready'||!saved.button?.isConnected||saved.button.hidden)return;
+      saved.button.focus({preventScroll:true});
+    });
+  });
+  let fanKey='',firstPage=null,fanPage=0;
+  function prepareTools(choices,font){
+    const compact=app==='accounting';
+    if(compact){
+      // Reuse the controls only, never cache an authorization decision.
+      const key=[activeRoute(),root.lang,root.dir,innerWidth,innerHeight,font,...choices].join('|');
+      if(key===fanKey&&firstPage){
+        if(fanPage!==0)firstPage();
+        return;
+      }
+      fanKey=key;
+    }
     heading.textContent=label('quick');exit.setAttribute('aria-label',label('close'));
     const content=document.createDocumentFragment();
-    for(const [group,keys] of sections){
+    // Render only actions from the current authenticated route.
+    const priority=({companies:['select-client-type','select-invoice-type'],products:['add-product','select-invoice-type'],
+      reports:['ledger','boxes'],invoices:['select-invoice-type','ledger']})[activeRoute()]||['select-invoice-type','add-product','operating'];
+    const ordered=[...new Set([...priority,...choices])];
+    for(const [group,keys] of compact?[['quick',ordered]]:sections){
       const visible=keys.filter(key=>choices.includes(key));
       if(!visible.length)continue;
       const title=document.createElement('h3');
       title.textContent=label(group);
-      content.append(title);
+      if(!compact)content.append(title);
       for(const key of visible){
         const button=document.createElement('button'),symbol=document.createElement('span');
         button.type='button';button.dataset.quickAction=key;button.dataset.quickRoute=toolRoute(key);
         symbol.innerHTML=icon(key);symbol.setAttribute('aria-hidden','true');
         button.append(symbol,document.createTextNode(label(names[key]||key)));
-        if(visible.length%2&&key===visible.at(-1))button.dataset.quickWide='';
+        if(!compact&&visible.length%2&&key===visible.at(-1))button.dataset.quickWide='';
         content.append(button);
       }
     }
-    grid.replaceChildren(content);
-    sheet.scrollTop=0;
-    sheet.showModal();
-    window.WFNavigationMotion?.reveal(sheet);
+    if(compact){
+      // A single arc at a time. Extra commands never occupy hidden hit areas.
+      const rowWidth=Math.min(618,innerWidth-16);
+      const perPage=Math.max(3,Math.min(5,Math.floor(rowWidth/Math.max(60,font*3.72))));
+      const actions=[...content.children],step=actions.length>perPage?perPage-1:perPage;
+      const max=Math.ceil(actions.length/step);
+      const more=document.createElement('button'),symbol=document.createElement('span'),caption=document.createElement('span');
+      more.type='button';more.className='wow-arc-next';symbol.setAttribute('aria-hidden','true');
+      more.append(symbol,caption);
+      for(const button of actions){
+        const text=document.createElement('span');
+        const title=button.lastChild.textContent;
+        button.setAttribute('aria-label',title);
+        const brief={issue:'فاتورة',addProduct:'منتج',operating:'مصروف',ledger:'السجل',purchase:'مشتريات',piece:'إنتاج',advance:'سلفة',payroll:'الرواتب',calculator:'الصرف'};
+        text.textContent=root.lang==='ar'&&rowWidth<480?brief[names[button.dataset.quickAction]||button.dataset.quickAction]||title:title;
+        button.lastChild.replaceWith(text);
+      }
+      function fan(page){
+        fanPage=page;
+        const row=document.createElement('div');
+        const buttons=actions.slice(page*step,(page+1)*step);
+        if(max>1){
+          const last=page===max-1;
+          symbol.innerHTML=icon(last?'first':'more');
+          caption.style.visibility=last?'visible':'hidden';
+          caption.textContent=label(last?'first':'more');
+          more.setAttribute('aria-label',caption.textContent+' · '+(page+1)+' / '+max);
+          more.onclick=()=>{fan((page+1)%max);more.focus({preventScroll:true})};
+          buttons.push(more);
+        }
+        const count=buttons.length;
+        const arc=count<3?0:Math.min(innerHeight*0.24,Math.round((count-1)*(rowWidth<450?19:27)));
+        row.className='wow-arc';
+        row.style.setProperty('--arc-height',arc+'px');
+        buttons.forEach((button,slot)=>{
+          const offset=count>1?2*slot/(count-1)-1:0;
+          button.style.setProperty('--arc-offset',Math.round(arc*offset*offset)+'px');
+          button.style.setProperty('--arc-step',Math.round(-offset*36)+'px');
+          row.append(button);
+        });
+        grid.replaceChildren(row);
+      }
+      firstPage=()=>fan(0);
+      firstPage();
+    }else grid.replaceChildren(content);
+  }
+  let preparing=false;
+  function warmFan(){
+    if(app!=='accounting'||preparing||isFanOpen()||dock.hidden||typeof requestIdleCallback!=='function')return;
+    preparing=true;
+    requestIdleCallback(()=>{
+      preparing=false;
+      if(isFanOpen()||dock.hidden||!available()||covered()||dock.dataset.forPage!==activeRoute())return;
+      const choices=tools.filter(allowedTool);
+      if(choices.length)prepareTools(choices,parseFloat(getComputedStyle(root).fontSize));
+    });
+  }
+  function openTools(){
+    if(isFanOpen()||covered())return;
+    const compact=app==='accounting';
+    const choices=tools.filter(allowedTool);
+    if(!choices.length){sync();return;}
+    if(compact){
+      const button=dock.querySelector('.wow-create');
+      restore={button,route:activeRoute()};
+      const anchor=button.getBoundingClientRect();
+      prepareTools(choices,parseFloat(getComputedStyle(root).fontSize));
+      sheet.style.setProperty('--quick-from-x',Math.round(anchor.left+anchor.width/2-innerWidth/2)+'px');
+      sheet.style.setProperty('--quick-from-y',Math.round((anchor.top-innerHeight/2)*.42)+'px');
+      sheet.style.setProperty('--quick-return-y',Math.max(0,Math.round(anchor.top+anchor.height/2-innerHeight+Math.min(68,Math.max(12,innerHeight*.065))+27))+'px');
+      button.setAttribute('aria-expanded','true');
+    }else{
+      prepareTools(choices,0);
+      sheet.scrollTop=0;
+    }
+    if(floating){
+      sheet.showPopover();
+      sheet.setAttribute('data-quick-open','');
+      dock.setAttribute('data-fan-covered','');
+      exit.focus({preventScroll:true});
+    }else sheet.showModal();
+    if(!compact)window.WFNavigationMotion?.reveal(sheet);
+  }
+  if(app==='accounting'){
+    window.addEventListener('resize',dismiss,{passive:true});
+    document.addEventListener('keydown',event=>{
+      if(isFanOpen()&&event.key==='Escape'){event.preventDefault();dismiss();}
+    });
   }
   const makeButton=route=>{
     const button=document.createElement('button'),symbol=document.createElement('span');
@@ -313,17 +511,19 @@
     button.dataset.wowRoute=route;
     symbol.setAttribute('aria-hidden','true');
     if(route===add){
+      if(app==='accounting')button.setAttribute('data-wf-own-press','');
       button.className='wow-create';button.setAttribute('aria-haspopup','dialog');button.setAttribute('aria-controls',sheet.id);
       symbol.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg>';
     }else symbol.innerHTML=window.WFMarkSectionIcons?.svg(route)||'';
     if(route==='cart')symbol.append(document.createElement('bdi'));
     button.append(symbol,document.createElement('span'));
     button.addEventListener('click',()=>{
+      if(covered()||button.hidden||dock.hidden||app==='accounting'&&dock.dataset.forPage!==activeRoute())return;
       // Use the same bounded, account-scoped retry as the home shortcuts.
       // Never queue the create sheet, an editor or a hidden destination.
       if(app==='accounting'&&route!==add&&window.WFAccountAccess?.isRevalidating?.()&&
          dashboard.classList.contains('active')&&!dock.hidden&&!button.hidden&&
-         !sheet.open&&button.getClientRects().length){
+         !isFanOpen()&&button.getClientRects().length){
         window.WFBusinessHome?.deferRoute?.(route,true);
         return;
       }
@@ -331,6 +531,9 @@
       if(!available()||!button.getClientRects().length)return;
       if(route===add){openTools();return;}
       if(!can(route))return;
+      if(app==='accounting'&&route===activeRoute()){
+        window.scrollTo({top:0,behavior:'instant'});return;
+      }
       window.showPage(route);
       if(route==='global-search')document.querySelector('#page-global-search.active #wfGlobalSearchInput')?.focus({preventScroll:true});
     });
@@ -338,13 +541,47 @@
   };
   let buttons=routes.map(makeButton);
   dock.append(...buttons);
+  const home=app==='accounting'?makeButton('dashboard'):null;
+  if(home){
+    home.hidden=true;
+    home.firstElementChild.innerHTML=icon('dashboard')||'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 10 12 3l9 7v11h-6v-7H9v7H3Z"/></svg>';
+    dock.append(home);
+  }
   const jump=document.createElement('button'),arrow=document.createElement('span'),caption=document.createElement('span');
   jump.id='wowJump';jump.type='button';jump.hidden=true;
   jump.append(arrow,caption);dock.append(jump);
+  // Allocate equal tracks on either side of Add, even for a partially
+  // authorized account. Very narrow or enlarged layouts get two rows.
+  let dockWidth=0,dockSlot=44;
+  function alignDock(){
+    if(!home||dock.hidden)return;
+    const shown=[...buttons,home,jump].filter(b=>!b.hidden);
+    const center=shown.find(b=>b.classList.contains('wow-create'));
+    const sides=shown.filter(b=>b!==center);
+    const compact=sides.length>4&&dockWidth>0&&dockWidth<(7*dockSlot+6);
+    const tracks=compact?5:Math.max(3,2*Math.ceil(sides.length/2)+1);
+    const middle=(tracks+1)/2;
+    const assign=(button,column,row)=>{
+      const area=row+' / '+column;
+      if(button.dataset.dockArea!==area){
+        button.dataset.dockArea=area;
+        button.style.gridArea=area;
+      }
+    };
+    const cols='repeat('+tracks+',minmax(0,1fr))';
+    if(dock.style.getPropertyValue('--dock-columns')!==cols)dock.style.setProperty('--dock-columns',cols);
+    dock.toggleAttribute('data-wrapped-dock',compact);
+    if(center)assign(center,middle,1);
+    sides.forEach((button,i)=>{
+      if(compact&&i>=4){assign(button,i===4?2:4,2);return}
+      const pos=i+1;
+      assign(button,pos>=middle&&center?pos+1:pos,1);
+    });
+  }
   let extent=0,frame=0,intent=null,settle;
   function drawProgress(){
     frame=0;
-    if(!extent||dock.hidden)return;
+    if(!extent||dock.hidden||jump.hidden||isFanOpen())return;
     const ratio=Math.min(1,Math.max(0,window.scrollY/extent));
     if(intent==='up'&&ratio<.005||intent==='down'&&ratio>.995)intent=null;
     const next=(intent?intent==='down':ratio>.45)?'up':'down';
@@ -354,18 +591,28 @@
     }
     jump.style.setProperty('--wow-progress',ratio.toFixed(3));
   }
-  const scroll=()=>{if(!dock.hidden&&!frame)frame=requestAnimationFrame(drawProgress);};
+  const scroll=()=>{if(!dock.hidden&&!jump.hidden&&!frame)frame=requestAnimationFrame(drawProgress);};
   function measure(){
-    if(dock.hidden)return;
+    // The jump action belongs to the dashboard only. Reading scrollHeight
+    // from a just-mounted ledger would force style and layout for that entire list.
+    if(isFanOpen()||dock.hidden||!dashboard.classList.contains('active'))return;
     extent=Math.max(0,document.scrollingElement.scrollHeight-window.innerHeight);
-    jump.hidden=extent<90;
+    if(jump.hidden!==(extent<90)){jump.hidden=extent<90;alignDock()}
     scroll();
   }
   jump.addEventListener('click',()=>{
-    if(!available()||!jump.getClientRects().length)return;
-    const reduced=root.dataset.wfMotion==='reduced'||matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if(!available()||!dashboard.classList.contains('active')||covered()||jump.hidden||!jump.getClientRects().length)return;
+    const reduced=root.dataset.wfMotion==='reduced'||root.hasAttribute('data-wf-calm')||matchMedia('(prefers-reduced-motion: reduce)').matches;
     intent=jump.dataset.direction;
-    window.scrollTo({top:intent==='up'?0:extent,behavior:reduced?'instant':'smooth'});
+    // Returning to the dashboard may move the main margin without changing
+    // the observed dashboard box. Clamp to the live document end on the
+    // deliberate jump only, never on every scroll event.
+    if(intent==='down'&&app==='accounting')extent=Math.max(0,document.scrollingElement.scrollHeight-window.innerHeight);
+    const top=intent==='up'?0:extent;
+    // A long fling across high-DPI WebView tiles can arrive ahead of raster.
+    // Jump directly to the destination. Keep short, native swipes untouched.
+    const distant=app==='accounting'&&Math.abs(top-window.scrollY)>window.innerHeight;
+    window.scrollTo({top,behavior:reduced||distant?'instant':'smooth'});
     clearTimeout(settle);
     settle=setTimeout(()=>{intent=null;scroll();},850);
     scroll();
@@ -373,28 +620,50 @@
   window.addEventListener('scroll',scroll,{passive:true});
   window.addEventListener('resize',measure,{passive:true});
   if(typeof ResizeObserver==='function'){
-    const resize=new ResizeObserver(measure);resize.observe(dashboard);resize.observe(dock);
+    let pendingMeasure=0;
+    const resize=new ResizeObserver(()=>{
+      if(!pendingMeasure)pendingMeasure=requestAnimationFrame(()=>{pendingMeasure=0;measure()});
+    });resize.observe(dashboard);resize.observe(dock);
   }
   document.body.append(dock);
   function sync(){
     const workspace=app||root.dataset.markWorkspace;
-    if(app==='accounting'&&!dashboard.classList.contains('active')){
-      if(sheet.open)dismiss();
+    const routeNow=activeRoute();
+    if(app==='accounting'&&dock.dataset.forPage!==routeNow){
+      if(isFanOpen()){restore=null;dismiss()}
+      dock.dataset.forPage=routeNow||'';
+      root.toggleAttribute('data-wow-reading-dock',!!routeNow&&routeNow!=='dashboard');
+      if(routeNow!=='dashboard'){if(!jump.hidden)jump.hidden=true;intent=null}
+      else if(extent>=90&&jump.hidden)jump.hidden=false;
+    }
+    if(app==='accounting'&&!routeNow){
+      if(isFanOpen())dismiss();
       root.removeAttribute('data-wow-home-dock');
       if(!dock.hidden)dock.hidden=true;
       return;
     }
     if(workspace&&profile!==workspace){
-      if(sheet.open)dismiss();
+      if(isFanOpen())dismiss();
       profile=workspace;
       ({add,routes,tools,sections}=dockFor(profile==='showroom'));
       buttons=routes.map(makeButton);
       dock.replaceChildren(...buttons,jump);
     }
     const ready=available()&&!!workspace;
-    if(sheet.open&&(!ready||[...grid.querySelectorAll('button[data-quick-action]')].some(b=>!allowedTool(b.dataset.quickAction))))dismiss();
+    if(home){
+      const hide=!ready||routeNow==='dashboard',title=label('dashboard');
+      if(home.hidden!==hide)home.hidden=hide;
+      if(home.lastElementChild.textContent!==title)home.lastElementChild.textContent=title;
+      if(home.title!==title)home.title=title;
+      for(const button of buttons){
+        if(routeNow===button.dataset.wowRoute){
+          if(button.getAttribute('aria-current')!=='page')button.setAttribute('aria-current','page');
+        }else if(button.hasAttribute('aria-current'))button.removeAttribute('aria-current');
+      }
+    }
+    if(isFanOpen()&&(!ready||[...grid.querySelectorAll('button[data-quick-action]')].some(b=>!allowedTool(b.dataset.quickAction))))dismiss();
     if(dock.getAttribute('aria-label')!==label('dock'))dock.setAttribute('aria-label',label('dock'));
-    let count=0;
+    let count=home&&!home.hidden?1:0;
     for(const button of buttons){
       const route=button.dataset.wowRoute;
       const allowed=ready&&(route===add?tools.some(allowedTool):can(route));
@@ -412,21 +681,26 @@
       if(button.title!==name)button.title=name;
       if(allowed)count++;
     }
-    const appearing=dock.hidden&&count>0;
     if(dock.hidden!==!count)dock.hidden=!count;
     root.toggleAttribute('data-wow-home-dock',!!count);
-    if(count&&(!appearing||app!=='accounting'||typeof ResizeObserver!=='function'))requestAnimationFrame(measure);
+    if(count&&ready){alignDock();warmFan()}
+    // Only a real size change needs a geometry pass. Page activation
+    // is already observed above, including a return from a hidden route.
+    if(count&&(app!=='accounting'||routeNow==='dashboard'&&typeof ResizeObserver!=='function'))requestAnimationFrame(measure);
   }
   // Watch only page activation and session changes. Live cards can re-render
   // independently without rebuilding the bar or losing keyboard focus.
   const changes=new MutationObserver(sync);
-  changes.observe(dashboard,{attributes:true,attributeFilter:['class']});
+  for(const page of [dashboard,...reading])changes.observe(page,{attributes:true,attributeFilter:['class']});
   changes.observe(root,{attributes:true,attributeFilter:['lang','data-wf-account-state','data-mark-workspace']});
   // A long translation or larger system text can add a second line. Preserve
   // the last measured gap under temporary overlays to avoid jumping the page.
   if(typeof ResizeObserver==='function')new ResizeObserver(([entry])=>{
     const height=entry.borderBoxSize?.[0]?.blockSize||dock.offsetHeight;
-    if(height)root.style.setProperty('--wow-dock-height',Math.ceil(height)+'px');
+    const value=Math.ceil(height)+'px';
+    if(height&&root.style.getPropertyValue('--wow-dock-height')!==value)requestAnimationFrame(()=>{
+      if(!dock.hidden&&dock.isConnected)root.style.setProperty('--wow-dock-height',value);
+    });
   }).observe(dock);
   for(const event of ['wf-account-access-change','wf-cloud-session-change','pageshow'])window.addEventListener(event,sync);
   if(app!=='accounting')window.addEventListener('wf-cart-state',sync);

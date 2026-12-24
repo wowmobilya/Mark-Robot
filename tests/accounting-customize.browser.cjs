@@ -1,0 +1,77 @@
+'use strict';
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const path=require('node:path');
+const {chromium,webkit}=require('playwright');
+const seen=require('./fixtures/seen-shell-prompts.cjs');
+const root=path.resolve(__dirname,'..');
+for(const engine of [chromium,webkit])test(engine.name()+' · Accounting cards · offline RTL drag, keyboard, resize, scoped rollback and reset',async t=>{
+ const browser=await engine.launch();
+ t.after(()=>browser.close());
+ const p=await browser.newPage({hasTouch:true,viewport:{width:820,height:950},serviceWorkers:'block',locale:'ar',reducedMotion:engine===webkit?'reduce':'no-preference'});
+ const errors=[];
+ p.on('pageerror',e=>errors.push(e.message));
+ p.setDefaultTimeout(12000);
+ await p.route('**/*',async route=>{
+  const url=new URL(route.request().url());
+  if(url.origin!=='https://workspace.test')return route.abort();
+  if(url.pathname.endsWith('/wow-cloud-config.js'))return route.fulfill({contentType:'text/javascript',body:'window.WOW_CLOUD_CONFIG={enabled:false};'});
+  const file=path.resolve(root,'.'+decodeURIComponent(url.pathname)+(url.pathname.endsWith('/')?'index.html':''));
+  if(!file.startsWith(root+path.sep))return route.abort();
+  try{await route.fulfill({path:file});}catch{await route.fulfill({status:404,body:''});}
+ });
+ await seen(p);
+ await p.goto('https://workspace.test/accounting/');
+ await p.locator('#mkWork').waitFor();await p.locator('#wfStartupCover').waitFor({state:'hidden'});
+ await p.evaluate(()=>document.fonts.ready);
+ await p.context().setOffline(true);
+ const edit=p.locator('.ac-edit'),queue=p.locator('.mk-columns>.mk-queue'),stock=p.locator('.mk-columns>.mk-stock');
+ const order=()=>p.locator('.mk-columns>[data-ac-card]').evaluateAll(nodes=>nodes.map(el=>el.dataset.mkFold));
+ const first=()=>p.locator('#wfHomeLayout>[data-ac-card]').first().getAttribute('data-home-section');
+ assert.deepEqual(await order(),['queue','stock']);
+ await edit.tap();
+ if(engine===chromium){
+  const from=await queue.locator('.ac-move').boundingBox(),to=await stock.boundingBox();
+  const cdp=await p.context().newCDPSession(p);
+  const swipe=(type,x,y)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:x===undefined?[]:[{x,y,id:1}]});
+  await swipe('touchStart',from.x+20,from.y+20);
+  for(let i=1;i<=16;i++)await swipe('touchMove',from.x+20+(to.x+40-from.x)*i/16,from.y+20+(to.y+80-from.y)*i/16);
+  await p.waitForFunction(()=>document.querySelector('.mk-columns>[data-ac-card]').dataset.mkFold==='stock');
+  await swipe('touchEnd');
+ }else await queue.locator('.ac-move').press('ArrowLeft');
+ assert.deepEqual(await order(),['stock','queue']);
+ if(engine===chromium){
+  const size=await queue.locator('.ac-wide').boundingBox();
+  await p.mouse.move(size.x+22,size.y+22);await p.mouse.down();
+  await p.mouse.move(size.x+22,size.y+68,{steps:6});await p.mouse.up();
+ }else await queue.locator('.ac-wide').tap();
+ assert.ok((await queue.boundingBox()).width>650);
+ await p.locator('#wfHomeSection-sales .ac-next').tap();
+ assert.equal(await first(),'metrics');
+ await p.locator('.ac-save').tap();
+ await p.evaluate(()=>WFAccountingCustomize.mount());
+ assert.deepEqual(await order(),['stock','queue']);assert.equal(await first(),'metrics');
+ await p.evaluate(()=>{
+  window.originalDBName=window.wfBusinessDBName;window.wfBusinessDBName=()=>'fixture-second';
+  window.dispatchEvent(new Event('wf-account-access-change'));
+ });
+ assert.deepEqual(await order(),['queue','stock']);assert.equal(await first(),'sales');
+ await p.evaluate(()=>{window.wfBusinessDBName=window.originalDBName;window.dispatchEvent(new Event('wf-account-access-change'))});
+ assert.deepEqual(await order(),['stock','queue']);assert.equal(await first(),'metrics');
+ await p.setViewportSize({width:360,height:780});
+ await edit.tap();await p.locator('.ac-reset').tap();
+ assert.deepEqual(await order(),['queue','stock']);
+ await p.keyboard.press('Escape');
+ assert.deepEqual(await order(),['stock','queue']);
+ await edit.tap();
+ await stock.locator('.mk-fold').tap();
+ await stock.locator('.ac-next').tap();
+ assert.deepEqual(await order(),['queue','stock']);
+ await p.evaluate(()=>{window.resetCount=0;window.addEventListener('wf-accounting-layout-reset',()=>window.resetCount++)});
+ await p.locator('.ac-reset').tap();await p.locator('.ac-save').tap();
+ assert.equal(await p.evaluate(()=>window.resetCount),1);
+ assert.equal(await first(),'sales');
+ assert.deepEqual(await order(),['queue','stock']);
+ assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+ assert.deepEqual(errors,[]);
+});

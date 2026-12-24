@@ -25,6 +25,23 @@ test('smart-card opens on Mark and rotates by default while preserving saved cho
   for (const words of Object.values(copy)) assert.equal(words.filter(Boolean).length,5);
 });
 
+test('only accounting upgrades the six-panel order, preserving hidden choices and later opt-outs',()=>{
+  const source=fs.readFileSync(require.resolve('../smart-card-settings.js'),'utf8');
+  for(const app of ['accounting','showroom','management']){
+    const context={module:{exports:{}},WFBusinessApp:app};
+    vm.runInNewContext(source,context);
+    const prefs=context.module.exports.normalize;
+    const old={order:[...pages].reverse(),visible:[pages[3],pages[4]],initial:pages[3],autoplay:false};
+    const upgraded=prefs(old);
+    const additions=app==='accounting'?['wfBriefFairs','wfBriefCalendar']:[];
+    assert.deepEqual([...upgraded.order],[...old.order,...additions]);
+    assert.deepEqual([...upgraded.visible],[pages[4],pages[3],...additions]);
+    assert.equal(upgraded.initial,pages[3]);
+    assert.equal(upgraded.autoplay,false);
+    assert.deepEqual([...prefs({...upgraded,visible:old.visible}).visible],[pages[4],pages[3]]);
+  }
+});
+
 test('imported smart-card preferences keep a valid order, opening face and timing', () => {
   const pref = normalize({order:[pages[3],pages[3],'bad'],visible:[],initial:pages[1],interval:90,density:'bad'});
   assert.equal(pref.order.length,6);

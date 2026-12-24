@@ -111,7 +111,7 @@
  let returnFocus=opener;
  opener.setAttribute('aria-controls','sidebar');
  const rates=document.getElementById('currBar');
- const progressBar=document.querySelector('.navbar');
+ const progressBar=root.dataset.markApp==='accounting'||window.WFBusinessApp==='accounting'?null:document.querySelector('.navbar');
  let queued=false,controlsQueued=false,lastControlsRoot='';
  let outsideClicks=0,lastOutsideClick=0,hintTimer;
  function dismissToHome(){
@@ -159,8 +159,8 @@
  document.addEventListener('click',trackOutsideClick);
 
  function syncScroll(){
-  const dashboard=!!document.querySelector('#page-dashboard.active'),y=dashboard?Math.max(0,scrollY):0,scrolled=dashboard&&y>24;
-  const distance=dashboard&&y>0?Math.max(0,root.scrollHeight-innerHeight):0;
+  const dashboard=!!document.querySelector('#page-dashboard.active'),y=dashboard?Math.max(0,scrollY):0,scrolled=dashboard&&y>(progressBar?24:0);
+  const distance=progressBar&&dashboard&&y>0?Math.max(0,root.scrollHeight-innerHeight):0;
   const progress=String(distance?Math.min(1,y/distance):0);
   if(root.classList.contains('wf-dashboard-scrolled')!==scrolled)root.classList.toggle('wf-dashboard-scrolled',scrolled);
   if(progressBar&&progressBar.style.getPropertyValue('--wf-scroll-progress')!==progress)progressBar.style.setProperty('--wf-scroll-progress',progress);
@@ -301,7 +301,7 @@
   syncScroll();
  }
  function scheduleScroll(){if(!queued){queued=true;requestAnimationFrame(update);}}
- addEventListener('scroll',scheduleScroll,{passive:true});
+ addEventListener('scroll',progressBar?scheduleScroll:syncScroll,{passive:true});
  // Track only the menu handle or an already open panel. This leaves native
  // back gestures, horizontal lists and page scrolling outside the drawer alone.
  const shade=document.getElementById('sideOv');
@@ -486,7 +486,19 @@
   const focused=document.activeElement;
   root.classList.toggle('wf-mobile-menu-open',open);
   syncDrawerControls(true);
-  if(open&&focused!==pin)document.getElementById('wfSidebarClose')?.focus({preventScroll:true});
+  if(open&&focused!==pin){
+   const focusClose=()=>document.getElementById('wfSidebarClose')?.focus({preventScroll:true});
+   if(window.WFBusinessApp!=='accounting')focusClose();
+   else {
+    // Focusing synchronously here forces layout of the entire newly opened
+    // workspace. Allow its first frame to paint and never steal an early tap.
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{
+     if(sidebar.classList.contains('open')&&!sidebar.inert&&
+       (document.activeElement===focused||document.activeElement===document.body)&&
+       !document.querySelector('dialog[open],.modal-ov.open'))focusClose();
+    }));
+   }
+  }
   else if(!open&&!pinned()&&compact.matches&&(sidebar.contains(focused)||focused===document.body)&&!document.querySelector('dialog[open],.modal-ov.open')){
    focusTrigger();
   }
@@ -676,10 +688,96 @@
   }
   const drawer=nav.closest('#sidebar');
   const root=document.documentElement;
-  let expanded=groups.find(group=>group.querySelector('.active'))||groups[0];
-  let pendingHome=false;
   const accounting=window.WFBusinessApp==='accounting';
+  // A route is a semantic current page, never an instruction to unfold a directory.
+  let expanded=accounting?null:groups.find(group=>group.querySelector('.active'))||groups[0];
   let selection=0;
+  // Place a heading only before the first permitted group of each category.
+  const categories=accounting&&directory?[
+    {keys:['home','finance','sales'],titles:['الأعمال اليومية','Daily work','Günlük işler','Travail quotidien','Ежедневная работа']},
+    {keys:['catalog','production'],titles:['المنتجات والعمليات','Products and operations','Ürünler ve işlemler','Produits et opérations','Товары и операции']},
+    {keys:['team','resources','settings'],titles:['إدارة الشركة','Company management','Şirket yönetimi','Gestion de l’entreprise','Управление компанией']}
+  ].map(category=>{
+    const label=document.createElement('div');
+    label.className='wf-directory-heading';
+    label.setAttribute('role','heading');
+    label.setAttribute('aria-level','2');
+    return {...category,label};
+  }):[];
+  // Scroll only the live drawer. The selected group can span nested scroll
+  // areas on a zoomed tablet or sit beneath the sticky brand in landscape.
+  const leanDrawer=accounting && (navigator.deviceMemory<=4 || navigator.hardwareConcurrency<=4);
+  if(accounting)nav.toggleAttribute('data-wf-soft-focus',!leanDrawer);
+  let directoryMove;
+  function directoryAnchor(group,row=group) {
+    if(!accounting||!directory||isRail())return;
+    const top=row.getBoundingClientRect().top;
+    directoryMove?.cancel();
+    directoryMove=null;
+    return top;
+  }
+  function settleDirectory(group,anchor,row=group){
+    if(anchor==null||leanDrawer||!group.animate||root.dataset.wfMotion==='reduced'||
+      root.hasAttribute('data-wf-calm')||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+    const delta=anchor-row.getBoundingClientRect().top;
+    if(Math.abs(delta)<1)return;
+    // Move the selected surface as one unit only when the original position was impossible.
+    const scale=nav.getBoundingClientRect().height/nav.offsetHeight;
+    if(!scale)return;
+    directoryMove=group.animate([{transform:'translateY('+(delta/scale)+'px)'},{transform:'none'}],
+      {duration:145,easing:'cubic-bezier(.22,.68,.28,1)'});
+  }
+  function revealDirectory(group,ticket,entry,anchor){
+    if(!accounting||!group||group.hidden||expanded!==group)return;
+    if(ticket!==selection||expanded!==group||group.hidden||drawer.inert||isRail()||
+      drawer.classList.contains('wf-searching')||window.WFAccountAccess?.isRevalidating?.())return;
+    if(entry&&(entry!==expandedSubmenu||entry.submenu.hidden||!permitted(entry.parent)))return;
+    const target=entry?.submenu||group;
+    const compute=window.WFComputeScrollIntoView;
+    if(!compute){
+      // A shell upgrading from an older cache can still use the native scroller.
+      target.scrollIntoView?.({block:'nearest',inline:'nearest',container:'nearest',behavior:'instant'});
+      return;
+    }
+    const top=entry?.row.getBoundingClientRect().top;
+    let anchoredOffset;
+    const actions=compute(target,{block:'nearest',inline:'nearest',middleware:[{
+      name:'drawer',fn(state){
+        const el=state.container,stop=el===drawer;
+        if(!state.scrollable||(!stop&&el!==nav)||el.scrollHeight<=el.clientHeight||!el.clientHeight)
+          return {stop,scrollable:false};
+        const {scrollport,scrollPadding,target:box}=state.rects;
+        const scale=(scrollport.bottom-scrollport.top)/el.clientHeight;
+        const padding={...scrollPadding};
+        padding.top=Math.max(padding.top,6*scale);
+        padding.bottom=Math.max(padding.bottom,6*scale);
+        if(stop){
+          const brand=document.getElementById('wfSidebarBrand');
+          if(brand&&getComputedStyle(brand).position==='sticky')
+            padding.top=Math.max(padding.top,brand.getBoundingClientRect().bottom-scrollport.top+4*scale);
+        }
+        // Include the parent row when revealing its child commands. For an
+        // oversized group, anchor the heading and leave the rest scrollable.
+        const start=top??box.top;
+        const space=scrollport.bottom-scrollport.top-padding.top-padding.bottom;
+        if(space<1)return {stop,scrollable:false};
+        const extent=Math.min(box.bottom-start,space);
+        if(el===nav && anchor!=null && scale>0) {
+          // Preserve the tapped row when the previous group above it folds.
+          // Only lift it as far as the newly revealed commands require.
+          const keep=Math.max(scrollport.top+padding.top,Math.min(anchor,scrollport.bottom-padding.bottom-extent));
+          anchoredOffset=el.scrollTop+(start-keep)/scale;
+        }
+        const target={...box,top:start,bottom:start+extent};
+        return {stop,rects:{target,scrollPadding:padding}};
+      }
+    }]});
+    for(const {el,top:offset} of actions){
+      const end=el===nav ? anchoredOffset??offset : offset;
+      if(el===drawer||Math.abs(end-el.scrollTop)>=.5)el.scrollTo({top:end,behavior:'instant'});
+    }
+    settleDirectory(group,anchor,entry?.row);
+  }
   const groupHints=[];
   const groupCounts=[];
   const headings=groups.map((group,index)=>{
@@ -705,6 +803,13 @@
       const count=document.createElement('span');count.className='wf-group-count';count.setAttribute('aria-hidden','true');button.append(count);groupCounts[index]=count;
     }
     button.addEventListener('keydown',event=>{
+      if(accounting&&directory&&['ArrowLeft','ArrowRight'].includes(event.key)){
+        event.preventDefault();
+        const open=event.key===(root.dir==='rtl'?'ArrowLeft':'ArrowRight');
+        if(open!==(button.getAttribute('aria-expanded')==='true'))button.click();
+        else if(open)group.querySelector('.nav-item:not([hidden]):not(:disabled)')?.focus();
+        return;
+      }
       if(!['ArrowDown','ArrowUp','Home','End'].includes(event.key))return;
       const available=headings.filter((_,i)=>!groups[i].hidden),at=available.indexOf(button);
       if(at<0)return;
@@ -715,25 +820,12 @@
     group.prepend(button);
     button.onclick=()=>{
       const ticket=++selection;
-      pendingHome=false;
+      const anchor=directoryAnchor(group);
       if(directory&&isRail()){window.wfToggleDesktopSidebar();expanded=group;}
       else expanded=expanded===group?null:group;
       layout();
-      if(window.WFBusinessApp==='accounting'&&expanded===group&&!group.hidden){
-        // Measure after the other group has collapsed. Move only the drawer,
-        // keeping the entire new group in view or anchoring its heading if tall.
-        requestAnimationFrame(()=>{
-          if(ticket!==selection||expanded!==group||group.hidden||drawer.inert||isRail()||drawer.classList.contains('wf-searching'))return;
-          const list=nav.scrollHeight>nav.clientHeight+1?nav:drawer;
-          const frame=list.getBoundingClientRect(),box=group.getBoundingClientRect();
-          const top=frame.top+list.clientTop+6,bottom=top+list.clientHeight-12;
-          const target=box.height>bottom-top||box.top<top?box.top-top:Math.max(0,box.bottom-bottom);
-          if(!box.height||list.clientHeight<1)return;
-          const reduced=root.dataset.wfMotion==='reduced'||root.hasAttribute('data-wf-calm')||
-            matchMedia('(prefers-reduced-motion: reduce)').matches;
-          list.scrollTo({top:Math.max(0,list.scrollTop+target),behavior:reduced||Math.abs(target)<2?'instant':'smooth'});
-        });
-      }
+      if(expanded===group)revealDirectory(group,ticket,null,anchor);
+      else settleDirectory(group,anchor);
     };
     return button;
   });
@@ -792,8 +884,15 @@
   function toggleSubmenu(entry,force){
     if(!permitted(entry.parent))return;
     const open=force??(entry.submenu.hidden||isRail());
+    const group=entry.parent.closest('.wf-nav-group');
+    const anchor=directoryAnchor(group,entry.row);
     if(isRail())window.wfToggleDesktopSidebar();
-    expanded=entry.parent.closest('.wf-nav-group');expandedSubmenu=open?entry:null;layout();
+    expanded=group;expandedSubmenu=open?entry:null;layout();
+    if(accounting){
+      const ticket=++selection;
+      if(open)revealDirectory(group,ticket,entry,anchor);
+      else settleDirectory(group,anchor,entry.row);
+    }
   }
   // Capture parent-row clicks before old inline or delegated navigation can
   // run. Saved navigation handlers belong only to the explicit child actions.
@@ -851,11 +950,16 @@
         availableGroups.get(group).push(item);
       }
     }
-    if(pendingHome&&availableGroups.has(directoryGroups.get('home'))){
-      expanded=directoryGroups.get('home');
-      pendingHome=false;
+    for(const {label,keys,titles} of categories){
+      const first=groups.find(g=>keys.includes(g.dataset.wfSection)&&availableGroups.has(g));
+      if(!first||rail){if(label.parentElement)label.remove();continue;}
+      const title=titles[languages.indexOf(root.lang)]||titles[1];
+      if(label.textContent!==title)label.textContent=title;
+      if(first.previousElementSibling!==label)first.before(label);
     }
-    if(expanded&&!availableGroups.has(expanded))expanded=availableGroups.keys().next().value||null;
+    if(accounting&&(rail||expanded&&!availableGroups.has(expanded))){
+      expanded=null;expandedSubmenu=null;
+    }else if(expanded&&!availableGroups.has(expanded))expanded=availableGroups.keys().next().value||null;
     if(drawer.classList.contains('wf-icon-rail')!==rail)drawer.classList.toggle('wf-icon-rail',rail);
     submenus.forEach(entry=>{
       const {parent,submenu,expander}=entry,open=permittedSet.has(parent)&&!rail&&entry===expandedSubmenu&&parent.closest('.wf-nav-group')===expanded;
@@ -905,6 +1009,7 @@
       if(group.hidden!==denied)group.hidden=denied;
       const open=group===expanded&&!rail;
       if(headings[i].getAttribute('aria-expanded')!==String(open))headings[i].setAttribute('aria-expanded',String(open));
+      if(group.hasAttribute('data-wf-group-open')!==!!open)group.toggleAttribute('data-wf-group-open',!!open);
       for(const item of allGroups.get(group)||[]){const hidden=!open||!standalone.includes(item);if(item.hidden!==hidden)item.hidden=hidden;}
     });
     submenus.forEach(({parent,row,expander})=>{if(row.hidden!==parent.hidden)row.hidden=parent.hidden;if(expander.hidden)expander.hidden=false;});
@@ -921,12 +1026,14 @@
     if(destination===lastDestination)return;
     if(accounting)selection++;
     lastDestination=destination;
+    if(accounting){
+      expanded=null;expandedSubmenu=null;
+      layout();return;
+    }
     const route=destination.replace(/^page-/,'');
     const selected=items.find(item=>item.classList.contains('active')&&permitted(item))||items.find(item=>destinationFor(item)===route&&permitted(item));
     expandedSubmenu=submenus.find(entry=>entry.actions.some(action=>action.source===selected))||null;
-    const landing=window.WFBusinessApp==='accounting'&&route==='dashboard'&&directoryGroups.get('home');
-    pendingHome=!!landing;
-    expanded=landing||(expandedSubmenu?.parent||selected)?.closest('.wf-nav-group')||expanded;
+    expanded=(expandedSubmenu?.parent||selected)?.closest('.wf-nav-group')||expanded;
     layout();
   }
   const previousShowPage=window.showPage;
@@ -945,14 +1052,14 @@
   if(sectionFilter){
     sectionFilter.className='wf-search-scope';
     sectionFilter.setAttribute('aria-controls','wfSearchResults');
-    sectionFilter.onchange=()=>renderResults();
+    sectionFilter.onchange=refreshQuery;
     results.before(sectionFilter);
   }
-  function availableSections(){
+  function availableSections(allowed){
     if(!sectionFilter)return;
     const titles={ar:['كل الأقسام','تصفية حسب القسم'],en:['All sections','Filter by section'],tr:['Tüm bölümler','Bölüme göre filtrele'],fr:['Toutes les rubriques','Filtrer par rubrique'],ru:['Все разделы','Фильтр по разделу']};
     const [all,label]=titles[root.lang]||titles.en;
-    const available=new Set(items.filter(item=>!item.disabled&&permitted(item)).map(item=>item.closest('.wf-nav-group')?.dataset.wfSection));
+    const available=new Set([...allowed].filter(item=>!item.disabled).map(item=>item.closest('.wf-nav-group')?.dataset.wfSection));
     const options=[['',all],...[...directoryGroups].filter(([key])=>available.has(key)).map(([key,group])=>[key,sectionName(group)])];
     const signature=JSON.stringify(options);
     if(signature!==filterSignature){
@@ -1013,7 +1120,7 @@
   const searchIndex=new WeakMap();
   const resultButtons=new WeakMap();
   let renderedButtons=[];
-  function matchingDestinations(value,category){
+  function matchingDestinations(value,category,allowed){
     const query=terms(value.trim());
     const termsUsed=query.split(/\s+/);
     const focusedWords=directory&&termsUsed.length>1?termsUsed.filter(word=>!['في','من','عن','الى','the','in','my','de','la','le','les','в'].includes(word)):termsUsed;
@@ -1021,6 +1128,7 @@
     const payroll=directory&&window.WFBusinessApp==='accounting'?terms(window.WFBusinessHome?.payrollKeywords||''):'';
     const matches=[];
     for(const item of items){
+      if(allowed&&!allowed.has(item))continue;
       const caption=item.children[1]?.textContent.trim()||item.getAttribute('aria-label')||item.textContent.trim();
       const key=ownKey(item)||'',group=item.closest('.wf-nav-group'),section=directory&&group?sectionName(group):'';
       let entry=searchIndex.get(item);
@@ -1031,7 +1139,7 @@
       }
       if(category&&category!==group?.dataset.wfSection)continue;
       const staff=key==='payroll'&&payroll;
-      if(!words.every(word=>entry.keywords.includes(word)||staff&&staff.includes(word))||!permitted(item))continue;
+      if(!words.every(word=>entry.keywords.includes(word)||staff&&staff.includes(word))||(!allowed&&!permitted(item)))continue;
       const direct=staff&&query.length>=3&&words.every(word=>staff.includes(word));
       const score=direct?6:entry.name===query?5:entry.name.startsWith(query)?4:entry.name.includes(query)?3:words.every(word=>entry.name.includes(word))?2:1;
       matches.push({entry,score});
@@ -1071,11 +1179,15 @@
   }
   function renderResults(){
     if(window.WFAccountAccess?.isRevalidating?.()){closeSearch(false);return;}
-    availableSections();
-    const matches=matchingDestinations(search.value,sectionFilter?.value);
+    // Reuse a single, current permission snapshot for this render only.
+    // Activation always rechecks the live destination.
+    const allowed=sectionFilter?new Set(items.filter(permitted)):null;
+    availableSections(allowed);
+    const matches=matchingDestinations(search.value,sectionFilter?.value,allowed);
     if(records){
       records.hidden=!search.value.trim()||!!sectionFilter?.value||!canSearchRecords();
-      records.textContent=({ar:'ابحث في السجلات أيضًا',en:'Also search records',tr:'Kayıtlarda da ara',fr:'Chercher aussi dans les données',ru:'Искать и в записях'})[root.lang]||'Also search records';
+      const recordLabel=({ar:'ابحث في السجلات أيضًا',en:'Also search records',tr:'Kayıtlarda da ara',fr:'Chercher aussi dans les données',ru:'Искать и в записях'})[root.lang]||'Also search records';
+      if(records.textContent!==recordLabel)records.textContent=recordLabel;
     }
     const rendered=[];
     for(const {entry:{item,caption,section}} of matches){
@@ -1125,23 +1237,31 @@
     nav.scrollTop=scrollPosition;
     if(focus)toggle.focus({preventScroll:true});
   }
-  drawer.addEventListener('wf-sidebar-dismiss',()=>{
+  function resetDirectory(){
+    directoryMove?.cancel();directoryMove=null;
     closeSearch(false);
     search.value='';
     results.replaceChildren();renderedButtons=[];
+    selection++;
     expanded=null;
     expandedSubmenu=null;
     nav.scrollTop=0;
     drawer.scrollTop=0;
     layout();
-  });
+  }
+  drawer.addEventListener('wf-sidebar-dismiss',resetDirectory);
+  // Escape, swipe and backdrop close without using the close button. Reset while
+  // closed so the next entrance has no selection work on its first frame.
+  if(accounting)new MutationObserver(()=>{
+    if(drawer.inert&&(expanded||expandedSubmenu||!dialog.hidden))resetDirectory();
+  }).observe(drawer,{attributes:true,attributeFilter:['inert']});
   toggle.onclick=()=>{
     if(!permitted(toggle)||window.WFAccountAccess?.isRevalidating?.())return;
     if(!dialog.hidden){closeSearch();return;}
     if(isRail())window.wfToggleDesktopSidebar();
     scrollPosition=nav.scrollTop;
     search.value='';
-    renderResults();
+    refreshQuery();
     searchField.hidden=false;
     dialog.hidden=false;
     drawer.classList.add('wf-searching');
@@ -1151,7 +1271,7 @@
   clearSearch.onclick=()=>{
     if(search.value.trim()){
       search.value='';
-      renderResults();
+      refreshQuery();
       search.focus();
     }else closeSearch();
   };
@@ -1176,12 +1296,24 @@
     }).observe(nav,{subtree:true,childList:true,attributes:true,attributeFilter:['disabled','data-wf-nav-unavailable','data-wf-access-hidden']});
     new MutationObserver(queueDirectory).observe(root,{attributes:true,attributeFilter:['lang']});
   }
-  search.oninput=renderResults;
+  function refreshQuery(){
+    // Short windows scroll the whole search surface, taller ones only the results.
+    if(accounting){
+      dialog.scrollTop=0;
+      results.scrollTop=0;
+    }
+    renderResults();
+  }
+  search.oninput=refreshQuery;
   window.addEventListener?.('wf-account-access-change',()=>{if(window.WFAccountAccess?.isRevalidating?.()||!permitted(toggle))closeSearch(false);else if(!dialog.hidden)renderResults();});
   search.onkeydown=e=>{
-    const first=results.querySelector(directory?'button:not(:disabled)':'button');
-    if(e.key==='Enter'){e.preventDefault();first?.click();}
-    if(e.key==='ArrowDown'){e.preventDefault();first?.focus();}
+    if(e.isComposing||!['Enter','ArrowDown'].includes(e.key))return;
+    const first=results.querySelector(directory?'button:not(:disabled)':'button')||
+      (records&&!records.hidden?records:null);
+    if(!first)return;
+    e.preventDefault();
+    if(e.key==='Enter')first.click();
+    else first.focus();
   };
   results.addEventListener('keydown',event=>{
     const current=event.target.closest('button');
@@ -1280,7 +1412,8 @@
     const title=local || headingText ||
       ({dashboard:{ar:'الرئيسية',en:'Home',tr:'Ana sayfa',fr:'Accueil',ru:'Главная'},cashboxes:{ar:'صناديق العملات',en:'Currency boxes',tr:'Para kasaları',fr:'Caisses',ru:'Кассы'}}[active.id.slice(5)]?.[lang]) || active.id.slice(5).replaceAll('-',' ');
     const format=new Intl.NumberFormat(({ar:'ar-SY',tr:'tr-TR',fr:'fr-FR',ru:'ru-RU'}[lang]||'en-US'),{numberingSystem:'latn',useGrouping:false});
-    position.textContent=title+' · '+format.format(number)+' / '+format.format(pages.length);
+    const pageLabel=root.dataset.markApp==='accounting'?({ar:'الرئيسية',en:'Home',tr:'Ana sayfa',fr:'Accueil',ru:'Главная'}[lang]||title):title+' · '+format.format(number)+' / '+format.format(pages.length);
+    if(position.textContent!==pageLabel)position.textContent=pageLabel;
     position.title=position.textContent;
     if(active===dashboard&&wordmark){
       wordmark.append(position);
@@ -1340,20 +1473,22 @@
     const active=main?.querySelector('.page.active');
     if(active?.scrollTop)active.scrollTo({top:0,behavior});
   },true);
-  // Capture scrolls within nested page containers as well as the document.
-  document.addEventListener('scroll',scheduleHome,true);
-  window.addEventListener('scroll',scheduleHome,{passive:true});
-  window.addEventListener('resize',scheduleHome,{passive:true});
-  new MutationObserver(()=>{updatePosition();scheduleHome()}).observe(root,{attributes:true,attributeFilter:['lang']});
+  // The standalone accounting dock owns its own scroll button. The shell
+  // keeps bottomNav inert for compatibility and must not sample it on scroll.
+  const legacyHome=!(window.WFWorkspaceUI&&root.dataset.markApp==='accounting');
+  if(legacyHome){
+    document.addEventListener('scroll',scheduleHome,true);
+    window.addEventListener('scroll',scheduleHome,{passive:true});
+    window.addEventListener('resize',scheduleHome,{passive:true});
+  }
+  new MutationObserver(()=>{updatePosition();if(legacyHome)scheduleHome()}).observe(root,{attributes:true,attributeFilter:['lang']});
   const before=window.showPage;
   if(typeof before==='function')window.showPage=function(...args){
     const ret=before.apply(this,args);updatePosition();
-    // Route changes start at the top. A real scroll, resize or an active
-    // return-to-top state already has a reason to measure the viewport.
-    if(root.dataset.markApp!=='accounting'||root.classList.contains('wf-home-scroll-top'))scheduleHome();
+    if(legacyHome)scheduleHome();
     return ret;
   };
-  updatePosition();scheduleHome();
+  updatePosition();if(legacyHome)scheduleHome();
 
 })();
 

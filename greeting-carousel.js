@@ -5,6 +5,20 @@
   const track = card.querySelector('.wf-greeting-faces');
   if (!dashboard || !track) return;
   let briefVisible = true;
+  // Move the live controls, keeping their original clock, locale and navigation handlers.
+  const eventSlides = new Map();
+  if (window.WFBusinessApp === 'accounting') {
+    for (const [id,control,path] of [
+      ['wfBriefFairs','wfFairCard','M3 10V6l2-3h14l2 3v4M3 10c0 4 6 4 6 0 0 4 6 4 6 0 0 4 6 4 6 0M5 13v8h14v-8M10 21v-5h4v5'],
+      ['wfBriefCalendar','wfTurkeyCalendar','M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM7 3v4m10-4v4M3 10h18m-13 5h3']
+    ]) {
+      const panel = document.createElement('div');
+      panel.className='wf-greeting-extra wf-brief-event';
+      panel.id=id;
+      track.append(panel);
+      eventSlides.set(panel,{control,path});
+    }
+  }
   const allFaces = [...track.children];
   let faces = allFaces.slice();
   if (!faces.length) return;
@@ -97,6 +111,9 @@
     button.dataset.faceIndex = String(index);
     button.setAttribute('aria-controls', panel.id);
     button.addEventListener('click', event => { event.stopPropagation(); chooseFace(faces.indexOf(panel)); });
+    if (eventSlides.has(panel)) {
+      button.innerHTML='<span class="mk-glyph" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+eventSlides.get(panel).path+'"/></svg></span>';
+    }
     pager.append(button);
     panel.setAttribute('role', 'group');
     if (labelIds[panel.id]) panel.setAttribute('aria-labelledby', labelIds[panel.id]);
@@ -194,6 +211,35 @@
       summary.append(shortcut);
     }
     robot.querySelector('.wf-robot-actions').before(summary);
+    if (window.WFBusinessApp==='accounting') {
+      // Keep the original report launcher and its accessibility/voice lifecycle.
+      const wave=document.createElementNS('http://www.w3.org/2000/svg','svg');
+      wave.setAttribute('viewBox','0 0 32 24');
+      wave.setAttribute('aria-hidden','true');
+      wave.classList.add('wf-brief-wave');
+      wave.innerHTML='<path d="M2 10v4m14-12v20m14-12v4"/><path d="M7 6v12m18-13v14"/><path d="M11.5 8v8m9-9v10"/>';
+      robot.querySelector('.wf-robot-report')?.prepend(wave);
+      const date=document.createElement('time');
+      date.className='wf-brief-date';
+      robot.querySelector('.wf-robot-heading')?.append(date);
+      const showDate=()=>{
+        const now=new Date(),locale=document.documentElement.lang||'ar';
+        const key=[now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-');
+        if(date.dateTime===key&&date.lang===locale)return;
+        date.dateTime=key;
+        date.lang=locale;
+        date.textContent=new Intl.DateTimeFormat(locale,{weekday:'long',day:'numeric',month:'long',calendar:'gregory',numberingSystem:'latn'}).format(now);
+      };
+      showDate();
+      document.addEventListener('visibilitychange',()=>{if(!document.hidden)showDate();});
+      window.addEventListener('wf-page-change',showDate);
+      new MutationObserver(showDate).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+      const tip=track.querySelector('.tip-card-icon');
+      if(tip){
+        tip.setAttribute('aria-hidden','true');
+        tip.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 17c0-4-4-4-4-9a7 7 0 1 1 14 0c0 5-4 5-4 9Zm1 4h4m-2-4v-6m-2-2 2 2 2-2"/></svg>';
+      }
+    }
   }
   function syncPager() {
     const locale = document.documentElement.lang || 'ar';
@@ -209,7 +255,9 @@
     faces.forEach((panel, index) => {
       const daily = panel.id === 'greetingCard' && panel.dataset.wfDailyFace !== undefined;
       if (panel.id === 'greetingCard') panel.setAttribute('aria-labelledby', daily ? 'wfSmartDailyTitle' : 'greetingSub');
-      const name = (summary && panel===robot && window.WFBusinessRoutes.summaryName()) ||
+      const eventName = eventSlides.has(panel) && (window.WFSmartCardSettings?.pageName?.(panel.id) || panel.firstElementChild?.title);
+      if (eventName) panel.setAttribute('aria-label',eventName);
+      const name = eventName || (summary && panel===robot && window.WFBusinessRoutes.summaryName()) ||
         (daily && (dailyNames[locale] || dailyNames.en)) || text.names[faceNames.indexOf(panel.id)] || text.slide;
       const button = pageButtons[index];
       button.setAttribute('aria-label', `${text.open} ${name} (${number.format(index + 1)} / ${number.format(faces.length)})`);
@@ -227,11 +275,21 @@
     syncSelection();
   }
 
-  function applyPreferences(prefs, resetFace) {
+  let lastPrefs;
+  function applyPreferences(prefs, resetFace, availabilityOnly = false) {
+    lastPrefs = prefs;
     if (swipe || settling.length) resetDrag();
     const previous = faces[face];
     const ordered = prefs.order.filter(id => prefs.visible.includes(id))
       .map(id => allFaces.find(panel => panel.id === id)).filter(Boolean);
+    if (eventSlides.size) {
+      for (const [panel] of eventSlides) {
+        const index=ordered.indexOf(panel);
+        if (index>=0 && !panel.querySelector(':scope > button:not([hidden])')) ordered.splice(index,1);
+      }
+      // A saved event may have expired. Keep the summary available without changing the stored preference.
+      if (!ordered.length) ordered.push(robot || allFaces[0]);
+    }
     if (!ordered.length) return;
     if (resetFace) cancelFlip();
     if (ordered.length !== faces.length || ordered.some((panel, index) => panel !== faces[index])) {
@@ -244,8 +302,10 @@
       pager.style.setProperty('--wf-smart-pages', String(faces.length));
     }
     initialFace = Math.max(0, faces.findIndex(panel => panel.id === prefs.initial));
-    autoplay = prefs.autoplay;
-    motionOptIn = autoplay && prefs.autoplayExplicit !== false;
+    if (!availabilityOnly) {
+      autoplay = prefs.autoplay;
+      motionOptIn = autoplay && prefs.autoplayExplicit !== false;
+    }
     intervalSeconds = prefs.interval;
     if (card.dataset.smartDensity !== prefs.density) card.dataset.smartDensity = prefs.density;
     showFace(resetFace || !faces.includes(previous) ? initialFace : faces.indexOf(previous));
@@ -326,7 +386,7 @@
         // Store names, never the device's coordinates. Re-resolve using the
         // bundled catalog before any weather request, including after reload.
         try{localStorage.setItem(key,JSON.stringify({province:point.province,district:point.district,auto}));}catch{}
-        if(city?.province===point.province&&city?.district===point.district&&forecast)return;
+        if(city?.province===point.province&&city?.district===point.district&&forecast&&!failed)return;
         city=point;clearCityForecast();refreshWeather();
       }});
   }
@@ -392,7 +452,22 @@
     if(!detail?.page.classList.contains('active'))return;
     const locale=(document.documentElement.lang||'ar').split('-')[0], labels=dayWords[locale]||dayWords.en;
     const [place,,pending,unavailable,,unit]=words[locale]||words.en;
-    if(!forecast){updateDayContent(document.createTextNode(failed?unavailable:pending));return;}
+    function weatherState(){
+      const state=document.createElement('div');
+      state.className='wf-weather-state';state.setAttribute('role','status');state.setAttribute('aria-busy',String(loading));
+      state.textContent=failed&&!loading?unavailable:pending;
+      if(failed&&!loading){
+        const retry=document.createElement('button');retry.type='button';retry.className='btn btn-p';
+        retry.textContent=({ar:'إعادة المحاولة',en:'Try again',tr:'Tekrar dene',fr:'Réessayer',ru:'Повторить'})[locale]||'Try again';
+        retry.onclick=()=>{
+          if(loading||!retry.isConnected||!detail.page.classList.contains('active'))return;
+          retryAfter=0;refreshWeather();
+        };
+        state.append(retry);
+      }
+      return state;
+    }
+    if(!forecast){updateDayContent(weatherState());return;}
     const daily=forecast.daily,i=Math.max(0,daily.time.indexOf(selectedDate)),date=daily.time[i];
     const format=new Intl.NumberFormat(locale,{numberingSystem:'latn',maximumFractionDigits:1});
     const dateLabel=new Intl.DateTimeFormat(locale,{numberingSystem:'latn',dateStyle:'full',timeZone:'Europe/Istanbul'}).format(dateForDay(date));
@@ -417,6 +492,7 @@
       if(Number.isFinite(+wallTime))metric(labels[index],new Intl.DateTimeFormat(locale,{numberingSystem:'latn',hour:'numeric',minute:'2-digit',timeZone:'UTC'}).format(wallTime));
     }
     panel.append(heading,create('p',description),metrics,hourlySection(create,locale,date,conditions),weatherCredit.cloneNode(true));
+    if(failed||loading)panel.prepend(weatherState());
     updateDayContent(panel);
   }
   function render() {
@@ -801,7 +877,7 @@
     suppressTapUntil = 0;
     if (faces.length < 2 || !track.contains(event.target) || event.button !== 0) return;
     const control = event.target.closest(interactive);
-    if (control && !(businessDeck && event.pointerType !== 'mouse' && control.closest('.mk-today,.wf-robot-report'))) return;
+    if (control && !(businessDeck && event.pointerType !== 'mouse' && control.closest('.mk-today,.wf-robot-report,.wf-brief-event'))) return;
     if (event.pointerType === 'touch' || businessDeck) {
       swipe = {id:event.pointerId, x:event.clientX, y:event.clientY, base:activePanel,
         anchorX:event.clientX, lastX:event.clientX, lastTime:event.timeStamp, sampleTime:event.timeStamp};
@@ -856,6 +932,7 @@
   document.addEventListener('pointerup', endInteraction);
   document.addEventListener('pointercancel', endInteraction);
   card.addEventListener('click', event => {
+    if (window.WFBusinessApp==='accounting' && !track.contains(event.target)) return;
     const selection = window.getSelection();
     if (event.target.closest(interactive) || (selection && !selection.isCollapsed)) return;
     if (event.detail && performance.now() < suppressTapUntil) { suppressTapUntil = 0; return; }
@@ -911,7 +988,7 @@
   new MutationObserver(() => {
     if (!dashboard.classList.contains('active')) {
       resetDrag(); cancelFlip();
-      showFace(initialFace);
+      if (activePanel?.id !== 'wfBriefCalendar' || !document.querySelector('#page-holidays.active')) showFace(initialFace);
     } else refreshActiveWeather();
     schedule();
   }).observe(dashboard, {attributes:true, attributeFilter:['class']});
@@ -928,7 +1005,34 @@
   render();
   window.addEventListener('wf-smart-card-change', event => applyPreferences(event.detail.prefs, event.detail.resetFace));
   window.addEventListener('wf-smart-daily-face-change', syncPager);
+  if (eventSlides.size) {
+    const changes=new MutationObserver(bindEvents);
+    const available=new Set();
+    function bindEvents() {
+      let changed=false, openInitial=false;
+      for (const [panel,{control}] of eventSlides) {
+        const button=document.getElementById(control);
+        if (!button || !card.contains(button)) continue;
+        if (button.parentElement!==panel) {
+          if (lastPrefs?.initial===panel.id && !button.hidden) openInitial=true;
+          panel.append(button);
+          changes.observe(button,{attributes:true,attributeFilter:['hidden']});
+        }
+        // The fair timer rewrites hidden on ticks. Never reset a drag, manual pause or timer for a tick.
+        if (available.has(panel)===button.hidden) {
+          if (button.hidden) available.delete(panel); else available.add(panel);
+          changed=true;
+        }
+      }
+      if (changed && lastPrefs) applyPreferences(lastPrefs,openInitial,true);
+    }
+    changes.observe(card,{childList:true});
+    for (const [panel] of eventSlides) changes.observe(panel,{childList:true});
+    bindEvents();
+  }
   if (window.WFSmartCardSettings) applyPreferences(window.WFSmartCardSettings.current(), true);
+  else if (eventSlides.size) applyPreferences({order:allFaces.map(el=>el.id),visible:allFaces.map(el=>el.id),
+    initial:robot?.id,autoplay,autoplayExplicit:motionOptIn,interval:intervalSeconds,density:'normal'},true);
   else { showFace(initialFace); syncPager(); schedule(); }
 })();
 
@@ -937,11 +1041,11 @@
   if (!host) return;
   const modes=['list','tiles','bars','ring','strip'];
   const copy={
-    ar:['شكل العرض','قائمة','بطاقات','أشرطة','حلقة','شريط نسبي','أنواع أخرى'],
-    en:['Display style','List','Cards','Bars','Ring','Proportions','Other types'],
-    tr:['Görünüm','Liste','Kartlar','Çubuklar','Halka','Oranlar','Diğer türler'],
-    fr:['Présentation','Liste','Cartes','Barres','Anneau','Proportions','Autres types'],
-    ru:['Вид','Список','Карточки','Полосы','Кольцо','Доли','Другие типы']
+    ar:['شكل العرض','قائمة','بطاقات','مخطط شريطي','مخطط دائري','نسب الأنواع','أنواع أخرى'],
+    en:['Display style','List','Cards','Bar chart','Donut chart','Category shares','Other types'],
+    tr:['Görünüm','Liste','Kartlar','Çubuk grafik','Halka grafik','Tür oranları','Diğer türler'],
+    fr:['Présentation','Liste','Cartes','Graphique à barres','Diagramme en anneau','Parts par type','Autres types'],
+    ru:['Вид','Список','Карточки','Линейчатая диаграмма','Кольцевая диаграмма','Доли по видам','Другие типы']
   };
   const summaryModes=['list','tiles','spotlight','ledger','columns'];
   const summaryLabels={ar:['بطاقة بارزة','سجل','أعمدة'],en:['Spotlight','Ledger','Columns'],fr:['En vedette','Registre','Colonnes'],ru:['Акцент','Реестр','Колонки'],tr:['Vurgu','Defter','Sütunlar']};
@@ -1023,6 +1127,57 @@
       trigger.setAttribute('aria-label',caption+' · '+labels[values.indexOf(current)]);
     }
   }
+  const accounting=window.WFBusinessApp==='accounting';
+  const reports=accounting?document.getElementById('wfReportsOverview'):null;
+  const cycleLabels={
+    ar:['العرض السابق','العرض التالي'],en:['Previous view','Next view'],
+    tr:['Önceki görünüm','Sonraki görünüm'],fr:['Vue précédente','Vue suivante'],
+    ru:['Предыдущий вид','Следующий вид']
+  };
+  function canBrowse(target){
+    const access=window.WFAccountAccess;
+    return document.documentElement.dataset.wfAccountState==='ready' &&
+      !access?.isRevalidating?.()&&!access?.ledgerLanding?.()&&
+      access?.canRoute?.('products')&&access.canRoute(target===reports?'reports':'dashboard');
+  }
+  // Only the chart style changes. The current scope supplies every count;
+  // cycling never reloads products, alters filters or persists a preference.
+  function mountCycle(target,catalog,available,current,words){
+    const lang=document.documentElement.lang;
+    const [previous,next]=cycleLabels[lang]||cycleLabels.en;
+    let group=catalog.querySelector('.catalog-cycle');
+    if(!group){
+      group=document.createElement('div');
+      group.className='catalog-cycle';group.setAttribute('role','group');
+      group.innerHTML='<button type="button" data-step="-1"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m14 6-6 6 6 6"/></svg></button>'+
+        '<button type="button" data-step="1"><svg aria-hidden="true" viewBox="0 0 24 24"><path/></svg><span aria-live="polite" aria-atomic="true"></span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m10 6 6 6-6 6"/></svg></button>';
+      catalog.querySelector('.wf-catalog-total').after(group);
+    }
+    group.setAttribute('aria-label',(names[lang]||names.en)[1]+' · '+words[0]);
+    const label=value=>words[modes.indexOf(value)+1];
+    const advance=step=>available[(available.indexOf(current)+step+available.length)%available.length];
+    for(const button of group.children){
+      const step=Number(button.dataset.step);
+      button.title=(step>0?next:previous)+' · '+label(advance(step));
+      button.setAttribute('aria-label',button.title);
+      button.onclick=()=>{
+        if(!group.isConnected||!canBrowse(target)||group.closest('[hidden],[data-wf-access-hidden]'))return;
+        mode=advance(step);
+        const details=catalog.querySelector('.wow-report-details');
+        if(details)details.open=true;
+        draw();
+        if(!document.documentElement.hasAttribute('data-wf-calm')&&document.documentElement.dataset.wfMotion!=='reduced'&&
+          !matchMedia('(prefers-reduced-motion: reduce)').matches){
+          window.WFNavigationMotion?.reveal?.(catalog.querySelector('.overview-chart')||group.querySelector('span'));
+        }
+      };
+    }
+    const caption=group.querySelector('span');
+    if(caption.textContent!==label(current)){
+      group.querySelector('button[data-step="1"] path').setAttribute('d',paths[current]);
+      caption.textContent=label(current);
+    }
+  }
   function draw(){
     const words=copy[document.documentElement.lang]||copy.en;
     const labels=names[document.documentElement.lang]||names.en;
@@ -1031,9 +1186,12 @@
     const summaryHead=[...host.querySelectorAll('.wf-insight-head')].find(head=>head!==catalogHead);
     const summaryWords=[words[1],words[2],...(summaryLabels[document.documentElement.lang]||summaryLabels.en)];
     mountChoices(summaryHead,summaryModes,summaryWords,summaryMode,summaryKey,labels[0]+' · '+words[0],value=>summaryMode=value);
-    mountChoices(catalogHead,modes,words.slice(1,6),mode,key,labels[1]+' · '+words[0],value=>mode=value);
+    if(!accounting)mountChoices(catalogHead,modes,words.slice(1,6),mode,key,labels[1]+' · '+words[0],value=>mode=value);
     host.dataset.summaryView=summaryMode;
-    host.dataset.view=mode;
+    renderCatalog(host,catalog,mode,words);
+    if(reports)renderCatalog(reports,reports.querySelector('.wf-catalog-total')?.parentElement,mode,words);
+  }
+  function renderCatalog(target,catalog,requested,words){
     if(!catalog)return;
     catalog.querySelectorAll('.overview-chart,.overview-other').forEach(el=>el.remove());
     const rows=[...catalog.querySelectorAll('.wf-catalog-row')];
@@ -1043,9 +1201,20 @@
     if(other>0 && rows.length){
       const extra=rows[0].cloneNode(true);
       extra.classList.add('overview-other');extra.querySelector('span').textContent=words[6];
-      extra.querySelector('b').textContent=String(other);catalog.append(extra);rows.push(extra);
+      extra.querySelector('b').textContent=String(other);rows[0].parentElement.append(extra);rows.push(extra);
     }
-    const colors=['#37768a','#82649a','#ad713c','#46816a','#787f8c'];
+    const filled=rows.filter(row=>count(row)>0).length;
+    const available=filled>1?modes:modes.slice(0,3);
+    const mode=(!accounting||available.includes(requested))?requested:'bars';
+    target.dataset.view=mode;
+    if(accounting){
+      const controls=catalog.querySelector('.catalog-cycle');
+      if(!total||!filled||!canBrowse(target))controls?.remove();
+      else mountCycle(target,catalog,available,mode,words);
+    }
+    const colors=accounting
+      ?[100,56,80,37,68].map(weight=>'color-mix(in srgb,var(--mk-ink) '+weight+'%,var(--card))')
+      :['#37768a','#82649a','#ad713c','#46816a','#787f8c'];
     const max=Math.max(1,...rows.map(count)),stops=[];
     let cumulative=0;
     rows.forEach((row,i)=>{
@@ -1055,11 +1224,11 @@
       row.style.setProperty('--category-color',color);
       row.querySelector('em').style.width=(100*n/max)+'%';
     });
-    if(!['ring','strip'].includes(mode))return;
+    if((accounting&&!filled)||!['ring','strip'].includes(mode))return;
     const chart=document.createElement('div');chart.className='overview-chart';
     chart.setAttribute('aria-hidden','true');
     if(stops.length)chart.style.backgroundImage=(mode==='ring'?'conic-gradient(':'linear-gradient(to right,')+stops.join(',')+')';
-    catalog.querySelector('.wf-catalog-label').after(chart);
+    catalog.querySelector('.wf-catalog-label,.wf-catalog-summary')?.after(chart);
   }
   // Close floating display choices when working elsewhere in the dashboard.
   document.addEventListener('pointerdown',event=>{
@@ -1068,12 +1237,15 @@
     opened.forEach(tray=>setChoicesOpen(tray.parentElement,false));
     if(opened.length)draw();
   });
-  new MutationObserver(records=>{
+  const catalogObserver=new MutationObserver(records=>{
     // Category refreshes can replace only the rows inside the existing card.
     // Ignore our own chart, remainder row and picker updates.
-    if(records.some(record=>record.target===host||[...record.addedNodes,...record.removedNodes]
+    if(records.some(record=>record.target===host||record.target===reports||[...record.addedNodes,...record.removedNodes]
       .some(node=>node.matches?.('.wf-catalog-row:not(.overview-other)')))) draw();
-  }).observe(host,{childList:true,subtree:true});
-  new MutationObserver(draw).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+  });
+  catalogObserver.observe(host,{childList:true,subtree:true});
+  if(reports)catalogObserver.observe(reports,{childList:true,subtree:true});
+  if(accounting)for(const event of ['wf-account-access-change','wf-cloud-session-change'])window.addEventListener(event,draw);
+  new MutationObserver(draw).observe(document.documentElement,{attributes:true,attributeFilter:accounting?['lang','data-wf-account-state']:['lang']});
   draw();
 })();

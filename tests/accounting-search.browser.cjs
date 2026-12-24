@@ -26,7 +26,7 @@ for(const engine of [chromium,webkit])test(engine.name()+' · Accounting unified
  await p.evaluate(()=>document.fonts.ready);
  await p.context().setOffline(true);
  await p.evaluate(()=>{
-  S.companies=[{id:'client',name:'مُؤَسَّسة الفيحاء',phone:'+90 123 456',city:'دمشق'}];
+  S.companies=[{id:'client',name:'مُؤَسَّسة الفيحاء',phone:'+90 (532) 123 4567',city:'دمشق'}];
   S.invoices=[{id:'invoice',companyId:'client',companyName:'مؤسسة الفيحاء',invNo:'WA-001',companyType:'external',currency:'USD',grandTotal:750,remainingUSD:500,date:'2026-11-16',items:[]}];
  });
  const page=p.locator('#page-global-search.active'),input=page.locator('#wfGlobalSearchInput'),close=page.locator('.wf-global-close'),tools=page.locator('.wf-global-tool'),titles=page.locator('.wf-global-result h2');
@@ -56,6 +56,20 @@ for(const engine of [chromium,webkit])test(engine.name()+' · Accounting unified
  assert.ok(await page.isVisible());
  await p.evaluate(()=>restoreSearchAccess());
  await tools.first().waitFor();
+ await input.fill('۰۵۳۲ ١٢٣ ٤٥٦٧');
+ await titles.first().waitFor();
+ assert.deepEqual(await titles.allTextContents(),['مُؤَسَّسة الفيحاء']);
+ await p.evaluate(()=>{
+  const allow=WFAccountAccess.can;
+  window.restoreRecordRead=()=>{WFAccountAccess.can=allow;dispatchEvent(new Event('wf-account-access-change'));};
+  WFAccountAccess.can=k=>k!=='customers.view'&&allow(k);
+  dispatchEvent(new Event('wf-account-access-change'));
+ });
+ await titles.first().waitFor({state:'detached'});
+ await p.evaluate(()=>restoreRecordRead());
+ await input.fill('موسسه الفیحاء');
+ await titles.first().waitFor();
+ assert.deepEqual(await titles.allTextContents(),['مُؤَسَّسة الفيحاء']);
  await input.fill('الفيحاء');
  await titles.first().waitFor();
  assert.deepEqual(await titles.allTextContents(),['مُؤَسَّسة الفيحاء']);

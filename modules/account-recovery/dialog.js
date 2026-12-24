@@ -103,6 +103,17 @@
    wrap.append(icon(type==='password'?'lock':key),input);label.append(t(key),wrap);form.append(label);return input;
   }
   let revision=0,pending;
+  // Only a rejected code marks the field. Keep the existing input, focus and live alert.
+  function markRejectedCode(rejected){
+   const otp=form.elements.otp;
+   if(!otp||doc.documentElement.dataset.markApp!=='accounting')return;
+   if(rejected){
+    error.id='wowRecoveryCodeError';
+    otp.setAttribute('aria-invalid','true');otp.setAttribute('aria-describedby',error.id);
+   }else if(otp.hasAttribute('aria-invalid')){
+    otp.removeAttribute('aria-invalid');otp.removeAttribute('aria-describedby');
+   }
+  }
   function pin(){
    const row=make('div','wfr-pin'),input=make('input');row.dir='ltr';
    input.type='text';input.dir='ltr';input.inputMode='numeric';input.autocomplete='one-time-code';
@@ -122,6 +133,7 @@
      const pos=normalizePin(raw.slice(0,input.selectionStart)).length;
      draft=value;input.value=value;input.setSelectionRange(pos,pos);error.textContent='';
     }
+    markRejectedCode(false);
     draw();
    });
    input.addEventListener('paste',e=>{
@@ -141,6 +153,7 @@
   }
   async function work(task){
    if(busy||!live())return;busy=true;revision++;error.textContent='';form.setAttribute('aria-busy','true');
+   if(stage==='code')markRejectedCode(false);
    const controls=Array.from(form.elements).filter(n=>!n.disabled);for(const n of controls)n.disabled=true;
    try{await task();}catch(e){
     if(!live())return;
@@ -152,6 +165,7 @@
     if(stage==='new'){pending=null;ticket=requestId='';stage='email';render();}
     const key=({REAUTH_REQUIRED:'reauth',INVALID_CODE:'bad',INVALID_EMAIL:'check',INVALID_USERNAME:'check',RATE_LIMITED:'limited',
      INVALID_PASSWORD:'mismatch',PASSWORD_RESET_UNCONFIRMED:'uncertain',RECOVERY_UNAVAILABLE:'unavailable',UNKNOWN_ACTION:'unavailable',RECOVERY_MAIL_FAILED:'unavailable'})[code];
+    if(stage==='code'&&code==='INVALID_CODE')markRejectedCode(true);
     error.textContent=t(key||'failed');error.scrollIntoView({block:'nearest'});
    }finally{
     busy=false;for(const n of controls)n.disabled=false;form.removeAttribute('aria-busy');

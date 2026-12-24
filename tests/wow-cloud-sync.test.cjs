@@ -59,7 +59,7 @@ function server(){
 function harness(initial={},options={}){
   assert.equal(typeof sync.create,'function','cloud sync module must exist');
   const business=database(Object.fromEntries(['companies','products','invoices','payments','settings','media'].map(name=>[name,initial[name]||[]])));sync.upgrade(business.db);
-  const remote=server(),listeners=new Set(),scheduled=new Map();let nextTimer=0,visible=true,online=true,clock=10000;
+  const remote=options.remote||server(),listeners=new Set(),scheduled=new Map();let nextTimer=0,visible=true,online=true,clock=10000;
   let identity={mode:options.mode||'local',authenticated:options.authenticated!==false,workspaceId:'workspace-a',userId:'owner-a',role:options.mode==='remote'?'sales':'owner',status:'active',sessionVersion:1};
   const invalidations=[],commits=[];
   const client={getSnapshot:()=>copy(identity),cacheName:()=>business.db.name,isRemote:()=>identity.mode==='remote',isLinkedOwner:()=>identity.mode==='local',subscribe(fn){listeners.add(fn);return()=>listeners.delete(fn);},request:remote.request,invalidateSession(reason){invalidations.push(reason);identity.authenticated=false;for(const fn of listeners)fn(copy(identity));}};
@@ -869,4 +869,197 @@ test('parallel image hydration has three slots and a failed read cannot commit p
   assert.equal(peak,3);
   for(let i=0;i<7;i++)assert.equal(h.get('media','m'+i).data,'data:image/png;base64,'+btoa(String(i)));
   h.engine.stop();
+});
+
+// Separate device databases and authenticated clients. Only the transport's
+// ledger is shared. Apply the production read/write policy at its boundary.
+async function accountingSession(t,remote,role){
+  const policy=require('../accounts-policy.js'),data=require('../accounts-data-policy.js');
+  const h=harness({},{mode:'remote',remote});
+  const account={id:role+'-a',role,status:'active',bookAccess:'both',permissions:policy.presets(role)};
+  h.db.name='WowFurnitureRemoteDB_v1_workspace-a_'+account.id;
+  h.setIdentity({role,userId:account.id,currentAccount:account,authGeneration:1,connection:'online'});
+  h.client.appAllowed=app=>app==='accounting';
+  h.client.request=async(action,payload,options)=>{
+    const auth=h.client.getSnapshot();
+    if(!auth.authenticated||auth.workspaceId!=='workspace-a'||auth.userId!==account.id)
+      throw Object.assign(Error('Unauthorized session'),{code:'ACCESS_DENIED',status:403});
+    if(action==='sync.push')for(const op of payload.operations){
+      const before=remote.rows.get(key(op.store,op.id))?.value;
+      data.validateWrite(account,{...op,type:op.kind},before,op.value);
+    }
+    const reply=await remote.request(action,payload,options);
+    for(const change of reply.changes||[])if(!change.deleted)
+      change.value=data.projectRead(account,change.store,change.value);
+    return reply;
+  };
+  t.after(()=>h.engine.stop());
+  await h.engine.start({initialPull:true});
+  // A fresh scoped database can announce a projection reset on first attach.
+  assert(h.commits.every(event=>event.projectionReset===true&&!event.changes.length));
+  h.commits.length=0;
+  return h;
+}
+
+test('two accounting sessions converge after offline edits and notify the receiver once per change, including deletion',async t=>{
+  accountingHost(t);
+  const remote=server(),owner=await accountingSession(t,remote,'owner'),manager=await accountingSession(t,remote,'manager');
+  assert.notEqual(owner.db,manager.db);
+  assert.notEqual(owner.client,manager.client);
+  const item=(id,name)=>record('products',id,{name,type:'coffee_table'});
+  const notice=(id,deleted=false)=>({stores:['products'],changes:[{store:'products',id,deleted}]});
+  const [outbox]=sync.STORES;
+  await localBatch(owner,[item('p','Oak')]);await owner.engine.syncNow();
+  assert.equal(manager.get('products','p'),undefined);
+  await manager.engine.syncNow();await manager.engine.syncNow();
+  assert.deepEqual(manager.get('products','p'),owner.get('products','p'));
+  assert.deepEqual(manager.commits,[notice('p')]);
+
+  // Restart the second session against its completed, signed local copy.
+  manager.engine.stop();manager.setOnline(false);
+  manager.setIdentity({authenticated:false,offlineVerified:true,offlineAccounting:true,offlineExpiresAt:null,
+    grantSeal:'signed-accounting',connection:'offline',authGeneration:2});
+  await manager.engine.start({initialPull:true});
+  const calls=remote.calls.length;
+  await localBatch(manager,[item('p','Walnut')]);manager.engine.afterCommit();
+  const queued=manager.rows(outbox)[0];
+  assert.equal(queued.operations[0].baseRevision,1);
+  assert.equal(manager.get('products','p').name,'Walnut');
+  manager.engine.stop();await manager.engine.start({initialPull:true});
+  manager.setOnline(true);await manager.engine.syncNow();
+  assert.equal(remote.calls.length,calls,'network recovery alone cannot authorize a cached grant');
+  assert.equal(manager.rows(outbox)[0].batchId,queued.batchId);
+  assert.equal(owner.get('products','p').name,'Oak');
+
+  await localBatch(owner,[item('q','Maple')]);await owner.engine.syncNow();
+  const ownerEvents=owner.commits.length;
+  manager.setIdentity({authenticated:true,offlineVerified:false,connection:'online',authGeneration:3});
+  await manager.engine.syncNow();await manager.engine.syncNow();
+  assert.equal(remote.calls.filter(call=>call.action==='sync.push'&&call.payload.batchId===queued.batchId).length,1);
+  assert.deepEqual(manager.rows(outbox),[]);
+  assert.equal(manager.get('products','q').name,'Maple');
+  assert.deepEqual(manager.commits.filter(event=>event.changes.some(change=>change.id==='q')),[notice('q')]);
+  await owner.engine.syncNow();await owner.engine.syncNow();
+  assert.equal(owner.get('products','p').name,'Walnut');
+  assert.deepEqual(owner.commits.slice(ownerEvents),[notice('p')]);
+
+  const managerEvents=manager.commits.length;
+  await localBatch(owner,[{kind:'delete',store:'products',id:'p'}]);await owner.engine.syncNow();
+  assert.equal(manager.get('products','p').name,'Walnut');
+  await manager.engine.syncNow();await manager.engine.syncNow();
+  assert.equal(manager.get('products','p'),undefined);
+  assert.equal(manager.get('products','q').name,'Maple');
+  assert.deepEqual(manager.commits.slice(managerEvents),[notice('p',true)]);
+  assert.equal(remote.rows.get(key('products','p')).revision,3);
+  assert.equal(remote.rows.get(key('products','p')).deleted,true);
+  for(const session of [owner,manager]){
+    const before=session.commits.length;
+    await Promise.all([session.engine.syncNow(),session.engine.syncNow()]);
+    assert.equal(session.commits.length,before,'empty polls must not invalidate active views');
+    assert.equal(session.engine.getSnapshot().conflicts,0);
+  }
+});
+
+test('an accounting session switching workspaces rejects a delayed peer pull and cannot reuse its old cache',async t=>{
+  accountingHost(t);
+  const remote=server(),owner=await accountingSession(t,remote,'owner'),manager=await accountingSession(t,remote,'manager');
+  await localBatch(owner,[record('products','p',{name:'Workspace A',type:'coffee_table'})]);
+  await owner.engine.syncNow();
+  const release=remote.pause(),before=remote.calls.length;
+  const request=manager.client.request;
+  let arrived;
+  const started=new Promise(resolve=>{arrived=resolve;});
+  manager.client.request=(...args)=>{const response=request(...args);arrived();return response;};
+  const pulling=manager.engine.syncNow();
+  try{
+    await Promise.race([started,pulling]);
+    assert.equal(remote.calls[before]?.action,'sync.pull');
+    manager.setIdentity({workspaceId:'workspace-b',authGeneration:2});
+  }finally{release();}
+  await pulling;
+  assert.equal(manager.get('products','p'),undefined);
+  assert.deepEqual(manager.commits,[]);
+  assert.equal(manager.engine.canWriteLocally(),false);
+  manager.engine.stop();
+  await assert.rejects(manager.engine.start({initialPull:true}),{code:'REMOTE_DATABASE_SCOPE_MISMATCH'});
+  assert.equal(remote.calls.length,before+1);
+  assert.equal(owner.get('products','p').name,'Workspace A');
+  assert.equal(manager.get('products','p'),undefined);
+});
+
+test('accounting saves keep a due reconnect and a fixed first wake during an edit burst',async t=>{
+  const emit=accountingHost(t);
+  const h=harness();
+  t.after(()=>h.engine.stop());
+  await h.engine.start();
+  h.setOnline(false);emit('offline');
+  await localBatch(h,[record('invoices','sale',{total:32})]);h.engine.afterCommit();
+  assert.equal(h.scheduled.size,0);
+  h.setOnline(true);emit('online');
+  const [[wake,timer]]=h.scheduled;
+  assert.equal(timer.ms,0);
+  await localBatch(h,[record('payments','receipt',{invoiceId:'sale',amount:12})]);h.engine.afterCommit();
+  assert.deepEqual([...h.scheduled.keys()],[wake],'the local save must not postpone reconnect');
+  h.scheduled.delete(wake);timer.fn();await h.engine.syncNow();
+  assert.equal(h.remote.batches.size,2);
+  assert.equal(h.engine.getSnapshot().pending,0);
+  await localBatch(h,[record('products',1,{name:'A'})]);h.engine.afterCommit();
+  const [[first,dispatch]]=h.scheduled;
+  assert.equal(dispatch.ms,150);
+  for(let id=2;id<=4;id++){
+    h.advance(40);
+    await localBatch(h,[record('products',id,{name:'B'})]);h.engine.afterCommit();
+    assert.deepEqual([...h.scheduled.keys()],[first]);
+  }
+  h.scheduled.delete(first);dispatch.fn();await h.engine.syncNow();
+  assert.equal(h.remote.batches.size,6);
+  assert.equal(h.remote.calls.filter(c=>c.action==='sync.push').length,6);
+  assert.equal(h.rows(sync.STORES[0]).length,0);
+});
+
+test('accounting local edits preserve the existing network backoff after a failed read',async t=>{
+  accountingHost(t);
+  const h=harness();
+  t.after(()=>h.engine.stop());
+  await h.engine.start();
+  h.remote.fail(Object.assign(Error('offline'),{code:'NETWORK'}));
+  await h.engine.syncNow();
+  const [[retry,task]]=h.scheduled;
+  assert.equal(task.ms,2000);
+  await localBatch(h,[record('invoices','i',{total:20})]);h.engine.afterCommit();
+  assert.deepEqual([...h.scheduled.keys()],[retry]);
+  assert.deepEqual(h.remote.calls.map(c=>c.action),['sync.pull']);
+  h.advance(2000);h.scheduled.delete(retry);task.fn();await h.engine.syncNow();
+  assert.equal(h.remote.batches.size,1);
+  assert.equal(h.engine.getSnapshot().pending,0);
+});
+
+test('offline accounting coalesces pending reads without rescanning history or counting after stop',async t=>{
+  const emit=accountingHost(t),h=harness({},{mode:'remote'});
+  t.after(()=>h.engine.stop());
+  await h.engine.start({initialPull:true});
+  const calls=h.remote.calls.length;
+  h.setOnline(false);emit('offline');
+  const transaction=h.db.transaction;
+  const reads=[];
+  h.db.transaction=function(names,mode){
+    if(mode==='readonly'&&names.includes(sync.STORES[0]))reads.push(names);
+    return transaction.call(this,names,mode);
+  };
+  for(let i=0;i<32;i++)await localBatch(h,[record('invoices',i,{total:i+1})]);
+  for(let i=0;i<32;i++)h.engine.afterCommit();
+  for(let i=0;i<20&&h.engine.getSnapshot().pending!==32;i++)await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(h.engine.getSnapshot().pending,32);
+  assert.equal(reads.length,1);
+  assert.ok(reads[0].includes(sync.STORES[1]),'remote read keeps the metadata binding guard');
+  assert.ok(!reads[0].includes(sync.STORES[2]),'local enqueue does not modify conflict history');
+  await localBatch(h,[record('payments','p',{amount:14})]);
+  const release=h.pauseNextTransaction();
+  h.engine.afterCommit();await new Promise(resolve=>setImmediate(resolve));
+  h.engine.stop();release();
+  for(let i=0;i<12;i++)await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(h.engine.getSnapshot().pending,32);
+  assert.equal(h.rows(sync.STORES[0]).length,33);
+  assert.equal(h.remote.calls.length,calls);
+  assert.equal(h.scheduled.size,0);
 });

@@ -33,7 +33,7 @@ for(const [app,engine,width,primary] of [
     for(let i=0;i<3;i++){
       await add.tap();
       await sheet.waitFor();
-      assert.equal(await p.locator('#wowQuickCreate[open]').count(),1);
+      assert.equal(await p.locator('#wowQuickCreate:is([open],[data-quick-open])').count(),1);
       assert.equal(await sheet.evaluate(el=>el.scrollWidth<=el.clientWidth+1),true);
       await p.keyboard.press('Escape');
       await sheet.waitFor({state:'hidden'});
@@ -106,10 +106,18 @@ for(const [app,engine,width,primary] of [
       await sheet.waitFor({state:'hidden'});
       assert.deepEqual(await p.evaluate(()=>quickProbe.calls),[]);
       await p.evaluate(()=>quickProbe.grants.add('finance.edit').size);
+      async function reveal(action){
+        for(let attempt=0;attempt<6;attempt++){
+          if(await choice(action).isVisible())return;
+          await sheet.locator('.wow-arc-next').tap();
+        }
+        assert.fail('inaccessible quick action '+action);
+      }
       const expected=[];
       for(const [id,tab,actions] of [['finance','ledger',['operating','purchase','custody']],['payroll','attendance',['piece','advance']]]){
         for(const action of actions){
           await add.tap();
+          await reveal(action);
           await choice(action).tap();
           await sheet.waitFor({state:'hidden'});
           expected.push([id,{tab,action}]);

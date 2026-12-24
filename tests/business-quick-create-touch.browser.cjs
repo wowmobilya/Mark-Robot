@@ -39,7 +39,7 @@ for (const engine of [chromium, webkit]) for (const app of ['accounting', 'showr
     if (fastShell) assert.ok(shellReadyBeforeLaunch, 'exercise shell-first startup');
     await page.locator('#wfStartupCover').waitFor({state:'hidden'});
     const add = page.locator('#wowHomeDock .wow-create');
-    const sheet = page.locator('#wowQuickCreate[open]');
+    const sheet = page.locator('#wowQuickCreate:is([open],[data-quick-open])');
     await add.waitFor();
     await page.context().setOffline(true);
     const counts = () => page.evaluate(() => Promise.all(['products','companies','invoices'].map(async key => (await dbGetAll(key)).length)));
@@ -102,12 +102,18 @@ for (const engine of [chromium, webkit]) for (const app of ['accounting', 'showr
     for (const [width,height] of [[1600,1000],[1000,1600],[1138,712],[712,1138],[740,360],[640,320]]) {
       await page.setViewportSize({width,height});
       await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+      // Accounting deliberately closes the anchored fan on viewport change.
+      // Reopen from the rotated dock and check each target at its new location.
+      if(app==='accounting'&&await sheet.count()===0){await add.tap();await sheet.waitFor();}
       const status = await sheet.evaluate(el => {
         const r = el.getBoundingClientRect();
         const doc = document.documentElement;
         const content = el.querySelector('div');
         const controls = [...el.querySelectorAll('button')];
         return {
+          compact:r.width<=619&&r.width<=innerWidth+1&&
+            Math.abs(r.left+r.width/2-innerWidth/2)<=1&&controls.length<=6&&
+            !!el.querySelector('.wow-arc>button[data-quick-action]'),
           full:r.width >= doc.clientWidth - 2 && r.height >= doc.clientHeight - 2,
           overflow:content.scrollWidth - content.clientWidth,
           count:controls.length,
@@ -119,19 +125,22 @@ for (const engine of [chromium, webkit]) for (const app of ['accounting', 'showr
           }).map(b => b.textContent)
         };
       });
-      assert.ok(status.count > 1 && status.full && status.overflow <= 1 && !status.blocked.length, JSON.stringify({width,height,status}));
+      assert.ok(status.count > 1 && (app==='accounting'?status.compact:status.full) && status.overflow <= 1 && !status.blocked.length, JSON.stringify({width,height,status}));
     }
+    // The showroom has the original full-height scrollable list.
+    // The accounting fan uses bounded pages instead of overflowing rows.
+    if(app==='showroom'){
     // Even if accessibility zoom or safe areas exhaust the available height,
     // only the choices should scroll. Back must still be immediately reachable.
     await page.evaluate(() => document.documentElement.style.setProperty('--wow-safe-bottom','110px'));
     const choices = sheet.locator(':scope > div');
     // WebKit can finish a rotation after the first scripted scroll.
     await page.waitForFunction(() => {
-      const list = document.querySelector('#wowQuickCreate[open] > div');
+      const list = document.querySelector('#wowQuickCreate:is([open],[data-quick-open]) > div');
       return list && list.scrollHeight > list.clientHeight + 1;
     });
     await page.waitForFunction(() => {
-      const list = document.querySelector('#wowQuickCreate[open] > div');
+      const list = document.querySelector('#wowQuickCreate:is([open],[data-quick-open]) > div');
       if (!list || list.scrollHeight <= list.clientHeight) return false;
       if (list.scrollTop > 0 && list.scrollHeight - list.clientHeight - list.scrollTop < 2) return true;
       list.scrollTop = list.scrollHeight;
@@ -144,6 +153,11 @@ for (const engine of [chromium, webkit]) for (const app of ['accounting', 'showr
         r.bottom <= el.getBoundingClientRect().bottom + 1 &&
         last.contains(document.elementFromPoint(r.left + r.width/2, r.top + r.height/2));
     }));
+    }else{
+      const arc=sheet.locator('.wow-arc');
+      assert.ok(await arc.isVisible());
+      assert.ok(await arc.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+    }
     const close = sheet.locator('header button').first();
     assert.ok(await close.evaluate(b => {
       const r = b.getBoundingClientRect();
@@ -153,6 +167,7 @@ for (const engine of [chromium, webkit]) for (const app of ['accounting', 'showr
     await sheet.waitFor({state:'hidden'});
     await page.evaluate(() => document.documentElement.style.removeProperty('--wow-safe-bottom'));
     await page.setViewportSize({width:1600,height:1000});
+    await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
     await add.tap();
     await sheet.waitFor();
     await page.keyboard.press('Escape');

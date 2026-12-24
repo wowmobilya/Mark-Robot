@@ -554,16 +554,29 @@
   html[data-mark-app=showroom] body dialog.wow-basket-sheet .wow-projection {grid-area:3/2}
   html[data-mark-app=showroom] body dialog.wow-basket-sheet .wow-add-cart {grid-area:4/2}
 }
-/* WOW Chat default copper, without changing a saved Accounting palette. */
+/* Accounting default palette. Explicit selections continue to take precedence. */
+@media screen and (forced-colors:none) {
+ html:root[data-mark-app=accounting]:not([data-theme=dark]),
+ html:root[data-mark-app=accounting]:not([data-theme=dark]) body {
+   --bg:#fafaf8;--card:#fff;--text:#191e37;--muted:#575e74;
+   background-color:var(--bg);
+ }
+ html:root[data-mark-app=accounting][data-theme=dark],
+ html:root[data-mark-app=accounting][data-theme=dark] body {
+   --bg:#101329;--card:#1c203e;--text:#f5f6ff;--muted:#bfc5de;
+   background-color:var(--bg);
+ }
+}
+html[data-mark-app=accounting] {--acct-navy:#181c3d}
 @media screen {
  html[data-mark-app=accounting]:is(:not([data-mk-tone]),[data-mk-tone=management]) {
-  --mk-fill:#874f3c;--mk-ink:#743b29;--mk-tint:#f5e6dd;--mk-line:#e0cabe;
-  --mk-active:#693c2d;--mk-hover:#794634;--wow-deep:#66392c;--wow-light:#efb79e;
+  --mk-fill:var(--acct-navy);--mk-ink:#2c3156;--mk-tint:#eef0f8;--mk-line:#d8dbe9;
+  --mk-active:#10142f;--mk-hover:#2c3156;--wow-deep:#131731;--wow-light:#c7cff9;
  }
  html[data-mark-app=accounting]:is(:not([data-mk-tone]),[data-mk-tone=management])[data-theme=dark] {
-  --mk-ink:#efb79e;--mk-tint:#382924;--mk-line:#645048;
+  --mk-ink:#c7cff9;--mk-tint:#282d4b;--mk-line:#4d5371;
  }
- html[data-mark-app=accounting] .mk-palette [value=management] + * {background-color:#874f3c}
+ html[data-mark-app=accounting] .mk-palette [value=management] + * {background-color:var(--acct-navy)}
 }
 
 /* UI Moments · Stroke Checklist and Leaf Tabs, adapted from gallery/originals.
@@ -648,7 +661,7 @@ SOFTWARE.
    #wfAccountLoginTitle {font-size:clamp(1.3rem,5.4vw,1.6rem)!important;line-height:1.45!important;color:var(--text,#243247)!important}
    .wf-login-card :is(.wf-login-intro,.wf-login-product-line) {color:var(--text2,#52647a)!important}
    .wf-login-card input {font-size:max(16px,1rem)!important}
-   .wf-login-card :is(input,button):focus-visible {outline:2px solid var(--mk-ink,#743b29)!important;outline-offset:2px!important}
+   .wf-login-card :is(input,button):focus-visible {outline:2px solid var(--mk-ink,#2c3156)!important;outline-offset:2px!important}
  }
 }
 
@@ -670,20 +683,30 @@ SOFTWARE.
 /* Accounting workspaces: keep the shared toolbar geometry and card actions. */
 @media screen and (forced-colors:none) {
  html:root[data-mark-app=accounting] body {
-  --acct-copper-panel:linear-gradient(112deg,color-mix(in srgb,var(--mk-fill,#874f3c) 64%,#19191e),color-mix(in srgb,var(--mk-fill,#874f3c) 20%,#141d28) 88%);
-  --acct-copper-action:linear-gradient(112deg,var(--mk-fill,#874f3c),color-mix(in srgb,var(--mk-fill,#874f3c) 74%,#241c20));
-  --acct-paper-line:color-mix(in srgb,var(--mk-ink,#743b29) 18%,var(--card));
-  --acct-paper-lift:0 2px 4px #27161108,0 6px 18px #27161106;
+  --acct-brand-panel:linear-gradient(118deg,var(--mk-fill,#181c3d),color-mix(in srgb,var(--mk-fill,#181c3d) 48%,#3c426d) 94%);
+  --acct-tone:var(--mk-ink,#2c3156);
+  --acct-surface:color-mix(in srgb,var(--acct-tone) 7%,var(--card));
+  --acct-positive:#0b6759;
+  --acct-negative:#a2312e;
+  --acct-quiet:#f5f4f3;
+  --acct-soft-ink:var(--acct-tone);
+  --acct-press:125ms;
+  --acct-reveal:180ms;
+  --acct-settle:var(--wf-settle-curve,cubic-bezier(.2,.75,.2,1));
+  --acct-brand-action:linear-gradient(112deg,var(--mk-fill,#181c3d),color-mix(in srgb,var(--mk-fill,#181c3d) 74%,#3c426d));
+  --acct-paper-line:color-mix(in srgb,var(--text,#243247) 12%,var(--card));
+  --acct-paper-lift:0 2px 3px #23344904,0 7px 14px -9px #28344526;
   & #mainContent.main .page.active:not(#page-dashboard) {
    & .wf-heading-row.wf-notifications-slot,
    & #wfSettingsDialog[open] > header {
-    background:var(--acct-copper-panel)!important;
+    background:var(--acct-brand-panel)!important;
     color:#fff!important;
     & :is(.wf-centered-heading,.wf-centered-heading h1,.wf-centered-heading h1 span,#wfSettingsDialogTitle,.wf-settings-dialog-label) { color:#fff!important }
-    & .wf-centered-heading p { color:#ffe1cd!important }
+    & .wf-centered-heading p {color:var(--text2)!important}
+    & :is(.wf-centered-heading,.wf-centered-heading h1,.wf-centered-heading h1 span) {transition-property:transform,opacity!important}
     & h1.wf-centered-heading::before,
-    & .sct-sticky-title.wf-centered-heading h1::before {background-color:#ffd1b4!important}
-    & .wf-centered-heading .wf-ui-icon {color:#ffd1b4!important}
+    & .sct-sticky-title.wf-centered-heading h1::before {background-color:#e0e5ff!important}
+    & .wf-centered-heading .wf-ui-icon {color:#e0e5ff!important}
     & > :is(.sct-back-btn,.wf-section-menu,#wfNotificationsButton),
     & .wf-settings-dialog-symbol {
      background:#ffffff13!important;color:#ffe3d1!important;
@@ -691,14 +714,28 @@ SOFTWARE.
      & .wf-ui-icon { color:inherit!important }
     }
    }
-   & .wf-heading-row.wf-notifications-slot:not(.sct-sticky-header) {border-radius:24px!important}
-   & .sct-sticky-header.wf-heading-row.wf-notifications-slot::before {background:var(--acct-copper-panel)!important}
+   & .wf-heading-row.wf-notifications-slot:not(.sct-sticky-header) {border-radius:17px!important}
+   & .wf-heading-row.wf-notifications-slot {
+    & > :is(.sct-back-btn,.wf-section-menu,#wfNotificationsButton) {
+      min-inline-size:44px!important;min-block-size:44px!important;border-radius:13px!important;
+      color:#fff!important;touch-action:manipulation;flex-shrink:0;
+    }
+    & > button.sct-back-btn {
+      color:var(--mk-ink,#2c3156)!important;background:var(--card)!important;box-shadow:none!important;
+      & [data-wf-back-icon] {display:inline-grid!important;place-items:center;color:inherit!important}
+      & [data-wf-back-icon] svg {width:23px!important;height:23px!important}
+      &:focus-visible {outline:2px solid white!important;outline-offset:2px!important}
+      &:active {background:var(--mk-tint)!important}
+    }
+    & .wf-centered-heading {line-height:1.45!important;overflow-wrap:anywhere}
+   }
+   & .sct-sticky-header.wf-heading-row.wf-notifications-slot::before {background:var(--acct-brand-panel)!important}
    & #wfSettingsDialog[open] > header .wf-settings-dialog-symbol {border-radius:8px!important}
    & #wfSettingsDialog[open] > header > button {background:#ffffff18!important;color:white!important;border-color:#fff3!important}
    & .wow-list-strip .wow-search {border-color:var(--acct-paper-line)!important;box-shadow:inset 0 1px 3px #24160e0b!important}
    & .wow-list-strip .wow-search:focus-within {box-shadow:inset 0 0 0 2px var(--mk-ink)!important}
    & :is(.wow-list-strip .wow-commands .wow-create,.wow-list-strip .co-stat-pill.active,#coGrid .wow-client-quick .wow-client-statement) {
-    background:var(--acct-copper-action)!important;color:white!important;box-shadow:inset 0 1px #ffffff26,0 2px 4px #36190c1a!important;
+    background:var(--acct-brand-action)!important;color:white!important;box-shadow:inset 0 1px #ffffff26,0 2px 4px #36190c1a!important;
    }
    & #coGrid .co-card.wow-client:not([data-wow-face]),
    & #mkFinance :is(.mk-panel,.mk-metric,.mk-tools .mk-action),
@@ -710,10 +747,10 @@ SOFTWARE.
    & #mkFinance .mk-kpis > .mk-metric:first-child,
    & #wfReportsOverview .wf-business-primary-metrics > .wf-business-emphasis,
    & .wf-settings-workspace:has(>#wfSettingsDialog) > .tabs > button.tab-btn[id].active:not([hidden]) {
-    background:var(--acct-copper-panel)!important;color:#fff!important;border-color:transparent!important;
+    background:var(--acct-brand-panel)!important;color:#fff!important;border-color:transparent!important;
     & :is(dd,.co-fin-val,span:not(.wf-ui-icon,.co-fin-lbl)) {color:white!important}
     & :is(.wf-settings-card-description,.co-fin-lbl,dt) {color:#ffe1cd!important}
-    & :is(.wf-ui-icon,.wf-business-icon,.mk-glyph) {background-color:#ffffff1c!important;color:#ffd1b4!important}
+    & :is(.wf-ui-icon,.wf-business-icon,.mk-glyph) {background-color:#ffffff1c!important;color:#e0e5ff!important}
     & .co-fin-row {border-color:#ffffff38!important}
     & .co-fin-val.red {color:#ffb7a9!important}
     & .co-fin-val.green {color:#9cf0d7!important}
@@ -728,4 +765,339 @@ SOFTWARE.
    }
   }
  }
+}
+
+/* One reading order across the ledger, reports, cash boxes and dialogs. */
+@media screen {
+ html:root[data-mark-app=accounting][data-theme=dark] body {
+  --acct-quiet:#1e2831;--acct-soft-ink:var(--acct-tone);
+  --acct-positive:#89d2bd;--acct-negative:#ffaba5;--acct-paper-lift:none;
+ }
+ html:root[data-mark-app=accounting] body {
+  #mainContent.main .page.active:not(#page-dashboard) {
+   :is(.mk-amount,.mk-metric>bdi,.wf-business-metric>dd,.wf-annual-summary dd,.wf-fin-number,.wf-fin-total,.cashbox-overview output) {
+     font-variant-numeric:tabular-nums;unicode-bidi:isolate;
+   }
+   #mkFinance {
+    .mk-kpis>.mk-metric {min-inline-size:0;padding:12px!important;border-radius:16px!important;gap:6px!important}
+    .mk-metric>bdi,.mk-amount {direction:ltr;max-inline-size:100%;overflow-wrap:anywhere}
+    .mk-kpis>.mk-metric:nth-child(2)>bdi,.mk-queue .mk-amount {color:var(--acct-tone)!important}
+    .mk-tools .mk-action {border-radius:14px!important;min-height:50px!important}
+    .mk-tools .mk-action .mk-glyph {background:var(--acct-quiet)!important;color:var(--acct-soft-ink)!important}
+    .mk-queue .mk-entry {padding-block:12px!important;border-color:var(--acct-paper-line)!important}
+    .mk-queue .mk-actions {gap:6px!important}
+    .mk-queue .mk-actions .mk-small {min-height:44px!important;border-radius:12px!important}
+    .mk-queue .mk-details small.mk-late {color:var(--acct-negative)!important;font-weight:650}
+   }
+   #wfReportsOverview {
+    .wf-business-metric,.wf-catalog-total {border:0!important;background:var(--acct-quiet)!important;border-radius:13px!important;gap:6px}
+    .wf-business-metric dd {font-size:clamp(1rem,2.25vw,1.42rem)!important;line-height:1.4;overflow-wrap:anywhere}
+    .wf-business-metric dt,.wf-business-basis {font-size:max(.86rem,13px)!important;line-height:1.5!important}
+    .wf-business-refresh,.wf-business-toggle {min-height:44px!important;min-width:44px!important;border-radius:13px!important}
+    .wf-insight-card {align-self:start;border-color:var(--acct-paper-line)!important}
+    .wf-catalog-row i {height:8px;border-radius:8px}
+   }
+   :is(#wfMonthlySales,.cashboxes) {border:1px solid var(--acct-paper-line)!important;box-shadow:var(--acct-paper-lift)!important;border-radius:18px!important}
+   :is(#wfMonthlySales,#wfReportsOverview) .wow-report-details > summary {
+     min-height:46px;padding-inline:12px!important;border-radius:12px!important;
+     background:var(--acct-quiet)!important;color:var(--acct-soft-ink)!important;
+   }
+   .cashbox-overview {background:var(--acct-quiet)!important;border:0!important;border-radius:14px!important;gap:12px!important}
+   .cashbox-overview output {color:var(--text)!important;font-size:1.08rem!important;font-weight:680!important;overflow-wrap:anywhere}
+   .cashboxes :is(select,input) {min-height:46px!important;background:var(--card)!important;border:1px solid var(--acct-paper-line)!important;border-radius:12px!important}
+   .cashboxes :is(select,input):focus-visible {outline:2px solid var(--mk-ink);outline-offset:1px}
+   :is(.wf-insight-card,.wf-archive-card,.wf-ops-card,.pay-history-card,.pay-add-card,.wf-task-card,.wf-review-item) {
+     border-color:var(--acct-paper-line)!important;box-shadow:var(--acct-paper-lift)!important;
+   }
+  }
+  .wf-fin[data-finance-desk] {
+   .wf-fin-dialog {border-radius:18px!important;border:1px solid var(--acct-paper-line);background-color:var(--card)}
+   .wf-fin-dialog header {border-color:var(--acct-paper-line);background:var(--acct-brand-panel)!important;
+     padding:10px 12px!important;border-radius:15px;
+     h2 {color:white!important;line-height:1.4}
+     > button {min-height:44px!important;min-width:44px!important;background:var(--card)!important;color:var(--mk-ink)!important;border:0!important;border-radius:12px!important}
+   }
+   .wf-fin-dialog :is(input:not([type=checkbox],[type=radio]),select,textarea) {
+     border-radius:12px;border-color:var(--acct-paper-line);
+     &:focus-visible {outline:2px solid var(--mk-ink);outline-offset:1px}
+   }
+   .wf-fin-table .wf-fin-number {font-variant-numeric:tabular-nums;unicode-bidi:isolate;font-weight:670}
+   .wf-fin-table :is([data-figure=inflow],[data-flow=income]) {color:var(--acct-positive)!important}
+   .wf-fin-table :is([data-figure=outflow],[data-flow=expense],[data-negative]) {color:var(--acct-negative)!important}
+   .wf-fin-form-error:not(:empty) {background:color-mix(in srgb,var(--acct-negative) 9%,var(--card));color:var(--acct-negative);border-radius:11px;padding:9px 12px}
+   .wf-fin-form[aria-busy=true] button[type=submit] {cursor:progress}
+   .wf-fin-total {background:var(--acct-quiet);color:var(--acct-tone);border-radius:12px;padding:9px 12px}
+   @media(min-width:960px) {
+     .wf-fin-scroll:has(tbody>tr:nth-child(12)) {max-block-size:62vh;overscroll-behavior-inline:contain;scroll-padding-block-start:56px}
+     .wf-fin-scroll .wf-fin-table thead th {
+       position:sticky;inset-block-start:0;z-index:1;background:var(--acct-quiet)!important;color:var(--acct-soft-ink)!important;
+       padding-block:12px;font-weight:680;box-shadow:inset 0 -1px var(--acct-paper-line);
+     }
+     .wf-fin-table tbody tr:focus-within {background:var(--acct-quiet)}
+   }
+  }
+ }
+}
+@media screen and (prefers-reduced-motion:no-preference) {
+ html[data-mark-app=accounting]:not([data-wf-motion=reduced],[data-wf-calm]) body {
+  .wf-fin-form-error:not(:empty) {animation:acct-validation 165ms ease-out}
+  :is(.wf-fin-dialog,.cashboxes,.wf-fin,.wf-business-overview,.wf-monthly-sales) button:enabled {
+    transition:scale var(--acct-press) ease-out,background-color var(--acct-press) ease-out;
+    &:active {scale:.98}
+  }
+ }
+ @keyframes acct-validation {25% {translate:3px} 65% {translate:-2px} 100% {translate:0}}
+}
+
+@media screen and (forced-colors:none) {
+ html:root[data-mark-app=accounting] body #mainContent.main #page-payment-management.page #pmReceiptTypeGrid .pm-receipt-type[role=radio] {
+   &, & * {transition-property:transform,scale!important}
+   &.sel[aria-checked=true] {
+     background-color:var(--mk-fill)!important;color:#fff!important;
+     & :is(span,div,svg,.wf-ui-icon) {color:inherit!important}
+   }
+ }
+ html:root[data-mark-app=accounting] body :is(.modal-ov.open,.deliver-modal-ov.open) .wf-centered-modal-header {
+   background:var(--acct-brand-panel)!important;color:#fff!important;border-radius:15px;
+   .wf-modal-heading,.wf-modal-heading span {color:inherit!important}
+   > button {border-radius:12px!important;min-height:44px!important;min-width:44px!important;background:var(--card)!important;color:var(--mk-ink)!important}
+ }
+}
+/* The first row is always the invoice toolbar. Context actions occupy their
+   own row over the page background and keep their original sticky owner. */
+@media screen {
+ html:root[data-mark-app=accounting] body #mainContent.main .page.active:not(#page-dashboard) .wf-heading-row.wf-notifications-slot {
+   --heading-hit:44px;
+   --heading-gap:clamp(4px,1vw,8px);
+   --heading-size:clamp(1rem,2.5vw,1.33rem);
+   display:grid!important;
+   grid-template-columns:var(--heading-hit) minmax(0,1fr) repeat(2,var(--heading-hit))!important;
+   grid-template-rows:minmax(54px,auto)!important;grid-auto-rows:auto!important;
+   align-items:center!important;column-gap:var(--heading-gap)!important;row-gap:7px!important;
+   background:transparent!important;border:0!important;box-shadow:none!important;
+   min-height:54px!important;height:auto!important;max-height:none!important;isolation:isolate;
+   &:not(.sct-sticky-header){padding:0!important}
+   &.sct-sticky-header {padding-block:6px!important;background:var(--bg)!important;border-radius:0!important}
+   &::before,&.sct-sticky-header::before {
+     content:""!important;position:relative!important;display:block!important;inset:auto!important;transform:none!important;
+     grid-area:1/1/2/-1!important;align-self:stretch;justify-self:stretch;pointer-events:none!important;
+     width:auto!important;height:auto!important;min-height:54px;z-index:-1!important;opacity:1!important;
+     background:var(--acct-brand-panel,var(--mk-fill))!important;border-radius:17px!important;
+   }
+   > :is(.sct-back-btn,.wf-section-menu,#wfNotificationsButton):not([hidden]) {
+     inline-size:44px!important;block-size:44px!important;min-height:44px!important;min-width:44px!important;
+     margin:0!important;align-self:center!important;color:white!important;
+     background:#ffffff16!important;border:0!important;border-radius:13px!important;
+     box-shadow:none!important;padding:0!important;
+   }
+   > .sct-back-btn {grid-area:1/1!important;translate:5px 0}
+   > .wf-section-menu {grid-area:1/4!important;translate:-5px 0}
+   > #wfNotificationsButton {grid-area:1/3!important;translate:-5px 0}
+   &:dir(rtl)> .sct-back-btn {translate:-5px 0}
+   &:dir(rtl)> :is(.wf-section-menu,#wfNotificationsButton) {translate:5px 0}
+   > .sct-back-btn [data-wf-back-icon] {color:white!important}
+   > .wf-centered-heading, > .wf-centered-heading > h1 {
+     grid-area:1/2!important;align-self:center!important;min-inline-size:0!important;
+     padding:0!important;margin:0!important;line-height:1.4!important;font-size:var(--heading-size)!important;
+     color:white!important;text-align:start!important;overflow-wrap:anywhere!important;white-space:normal!important;
+   }
+   > .wf-centered-heading {padding-inline:6px!important}
+   > .wf-centered-heading > h1, > h1.wf-centered-heading {display:flex!important;align-items:center!important;justify-content:flex-start!important;gap:8px!important}
+   > .sct-sticky-title.wf-centered-heading:has(>h1 + p:not(:empty)) {
+     display:contents!important;
+     >h1 {padding-inline:6px!important}
+     >p {grid-area:3/1/auto/-1!important;color:var(--text2)!important;line-height:1.45!important;text-align:start!important;margin:0!important}
+   }
+   >.wf-centered-heading p span {color:var(--text2)!important}
+   > .wf-heading-actions {grid-area:2/1/auto/-1!important;align-self:start!important;min-inline-size:0!important;color:var(--text)}
+   @media(max-width:359px){--heading-size:.93rem}
+ }
+}
+
+/* Put the invoice figure first. One accent per card, reserved for its primary command. */
+@media screen and (forced-colors:none) {
+ html:root[data-mark-app=accounting] body #mainContent.main #page-invoices.page #invListContainer>.inv-card.wow-record:not([data-wow-face]) {
+  & .inv-card-body .inv-card-hdr-amount {
+    background:transparent!important;border:0!important;border-radius:0!important;
+    border-block-start:1px solid var(--mk-line)!important;
+    padding:10px 2px 8px!important;
+    & .inv-card-total,& .inv-card-total>bdi {color:var(--text)!important;font-variant-numeric:tabular-nums}
+    & .inv-card-total>small,& .inv-card-currency-tag,& .inv-card-currency-tag :is(span,svg) {color:var(--mk-ink)!important;opacity:1!important}
+  }
+  & .inv-card-body .inv-card-pay.wow-position {border-radius:14px!important;background:color-mix(in srgb,var(--mk-fill) 6%,var(--card))!important}
+  & .inv-card-body .inv-card-badges .badge {background:transparent!important;border:0!important}
+  & .wow-invoice-details {min-block-size:44px!important;border-radius:12px!important;color:var(--mk-ink)!important;background:var(--mk-tint)!important}
+  & .wow-invoice-shortcuts button {min-block-size:46px!important;border-radius:14px!important}
+  & .inv-card-meta {scroll-margin-block-start:80px;overflow-anchor:none}
+ }
+}
+
+/* Shared command metrics. Exclude the compact icon rail, print pages and
+   tool-specific price grids. No geometric changes between press and release. */
+@media screen {
+ html:root[data-mark-app=accounting] body {
+  --acct-action-height:max(46px,2.75rem);
+  --acct-glyph:1.22em;
+  & #mainContent .page:not(#page-dashboard) .wf-heading-row .wf-centered-heading::before,
+  & #mainContent .page:not(#page-dashboard) .wf-heading-row .wf-centered-heading h1::before {
+    background-color:#fff!important;
+  }
+  & #mainContent .page .wf-heading-row .wf-centered-heading :is([data-wf-ui-icon],svg),
+  & #mainContent.main .page .wf-ops-body .wf-fin-dialog > header :is(h1,h2,h3,h2 span,h2 svg,h2 [data-wf-ui-icon]) {
+    color:#fff!important;-webkit-text-fill-color:currentColor!important;
+  }
+  & #wfSettingsDialog .wf-address-company>summary,
+  & #mainContent.main .page .wf-fin-filter>summary {
+    color:var(--mk-ink)!important;
+    min-block-size:44px;box-sizing:border-box;line-height:1.5;padding-block:10px;
+    cursor:pointer;touch-action:manipulation;
+  }
+  & #mainContent .page :is(.wf-fin-actions,.wf-fin-quick,.wf-fin-tabs,.wow-shortcuts) {
+    gap:8px;min-inline-size:0;
+  }
+  & #mainContent .page .wf-fin-actions {
+    display:flex;flex-wrap:wrap;align-items:stretch;
+    & > button:not([hidden]) {flex:1 1 8.5rem;}
+  }
+  & #mainContent .page:is(#page-add-product,#page-add-company,#page-create-invoice,#page-payment-management) {
+    padding-block-end:calc(66px + env(safe-area-inset-bottom,0px))!important;
+  }
+  & :is(#mainContent .page:not(#page-dashboard),.modal-ov .modal,.wf-fin-dialog,#wfSettingsDialog)
+    :is(button.btn,.wow-section-action,.mk-editor-commands button,.wow-invoice-shortcuts button,.wf-fin-actions button,.wf-fin-tabs button,.wf-fin-quick button)
+    :is(svg,[data-wf-ui-icon],.wow-tool-glyph):not(.wf-spinner) {
+    flex-shrink:0;vertical-align:middle;align-self:center;
+  }
+  & :is(#mainContent .page:not(#page-dashboard),.modal-ov .modal,.wf-fin-dialog,#wfSettingsDialog)
+    :is(button.btn,.wow-section-action,.mk-editor-commands button,.wow-invoice-shortcuts button,.wf-fin-actions button,.wf-fin-tabs button,.wf-fin-quick button)
+    :is([data-i18n],.btn-label) {min-inline-size:0;white-space:normal;overflow-wrap:anywhere;line-height:1.45}
+  & :is(#mainContent .page:not(#page-dashboard),.modal-ov .modal,.wf-fin-dialog,#wfSettingsDialog)
+    :is(button.btn,.wow-section-action,.mk-editor-commands button,.wow-invoice-shortcuts button,.wf-fin-actions button,.wf-fin-tabs button,.wf-fin-quick button):not(.wf-invoice-primary-actions *,#wfProformaReview *,[hidden],.btn-icon) {
+    align-items:center!important;justify-content:center;gap:7px;line-height:1.45;
+    min-block-size:var(--acct-action-height);box-sizing:border-box;text-align:center;
+    touch-action:manipulation;white-space:normal;overflow-wrap:anywhere;
+    transition-property:background-color,border-color,color,opacity!important;
+    &>svg,&>.wow-tool-glyph,&>[data-wf-ui-icon] {
+      inline-size:var(--acct-glyph)!important;block-size:var(--acct-glyph)!important;
+      margin:0!important;flex:none;line-height:1;color:inherit!important;
+    }
+    &>.wow-tool-glyph>svg,&>[data-wf-ui-icon]>svg {width:100%;height:100%;display:block}
+    &:focus-visible {outline:2px solid var(--mk-ink);outline-offset:2px}
+    &:disabled,&[aria-disabled=true] {cursor:not-allowed}
+    &:enabled:active:not([aria-busy=true],[aria-disabled=true]) {opacity:.8}
+  }
+  & :is(.wf-fin-form[aria-busy=true] button[type=submit],button[data-acct-saving],.mk-editor-commands button[aria-busy=true]) {
+    opacity:1!important;cursor:progress!important;
+    &::before {
+      content:"";display:inline-block;flex:none;inline-size:1em;block-size:1em;
+      box-sizing:border-box;border:2px solid currentColor;border-inline-end-color:transparent;border-radius:50%;
+    }
+  }
+  & button[data-acct-saving] > :is([data-wf-ui-icon],svg) {display:none!important}
+ }
+}
+@media screen and (prefers-reduced-motion:no-preference) {
+ html[data-mark-app=accounting]:not([data-wf-calm],[data-wf-motion=reduced]) body {
+   & :is(.wf-fin-form[aria-busy=true] button[type=submit],button[data-acct-saving],.mk-editor-commands button[aria-busy=true])::before {
+     animation:wf-acct-wait .72s linear infinite;
+   }
+ }
+ @keyframes wf-acct-wait {to {transform:rotate(1turn)}}
+}
+
+@media screen {
+ html[data-mark-app=accounting] #wfDraftReturn {
+   width:min(410px,calc(100vw - 28px));max-block-size:calc(100dvh - 32px);
+   border:1px solid var(--mk-line);border-radius:20px;box-sizing:border-box;
+   padding:18px;margin:auto;color:var(--text);background:var(--card);text-align:start;
+   &::backdrop {background:rgb(30 20 16 / .42)}
+   & h2 {font-size:1.1rem;font-weight:700;line-height:1.55;color:var(--text);margin:0}
+   & p {color:var(--text2);margin:6px 0 14px;line-height:1.65}
+   & button {
+     display:block;width:100%;min-block-size:46px;padding:9px;margin-top:6px;border-radius:12px;
+     color:var(--mk-ink);border:1px solid var(--mk-line);background:var(--card);
+     font:inherit;font-weight:650;touch-action:manipulation;
+     &:active {opacity:.8}
+     &:focus-visible {outline:2px solid var(--mk-ink);outline-offset:2px}
+   }
+   & #wfDraftKeep {color:white;background:var(--mk-fill)}
+ }
+}
+
+/* Keep the OTP hit area, notification badge and bell button stationary. */
+html[data-mark-app=accounting] #wowRecovery .wfr-pin:has(input[aria-invalid=true]) > span {
+  border-color:var(--wr-error);
+}
+@media screen and (prefers-reduced-motion:no-preference) {
+  html[data-mark-app=accounting]:not([data-wf-motion=reduced],[data-wf-calm]) {
+    & #wowRecovery .wfr-pin:has(input[aria-invalid=true]) > span {
+      animation:wf-accounting-code 240ms ease-in-out;
+    }
+    & #wfTeamLedger .tl-form input:is([name=amount],[name=rate])[aria-invalid=true],
+    & #wfPiecework input[name=quantity][aria-invalid=true] {
+      animation:wf-accounting-invalid 190ms ease-out;
+    }
+    & #wfNotificationsButton[data-wf-ring] > svg {
+      transform-origin:50% 18%;
+      animation:wf-accounting-ring 480ms ease-in-out;
+    }
+    & #wfNotificationsButton[data-wf-ring] .wf-bell-tip {
+      transform-origin:50% 35%;
+      animation:wf-accounting-tip 455ms 35ms ease-in-out;
+    }
+  }
+  @keyframes wf-accounting-code {
+    0%,100% {transform:translateX(0)}
+    20% {transform:translateX(-4px)}
+    40% {transform:translateX(4px)}
+    60% {transform:translateX(-2px)}
+    80% {transform:translateX(1px)}
+  }
+  @keyframes wf-accounting-invalid {
+    0%,100% {transform:translateX(0)}
+    28% {transform:translateX(-2px)}
+    65% {transform:translateX(2px)}
+  }
+  @keyframes wf-accounting-tip {
+    0%,100% {transform:rotate(0)}
+    19% {transform:rotate(19deg)}
+    40% {transform:rotate(-16deg)}
+    62% {transform:rotate(8deg)}
+    83% {transform:rotate(-5deg)}
+  }
+  @keyframes wf-accounting-ring {
+    0%,100% {transform:rotate(0)}
+    20% {transform:rotate(-14deg)}
+    43% {transform:rotate(12deg)}
+    65% {transform:rotate(-6deg)}
+    84% {transform:rotate(3deg)}
+  }
+}
+
+/* Inverse controls inherit the selected palette in both themes. */
+@media screen and (forced-colors:none) {
+  html:root[data-mark-app=accounting] {
+    --acct-accent:var(--mk-fill);--acct-accent-ink:#fff;
+    & body #mainContent.main #page-dashboard #mkWork {
+      & .wf-smart-pager button.wf-smart-page[aria-current=true],
+      & .wf-smart-pager button.wf-smart-page[aria-pressed=true],
+      & .mk-summary [aria-selected=true],& .mk-tabs button[aria-pressed=true] {
+        background:var(--acct-accent)!important;color:var(--acct-accent-ink)!important;
+        border-color:transparent!important;
+        & svg {color:inherit!important}
+      }
+    }
+    & body :is(.wf-fin-form,.modal-ov,.wf-settings-workspace,.wf-fin-dialog) :is(input,select,textarea):focus-visible {
+      box-shadow:0 0 0 3px color-mix(in srgb,var(--acct-accent) 45%,transparent);
+      outline:2px solid var(--mk-ink)!important;outline-offset:1px;
+    }
+  }
+}
+@media screen {
+  html:root[data-mark-app=accounting]:not(.wf-section-mode) body nav.navbar {
+    background:var(--bg)!important;
+    box-shadow:0 3px 6px color-mix(in srgb,var(--bg) 75%,transparent)!important;
+  }
+  html:root[data-mark-app=accounting].wf-dashboard-scrolled:not(.wf-section-mode) body nav.navbar {
+    box-shadow:0 4px 0 var(--bg),0 9px 7px -4px var(--bg)!important;
+  }
 }

@@ -94,3 +94,238 @@
     html body #wfProductUpdateReview>.modal>div:last-child {position:static}
   }
 }
+
+/* Accounting proforma editor only. Keep the invoice paper and shared dialog geometry untouched. */
+@media screen {
+ html:root[data-mark-app=accounting] body #mainContent.main :is(#page-create-invoice.wf-invoice-workspace,#page-select-invoice-type).page {
+  --pf-edge:color-mix(in srgb,var(--mk-fill) 17%,var(--border));
+  --pf-soft:color-mix(in srgb,var(--mk-fill) 6%,var(--card));
+  --pf-tag:color-mix(in srgb,var(--mk-fill) 11%,var(--card));
+  --pf-radius:15px;
+ }
+ html:root[data-mark-app=accounting] body #mainContent.main #page-select-invoice-type.page .wow-choice {
+  & div:has(>.client-type-step-card) {
+   display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:10px!important;align-items:stretch!important;
+  }
+  & .client-type-step-card:not([hidden]) {
+   display:grid!important;grid-template-columns:auto minmax(0,1fr) auto!important;align-items:center!important;
+   min-height:90px!important;height:auto!important;gap:12px!important;text-align:start!important;min-inline-size:0!important;
+   padding:14px!important;margin:0!important;border:1px solid var(--pf-edge)!important;border-radius:var(--pf-radius)!important;
+   background:var(--card)!important;color:var(--text)!important;box-shadow:none!important;
+   & .ctsc-icon {
+    display:grid!important;place-items:center!important;inline-size:46px!important;block-size:46px!important;
+    border-radius:14px!important;color:var(--mk-ink)!important;background:var(--pf-tag)!important;
+   }
+   & .ctsc-icon :is(.wf-ui-icon,svg) {width:24px!important;height:24px!important;color:inherit!important}
+   & .ctsc-body {min-inline-size:0;overflow-wrap:anywhere}
+   & .ctsc-title {font-size:1.04rem!important;line-height:1.45!important;color:var(--text)!important}
+   & .ctsc-desc {font-size:.9rem!important;line-height:1.5!important;color:var(--text2)!important}
+   & .ctsc-arrow {color:var(--mk-ink)!important;margin:0 4px!important}
+   &:focus-visible {outline:2px solid var(--mk-ink)!important;outline-offset:2px}
+   &:active {background:var(--pf-soft)!important}
+  }
+  @media(min-width:740px){
+   & div:has(>.client-type-step-card) {grid-template-columns:repeat(2,minmax(0,1fr))!important}
+   & div:has(>#wfWalkInStart[hidden])>.client-type-step-card:first-child {grid-column:1/-1!important}
+  }
+ }
+ html:root[data-mark-app=accounting] body #mainContent.main #page-create-invoice.page.wf-invoice-workspace {
+  --wf-invoice-gap:12px;
+  --wf-invoice-soft:var(--pf-soft);
+  & .wf-invoice-header .wf-heading-actions:has(>.wf-invoice-primary-actions) {justify-content:center!important}
+  & .wf-invoice-header .wf-invoice-primary-actions {
+   display:grid!important;grid-template-columns:1.2fr 1fr 1fr!important;gap:7px!important;
+   align-items:stretch!important;inline-size:min(100%,46rem)!important;min-inline-size:0!important;
+   & > :is(button.btn,div:has(>#shareMainBtn)) {width:100%!important;min-width:0!important;align-items:stretch}
+   & :is(button.btn,#shareMainBtn) {
+    box-sizing:border-box!important;min-inline-size:0!important;inline-size:100%!important;min-height:46px!important;height:auto!important;
+    flex-direction:row!important;align-items:center!important;justify-content:center!important;gap:7px!important;
+    border-radius:13px!important;font-size:.94rem!important;line-height:1.35!important;font-weight:700!important;
+    text-align:center!important;white-space:normal!important;overflow-wrap:anywhere!important;padding:7px 9px!important;box-shadow:none!important;
+    background:var(--card)!important;color:var(--mk-ink)!important;border:1px solid var(--pf-edge)!important;
+    & .wf-invoice-icon {display:inline-grid!important;place-items:center!important;flex:0 0 19px!important;margin:0!important;color:inherit!important}
+    & .wf-invoice-icon svg {inline-size:19px!important;block-size:19px!important;color:inherit!important}
+    &.btn-g {background:var(--mk-fill)!important;color:white!important;border-color:var(--mk-fill)!important}
+    &.btn-p {background:var(--pf-tag)!important;border-color:var(--pf-edge)!important;color:var(--mk-ink)!important}
+    &.btn-p :is(span:not(.wf-ui-icon-original),svg) {color:var(--mk-ink)!important;-webkit-text-fill-color:currentColor!important}
+   }
+   @media(max-width:530px){
+    & :is(button.btn,#shareMainBtn) {font-size:.87rem!important;padding:6px 3px!important;gap:5px!important}
+   }
+   @media(max-width:374px){
+    & :is(button.btn,#shareMainBtn) {flex-direction:column!important;gap:2px!important}
+   }
+  }
+  & .wf-invoice-context {
+   flex-wrap:wrap!important;gap:6px!important;margin-block:0 11px!important;
+   & .chip:not([hidden]) {display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:5px!important;
+    background:var(--card)!important;border:1px solid var(--pf-edge)!important;border-radius:10px!important;
+    min-block-size:32px!important;padding:4px 9px!important;color:var(--text2)!important;font-size:.8rem!important}
+   & .chip strong {color:var(--text)!important;font-variant-numeric:tabular-nums}
+  }
+  @media(max-width:440px){
+   & .inv-builder .inv-step>.inv-step-hdr .inv-step-badge {max-inline-size:31%!important;min-inline-size:0!important;white-space:normal!important;overflow-wrap:anywhere!important;text-align:center!important;line-height:1.35!important;padding:4px 6px!important}
+   & .wf-invoice-context {gap:4px!important;justify-content:space-between!important}
+   & .wf-invoice-context .chip:not([hidden]) {padding:4px!important;gap:3px!important;font-size:.75rem!important}
+   & .inv-builder .inv-step>.inv-step-hdr .inv-step-title {font-size:.94rem!important;flex-shrink:0!important}
+  }
+  & .inv-builder .inv-step {
+   border-radius:17px!important;border:1px solid var(--pf-edge)!important;background:var(--card)!important;
+   box-shadow:0 2px 6px #34170a08!important;
+   & > .inv-step-hdr {
+    min-height:52px!important;box-sizing:border-box!important;background:var(--pf-soft)!important;
+    border-color:var(--pf-edge)!important;gap:10px!important;padding:10px 13px!important;align-items:center!important;
+    & .inv-step-title {font-size:1rem!important;font-weight:740!important;line-height:1.45!important}
+    & .inv-step-num {display:grid!important;place-items:center!important;border-radius:10px!important;
+     background:var(--mk-fill)!important;inline-size:29px!important;block-size:29px!important;color:white!important;flex-shrink:0}
+   }
+  }
+  & #step1Body {
+   & :is(.wf-invoice-essentials,#mkInvoiceSchedule) {
+    gap:10px 12px!important;
+    & .fg {min-inline-size:0!important;gap:5px!important;margin:0!important}
+    & .fl {display:flex!important;align-items:center!important;font-size:.88rem!important;gap:5px!important;line-height:1.5!important;
+     color:var(--text2)!important;margin-block:0!important}
+    & :is(.fc,.inv-num-badge) {border-radius:12px!important;background:var(--card)!important;
+     min-inline-size:0!important;min-height:46px!important;box-sizing:border-box!important;max-width:100%!important;
+     border:1px solid color-mix(in srgb,var(--mk-ink) 26%,var(--border))!important;box-shadow:none!important}
+    & :is(.fc[readonly],.inv-num-badge) {background:var(--pf-soft)!important;color:var(--mk-ink)!important;border-color:var(--pf-edge)!important}
+    & input[type=date] {font-variant-numeric:tabular-nums;padding-inline:9px!important}
+    & .wf-date-context {font-size:.79rem!important;line-height:1.5!important;color:var(--text2)!important}
+   }
+   & #mkInvoiceSchedule {grid-template-columns:repeat(2,minmax(0,1fr))!important}
+   & #wfInvoiceEssentials {
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    & > .wf-invoice-field-invCurrency {grid-column:1/-1!important}
+    @media(min-width:355px) and (max-width:719px){
+     & > .wf-invoice-field-invNumDisplay {grid-area:2/1!important}
+     & > :is(.wf-invoice-field-invRegDate,.wf-invoice-field-invLoadDate) {grid-column:auto!important}
+     & > :is(#invCountryField,#invProvinceField) {grid-area:2/2!important}
+    }
+    & > .wf-invoice-field-invCurrency select {padding-inline-start:8px!important;text-overflow:ellipsis}
+   }
+   & .wf-invoice-option {border:1px solid var(--pf-edge)!important;box-shadow:none!important;border-radius:13px!important}
+   & .wf-invoice-option-title {display:flex!important;align-items:center!important;gap:9px!important;padding:10px 12px!important;min-block-size:46px!important}
+   & .wf-invoice-option[open]>.wf-invoice-option-title {background:var(--pf-soft)!important;color:var(--mk-ink)!important}
+  }
+  @media(min-width:720px){
+   & #step1Body:not(.collapsed,[hidden]):has(>#mkInvoiceSchedule:not([hidden])) {
+    display:grid!important;grid-template-columns:repeat(12,minmax(0,1fr))!important;gap:12px!important;align-items:start!important;
+    & > * {grid-column:1/-1}
+    & > #wfInvoiceEssentials {
+     display:contents!important;
+     & > .fg {grid-column:span 3!important}
+     & > :is(.wf-invoice-field-invCoSel,.wf-invoice-field-invCurrency) {grid-column:span 4!important}
+     & > :is(.wf-invoice-field-invNumDisplay,#invCountryField,#invProvinceField) {grid-column:span 2!important}
+     & > :is(.wf-invoice-field-invRegDate,.wf-invoice-field-invLoadDate) {grid-row:2!important}
+    }
+    & > #mkInvoiceSchedule {grid-row:2!important;grid-column:7/-1!important;margin:0!important}
+    & > #wfProformaReview {margin-block-start:0!important}
+    & > div:has(>#editInvBtn) {margin-block:0!important}
+    & > .wf-invoice-options {margin-block-start:0!important}
+   }
+  }
+  @media(max-width:354px){
+   & #step1Body :is(#wfInvoiceEssentials,#mkInvoiceSchedule) {grid-template-columns:minmax(0,1fr)!important}
+  }
+  & #wfProformaReview {
+   background:var(--pf-soft)!important;border:1px solid var(--pf-edge)!important;
+   padding:clamp(10px,1.4vw,15px)!important;gap:10px!important;color:var(--text)!important;
+   & .wf-pf-heading {font-size:.99rem!important}
+   & .wf-pf-heading bdi {border-radius:20px!important;padding:4px 11px!important;color:var(--mk-ink)!important;background:var(--pf-tag)!important}
+   &:has(.wf-pf-checks button[data-ready=true]):not(:has(.wf-pf-checks button[data-ready=false])) .wf-pf-heading bdi {
+    background:var(--mk-fill)!important;color:white!important;
+   }
+   & .wf-pf-checks button {
+    padding:7px 4px!important;gap:2px!important;border-width:1px!important;border-color:var(--pf-edge)!important;
+    & span {display:inline-flex;align-items:center;gap:5px;font-size:.81rem;font-weight:600;color:var(--text2)}
+    & bdi {font-size:.85rem;font-weight:750;color:var(--mk-ink);font-variant-numeric:tabular-nums}
+    &[data-ready=true] span::before {
+     content:"";inline-size:9px;block-size:5px;flex-shrink:0;border-left:2px solid var(--mk-ink);
+     border-bottom:2px solid var(--mk-ink);transform:rotate(-45deg) translateY(-1px);
+    }
+   }
+   & .wf-pf-days {border-color:var(--pf-edge)!important;padding-block-start:9px!important;gap:7px!important}
+   & .wf-pf-days button {min-height:44px!important;line-height:1.3!important;padding:6px!important;font-variant-numeric:tabular-nums}
+   & .wf-pf-days button[aria-pressed=true] {background:var(--mk-fill)!important;border-color:var(--mk-fill)!important;color:white!important}
+  }
+  & .wf-invoice-totals {border-radius:var(--pf-radius)!important;border:1px solid var(--pf-edge)!important;background:var(--pf-soft)!important}
+  & :is(.wf-invoice-primary-actions button,.inv-step-hdr,.wf-invoice-option-title,#wfProformaReview button,#step1Body .fc):focus-visible {
+   outline:2px solid var(--mk-ink)!important;outline-offset:2px!important;
+  }
+  @media(prefers-reduced-motion:no-preference){
+   & :is(.wf-invoice-primary-actions button,#wfProformaReview button,.wf-invoice-option-title) {
+    transition:background-color .14s ease,border-color .14s ease,color .14s ease!important;
+   }
+  }
+ }
+ html:root[data-mark-app=accounting]:is([data-wf-calm],[data-wf-motion=reduced]) body #mainContent.main #page-create-invoice.page.wf-invoice-workspace :is(.wf-invoice-primary-actions button,#wfProformaReview button,.wf-invoice-option-title) {transition:none!important}
+}
+
+@media screen {
+ html:root[data-mark-app=accounting] body #printOptionsModal #wfInvoiceLayout.wf-paper-controls {
+  gap:10px!important;align-items:end!important;
+  & > button[data-default-layout=proforma]:disabled {
+   background:color-mix(in srgb,var(--text) 5%,var(--card))!important;
+   border:1px solid var(--border)!important;color:var(--text2,var(--text))!important;
+   -webkit-text-fill-color:currentColor!important;opacity:1!important;cursor:default!important;
+   box-shadow:none!important;min-height:44px!important;border-radius:12px!important;
+   white-space:normal!important;overflow-wrap:anywhere!important;
+  }
+ }
+}
+
+/* Indeterminate proforma work, never a modal and never part of the printed page. */
+@media screen {
+ html[data-mark-app=accounting] body > #wfProformaTide {
+  position:fixed;inset-block-start:50%;left:50%;transform:translate(-50%,-50%);z-index:2147483000;
+  display:grid;place-items:center;gap:9px;padding:17px 20px 14px;max-width:calc(100vw - 42px);box-sizing:border-box;
+  border:1px solid var(--mk-fill,#874f3c);border-radius:22px;background:var(--card);color:var(--text);
+  font:inherit;font-size:.94rem;font-weight:700;text-align:center;line-height:1.5;overflow-wrap:anywhere;
+  box-shadow:0 10px 38px #29140933;pointer-events:none;user-select:none;contain:layout paint;
+ }
+ html[data-mark-app=accounting] body > #wfProformaTide canvas {
+  display:block;width:84px;height:84px;max-width:100%;border-radius:50%;background:var(--home-wash,var(--bg));
+  color:var(--mk-ink,var(--text));box-shadow:inset 0 0 0 1px var(--border);
+ }
+}
+@media print {#wfProformaTide {display:none!important}}
+
+/* Local quantity reels. Controls retain their hit area and original values. */
+@media screen {
+ html[data-mark-app=accounting] body :is(#invItemsTbody .qty-ctrl,#page-cart .wf-cart-quantity,#qblCartList .qbl-cart-qty,.wow-step,#qblQtyWrap > div:first-of-type) {
+  position:relative;direction:ltr;isolation:isolate;
+  & > button {
+    min-inline-size:44px!important;min-block-size:44px!important;
+    font:inherit;font-size:20px!important;font-weight:650!important;
+    color:var(--mk-ink)!important;background:var(--mk-tint)!important;
+    border-color:var(--mk-line)!important;touch-action:manipulation;
+    -webkit-touch-callout:none;user-select:none;-webkit-user-select:none;
+  }
+  & > button:enabled:active {color:white!important;background:var(--mk-fill)!important}
+  & > button:disabled {opacity:.5}
+  & > :is(.qty-inp,#qblQtyNum,.qbl-cart-qty-num,output,#wow-basket-quantity) {
+    text-align:center;direction:ltr;font-size:17px!important;line-height:1.35!important;
+    font-weight:700!important;font-variant-numeric:tabular-nums;translate:none!important;
+  }
+  & > .qty-inp {appearance:textfield}
+  & > .qty-inp::-webkit-inner-spin-button {appearance:none}
+  & > [data-wf-rolling] {color:transparent!important;-webkit-text-fill-color:transparent!important}
+  & > .wf-qty-reels {
+    position:absolute;inset:0;pointer-events:none;display:flex;justify-content:center;align-items:center;
+    z-index:1;direction:ltr;color:var(--mk-ink);font-variant-numeric:tabular-nums;
+    font-size:17px;font-weight:700;line-height:1.35;user-select:none;
+    & > span {position:relative;overflow:hidden;height:1.35em;width:1ch;display:block;text-align:center}
+    & > span::after,& > span[data-was]::before {position:absolute;inset:0;content:attr(data-now);white-space:pre}
+    & > span[data-was]::before {content:attr(data-was)}
+    &[data-direction=up] {--wf-qty-offset:100%}
+    &[data-direction=down] {--wf-qty-offset:-100%}
+    & > span[data-was]::before {animation:wfQtyOut 390ms cubic-bezier(.23,1.15,.39,1) both}
+    & > span[data-was]::after {animation:wfQtyIn 390ms cubic-bezier(.23,1.15,.39,1) both}
+  }
+ }
+ @keyframes wfQtyIn {from{transform:translateY(var(--wf-qty-offset))}to{transform:translateY(0)}}
+ @keyframes wfQtyOut {from{transform:translateY(0)}to{transform:translateY(calc(-1 * var(--wf-qty-offset)))}}
+ html:is([data-wf-motion=reduced],[data-wf-calm]) .wf-qty-reels>span[data-was]::before {display:none}
+ html:is([data-wf-motion=reduced],[data-wf-calm]) .wf-qty-reels>span[data-was]::after {animation:none!important}
+}

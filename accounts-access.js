@@ -784,7 +784,7 @@
     const mark=!businessEntry&&!edition?.management;
     if(mark)holder.classList.add('wow-mark-silver');
     image.src=edition?.icon||(mark?'/android-updates/icon-192.png':
-      '/'+root.WFBusinessApp+'/icon-192.png'+(root.WFBusinessApp==='accounting'?'?v=839':''));
+      '/'+root.WFBusinessApp+'/icon-192.png'+(root.WFBusinessApp==='accounting'?'?v=840':''));
     image.alt='';image.width=image.height=192;
     holder.style.setProperty('--wow-mascot-image','url("'+image.src+'")');
     // The face stays in the same 192px coordinate system as the app artwork.

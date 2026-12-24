@@ -55,7 +55,9 @@ for (const engine of [chromium,webkit]) test(engine.name()+' · route cues stay 
         now+=300;
       }
       enter(home);
-      if(window.WFBusinessApp==='accounting')await new Promise(requestAnimationFrame);
+      // Sample the entry microtask before yielding a full frame. Chromium can
+      // finish a 105 ms animation before the next frame on a busy test host.
+      if(window.WFBusinessApp==='accounting')await Promise.resolve();
       const active=[extras(),home.getAnimations().length,cue.getAnimations().length];
       const glides=tools.getAnimations().map(a=>a.effect.getTiming().duration);
       let visits=0;

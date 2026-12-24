@@ -2,6 +2,7 @@ const assert=require('node:assert/strict');
 const test=require('node:test');
 const {chromium,webkit}=require('playwright');
 const fs=require('node:fs/promises');
+const http=require('node:http');
 const path=require('node:path');
 const base=path.resolve(__dirname,'..');
 const engine=process.env.BROWSER_ENGINE==='webkit'?webkit:chromium;
@@ -78,7 +79,57 @@ test('the prayer strip follows the real countdown with light and dark tones and 
     await page.close();
   }
 });
-test('prayer settings, reminders and recorded adhan in five languages',async()=>{
+// WebKit's native audio backend needs a real HTTP byte-range response after
+// rejecting a blob URL. Only serve the project's bundled prayer recordings.
+async function prayerAudioServer(t){
+  const audioDir=path.join(base,'assets','prayer');
+  const files=new Map();
+  for(const name of await fs.readdir(audioDir)){
+    if(/^[a-z0-9-]+\.mp3$/.test(name))files.set('/assets/prayer/'+name,await fs.readFile(path.join(audioDir,name)));
+  }
+  const fetched=[],ranges=[];
+  const server=http.createServer((req,res)=>{
+    const bytes=files.get(req.url);
+    if(req.method!=='GET'||!bytes){res.writeHead(404);return res.end();}
+    const total=bytes.length,headers={'Accept-Ranges':'bytes','Content-Type':'audio/mpeg'};
+    if(!req.headers.range){
+      fetched.push(req.url);
+      res.writeHead(200,{...headers,'Content-Length':total});return res.end(bytes);
+    }
+    ranges.push(req.url);
+    const m=/^bytes=(\d*)-(\d*)$/.exec(req.headers.range);
+    const start=m?.[1]?Number(m[1]):Math.max(0,total-Number(m?.[2]));
+    const end=m?.[1]&&m[2]?Math.min(total-1,Number(m[2])):total-1;
+    if(!m||start>end||start>=total){
+      res.writeHead(416,{...headers,'Content-Range':'bytes */'+total});return res.end();
+    }
+    res.writeHead(206,{...headers,'Content-Range':'bytes '+start+'-'+end+'/'+total,'Content-Length':end-start+1});
+    return res.end(bytes.subarray(start,end+1));
+  });
+  await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(0,'127.0.0.1',resolve);});
+  t.after(()=>new Promise(resolve=>{server.close(resolve);server.closeAllConnections();}));
+  return {origin:'http://127.0.0.1:'+server.address().port,files,fetched,ranges};
+}
+
+test('prayer audio fixture serves complete, partial and unsatisfiable byte ranges',async t=>{
+  const {origin,files}=await prayerAudioServer(t);
+  const file='/assets/prayer/makkah-sai-excerpt.mp3',bytes=files.get(file);
+  const get=range=>fetch(origin+file,{headers:range?{Range:range}:{}});
+  const full=await get();
+  assert.equal(full.status,200);assert.equal(full.headers.get('accept-ranges'),'bytes');
+  assert.deepEqual(Buffer.from(await full.arrayBuffer()),bytes);
+  for(const [range,start,end] of [['bytes=8-15',8,15],['bytes=-10',bytes.length-10,bytes.length-1],['bytes='+(bytes.length-12)+'-',bytes.length-12,bytes.length-1]]){
+    const response=await get(range);
+    assert.equal(response.status,206);
+    assert.equal(response.headers.get('content-range'),'bytes '+start+'-'+end+'/'+bytes.length);
+    assert.deepEqual(Buffer.from(await response.arrayBuffer()),bytes.subarray(start,end+1));
+  }
+  const invalid=await get('bytes='+bytes.length+'-');
+  assert.equal(invalid.status,416);assert.equal(invalid.headers.get('content-range'),'bytes */'+bytes.length);
+});
+
+test('prayer settings, reminders and recorded adhan in five languages',async t=>{
+  const {origin,files,fetched,ranges}=await prayerAudioServer(t);
   const browser=await launch();
   try{
     for(const [width,lang] of [[320,'ar'],[1024,'en'],[390,'tr'],[768,'fr'],[430,'ru']]){
@@ -86,20 +137,16 @@ test('prayer settings, reminders and recorded adhan in five languages',async()=>
         permissions:['geolocation'],geolocation:{latitude:39.939382,longitude:32.819713}});
       const page=await context.newPage(),errors=[];
       page.on('pageerror',e=>errors.push(e.message));
-      const origin='https://prayer-fixture.invalid';
+      fetched.length=0;ranges.length=0;
       await page.route('**/*',route=>{
         const url=new URL(route.request().url());
         // WebKit exposes same-origin blob loads to page routes. Let the browser resolve the actual audio bytes.
         if(url.protocol==='blob:'&&url.origin===origin)return route.continue();
+        if(url.origin===origin&&files.has(url.pathname))return route.continue();
         if(url.href===origin+'/')return route.fulfill({contentType:'text/html',body:'<meta name="viewport" content="width=device-width"><nav id="wf-nav-main"></nav><main id="mainContent"><section id="page-dashboard" class="page active"><div class="wf-greeting-faces"></div></section><section id="page-settings" class="page"><button id="wfPrayerSettingsOpen" hidden></button></section></main>'});
         return route.abort();
       });
-      const fetched=[];
-      await page.route('**/assets/prayer/*.mp3',route=>{
-        const url=new URL(route.request().url());fetched.push(url.pathname);
-        return route.fulfill({path:path.join(base,url.pathname),contentType:'audio/mpeg'});
-      });
-      await page.goto('https://prayer-fixture.invalid');
+      await page.goto(origin);
       await page.evaluate(()=>{const AudioElement=window.Audio;window.Audio=class extends AudioElement{
         constructor(){super();window.fixtureAudio=this;this.muted=true;}
       };});
@@ -161,7 +208,7 @@ test('prayer settings, reminders and recorded adhan in five languages',async()=>
       assert.ok(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth));
       assert.equal(await dialog.locator('select').count(),1);
       assert.equal(await dialog.locator('select').inputValue(),'');
-      assert.deepEqual(fetched,[]);
+      assert.deepEqual(fetched,[]);assert.deepEqual(ranges,[]);
       const originalTimes=await dialog.locator('.wf-prayer-times dd').allTextContents();
       await select('mode','sound');
       const recordings=lang==='en'?[['adhan',197],['damascus',60],['istanbul',292],['cairo',63],['excerpt',19]]:[['excerpt',19]];
@@ -190,16 +237,17 @@ test('prayer settings, reminders and recorded adhan in five languages',async()=>
       assert.deepEqual(await dialog.locator('.wf-prayer-times dd').allTextContents(),originalTimes);
       if(lang==='en'){
         const manual=dialog.locator('.wf-prayer-listen-now');
-        const beforeManual=fetched.length;
+        const beforeManual=fetched.length,beforeRanges=ranges.length;
         await manual.click();
         await page.waitForFunction(()=>Math.abs(window.fixtureAudio.duration-197)<1&&!window.fixtureAudio.paused);
         assert.deepEqual(fetched.slice(beforeManual),['/assets/prayer/makkah-haram-clear.mp3']);
+        assert.ok(ranges.slice(beforeRanges).every(file=>file==='/assets/prayer/makkah-haram-clear.mp3'));
         await manual.click();
         assert.equal(await page.evaluate(()=>window.fixtureAudio.paused),true);
       }
       // Future Dhuhr at 09:57 UTC. Cairo's morning recording must never play for it.
       await select('recording','cairo');
-      const before=fetched.length;
+      const before=fetched.length,rangeCount=ranges.length;
       await page.clock.setSystemTime(new Date('2019-01-01T09:56:40Z'));
       await saveAndBack();
       const countdown=page.locator('.wf-prayer-remaining bdi'),first=await countdown.innerText();
@@ -209,7 +257,7 @@ test('prayer settings, reminders and recorded adhan in five languages',async()=>
       assert.ok(await track.isVisible());
       await page.clock.fastForward(21000);await page.locator('.wf-prayer-notice:not([hidden])').waitFor();
       assert.equal(await page.locator('.wf-prayer-settings').count(),0);
-      assert.equal(fetched.length,before);
+      assert.equal(fetched.length,before);assert.equal(ranges.length,rangeCount);
       const evening=new Date('2019-01-02T19:00:00Z');await page.clock.setSystemTime(evening);
       await page.evaluate(()=>window.dispatchEvent(new Event('pageshow')));
       await page.locator('#wfPrayerOpen').click();

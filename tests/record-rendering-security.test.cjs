@@ -47,7 +47,7 @@ function fixture(names, state = {}) {
   const get = id => {if(!nodes.has(id))nodes.set(id,node());return nodes.get(id);};
   const words = new Proxy({}, {get:(_,key)=>key==='type_labels'?{}:String(key)});
   const context = vm.createContext({console, URL, Intl, structuredClone, TR,
-    document:{getElementById:get,querySelectorAll:()=>[],createElement:node},
+    document:{documentElement:node(),getElementById:get,querySelectorAll:()=>[],createElement:node},
     S:{lang:'en',companies:[],products:[],invoices:[],payments:[],settings:{},coTabFilter:'all',prTabFilter:'all',invTabFilter:'all',invType:'external',invTier:'A',invCurrency:'USD',usdTry:40,usdEur:.92,...state},
     TYPE_ICONS:{other:'📦'},COUNTRY_NAMES:{},PAY_METHOD_LABELS:{en:{}},RECEIPT_TYPE_LABELS:{en:{}},QBL_TEXTS:{en:words,ar:words},QBL_CART_TEXTS:{en:words,ar:words},DIM_TEXTS:{en:words,ar:words},PR_DIM_LABELS:{en:words},QBL:{pendingQty:1},QBL_CART:{items:[]},PDF_TR:{en:words,ar:words,tr:words,fr:words,ru:words},FURNITURE_COLORS:{en:[]},DESC_DATA:{en:[]},
     DEFAULT_WOW_LOGO:goodImage,DEFAULT_COMPANY_PLACEHOLDER:goodImage,WF_CURRENCY_NUMBER_FORMAT:new Intl.NumberFormat('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}),
@@ -64,7 +64,7 @@ function fixture(names, state = {}) {
     assert.ok(functions.has(name), 'missing source function ' + name);
     vm.runInContext(functions.get(name), context);
   }
-  for (const name of ['wfEsc','wfJsArg','wfImageSource','normalizeImageSrc','wfCompanyLogo','renderSafeImg','wfRecordAttribute','symOf','usdToTry','usdToEur','toDisplayAmt','fmtCurr','wfCollectionText',...names]) {
+  for (const name of ['wfEsc','wfJsArg','wfImageSource','normalizeImageSrc','wfCompanyLogo','renderSafeImg','wfRecordAttribute','symOf','usdToTry','usdToEur','toDisplayAmt','fmtCurr','wfCollectionText','wfInvoiceFormRates','wfInvoiceBalanceLabel','wfPaintPaymentBalance','wfSavedInvoiceMoney',...names]) {
     if(functions.has(name))vm.runInContext(functions.get(name),context);
   }
   return {context,nodes,get,run:(source)=>vm.runInContext(source,context)};

@@ -1,6 +1,8 @@
 (() => {
   'use strict';
   const pages = ['greetingCard', 'tipCardStandalone', 'wfGreetingWeather', 'wfGreetingLogo', 'wfGreetingRobot', 'wfPrayer'];
+  const events = globalThis.WFBusinessApp === 'accounting' ? ['wfBriefFairs','wfBriefCalendar'] : [];
+  pages.push(...events);
   const langs = ['ar','en','tr','fr','ru'];
   const copy = {
     title: ['البطاقة الذكية','Smart card','Akıllı kart','Carte intelligente','Умная карточка'],
@@ -10,6 +12,8 @@
     tipCardStandalone: ['نصيحة اليوم','Today’s tip','Günün önerisi','Conseil du jour','Совет дня'],
     wfGreetingWeather: ['الطقس','Weather','Hava durumu','Météo','Погода'],
     wfGreetingLogo: ['هوية البرنامج','App identity','Uygulama kimliği','Identité de l’application','Оформление приложения'],
+    wfBriefFairs: ['معارض الأثاث','Furniture fairs','Mobilya fuarları','Salons du meuble','Выставки мебели'],
+    wfBriefCalendar: ['المناسبات','Holidays','Tatiller','Jours fériés','Праздники'],
     wfPrayer: ['مواقيت الصلاة','Prayer times','Namaz vakitleri','Horaires de prière','Время молитвы'],
     wfGreetingRobot: ['مارك ربوت','Mark Robot','Mark Robot','Mark Robot','Mark Robot'],
     up: ['تحريك لأعلى','Move up','Yukarı taşı','Déplacer vers le haut','Передвинуть вверх'],
@@ -31,8 +35,10 @@
     const pref = value && typeof value === 'object' ? value : {};
     const order = [...new Set((Array.isArray(pref.order) ? pref.order : []).filter(id => pages.includes(id)).concat(pages))];
     const allLegacyFacesVisible = Array.isArray(pref.visible) && Array.isArray(pref.order) &&
-      !pref.order.includes('wfPrayer') && pages.slice(0,-1).every(id=>pref.visible.includes(id));
-    const visible = order.filter(id => !Array.isArray(pref.visible) || pref.visible.includes(id) || (id==='wfPrayer' && allLegacyFacesVisible));
+      !pref.order.includes('wfPrayer') && pages.slice(0,pages.indexOf('wfPrayer')).every(id=>pref.visible.includes(id));
+    const visible = order.filter(id => !Array.isArray(pref.visible) || pref.visible.includes(id) ||
+      (id==='wfPrayer' && allLegacyFacesVisible) ||
+      (events.includes(id) && Array.isArray(pref.order) && !pref.order.includes(id)));
     if (!visible.length) visible.push(order[0]);
     const initial = pref.initial ?? 'wfGreetingRobot';
     return {
@@ -90,7 +96,7 @@
     if (!draft) publish(prefs);
   }
   window.WFSmartCardSettings = {
-    current,
+    current, pageName:t,
     async setAutoplay(autoplay) {
       try { revision = JSON.stringify(await saveChanges({autoplay,autoplayExplicit:true})); }
       catch (_) { publish(current(),false); window.showToast?.(t('error'),'err'); }

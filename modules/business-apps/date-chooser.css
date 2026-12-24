@@ -1,1 +1,68 @@
 #wfDateChooser{--wd-color:var(--wow-deep,var(--mk-fill,#294e64));--wd-paper:var(--card,#fff);--wd-highlight:var(--wow-accent,#237875);--wd-edge:var(--border,#d8e3eb);--wd-under:var(--input,#eff5f6);position:fixed;inset:0;margin:auto;padding:9px;box-sizing:border-box;width:min(366px,calc(100vw - 16px));max-width:none;max-height:calc(100vh - 20px);max-height:calc(100dvh - 20px);background:var(--wd-paper);color:var(--text,#172f40);border:1px solid var(--wd-edge);border-radius:24px;overflow:hidden;box-shadow:0 12px 36px rgb(0 0 0 / .18);text-align:start;font:inherit;font-variant-numeric:tabular-nums}[data-theme=dark] #wfDateChooser{--wd-color:#295777;--wd-highlight:#88e1d2}#wfDateChooser[open]{display:flex;flex-direction:column;gap:6px}#wfDateChooser::backdrop{background:#07192766}#wfDateChooser [hidden]{display:none!important}#wfDateChooser button{appearance:none;background:none;color:inherit;display:flex;align-items:center;justify-content:center;border:1px solid transparent;margin:0;padding:2px;min-width:0;min-height:44px;border-radius:13px;font:inherit;font-size:.93rem;font-weight:650;line-height:1.35;cursor:pointer;box-shadow:none;position:static;white-space:normal;overflow-wrap:anywhere}#wfDateChooser button:disabled{opacity:.43;cursor:default}#wfDateChooser svg{fill:none;stroke:currentColor;stroke-width:1.85;stroke-linecap:round;stroke-linejoin:round;width:20px;height:20px}#wfDateChooser :is(.wd-head,.wd-nav,.wd-actions,.wd-period,.wd-shortcuts){display:flex;align-items:center;gap:6px;flex:none;position:static}#wfDateChooser .wd-head{background:#25465d;background:linear-gradient(115deg,color-mix(in srgb,var(--wd-color) 80%,#101e30),color-mix(in srgb,var(--wd-color) 72%,#1b6964));color:#fff;justify-content:space-between;padding:3px 4px;gap:2px;border-radius:15px}#wfDateChooser .wd-heading{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}#wfDateChooser .wd-close{width:44px;flex:none;border-radius:13px}#wfDateChooser .wd-close svg{width:18px;height:18px}#wfDateChooser .wd-body{min-height:0;overflow:auto;overscroll-behavior:contain;scroll-padding:2px}#wfDateChooser .wd-shortcuts{gap:4px;padding:0}#wfDateChooser :is(.wd-jump,.wd-clear,.wd-type){background:var(--wd-under);border-color:var(--wd-edge)}#wfDateChooser .wd-type{width:44px;flex:none}#wfDateChooser .wd-jump{flex:1;min-width:0;font-size:.85rem}#wfDateChooser .wd-jump[aria-pressed=true]{border-color:var(--wd-highlight);box-shadow:inset 0 0 0 1px var(--wd-highlight)}#wfDateChooser .wd-edit{display:grid;gap:6px;grid-template-columns:minmax(0,1fr) 44px}#wfDateChooser .wd-typed{color:inherit;padding:8px;min-width:0;box-sizing:border-box;width:100%;font:inherit;font-size:16px;background:var(--wd-under);border:1px solid var(--wd-edge);border-radius:12px}#wfDateChooser .wd-feedback{grid-column:1/-1;line-height:1.6;font-size:.92rem;text-align:center;overflow-wrap:anywhere}#wfDateChooser[data-typing] .wd-heading{position:static;clip-path:none;width:auto;height:auto;padding-inline:9px}#wfDateChooser[data-typing] .wd-preview{display:none}#wfDateChooser[data-typing] .wd-title{font:inherit;margin:0;white-space:normal;line-height:1.4;color:inherit}#wfDateChooser[data-typing]{margin-block:max(10px,env(safe-area-inset-top)) auto}#wfDateChooser .wd-nav{flex:1;justify-content:space-between;gap:0;min-width:0}#wfDateChooser :is(.wd-prev,.wd-next){width:44px;flex:none}#wfDateChooser .wd-period{flex:1;justify-content:center;min-width:0;font-weight:750;gap:3px}#wfDateChooser :is(.wd-month,.wd-year){font-weight:730;gap:3px;padding-inline:6px;background:#ffffff17;min-width:44px;line-height:1.25}#wfDateChooser :is(.wd-month,.wd-year) svg{width:13px;height:13px;flex:none}#wfDateChooser .wd-year{flex:none}#wfDateChooser .wd-range{font-size:.94rem;text-align:center}#wfDateChooser .wd-grid{touch-action:pan-y pinch-zoom;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:1px}#wfDateChooser[data-mode=days] .wd-grid{grid-template-columns:repeat(7,minmax(0,1fr));gap:0}#wfDateChooser .wd-weekday{text-align:center;font-size:.72rem;font-weight:650;color:var(--text2);padding-block:3px;overflow-wrap:anywhere}#wfDateChooser .wd-cell{position:relative;border-radius:13px}#wfDateChooser:not([data-mode=days]) .wd-cell{background:var(--wd-under);min-height:46px}#wfDateChooser .wd-cell[aria-current=date]{border-color:var(--wd-highlight);text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:.2em}#wfDateChooser .wd-cell[aria-pressed=true],#wfDateChooser .wd-apply{color:#fff;background:var(--wd-color);background:color-mix(in srgb,var(--wd-color) 78%,#0e2b40);border-color:transparent;font-weight:750}#wfDateChooser .wd-outside{color:var(--text2,#526271);font-weight:450;background:color-mix(in srgb,var(--wd-under) 65%,transparent)}#wfDateChooser .wd-actions{border-top:1px solid var(--wd-edge);padding-top:6px}#wfDateChooser .wd-clear{flex:0 1 auto;min-width:56px;padding-inline:9px}#wfDateChooser .wd-apply{flex:2;min-height:46px;font-size:.94rem;gap:6px;padding-inline:6px}#wfDateChooser .wd-summary{font-size:.9em;font-weight:550;line-height:1.5;min-width:0;padding-inline:3px}#wfDateChooser .wd-apply svg{flex:none;width:17px;height:17px}#wfDateChooser button:focus-visible{outline:2px solid currentColor;outline-offset:-4px}@media(hover:hover){#wfDateChooser button:enabled:hover{box-shadow:inset 0 0 0 1.5px currentColor}}@media(max-width:380px){#wfDateChooser{padding:7px}#wfDateChooser .wd-weekday{font-size:.68rem}#wfDateChooser :is(.wd-month,.wd-year){padding-inline:3px;font-size:.88rem}#wfDateChooser .wd-year svg{display:none}}@media(max-width:340px){#wfDateChooser .wd-month svg{display:none}#wfDateChooser .wd-period{flex-wrap:wrap}}@media(max-width:600px)and (min-height:480px){#wfDateChooser{margin-block:auto max(8px,env(safe-area-inset-bottom))}#wfDateChooser[data-edge=top]{margin-block:max(8px,env(safe-area-inset-top)) auto;--wd-offset:-7px}}@media(max-height:480px)and (min-width:610px){#wfDateChooser[open]:not(:has(.wd-edit:not([hidden]))){display:grid;max-height:calc(100dvh - 8px);width:min(590px,96vw);grid-template-columns:minmax(0,1fr) 174px;grid-template-rows:auto minmax(0,1fr) auto;padding:5px;row-gap:2px}#wfDateChooser .wd-head{grid-column:1;grid-row:1;padding-block:1px}#wfDateChooser .wd-body{grid-column:1;grid-row:2/4}#wfDateChooser .wd-weekday{padding-block:0}#wfDateChooser .wd-shortcuts{grid-column:2;grid-row:1/3;display:grid;grid-template-columns:1fr 1fr;align-self:center}#wfDateChooser .wd-shortcuts button{width:100%;height:100%}#wfDateChooser .wd-actions{grid-column:2;grid-row:3;flex-direction:column}#wfDateChooser .wd-actions button{width:100%;flex:auto}#wfDateChooser .wd-apply{flex-wrap:wrap;gap:2px}#wfDateChooser .wd-summary{order:2;width:100%;padding:0;border:0}}@media(prefers-reduced-motion:no-preference){html:not([data-wf-motion=reduced]) #wfDateChooser[open]{animation:wfCalendarUp .16s ease-out}html:not([data-wf-motion=reduced]) #wfDateChooser button:enabled:active{transform:scale(.96)}}@keyframes wfCalendarUp{0%{opacity:0;transform:translateY(var(--wd-offset,7px))}to{opacity:1;transform:none}}@media(forced-colors:active){#wfDateChooser .wd-cell[aria-pressed=true]{outline:3px solid Highlight;outline-offset:-3px}}
+
+/* Accounting calendars share the workspace palette. The days scroll independently
+   so the selected time and the explicit confirmation never leave the viewport. */
+html[data-mark-app=accounting] #wfDateChooser {
+  --wd-color:var(--mk-fill,#181c3d);
+  --wd-highlight:var(--mk-ink,#181c3d);
+  --wd-edge:var(--mk-line,#ddcec8);
+  --wd-under:color-mix(in srgb,var(--mk-tint,#f6e9e3) 54%,var(--wd-paper));
+  border-radius:21px;
+  width:min(398px,calc(100vw - 16px));
+  box-shadow:0 14px 46px rgb(39 23 15 / .19);
+  &::backdrop {background:rgb(31 23 19 / .42)}
+  & .wd-head {background:var(--wd-color)}
+  & .wd-head button {color:#fff}
+  & :is(.wd-month,.wd-year) {background:rgb(255 255 255 / .13)}
+  & .wd-actions {flex:none}
+  & :is(.wd-apply,.wd-cell[aria-pressed=true]) {background:var(--wd-color);color:#fff}
+  & .wd-cell[aria-current=date]:not([aria-pressed=true]) {color:var(--wd-highlight);background:var(--wd-under)}
+  & .wd-shortcuts button {color:var(--wd-highlight)}
+  & .wd-time {
+    flex:none;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;align-items:center;
+    border-radius:14px;padding:7px 9px;background:var(--wd-under);border:1px solid var(--wd-edge);
+  }
+  & .wd-caption {min-width:0;display:grid;gap:2px;line-height:1.35}
+  & .wd-caption strong {font-size:.88rem;color:var(--wd-highlight)}
+  & .wd-caption bdi {font-size:.74rem;overflow-wrap:anywhere;color:var(--text2);text-align:match-parent}
+  & .wd-face {display:flex;gap:4px;align-items:center;font-variant-numeric:tabular-nums}
+  & .wd-face select {
+    cursor:pointer;appearance:auto;min-width:58px;width:auto;min-height:44px;padding:4px;
+    text-align:center;border:1px solid var(--wd-edge);border-radius:11px;background:var(--wd-paper);
+    font:inherit;font-weight:700;font-size:1rem;color:inherit;direction:ltr;touch-action:manipulation;
+  }
+  & .wd-face select:focus-visible {outline:2px solid var(--wd-highlight);outline-offset:1px}
+  & .wd-face select[aria-invalid=true] {border-color:var(--danger,#b54138)}
+  & .wd-time-error {grid-column:1/-1;color:var(--danger,#b54138);font-size:.86rem;line-height:1.4}
+}
+@media(max-height:480px) and (min-width:610px){
+  html[data-mark-app=accounting] #wfDateChooser[open]:not([data-typing]) {
+    width:min(628px,96vw);
+    &[data-local-time] {
+      grid-template-columns:minmax(0,1fr) 204px;
+      grid-template-rows:auto minmax(0,1fr) auto auto;
+      & .wd-body {grid-row:2/5}
+      & .wd-shortcuts {grid-row:1/3}
+      & .wd-time {grid-column:2;grid-row:3;grid-template-columns:1fr;justify-items:center;padding:4px}
+      & .wd-caption {display:flex;align-items:center;gap:5px}
+      & .wd-caption strong {font-size:.76rem;white-space:nowrap}
+      & .wd-actions {grid-row:4}
+      & .wd-summary {width:auto;order:0}
+    }
+  }
+}
+@media(max-height:400px) and (max-width:609px){
+  html[data-mark-app=accounting] #wfDateChooser[open][data-local-time] {
+    gap:2px;padding:4px;max-height:calc(100dvh - 8px);
+    & .wd-time {padding:3px 6px}
+    & .wd-actions {padding-top:3px}
+  }
+}
+html[data-mark-app=accounting][data-wf-calm] #wfDateChooser[open] {
+  animation:none;
+  & button:enabled:active {transform:none}
+}
+
+@media(max-width:355px){
+  html[data-mark-app=accounting]:lang(ar) #wfDateChooser .wd-weekday {font-size:9.5px;font-weight:550;white-space:nowrap}
+}

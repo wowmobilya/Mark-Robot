@@ -30,6 +30,9 @@ for(const engine of [chromium,webkit])test('Accounting dashboard touch and drawe
   const daily=p.locator('.mk-tabs [data-tab=daily]');
   await factory.waitFor();
   await p.evaluate(()=>document.fonts.ready);
+  // Events and the live brief precede the tabs. Bring the physical touch
+  // point into view before sending raw coordinates through the browser.
+  await factory.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
   await settle(p);
   if(engine===chromium){
     const session=await p.context().newCDPSession(p);
@@ -50,7 +53,8 @@ for(const engine of [chromium,webkit])test('Accounting dashboard touch and drawe
   await p.locator('.mk-tabs [data-tab=daily][aria-pressed=true]').waitFor();
   assert.ok(await daily.evaluate(b=>b===document.activeElement));
   await p.locator('#desktopSidebarToggle').tap();
-  await p.locator('#sidebar.open [data-wf-section=home] .wf-group-toggle[aria-expanded=true]').waitFor();
+  await p.locator('#sidebar.open [data-wf-section=home] .wf-group-toggle[aria-expanded=false]').waitFor();
+  assert.equal(await p.locator('#sidebar.open .wf-group-toggle[aria-expanded=true]').count(),0);
   const last=p.locator('#sidebar .wf-group-toggle:visible').last();
   await last.tap();
   await settle(p);
@@ -77,7 +81,7 @@ for(const engine of [chromium,webkit])test('Accounting dashboard touch and drawe
       const tabs=rect('.mk-tabs'),brief=rect('#mkBriefCard');
       return {
         fits:document.documentElement.scrollWidth<=innerWidth+1,
-        ordered:tabs.bottom<=brief.top+1||tabs.right<=brief.left+1||brief.right<=tabs.left+1,
+        ordered:brief.bottom<=tabs.top+1||tabs.right<=brief.left+1||brief.right<=tabs.left+1,
         touch:[...document.querySelectorAll('.mk-tabs button,#wowHomeDock button')].filter(b=>b.offsetWidth)
           .every(b=>b.offsetWidth>=44&&b.offsetHeight>=44),
         stable:!matchMedia('(prefers-reduced-motion:reduce)').matches||

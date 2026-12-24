@@ -38,6 +38,7 @@ for(const engine of [chromium,webkit])test(engine.name()+' accounting home opens
     setLang('ar');document.documentElement.dataset.theme='light';
   });
   await page.evaluate(()=>document.fonts.ready);
+  await page.locator('.wf-smart-page[aria-controls=wfBriefCalendar]').tap();
   const home=page.locator('#wfTurkeyCalendar'),calendar=page.locator('#page-holidays.active');
   const selectedYear=calendar.locator('.wf-calendar-settings select').last();
   const target=calendar.locator('li[data-holiday-target]');

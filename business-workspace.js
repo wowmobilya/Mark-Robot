@@ -131,6 +131,7 @@
     };
     const reset=()=>close(false);
     const command=e=>{
+      if(document.documentElement.dataset.markApp==='accounting'&&e.target.closest('.inv-card-actions [onclick^="deleteInv("],.wf-invoice-confirm'))return;
       if(!e.target.closest('button:not(:disabled),a[href]'))return;
       // Let the actual click, including any trusted share/print call, finish first.
       queueMicrotask(()=>{if(face?.card===card)close(false);});

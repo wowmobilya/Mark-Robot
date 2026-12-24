@@ -66,3 +66,59 @@ for(const [engine,app] of [[chromium,'accounting'],[webkit,'showroom']]){
     assert.deepEqual(errors,[]);
   });
 }
+
+for(const engine of [chromium,webkit])test(engine.name()+' accounting statement signs match the customer balance, with neutral unknown and estimated movements',async t=>{
+  const {page,errors}=await workspace(t,engine,'accounting');
+  const seed=async uncertain=>page.evaluate(uncertain=>{
+    const date=days=>new Date(Date.parse(WOWStatementCore.today())-days*86400000).toISOString().slice(0,10);
+    const invoice={companyId:'c',companyType:'external',id:'i',date:date(7),currency:'EUR',usdEur:.9,invNo:'INV-201',grandTotal:1200,items:[]};
+    S.companies=[{id:'c',name:'معرض الأثاث التجريبي',type:'external'}];
+    S.invoices=[invoice,{...invoice,id:'r',invNo:'CN-208',grandTotal:-150,date:date(4)},
+      {...invoice,id:'b',invNo:'INV-210',currency:'USD',grandTotal:437.25,date:date(3)}];
+    const payment={companyId:'c',invoiceId:'i',currency:'USD',method:'cash'};
+    S.payments=[{...payment,id:'p',date:date(6),amount:300,amountUSD:300,reference:'RC-112'},
+      {...payment,id:'q',date:date(5),amount:-50,amountUSD:-50,reference:'RF-114'},
+      {...payment,id:'v',date:date(2),amount:1300,amountUSD:1300,reference:'RC-119'}];
+    if(uncertain){
+      S.invoices.push({...invoice,id:'z',invNo:'INV-211',grandTotal:0,date:date(1)});
+      S.payments.push({...payment,id:'m',currency:'TRY',amount:100,date:date(1)},
+        {...payment,id:'e',currency:'EUR',amount:9,date:date(0)});
+    }
+    wfOpenStatement('c');
+  },uncertain);
+  await page.setViewportSize({width:1010,height:1150});
+  await seed(false);
+  const bank=page.locator('#wfsaContent .wsa-bank'),rows=bank.locator('.wsa-movement');
+  await rows.first().waitFor();
+  assert.deepEqual(await rows.evaluateAll(all=>all.map(r=>r.dataset.effect)),['up','down','up','down','up','down']);
+  const figures=()=>rows.locator('.wsa-delta strong').allTextContents();
+  assert.deepEqual(await figures(),['+1,200.00 USD','−300.00 USD','+50.00 USD','−150.00 USD','+437.25 USD','−1,300.00 USD']);
+  assert.equal(await rows.last().locator('.wsa-after bdi').textContent(),'−62.75 USD');
+  assert.ok(await rows.first().locator('.wsa-delta bdi').evaluate(el=>getComputedStyle(el).direction==='ltr'));
+  await rows.first().locator('summary').tap();
+  await rows.first().locator('dl').waitFor();
+  assert.match(await rows.first().locator('dl').innerText(),/1,080\.00 EUR/);
+  await page.evaluate(()=>document.fonts.ready);
+  if(engine===chromium&&process.env.WOW_STATEMENT_SAMPLE){
+    await bank.screenshot({path:process.env.WOW_STATEMENT_SAMPLE,animations:'disabled'});
+  }
+  await rows.first().locator('summary').tap();
+  await page.locator('#wfsa [data-action=close]').tap();
+  await page.locator('#wfsa').waitFor({state:'hidden'});
+  await seed(true);
+  await rows.nth(8).waitFor();
+  assert.deepEqual(await rows.evaluateAll(all=>all.slice(6).map(r=>r.dataset.effect)),['flat','flat','flat']);
+  assert.deepEqual((await figures()).slice(6),['0.00 USD','—','≈ 10.00 USD']);
+  for(const [width,theme] of [[320,'light'],[390,'dark'],[768,'dark'],[1230,'light']]){
+    await page.setViewportSize({width,height:825});
+    await page.evaluate(theme=>document.documentElement.dataset.theme=theme,theme);
+    await rows.first().locator('summary').tap();
+    assert.ok(await bank.evaluate(el=>[el,...el.querySelectorAll('summary,dl,bdi')].every(x=>!x.clientWidth||x.scrollWidth<=x.clientWidth+1)));
+    const colors=await rows.evaluateAll(all=>all.map(row=>getComputedStyle(row.querySelector('.wsa-delta')).color));
+    assert.notEqual(colors[0],colors[1]);
+    assert.notEqual(colors[1],colors[6]);
+    assert.equal(colors[6],colors[8]);
+    if(engine===webkit)assert.equal(await bank.evaluate(el=>getComputedStyle(el).animationName),'none');
+  }
+  assert.deepEqual(errors,[]);
+});

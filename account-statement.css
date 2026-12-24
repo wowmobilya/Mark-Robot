@@ -7,3 +7,79 @@
  }
  html[data-mark-app] #wfsa .wsa-shell .wsa-head .wsa-actions .wsa-tool{padding-inline:5px;gap:5px;min-height:44px}
 }
+
+/* Signed changes use the customer's statement balance, independent of cash flow. */
+@media screen {
+ html[data-mark-app=accounting] #wfsa #wfsaContent .wsa-scroll .wsa-bank {
+   --sa-rise:#096449;--sa-fall:#af3434;--sa-ink:var(--mk-ink,#874f3c);
+   --sa-rule:color-mix(in srgb,var(--text) 15%,var(--card));
+   --sa-tint:color-mix(in srgb,var(--mk-fill,#874f3c) 8%,var(--card));
+   display:block;min-width:0;max-width:none;width:100%;border:1px solid var(--sa-rule);
+   border-radius:16px;background:var(--card);color:var(--text);overflow:hidden;
+   font-size:max(.91rem,14px);line-height:1.5;font-variant-numeric:tabular-nums;
+   caption {display:block;padding:12px 16px;text-align:start;font-size:.92em;font-weight:600;color:var(--sa-ink);background:var(--sa-tint)}
+   tbody,tr,td,td:last-child {display:block;min-width:0;max-width:none;background:transparent;white-space:normal;
+     text-align:start;color:inherit;font-size:inherit;padding:0;margin:0;border:0;border-radius:0;overflow-wrap:anywhere}
+   tr+tr {border-block-start:1px solid var(--sa-rule)}
+   .wsa-start {display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;
+     padding:11px 16px;font-weight:650;color:var(--sa-ink)}
+   .wsa-movement {--effect:var(--text2)}
+   .wsa-movement[data-effect=up] {--effect:var(--sa-rise)}
+   .wsa-movement[data-effect=down] {--effect:var(--sa-fall)}
+   summary {
+     display:grid;list-style:none;align-items:center;cursor:pointer;min-height:64px;
+     grid-template-columns:40px minmax(0,1.6fr) minmax(0,.85fr) repeat(2,minmax(0,1.2fr)) 20px;
+     grid-template-areas:"symbol description date delta after arrow";gap:5px 14px;
+     padding:14px 16px;touch-action:manipulation;
+   }
+   summary::-webkit-details-marker {display:none}
+   summary:focus-visible {outline:2px solid var(--sa-ink);outline-offset:-3px}
+   summary:active,details[open] {background:var(--sa-tint)}
+   summary>svg {grid-area:arrow;width:19px;height:19px;color:var(--sa-ink)}
+   details[open] summary>svg {transform:rotate(180deg)}
+   .wsa-symbol {grid-area:symbol;display:grid;place-items:center;width:38px;height:38px;color:var(--effect);
+     border-radius:13px;background:color-mix(in srgb,var(--effect) 10%,var(--card))}
+   .wsa-symbol svg {width:21px;height:21px}
+   .wsa-description {grid-area:description;display:grid;justify-items:start;gap:2px;min-width:0}
+   .wsa-description>bdi,time,.wsa-after>span,dt {color:var(--text2);font-size:max(.84em,12px)}
+   time {grid-area:date;justify-self:center}
+   .wsa-delta,.wsa-after {display:grid;justify-items:end;gap:2px;min-width:0;text-align:end}
+   .wsa-delta {grid-area:delta;color:var(--effect)}
+   .wsa-delta>strong {font-size:1.14em;font-weight:750}
+   .wsa-delta>span {font-size:max(.84em,12px);font-weight:600}
+   .wsa-after {grid-area:after}
+   .wsa-after>bdi {font-weight:650}
+   bdi {max-width:100%;min-width:0;overflow-wrap:anywhere}
+   bdi small {font-size:.76em;white-space:nowrap;font-weight:650;color:inherit}
+   dl {margin:0;padding:10px 16px 16px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(136px,100%),1fr));gap:10px}
+   dl>div {min-width:0}
+   dd {margin:3px 0 0;font-weight:600}
+   @media(max-width:920px) {
+     summary {grid-template-columns:38px minmax(0,1.3fr) repeat(2,minmax(0,1fr)) 18px;
+       grid-template-areas:"symbol description delta after arrow" "symbol date delta after arrow";gap:2px 11px;padding:12px}
+     time {justify-self:start}
+   }
+   @media(max-width:620px) {
+     summary {grid-template-columns:minmax(0,1fr) minmax(0,1.1fr) 16px;
+       grid-template-areas:"description delta arrow" "date after arrow";padding:13px 11px;gap:6px 7px}
+     .wsa-symbol {display:none}
+     .wsa-start,caption {padding:10px 11px}
+     .wsa-delta>strong {font-size:1.05em}
+     .wsa-after>bdi {font-size:.95em}
+     .wsa-after {gap:0}
+     time {align-self:start}
+     dl {padding:7px 11px 14px}
+   }
+ }
+ html[data-mark-app=accounting][data-theme=dark] #wfsa #wfsaContent .wsa-scroll .wsa-bank {
+   --sa-rise:#84ddba;--sa-fall:#ffaba5;
+ }
+}
+@media screen and (prefers-reduced-motion:no-preference) {
+ html[data-mark-app=accounting]:not([data-wf-calm],[data-wf-motion=reduced]) #wfsa #wfsaContent .wsa-bank {
+   animation:wsa-results-in 145ms ease-out;
+   details[open] dl {animation:wsa-results-in 165ms ease-out}
+   summary>svg {transition:transform 155ms ease-out}
+ }
+ @keyframes wsa-results-in {from {opacity:.7;transform:translateY(3px)} to {opacity:1;transform:none}}
+}

@@ -83,6 +83,25 @@ for(const engine of [chromium,webkit])test(engine.name()+' accounting controls r
         await opener.tap();
         await dialog.waitFor();
         assert(await dialog.evaluate(e=>e.scrollWidth<=e.clientWidth+1&&e.dir==='rtl'),action);
+        if(action==='purchase'){
+          const controls=await dialog.evaluate(el=>{
+            const grid=el.querySelector('.wf-fin-grid');
+            const submit=el.querySelector('[type=submit]'),cancel=el.querySelector('.wf-form-cancel');
+            const top=submit.getBoundingClientRect().top;
+            grid.scrollTop=grid.scrollHeight;
+            const ok=[submit,cancel].every(b=>{
+              const r=b.getBoundingClientRect();
+              return r.height>=44&&r.bottom<=innerHeight+1&&r.top>=grid.getBoundingClientRect().bottom-1&&
+                b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+            });
+            const stable=Math.abs(submit.getBoundingClientRect().top-top)<1;
+            grid.scrollTop=0;
+            return {ok,stable};
+          });
+          assert.deepEqual(controls,{ok:true,stable:true});
+          if(process.env.WOW_SAVE_SHOTS&&engine===chromium)
+            await page.screenshot({path:path.join(process.env.WOW_SAVE_SHOTS,'save-'+width+'.png'),animations:'disabled'});
+        }
         if(action==='purchase'&&width===320){
           await dialog.locator('[type=submit]').focus();
           for(let i=0;i<10;i++){
@@ -93,7 +112,8 @@ for(const engine of [chromium,webkit])test(engine.name()+' accounting controls r
             });
           }
         }
-        await page.keyboard.press('Escape');
+        if(action==='purchase')await dialog.locator('.wf-form-cancel').tap();
+        else await page.keyboard.press('Escape');
         await dialog.waitFor({state:'hidden'});
       }
       assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));

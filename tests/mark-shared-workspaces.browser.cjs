@@ -104,7 +104,7 @@ for(const [width,lang] of [[320,'ar'],[820,'fr'],[1366,'en']]){
         assert.ok(await scan.isVisible());
         assert.equal(await p.locator('#wowQuickScan').count(),0);
       }
-      const expected=accounting?{...actual,tone:'#874f3c',header:['select-invoice-type','select-client-type','quick-barcode']}:actual;
+      const expected=accounting?{...actual,tone:'#181c3d',header:['select-invoice-type','select-client-type','quick-barcode']}:actual;
       assert.deepEqual(await surface(ref),expected);
       await view.click();
       assert.equal(await view.getAttribute('aria-expanded'),'false');

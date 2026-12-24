@@ -91,6 +91,55 @@ export function cashRows(entries, payments, currency) {
   return (cashIndex(entries,payments).get(currency)||[]).sort(newestFirst);
 }
 
+// Describe only the signed change of this leg in the selected currency.
+// A transfer has two different impacts and a correction can reverse either.
+const balanceChange={
+  ar:['زيادة في الرصيد','نقص في الرصيد','دون تغيير','أثر غير محدد'],
+  en:['Balance increase','Balance decrease','No change','Undetermined'],
+  tr:['Bakiye artışı','Bakiye azalışı','Değişiklik yok','Belirsiz'],
+  fr:['Solde en hausse','Solde en baisse','Sans changement','Indéterminé'],
+  ru:['Увеличение остатка','Уменьшение остатка','Без изменений','Не определено']
+};
+function statementLine(row,currency,numbers,language){
+  const create=(tag,className,content)=>{
+    const el=document.createElement(tag);
+    el.className=className;
+    if(content!=null)el.textContent=content;
+    return el;
+  };
+  const known=Number.isSafeInteger(row.units);
+  const sign=known?Math.sign(row.units):0;
+  const code=sign>0?'in':sign<0?'out':'neutral';
+  const mark=sign>0?'+':sign<0?'−':'';
+  const line=create('li','cash-line');
+  line.dataset.flow=code;
+  const symbol=create('span','cash-symbol',mark||'·');
+  symbol.setAttribute('aria-hidden','true');
+  const info=create('div','cash-description');
+  const kind=Object.hasOwn(labels,row.type)?row.type:'movement';
+  info.append(create('strong','cash-kind',cashboxText(kind,language)));
+  const day=globalThis.WOWStatementCore?.day?.(row.date);
+  const date=create(day?'time':'span','cash-date',day||String(row.date||'').slice(0,10)||'—');
+  if(day)date.dateTime=day;
+  date.dir='ltr';info.append(date);
+  const money=create('div','cash-change');
+  const value=create('bdi','cash-value',known?mark+numbers.format(Math.abs(row.units)/100)+' '+currency:'—');
+  value.dir='ltr';
+  const label=balanceChange[language][!known?3:sign>0?0:sign<0?1:2];
+  money.append(value,create('span','cash-impact',label));
+  line.append(symbol,info,money);
+  if(row.note){
+    const note=create('small','cash-note',row.note);
+    note.dir='auto';
+    if(String(row.note).length>72){
+      const details=create('details','cash-more');
+      details.append(create('summary','',cashboxText('note',language)),note);
+      line.append(details);
+    }else line.append(note);
+  }
+  return line;
+}
+
 function mountSales() {
   const total=document.getElementById('s-total');
   const card=total?.closest('.wf-dash-sales');
@@ -178,12 +227,36 @@ export function mount() {
     status.textContent=statusMessage?.key ? text(statusMessage.key) : statusMessage?.error ? cashboxErrorMessage(statusMessage.error,language()) : '';
     form.querySelector('button').textContent=text(saving?'saving':'save');
   }
+  const statement=globalThis.WFBusinessApp==='accounting';
+  const history=box.querySelector('ol');
+  function reveal(el){
+    if(page.classList.contains('active')&&!document.documentElement.hasAttribute('data-wf-calm')&&
+       document.documentElement.dataset.wfMotion!=='reduced'&&!matchMedia('(prefers-reduced-motion:reduce)').matches)
+      globalThis.WFNavigationMotion?.reveal?.(el);
+  }
+  if(statement){
+    history.classList.add('cash-statement');
+    history.addEventListener('toggle',event=>{
+      if(event.target.matches('details.cash-more[open]'))reveal(event.target.querySelector('.cash-note'));
+    },true);
+  }
   function paintRows() {
     const output=box.querySelector('output'), list=box.querySelector('ol'), currency=fields.currency.value;
     list.replaceChildren();preview();
     if(viewState!=='ready') { output.textContent=viewState==='loading'?text('loading'):viewState==='error'?text('loadError'):''; return; }
     const value=balances.get(currency);
     output.textContent=Number.isSafeInteger(value)?text('balance')+'  '+format(value,currency):text('loadError');
+    if(statement){
+      list.setAttribute('aria-label',text('history')+' · '+currency);
+      if(!displayedRows.length){list.textContent=text('empty');return;}
+      const lang=language();
+      const numbers=new Intl.NumberFormat(lang,{numberingSystem:'latn',minimumFractionDigits:2,maximumFractionDigits:2});
+      const fragment=document.createDocumentFragment();
+      for(const row of displayedRows)fragment.append(statementLine(row,currency,numbers,lang));
+      list.append(fragment);
+      reveal(list);
+      return;
+    }
     for(const row of displayedRows) {
       const li=document.createElement('li'), detail=document.createElement('span'), value=document.createElement('bdi'), meta=document.createElement('small');
       detail.textContent=text(Object.hasOwn(labels,row.type)?row.type:'movement');

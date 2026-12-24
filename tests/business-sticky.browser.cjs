@@ -71,7 +71,11 @@ for(const [engine,app,width,lang] of [[chromium,'showroom',390,'ar'],[webkit,'ac
       const top=p.locator('.page.active > .co-page-sticky'),search=top.locator(field);
       const toggle=top.locator('.wow-filter-toggle'),target=top.locator('.co-stats-bar '+filter);
       await search.waitFor();
-      assert.ok(await p.locator(records).count()>=20,route);
+      // Compact Accounting pages deliberately mount twelve records. Check the
+      // exact page size as well as the full count above and the distant REF42 hit.
+      const compact=app==='accounting'&&width<=900;
+      if(compact)assert.equal(await p.locator(records).count(),12,route);
+      else assert.ok(await p.locator(records).count()>=20,route);
       const initial=await search.boundingBox();
       await p.evaluate(()=>window.scrollTo({top:650,behavior:'instant'}));
       await settle(p);
@@ -109,7 +113,10 @@ for(const [engine,app,width,lang] of [[chromium,'showroom',390,'ar'],[webkit,'ac
       await p.waitForFunction(s=>!document.querySelector(s),records);
       assert.match(await summary.textContent(),/ · 0$/);
       await activate(top.locator('.wow-clear'));
-      await p.waitForFunction(s=>document.querySelectorAll(s).length>=20,records);
+      await p.waitForFunction(([selector,small])=>{
+        const n=document.querySelectorAll(selector).length;
+        return small?n===12:n>=20;
+      },[records,compact]);
       assert.equal(await search.inputValue(),'');
       assert.match(await summary.textContent(),/ · 24$/);
       assert.equal(await target.getAttribute('aria-pressed'),'true');

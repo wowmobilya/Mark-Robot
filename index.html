@@ -221,9 +221,9 @@ html[data-wf-chat-app] #wf-mark-chat-access{max-width:32rem;margin:10dvh auto;pa
 <script src="./modules/customer-auth/workspace.js?v=792"></script>
 <link rel="stylesheet" href="mark-night.css?v=453"><link rel="stylesheet" href="./modules/customer-auth/styles.css?v=1">
 <!-- WOW V22: read-only statement model and scoped UI; no database migration. -->
-<link rel="stylesheet" href="./account-statement.css?v=819">
+<link rel="stylesheet" href="./account-statement.css?v=840">
 <script src="./account-statement-core.js?v=762" defer></script>
-<script src="./account-statement.js?v=773" defer></script>
+<script src="./account-statement.js?v=840" defer></script>
 <script src="./statement-delivery.js?v=760" defer></script>
 <script src="./mark-invoice.js?v=267" defer></script>
 <script id="wf-bg-pair-bootstrap-v3">
@@ -281,7 +281,7 @@ html[data-wf-chat-app] #wf-mark-chat-access{max-width:32rem;margin:10dvh auto;pa
   document.title=labels[lang][window.WFBusinessApp==='showroom'?0:1];
   const toneColors={cad:'#4e5f6f',teal:'#0b756e',management:'#975f4b',ocean:'#427b94',cobalt:'#285a9d',forest:'#32634c'};
   const showroom=window.WFBusinessApp==='showroom';
-  if(!showroom)toneColors.management='#874f3c';
+  if(!showroom)toneColors.management='#181c3d';
   let tone=showroom?'ocean':'management';
   try{
     const value=localStorage.getItem('wf.'+window.WFBusinessApp+'.tone.v1');
@@ -6677,7 +6677,7 @@ button,.btn,.icon-btn,.nav-item,.tab-btn,.tg-opt,.pay-method-card{touch-action:m
 <script>document.documentElement.classList.add('wf-booting');if(location.hash&&location.hash!=='#dashboard')document.documentElement.classList.add('wf-section-mode');</script>
 <style>html.wf-booting .navbar,html.wf-booting .main,html.wf-booting .sidebar,html.wf-booting .bottom-nav{visibility:hidden!important}</style>
 <link rel="stylesheet" href="modern-ui.css?v=47">
-     <link rel="stylesheet" href="ui-identity.css?v=750">
+     <link rel="stylesheet" href="ui-identity.css?v=840">
      <link rel="stylesheet" href="accounts-access.css?v=821">
 <link rel="stylesheet" href="modules/account-recovery/dialog.css?v=788">
      <link rel="stylesheet" href="digits.css?v=827">
@@ -6704,14 +6704,14 @@ button,.btn,.icon-btn,.nav-item,.tab-btn,.tg-opt,.pay-method-card{touch-action:m
 <script src="modules/platform/cloud/installation.js?v=818" defer></script><script src="modules/platform/offline/store.js?v=793" defer></script>
 <script src="modules/platform/offline/grant.js?v=779" defer></script>
 <script src="modules/platform/cloud/wow-cloud-client.js?v=820" defer></script>
-<script src="modules/platform/cloud/wow-cloud-sync.js?v=779" defer></script>
+<script src="modules/platform/cloud/wow-cloud-sync.js?v=840" defer></script>
 <link rel="stylesheet" href="wow-dialog.css?v=774">
 <script src="wow-dialog.js?v=631" defer></script>
 <script src="owner-invite.js?v=771" defer></script>
 <script src="company-join.js?v=818" defer></script>
 <script src="subscription-entry.js?v=760" defer></script>
-<script src="modules/account-recovery/dialog.js?v=790" defer></script>
-<script src="accounts-access.js?v=839" defer></script>
+<script src="modules/account-recovery/dialog.js?v=840" defer></script>
+<script src="accounts-access.js?v=840" defer></script>
 <script src="cart-page.js?v=829" defer></script>
 <script src="mark-section-icons.js?v=751" defer></script>
 <script src="modules/finance/piecework-scan.js?v=768" defer></script>
@@ -6732,11 +6732,12 @@ body:has(#page-cad.active) #mainContent{margin:0!important;padding:0!important;m
 #page-cad>.wf-cad-route-title{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip-path:inset(50%);margin:0!important;padding:0!important;white-space:nowrap}
 #page-cad.active .wf-ops-body{padding:0}
 </style><template id="cad-runtime-scripts"><link rel="stylesheet" href="cad-workspace.css?v=614"><link rel="stylesheet" href="cad-photo-ui.css?v=441"><link rel="stylesheet" href="cad-vector-ui.css?v=326"><script src="cad-core.js?v=610" defer></script><script src="cad-recipe-core.js?v=271" defer></script><script src="cad-copy.js?v=591" defer></script><script src="cad-workspace.js?v=813" defer></script><script src="cad-cloud.js?v=272" defer></script></template><script src="cad-entry.js?v=813" defer></script><script src="mark-designer-entry.js?v=709" defer></script><script src="modules/cad/smart-studio-entry.js?v=709" defer></script>
-<script src="vendor/motion-15.0.2/dom-mini.js" defer></script><script src="ui-navigation-motion.js?v=831" defer></script>
+<script src="vendor/motion-15.0.2/dom-mini.js" defer></script><script src="ui-navigation-motion.js?v=840" defer></script>
 <script src="modules/business-apps/routes.js?v=785" defer></script>
-<script src="ui-navigation.js?v=839" defer></script>
-<script src="bottomnav-fit.js?v=823" defer></script>
-<script src="context-nav.js?v=823" defer></script>
+<script src="vendor/compute-scroll-into-view-4.0.0/compute.js?v=840" defer></script>
+<script src="ui-navigation.js?v=840" defer></script>
+<script src="bottomnav-fit.js?v=840" defer></script>
+<script src="context-nav.js?v=840" defer></script>
 <link rel="stylesheet" href="bottomnav-fit.css?v=786">
      <script src="ui-logo.js?v=4" defer></script>
 <script src="ui-settings.js?v=2" defer></script>
@@ -6764,13 +6765,13 @@ body:has(#page-cad.active) #mainContent{margin:0!important;padding:0!important;m
 <script src="reference-voice-assets.js?v=1" defer></script>
 <script src="reference-voice.js?v=268" defer></script>
 <script src="robot-settings.js?v=760" defer></script>
-<script src="smart-card-settings.js?v=760" defer></script>
+<script src="smart-card-settings.js?v=840" defer></script>
 <script src="accounts-settings.js?v=789" defer></script>
 <script src="member-apps.js?v=685" defer></script>
 <script src="worker-devices.js?v=771" defer></script>
 <script src="worker-rewards.js?v=822" defer></script>
 <script src="worker-reward-entry.js?v=822" defer></script>
-<link rel="stylesheet" href="management/dashboard.css?v=822">
+<link rel="stylesheet" href="management/dashboard.css?v=840">
 <script>
 if(window.WFAndroidEdition?.management){
   const files=['messages.css','calls.css','display.js','calls.js','messages.js'];
@@ -6780,7 +6781,7 @@ if(window.WFAndroidEdition?.management){
   }
 }
 </script>
-<script src="management/dashboard.js?v=822" defer></script>
+<script src="management/dashboard.js?v=840" defer></script>
 <script src="modules/finance/company-books.js?v=821" defer></script>
 <script src="modules/finance/company-books-offline.js?v=779" defer></script>
 <script src="modules/finance/company-switch.js?v=779" defer></script>
@@ -6797,12 +6798,12 @@ if(window.WFAndroidEdition?.management){
 <script src="settings-navigation.js?v=442" defer></script>
 <script src="branding-settings.js?v=282" defer></script>
 <script src="company-identity.js?v=771" defer></script>
-<script src="color-picker.js?v=2" defer></script>
-<script src="business-overview.js?v=839" defer></script>
+<script src="color-picker.js?v=840" defer></script>
+<script src="business-overview.js?v=840" defer></script>
 <script src="annual-sales.js?v=760" defer></script>
 <script src="currency-bank-catalog.js?v=1" defer></script>
 <script src="currency-sources.js?v=3" defer></script>
-<script src="rate-refresh.js?v=760" defer></script>
+<script src="rate-refresh.js?v=840" defer></script>
 <script src="settings-actions.js?v=3" defer></script>
 <script src="product-workspace.js?v=760" defer></script>
 <script src="vendor/JsBarcode.code128.min.js?v=3.11.5" defer></script>
@@ -6833,8 +6834,8 @@ if(window.WFAndroidEdition?.management){
 <script src="procurement-followup-core.js?v=1" defer></script>
 <script src="procurement-followup.js?v=760" defer></script>
 <script src="review-center.js?v=760" defer></script>
-<script src="global-search.js?v=839" defer></script>
-<script src="business-workspace.js?v=784" defer></script>
+<script src="global-search.js?v=840" defer></script>
+<script src="business-workspace.js?v=840" defer></script>
 <script src="topbar-dock.js?v=721" defer></script>
 <script src="arabic-report-speech.js?v=827" defer></script>
 <script src="turkish-report-speech.js?v=1" defer></script>
@@ -6849,7 +6850,7 @@ if(window.WFAndroidEdition?.management){
 <script src="voice-profile-settings.js?v=754" defer></script>
 <script src="robot-face.js?v=754" defer></script>
 <script src="program-speech.js?v=268" defer></script>
-<script src="notifications-workspace.js?v=829" defer></script>
+<script src="notifications-workspace.js?v=840" defer></script>
 <script src="modules/platform/push/wow-push-device.js?v=837" defer></script>
 <script src="modules/platform/push/wow-push-client.js?v=776" defer></script>
 <script src="modules/platform/push/wow-device-feedback.js?v=823" defer></script>
@@ -6939,7 +6940,7 @@ if(window.WFAndroidEdition?.management){
 <script src="modules/communications/whatsapp.js?v=738" defer></script>
 <script src="modules/communications/workspace.js?v=760" defer></script>
 <link rel="stylesheet" href="modules/communications/styles.css?v=1">
-<script src="modules/finance/entry.js?v=834" defer></script>
+<script src="modules/finance/entry.js?v=840" defer></script>
 <link rel="stylesheet" href="modules/finance/styles.css?v=834">
 <script src="modules/server/core.js?v=1" defer></script>
 <script src="modules/server/workspace.js?v=760" defer></script>
@@ -6958,50 +6959,52 @@ if(window.WFAndroidEdition?.management){
 <script src="turkey-cities.js?v=782" defer></script>
 <link rel="stylesheet" href="turkey-address.css?v=771">
 <script src="turkey-address.js?v=832" defer></script>
-<script src="turkey-location-picker.js?v=785" defer></script>
+<script src="turkey-location-picker.js?v=840" defer></script>
 <link rel="stylesheet" href="walk-in.css?v=772">
 <script src="walk-in.js?v=782" defer></script>
-<link rel="stylesheet" href="prayer-card.css?v=771">
+<link rel="stylesheet" href="prayer-card.css?v=840">
 <link rel="stylesheet" href="friday-sermon.css?v=445">
 <script src="friday-sermon-sources.js?v=451" defer></script>
-<script src="prayer-card.js?v=773" defer></script>
+<script src="prayer-card.js?v=840" defer></script>
 <script src="friday-sermon.js?v=764" defer></script>
 <link rel="stylesheet" href="turkey-calendar.css?v=768">
 <script src="turkey-calendar.js?v=768" defer></script>
 <link rel="stylesheet" href="shell-fullscreen.css?v=512"><script src="shell-fullscreen.js?v=702" defer></script>
-<script src="greeting-carousel.js?v=839" defer></script>
+<script src="greeting-carousel.js?v=840" defer></script>
 <script src="home-layout.js?v=834" defer></script>
+<script src="vendor/sortable/Sortable.min.js?v=840" defer></script>
+<script src="accounting-customize.js?v=840" defer></script>
 <script src="mark-section-transition.js?v=487" defer></script>
 <script src="home-quick-tools.js?v=619" defer></script>
 <link rel="stylesheet" href="home-quick-tools.css?v=469">
 <link rel="stylesheet" href="mark-section-motion.css?v=487">
-<script src="home-dock.js?v=740" defer></script>
+<script src="home-dock.js?v=840" defer></script>
 <script src="home-customizer.js?v=760" defer></script>
 <script src="invoice-workspace.js?v=1" defer></script>
-<script src="invoice-preview.js?v=772" defer></script>
-<script src="proforma-tools.js?v=669" defer></script>
+<script src="invoice-preview.js?v=840" defer></script>
+<script src="proforma-tools.js?v=840" defer></script>
 <script src="modules/business-apps/date-fields.js?v=768" defer></script>
 <script src="barcode-workspace.js?v=833" defer></script>
 <script src="touch-keyboard.js?v=832" defer></script>
 <script src="developer-profile.js?v=764" defer></script>
-<script src="app-updates.js?v=839" defer data-release="839"></script>
+<script src="app-updates.js?v=840" defer data-release="840"></script>
 <link rel="stylesheet" href="release-notes.css?v=521">
-<script src="release-notes-browser.js?v=839" defer data-surface="main" data-release="839"></script>
+<script src="release-notes-browser.js?v=840" defer data-surface="main" data-release="840"></script>
 <link rel="stylesheet" href="currency-calculator.css?v=656">
 <link rel="stylesheet" href="business-ui.css?v=1">
 <link rel="stylesheet" href="smart-select.css?v=774">
 <script src="smart-select.js?v=774" defer></script>
-<link rel="stylesheet" href="modules/business-apps/date-chooser.css?v=820">
-<script src="vendor/civil-date-3.12.4.js" defer></script><script src="modules/business-apps/date-chooser.js?v=821" defer></script>
+<link rel="stylesheet" href="modules/business-apps/date-chooser.css?v=840">
+<script src="vendor/civil-date-3.12.4.js" defer></script><script src="modules/business-apps/date-chooser.js?v=840" defer></script>
 <link rel="stylesheet" href="settings-responsive.css?v=6">
-<link rel="stylesheet" href="dashboard-visuals.css?v=756">
+<link rel="stylesheet" href="dashboard-visuals.css?v=840">
 <link rel="stylesheet" href="section-headings.css?v=7">
 <link rel="stylesheet" href="topbar-dock.css?v=442">
 <link rel="stylesheet" href="context-nav.css?v=6">
 <link rel="stylesheet" href="workspace-surfaces.css?v=485">
 <link rel="stylesheet" href="company-sidebar.css?v=821">
 <link rel="stylesheet" href="robot-face.css?v=10">
-<link rel="stylesheet" href="dialog-surfaces.css?v=774">
+<link rel="stylesheet" href="dialog-surfaces.css?v=840">
 <link rel="stylesheet" href="product-categories.css?v=1">
 <link rel="stylesheet" href="branding-settings.css?v=1">
 <link rel="stylesheet" href="company-identity.css?v=5">
@@ -7044,20 +7047,24 @@ if(window.WFAndroidEdition?.management){
 <link rel="stylesheet" href="package-labels.css?v=5">
 <link rel="stylesheet" href="label-reprint-history.css?v=1">
 <link rel="stylesheet" href="invoice-preview.css?v=747">
-<link rel="stylesheet" href="proforma-tools.css?v=821">
+<link rel="stylesheet" href="proforma-tools.css?v=840">
 <link rel="stylesheet" href="modules/business-apps/date-fields.css?v=768">
 <link rel="stylesheet" href="daily-tasks.css?v=495">
 <link rel="stylesheet" href="purchase-planner.css?v=1">
 <link rel="stylesheet" href="procurement-followup.css?v=1">
 <link rel="stylesheet" href="review-center.css?v=1">
 <link rel="stylesheet" href="global-search.css?v=839">
-<link rel="stylesheet" href="modules/business-apps/apps.css?v=839">
-<link rel="stylesheet" href="modules/business-apps/navigation.css?v=839">
-<link rel="stylesheet" href="modules/business-apps/sections.css?v=839">
-<link rel="stylesheet" href="modules/business-apps/home-workspace.css?v=839">
+<link rel="stylesheet" href="modules/business-apps/apps.css?v=840">
+<link rel="stylesheet" href="modules/business-apps/navigation.css?v=840">
+<link rel="stylesheet" href="modules/business-apps/sections.css?v=840">
+<link rel="stylesheet" href="modules/business-apps/home-workspace.css?v=840">
+<link rel="stylesheet" href="modules/business-apps/accounting-charts.css?v=840">
+<link rel="stylesheet" href="modules/business-apps/brief-wide.css?v=840">
+<link rel="stylesheet" href="accounting-customize.css?v=840">
 <script src="modules/business-apps/ledger.js?v=839" defer></script>
-<script src="modules/business-apps/home.js?v=839" defer></script>
-<script src="modules/business-apps/sections.js?v=836" defer></script>
+<script src="modules/business-apps/accounting-charts.js?v=840" defer></script>
+<script src="modules/business-apps/home.js?v=840" defer></script>
+<script src="modules/business-apps/sections.js?v=840" defer></script>
 </head>
 <body>
 <section id="wfStartupCover" aria-labelledby="wfStartupTitle">
@@ -11858,7 +11865,12 @@ function wfSavedInvoiceMoney(invoice){
   const value=WOWStatementCore.invoiceCurrencyAmount(amount,invoice);
   if(value==null)return '—';
   const code=String(invoice.currency||'USD').toUpperCase();
-  return symOf(code==='TL'?'TRY':code)+WF_CURRENCY_NUMBER_FORMAT.format(value);
+  const iso=code==='TL'?'TRY':code;
+  const formatted=WF_CURRENCY_NUMBER_FORMAT.format(value);
+  if(window.WFBusinessApp==='accounting'&&S.lang==='ar'){
+    return /^[A-Z]{3}$/.test(iso)?formatted+' '+iso:'—';
+  }
+  return symOf(iso)+formatted;
 }
 function toDisplayAmt(usdAmt,cur){
   if(cur==='TRY')return usdToTry(usdAmt);
@@ -13069,6 +13081,60 @@ const DM_CHECK_TEXTS={
   ru:['Я проверил этот элемент и подтверждаю, что хочу его удалить.','Я понимаю, что удаление необратимо, и принимаю ответственность.','Не удалось удалить элемент. Можно повторить попытку.'],
 };
 let _dmCallback=null, _dmFocus=null, _dmBusy=false;
+// Reuse the same two checks and submit path. Only their mount point changes.
+let _dmInvoice=null;
+function wfMountInvoiceDelete(button,itemName,lang){
+  const card=button.closest('.inv-card');
+  const tray=button.closest('.inv-card-actions');
+  const panel=document.createElement('section');
+  panel.className='wf-invoice-confirm';
+  panel.tabIndex=-1;
+  panel.setAttribute('aria-labelledby','wfDeleteInvoiceTitle');
+  panel.setAttribute('aria-describedby','wfDeleteInvoiceWarning');
+  const [label,warning]=({
+    ar:['حذف الفاتورة','ستُحذف الفاتورة وكل الدفعات المرتبطة بها نهائيًا.'],
+    en:['Delete invoice','The invoice and all linked payments will be permanently deleted.'],
+    tr:['Faturayı sil','Fatura ve bağlı tüm ödemeler kalıcı olarak silinecek.'],
+    fr:['Supprimer la facture','La facture et tous les paiements associés seront définitivement supprimés.'],
+    ru:['Удалить счёт','Счёт и все связанные платежи будут удалены безвозвратно.']
+  })[lang]||[];
+  const heading=document.createElement('strong'),number=document.createElement('bdi');
+  heading.id='wfDeleteInvoiceTitle';
+  number.textContent=itemName;
+  heading.append(label||DM_TEXTS.ar.title,' ',number);
+  const consequence=document.createElement('p');
+  consequence.id='wfDeleteInvoiceWarning';
+  consequence.textContent=warning||DM_TEXTS.ar.warning;
+  const checks=document.getElementById('dmChecks'),buttons=document.querySelector('#deleteModal .dm-btns');
+  const home=checks.parentElement;
+  panel.append(heading,consequence,checks,buttons);
+  tray.append(panel);
+  panel.addEventListener('keydown',event=>{
+    if(event.key!=='Escape')return;
+    event.stopPropagation();event.preventDefault();closeDM();
+  });
+  // A refresh can replace the invoice list during an asynchronous write.
+  const page=card.closest('.page');
+  const observer=new MutationObserver(()=>{
+    if(panel.isConnected&&card.classList.contains('is-open')&&page.classList.contains('active'))return;
+    _dmFocus=null;
+    wfUnmountInvoiceDelete();
+    if(!_dmBusy)closeDM();
+  });
+  observer.observe(document.getElementById('invListContainer'),{childList:true});
+  for(const node of [card,page])observer.observe(node,{attributes:true,attributeFilter:['class']});
+  _dmInvoice={panel,checks,buttons,home,observer};
+  _dmFocus=button;
+  panel.scrollIntoView({block:'nearest',behavior:'instant'});
+}
+function wfUnmountInvoiceDelete(){
+  if(!_dmInvoice)return;
+  const {panel,checks,buttons,home,observer}=_dmInvoice;
+  observer.disconnect();
+  home.append(checks,buttons);
+  panel.remove();
+  _dmInvoice=null;
+}
 function wfDmCheckMode(){
   return !document.getElementById('dmChecks').hidden;
 }
@@ -13102,8 +13168,9 @@ function wfDmKeydown(event){
     (event.shiftKey?fields.at(-1):fields[0])?.focus();
   }
 }
-function openDM(itemName,callback){
+function openDM(itemName,callback,invoiceButton=null){
   if(_dmBusy)return;
+  if(_dmInvoice)closeDM();
   const lang=S.lang||'ar',texts=DM_TEXTS[lang]||DM_TEXTS.ar,kw=DM_KEYWORDS[lang]||'حذف';
   const modal=document.getElementById('deleteModal');
   const checks=document.documentElement.dataset.markApp==='accounting';
@@ -13134,8 +13201,11 @@ function openDM(itemName,callback){
   document.getElementById('dmResponsibilityText').textContent=accept;
   const error=document.getElementById('dmFailure');
   error.textContent=failure;error.hidden=true;
-  modal.inert=false;
-  modal.classList.add('open');
+  if(checks&&invoiceButton)wfMountInvoiceDelete(invoiceButton,itemName,lang);
+  else {
+    modal.inert=false;
+    modal.classList.add('open');
+  }
   wfDmUpdate();
   (checks?first:inp).focus({preventScroll:true});
 }
@@ -13145,6 +13215,7 @@ function onDmInput(){
 }
 function closeDM(){
   if(_dmBusy)return;
+  wfUnmountInvoiceDelete();
   const modal=document.getElementById('deleteModal');
   modal.classList.remove('open');
   modal.inert=true;
@@ -13158,10 +13229,10 @@ async function executeDM(){
   const cb=_dmCallback;
   if(_dmBusy||!wfDmConfirmed()||typeof cb!=='function')return;
   _dmBusy=true;
-  const modal=document.getElementById('deleteModal');
+  const modal=_dmInvoice?.panel||document.getElementById('deleteModal');
   const controls=[...modal.querySelectorAll('input,#dmCancelBtn')];
   controls.forEach(el=>el.disabled=true);
-  modal.querySelector('[role=dialog]').focus({preventScroll:true});
+  (modal.querySelector('[role=dialog]')||modal).focus({preventScroll:true});
   wfDmUpdate();
   let completed=false;
   try{
@@ -13169,13 +13240,13 @@ async function executeDM(){
     completed=true;
   }catch{
     const failure=document.getElementById('dmFailure');
-    if(wfDmCheckMode())failure.hidden=false;
+    if(modal.isConnected&&wfDmCheckMode())failure.hidden=false;
     else showToast(failure.textContent,'er');
   }finally{
     controls.forEach(el=>el.disabled=false);
     _dmBusy=false;
   }
-  if(completed)closeDM();
+  if(completed||!modal.isConnected)closeDM();
   else {
     wfDmUpdate();
     document.getElementById('dmCancelBtn').focus({preventScroll:true});
@@ -14504,8 +14575,16 @@ function wfToastQueue(box){
 /* ============================================================
    MODAL
 ============================================================ */
-function openModal(id){document.getElementById(id).classList.add('open')}
-function closeModal(id){document.getElementById(id).classList.remove('open')}
+function openModal(id){
+  const node=document.getElementById(id);
+  if(window.WFBusinessApp==='accounting'&&!node.classList.contains('open'))wfAccountingBack.opened(node);
+  node.classList.add('open');
+}
+function closeModal(id){
+  const node=document.getElementById(id);
+  node.classList.remove('open');
+  if(window.WFBusinessApp==='accounting')wfAccountingBack.closed(node);
+}
 
 /* ============================================================
    SHARE DROPDOWN — SMART POSITIONING
@@ -14690,15 +14769,115 @@ function wfIsTouchTablet(){
 // A single browser entry for the current accounting task. Keep return points
 // in this tab only and resolve permissions again before navigating.
 const wfAccountingBack=(()=>{
+  // Keep offsets in memory only. The native and browser Back paths share
+  // this restoration; history must not run a second scroll after popstate.
+  const offsets=new Map(),layers=new Map();
+  function opened(node){
+    if(window.WFBusinessApp!=='accounting'||!node)return;
+    layers.delete(node);
+    layers.set(node,document.activeElement);
+  }
+  function closed(node){
+    const opener=layers.get(node);
+    layers.delete(node);
+    if(opener?.isConnected&&!opener.closest('[hidden],[inert],.modal-ov:not(.open),.page:not(.active)')&&
+       (node.contains(document.activeElement)||document.activeElement===document.body)){
+      opener.focus({preventScroll:true});
+    }
+  }
+  let generation=0,trigger=null,dirtyPage='',confirmed='';
+  const draftRoutes=new Set(['create-invoice','add-product','add-company']);
+  if(window.WFBusinessApp==='accounting'){
+    if('scrollRestoration' in history)history.scrollRestoration='manual';
+    document.addEventListener('click',event=>{
+      const button=event.target.closest?.('button,[role=button],a[href],summary');
+      if(!button)return;
+      if(event.isTrusted&&button.matches('#page-create-invoice.active .wf-pf-days button:enabled:not([aria-pressed=true])')){
+        dirtyPage='create-invoice';
+      }
+      trigger=button;
+      setTimeout(()=>{if(trigger===button)trigger=null},0);
+    },true);
+    const markDraft=event=>{
+      const page=event.target.closest?.('.page.active')?.id?.slice(5);
+      if((event.isTrusted||event.target.id==='invLoadDate'&&trigger?.closest('.wf-pf-days'))&&
+         draftRoutes.has(page)&&!event.target.matches('input[type=search]'))dirtyPage=page;
+    };
+    document.addEventListener('input',markDraft,true);
+    document.addEventListener('change',markDraft,true);
+  }
+  // Store only transient UI locators, never business values in history.
+  function remember(route){
+    const button=trigger||document.activeElement;
+    const within=button?.closest?.('.page.active,#wowHomeDock');
+    return {top:Math.max(0,Math.round(window.scrollY||0)),node:within?button:null,
+      action:within?.id==='page-'+route?button.getAttribute('onclick'):null};
+  }
+  function protectDraft(id){
+    if(!draftRoutes.has(id)||confirmed===id)return false;
+    if(id==='create-invoice'&&saveInvoice.pending)return true;
+    if(dirtyPage!==id&&!(id==='create-invoice'&&S.editInvId==null&&S.invItems.length))return false;
+    const labels={
+      ar:['تغييرات غير محفوظة','ستفقد التعديلات إذا غادرت الآن.','متابعة التحرير','مغادرة دون حفظ'],
+      en:['Unsaved changes','Leaving now will discard your changes.','Keep editing','Leave without saving'],
+      tr:['Kaydedilmemiş değişiklikler','Ayrılırsanız değişiklikler kaybolur.','Düzenlemeye devam et','Kaydetmeden çık'],
+      ru:['Несохранённые изменения','При выходе изменения будут потеряны.','Продолжить','Выйти без сохранения'],
+      fr:['Modifications non enregistrées','Quitter annulera vos modifications.','Continuer','Quitter sans enregistrer']
+    };
+    const [title,detail,stay,discard]=labels[S.lang]||labels.en;
+    const prompt=document.createElement('dialog');
+    prompt.id='wfDraftReturn';prompt.dir=document.documentElement.dir;
+    prompt.setAttribute('aria-labelledby','wfDraftTitle');
+    prompt.setAttribute('aria-describedby','wfDraftMessage');
+    const add=(tag,id,copy)=>{
+      const el=document.createElement(tag);el.id=id;el.textContent=copy;prompt.append(el);return el;
+    };
+    add('h2','wfDraftTitle',title);add('p','wfDraftMessage',detail);
+    const keep=add('button','wfDraftKeep',stay),leave=add('button','wfDraftLeave',discard);
+    keep.autofocus=true;keep.onclick=()=>prompt.close();
+    const ticket=generation;
+    leave.onclick=()=>{
+      prompt.close();
+      if(ticket!==generation||getCurrentPage()!==id||!window.WFAccountAccess?.canRoute(id))return;
+      confirmed=id;
+      try{goBack();}finally{confirmed='';dirtyPage=''}
+    };
+    prompt.addEventListener('close',()=>prompt.remove(),{once:true});
+    document.body.append(prompt);prompt.showModal();
+    return true;
+  }
+  function restore(target){
+    const saved=offsets.get(target);
+    if(!saved)return;
+    const {top,node,action}=saved;
+    const ticket=generation;
+    offsets.delete(target);
+    requestAnimationFrame(()=>{
+      if(ticket!==generation||getCurrentPage()!==target||!window.WFAccountAccess?.canRoute(target))return;
+      if(Math.abs(window.scrollY-top)>1)window.scrollTo({top,behavior:'instant'});
+      if(document.querySelector('dialog[open],#wowQuickCreate[data-quick-open],.modal-ov.open,#sidebar.open'))return;
+      const page=document.getElementById('page-'+target);
+      const opener=node?.isConnected?node:action&&page?
+        [...page.querySelectorAll('button[onclick]')].find(el=>el.getAttribute('onclick')===action):null;
+      if(opener&&!opener.closest('[inert],[hidden],[disabled],[aria-disabled=true],.page:not(.active)')&&
+         opener.getClientRects().length)opener.focus({preventScroll:true});
+    });
+  }
   let fromList='',client=null,fromCustomers=false;
-  const reset=()=>{fromList='';client=null;fromCustomers=false;};
+  const resetParent=()=>{fromList='';client=null;fromCustomers=false;};
+  const reset=()=>{generation++;offsets.clear();layers.clear();dirtyPage='';document.getElementById('wfDraftReturn')?.close();resetParent()};
   window.addEventListener('wf-cloud-session-change',reset);
   // Permission refreshes for the same account do not end the current task.
   // The shell reloads on user or ledger changes; clear on session change too.
   window.addEventListener('pagehide',reset);
   function track(from,to){
     if(from===to)return;
-    if(to==='dashboard'){reset();return;}
+    dirtyPage='';generation++;
+    if(['dashboard','companies','products','invoices','reports'].includes(from)){
+      if(from==='dashboard')offsets.clear();
+      offsets.set(from,remember(from));
+    }
+    if(to==='dashboard'){resetParent();return;}
     if((from==='products'&&to==='add-product')||
        (from==='companies'&&to==='select-client-type')||
        (from==='invoices'&&to==='select-invoice-type'))fromList=from;
@@ -14724,8 +14903,10 @@ const wfAccountingBack=(()=>{
     return '';
   }
   function dismiss(id){
+    const fan=document.querySelector('#wowQuickCreate[data-quick-open]');
+    if(fan){fan.dispatchEvent(new Event('cancel',{cancelable:true}));return true;}
     const dialogs=document.querySelectorAll('dialog[open]');
-    const top=dialogs[dialogs.length-1];
+    const top=document.activeElement?.closest?.('dialog[open]')||dialogs[dialogs.length-1];
     if(top){
       if(top.requestClose)top.requestClose();
       else if(top.dispatchEvent(new Event('cancel',{cancelable:true})))top.close();
@@ -14736,9 +14917,15 @@ const wfAccountingBack=(()=>{
          ['deleteModal',closeDM],['wfRestoreModal',wfBackupCloseRestoreModal],['scannerModal',closeScanner]]){
       if(document.getElementById(name)?.classList.contains('open')){close();return true;}
     }
-    const layer=document.querySelector('.modal-ov.open');
+    // The print options sheet opens OVER the invoice preview. Source order
+    // does not tell us which dialog was opened last.
+    const layer=[...layers.keys()].reverse().find(el=>el.isConnected&&el.classList.contains('open'))||
+      [...document.querySelectorAll('.modal-ov.open')].at(-1);
     if(layer){closeModal(layer.id);return true;}
     if(id==='quick-barcode'&&QBL_CART.open){qblCloseCart();return true;}
+    if(id==='invoices'&&document.querySelector('#invListContainer .wf-invoice-confirm')){
+      closeDM();return true;
+    }
     if(id!=='invoices'&&id!=='products')return false;
     const page=document.getElementById('page-'+id);
     const button=page?.querySelector('.wow-product-actions[aria-expanded=true]')||
@@ -14752,7 +14939,7 @@ const wfAccountingBack=(()=>{
     const add=afterPop||!history.state?.wfAccountingSlot;
     history[add?'pushState':'replaceState']({page:id,wfAccountingSlot:true},'',wfPageUrl(id));
   }
-  return {track,parent,dismiss,sync};
+  return {track,parent,dismiss,sync,restore,opened,closed,protectDraft};
 })();
 
 let _isPopState=false;
@@ -14922,7 +15109,7 @@ function goBack() {
   if(window.WFMarkChatApp)return;
   const cur = getCurrentPage();
   const accounting=window.WFBusinessApp==='accounting';
-  if(accounting&&wfAccountingBack.dismiss(cur))return;
+  if(accounting&&(wfAccountingBack.dismiss(cur)||wfAccountingBack.protectDraft(cur)))return;
   // A system resume may already be in progress. Never start another check for
   // Back. Reuse the bounded, identity-scoped continuation used by shortcuts.
   if(accounting&&cur!=='dashboard'&&window.WFAccountAccess?.isRevalidating?.()&&
@@ -14930,7 +15117,9 @@ function goBack() {
   function navigate(target){
     if(!accounting)return showPage(target);
     showPage(target,false);
-    if(!_isPopState&&getCurrentPage()===target)wfAccountingBack.sync(target);
+    if(getCurrentPage()!==target)return;
+    wfAccountingBack.restore(target);
+    if(!_isPopState)wfAccountingBack.sync(target);
   }
   function backTo(target){
     if(accounting)target=wfAccountingBack.parent(cur)||target;
@@ -15013,6 +15202,19 @@ function goBack() {
    DASHBOARD
 ============================================================ */
 const wfDashboardRenderMarkup=new WeakMap();
+if(window.WFBusinessApp==='accounting'){
+  const clearRecentStatuses=()=>{
+    const list=document.getElementById('dashRecentInv');
+    if(!list)return;
+    list.querySelectorAll('.ih-status').forEach(status=>status.remove());
+    wfDashboardRenderMarkup.delete(list);
+  };
+  window.addEventListener('wf-cloud-session-change',clearRecentStatuses);
+  window.addEventListener('wf-account-access-change',()=>{
+    const access=window.WFAccountAccess;
+    if(access?.isRevalidating?.()||!access?.can?.('payments.view')||!access.can('invoices.view'))clearRecentStatuses();
+  });
+}
 function wfSyncDashboardMarkup(host,markup,marker){
   // Keep live controls and keyboard focus when the displayed records did not change.
   if(wfDashboardRenderMarkup.get(host)===markup&&host.querySelector(marker))return;
@@ -15027,10 +15229,10 @@ function updateDash(){
   };
   set2('s-co',S.companies.length);set2('s-pr',S.products.length);
   set2('s-inv',S.invoices.length);
-  set2('s-total','$'+total.toLocaleString('en-US',{minimumFractionDigits:2}));
+  if(window.WFBusinessApp!=='accounting'||!window.wfBusinessOverviewSnapshot)set2('s-total','$'+total.toLocaleString('en-US',{minimumFractionDigits:2}));
   wfUpdateDashboardTrends({companies:S.companies.length,products:S.products.length,invoices:S.invoices.length,total});
   set2('badge-co',S.companies.length);set2('badge-pr',S.products.length);set2('badge-inv',S.invoices.length);
-  const recent=S.invoices.slice(-5).reverse();
+  const recent=S.invoices.slice(window.WFBusinessApp==='accounting'?-3:-5).reverse();
   wfRenderDashboardIntelligence(total);
   if (getCurrentPage()==='reports') wfRenderReports(total);
   const c=document.getElementById('dashRecentInv');if(!c)return;
@@ -15054,14 +15256,28 @@ function updateDash(){
     wfSyncDashboardMarkup(c,`<div class="empty"><div class="ei">📄</div><h3>${dashTx.no_inv[dl]}</h3><button class="btn btn-p" onclick="showPage('select-invoice-type')">✏️ ${dashTx.btn_create[dl]}</button></div>`,'.empty');
     return;
   }
+  const canReadPayments=window.WFBusinessApp==='accounting'&&window.WFAccountAccess?.can?.('invoices.view')&&
+    window.WFAccountAccess.can('payments.view')&&!window.WFAccountAccess.isRevalidating?.()&&Array.isArray(S.payments);
+  const paymentIndex=canReadPayments?WOWStatementCore.collectPayments(S.invoices,S.payments):null;
+  const today=paymentIndex&&WOWStatementCore.today();
+  function recentStatus(inv){
+    if(!paymentIndex||WOWStatementCore.excludedInvoice(inv))return '';
+    const key=String(inv.id),rows=(paymentIndex.groups.get(key)||[]).map(x=>x.raw);
+    const balance=WFBusinessLedger.positionAt(inv,rows,dl,today,paymentIndex.conflicts.has(key));
+    const icons={paid:'check',partial:'wallet',due:'calendar',credit:'restore',review:'search'};
+    const label=balance.state==='partial'?({ar:'مسددة جزئياً',tr:'Kısmen ödendi',en:'Partially paid',fr:'Partiellement réglée',ru:'Частично оплачено'}[dl]||'Partially paid')
+      :wfInvoiceBalanceLabel(balance,wfCollectionText());
+    const icon=balance.state==='overdue'?window.WFMarkSectionIcons?.svg('notifications'):window.WFOperations?.icon?.(icons[balance.state]);
+    return '<span class="ih-status" role="img" data-state="'+balance.state+'" title="'+wfEsc(label)+'" aria-label="'+wfEsc(label)+'">'+(icon||wfEsc(label))+'</span>';
+  }
   const markup=recent.map(inv=>`
     <button type="button" class="inv-hist" onclick="previewSaved(${wfJsArg(inv.id)})">
-      <span class="ih-num" dir="auto">${wfEsc(wfAccountingDisplayDigits(inv.invNo))}</span>
+      <span class="ih-num" dir="auto">${recentStatus(inv)}${wfEsc(wfAccountingDisplayDigits(inv.invNo))}</span>
       <span class="ih-info">
         <span class="ih-co">${wfEsc(wfCategoryName(inv.companyName,wfInvoiceCategory(inv)))}</span>
         <span class="ih-meta">${window.WFBusinessApp==='accounting'?[inv.province||inv.country,wfAccountingDisplayDigits(inv.date||inv.regDate||''),(inv.items||[]).length+' '+dashTx.items_lbl[dl],inv.tier].filter(Boolean).map(value=>'<bdi>'+wfEsc(wfAccountingDisplayDigits(String(value)))+'</bdi>').join(' · '):`${wfEsc(inv.province||inv.country||'')} · ${wfEsc(wfAccountingDisplayDigits(inv.date||''))} · ${(inv.items||[]).length} ${dashTx.items_lbl[dl]} · 🎯${wfEsc(inv.tier||'A')}`}</span>
       </span>
-      <span class="ih-amt" dir="ltr">${wfSavedInvoiceMoney(inv)}</span>
+      <bdi class="ih-amt" dir="ltr">${wfSavedInvoiceMoney(inv)}</bdi>
     </button>`).join('');
   wfSyncDashboardMarkup(c,markup,'button.inv-hist');
 }
@@ -18129,10 +18345,12 @@ function renderInvTable(){
 
 function changeQty(i,d){
   const item=S.invItems[i];if(!item)return;
+  const previousQty=item.qty;
   item.qty=Math.max(1,item.qty+d);
   item.totalUSD=item.qty*item.priceUSD;item.totalTRY=item.qty*item.priceTRY;item.totalEUR=item.qty*item.priceEUR;
   item.totalCBM=(item.cbm||0)*item.qty;
   renderInvTable();updateSummary();
+  window.WFQuantityMotion?.invoice(i,previousQty,item.qty);
 }
 function setQty(i,v){
   const item=S.invItems[i];if(!item)return;
@@ -18306,6 +18524,14 @@ async function saveInvoice(){
   }
   if(saveInvoice.pending)return;
   saveInvoice.pending=true;
+  const saveLabel=window.WFBusinessApp==='accounting'?document.getElementById('invSaveBtnTxt'):null;
+  const saveButton=saveLabel?.closest?.('button');
+  const originalLabel=saveLabel?.textContent;
+  if(saveButton){
+    saveButton.setAttribute('aria-busy','true');
+    saveButton.setAttribute('data-acct-saving','');
+    saveLabel.textContent=({ar:'جارٍ الحفظ…',fr:'Enregistrement…',tr:'Kaydediliyor…',ru:'Сохранение…'})[S.lang]||'Saving…';
+  }
   try{
   const committed=await wfWriteBatch(operations);
   if(pendingCustomer&&!S.companies.some(c=>c.id===pendingCustomer.id))S.companies.push(pendingCustomer);
@@ -18343,7 +18569,14 @@ async function saveInvoice(){
     updateInvNumDisplay();
     const messages={ar:'حُفظت فاتورة أخرى. راجع الرقم الجديد واضغط حفظ من جديد. بقيت مسودتك محفوظة في الشاشة.',tr:'Başka fatura kaydedildi. Yeni numarayı kontrol edip tekrar kaydedin.',fr:'Numéro actualisé. Vérifiez-le et enregistrez à nouveau.',ru:'Номер изменён. Проверьте его и сохраните ещё раз.'};
     showToast(messages[S.lang]||'Another invoice was saved. Review the new number and save your draft again.','er');
-  }finally{saveInvoice.pending=false;}
+  }finally{
+    saveInvoice.pending=false;
+    if(saveButton){
+      saveButton.removeAttribute('aria-busy');
+      saveButton.removeAttribute('data-acct-saving');
+      saveLabel.textContent=originalLabel;
+    }
+  }
 }
 
 
@@ -18764,7 +18997,7 @@ function renderInvList(){
 
   <button class="btn"
     style="background:linear-gradient(135deg,#e53e3e,#c53030);color:#fff;border:none;box-shadow:0 3px 10px rgba(229,62,62,.3);"
-    onclick="deleteInv(${wfJsArg(inv.id)})">
+    onclick="deleteInv(${wfJsArg(inv.id)},this)">
     🗑️ ${uiTxt.del}
   </button>
 
@@ -19490,11 +19723,14 @@ function editInv(id){
 }
 
    
-async function deleteInv(id){
+async function deleteInv(id,button){
   if(window.WFAccountAccess&&!window.WFAccountAccess.allow('invoices.delete'))return;
 
   const inv=S.invoices.find(i=>i.id===id);if(!inv)return;
+  const inline=document.documentElement.dataset.markApp==='accounting'&&button?.closest('#invListContainer .inv-card-actions')?button:null;
   openDM(wfAccountingDisplayDigits(inv.invNo||'—'),async()=>{
+    if(window.WFAccountAccess&&!window.WFAccountAccess.allow('invoices.delete'))return;
+    if(inline&&!S.invoices.includes(inv))throw new Error('Invoice changed');
     const invPayments=S.payments.filter(p=>p.invoiceId===id);
     await wfWriteBatch([
       {store:'invoices',type:'delete',id},
@@ -19503,7 +19739,7 @@ async function deleteInv(id){
     S.invoices=S.invoices.filter(i=>i.id!==id);
     S.payments=S.payments.filter(p=>p.invoiceId!==id);
     showToast(t('deleted'),'in');renderInvList();updateDash();
-  });
+  },inline);
 }
 
 /* ============================================================
@@ -22736,6 +22972,12 @@ function wfApplyCloudChanges({stores=[],changes=[],delay=150,projectionReset=fal
     WF_MEDIA_CACHE.delete(id);WF_MEDIA_PERSISTED.delete(id);
   }
   if(!WF_CLOUD_BOOT_READY)return;
+  // Keep the first deadline on bursts of confirmed changes. A reset or
+  // explicit retry still pre-empts the pending read, including on reconnect.
+  if(window.WFBusinessApp==='accounting'&&!projectionReset&&delay>0&&stores.length){
+    if(WF_CLOUD_REFRESH_TIMER!==null&&wfProjectionFailures===0)return;
+    delay=Math.min(delay,45);
+  }
   if(WF_CLOUD_REFRESH_TIMER!==null)clearTimeout(WF_CLOUD_REFRESH_TIMER);
   WF_CLOUD_REFRESH_TIMER=setTimeout(()=>{WF_CLOUD_REFRESH_TIMER=null;wfRefreshCloudView().catch(()=>{});},delay);
 }
@@ -25046,11 +25288,14 @@ function qblAddToInvoice(selection) {
 /* ── عداد الكمية في Phase 3 ── */
 function qblChangeQty(delta) {
   if (!QBL.pendingQty) QBL.pendingQty = 1;
+  const previousQty = QBL.pendingQty;
   QBL.pendingQty = Math.max(1, QBL.pendingQty + delta);
 
   const numEl = document.getElementById('qblQtyNum');
   if (numEl) {
     numEl.textContent = QBL.pendingQty;
+    if (window.WFQuantityMotion) window.WFQuantityMotion.barcode(numEl,previousQty,QBL.pendingQty);
+    else {
     // أنيميشن خفيف
     numEl.style.transform = 'scale(1.3)';
     numEl.style.color = delta > 0 ? 'var(--green)' : 'var(--red)';
@@ -25058,6 +25303,7 @@ function qblChangeQty(delta) {
       numEl.style.transform = '';
       numEl.style.color = 'var(--text)';
     }, 200);
+    }
   }
 
   qblUpdateQtyTotal();
@@ -25244,10 +25490,12 @@ function qblRenderCartList() {
 function qblCartChangeQty(idx, delta) {
   const item = QBL_CART.items[idx];
   if (!item) return;
+  const previousQty = item.qty;
   item.qty = Math.max(1, item.qty + delta);
   qblUpdateCartUI();
   qblRenderCartList();
   qblCartSave(); // ← هنا
+  window.WFQuantityMotion?.cart(idx,previousQty,item.qty);
 }
 
 /* ── حذف عنصر ── */

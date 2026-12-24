@@ -297,10 +297,10 @@ html[data-mark-app=accounting] body #mainContent.main #page-invoices #invListCon
    --acct-action:var(--mk-fill);--acct-action-soft:var(--mk-tint);--acct-action-label:var(--mk-ink);
  }
  html[data-mark-app=accounting]:is([data-acct-chat-buttons],[data-mk-tone=management]) {
-   --acct-action:#874f3c;--acct-action-label:#743b29;--acct-action-soft:#f5e6dd;
+   --acct-action:var(--acct-navy,#181c3d);--acct-action-label:#2c3156;--acct-action-soft:#eef0f8;
  }
  html[data-mark-app=accounting][data-theme=dark]:is([data-acct-chat-buttons],[data-mk-tone=management]) {
-   --acct-action-label:#efb79e;--acct-action-soft:#382924;
+   --acct-action-label:#c7cff9;--acct-action-soft:#282d4b;
  }
  html[data-mark-app=accounting] body #mainContent.main {
    :is(#mkWork .mk-banner .mk-actions .mk-small:first-child,#page-products .wow-list-header .wow-create,#page-invoices .wow-list-header .wow-create,
@@ -889,7 +889,7 @@ html[data-mark-app=accounting] body #mainContent.main #page-invoices #invListCon
       &::before {
         content:""!important;display:block!important;position:static!important;transform:none!important;mask:none!important;opacity:1!important;
         flex:0 0 46px!important;inline-size:46px!important;block-size:46px!important;border-radius:15px!important;
-        background-color:var(--mk-fill,#874f3c)!important;
+        background-color:var(--mk-fill,#181c3d)!important;
         background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32' fill='none' stroke='white' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6.5 27V6.5a2 2 0 0 1 2-2h15a2 2 0 0 1 2 2V27l-3.2-2.1-3.1 2.1-3.2-2.1-3.2 2.1-3.1-2.1Z'/%3E%3Cpath d='M11 10h10M11 15h4M11 20h2.5m2.7-1.7 1.8 1.8 3.8-4.3'/%3E%3C/svg%3E"),linear-gradient(140deg,#ffffff17,transparent 55%,#0001)!important;
         background-repeat:no-repeat!important;background-position:center!important;
         box-shadow:inset 0 1px 0 #ffffff29,0 2px 4px #30110812!important;
@@ -905,7 +905,7 @@ html[data-mark-app=accounting] body #mainContent.main #page-invoices #invListCon
   html[data-mark-app=accounting] body #mainContent.main #page-quick-barcode {
     --reader-tint:var(--acct-tint,var(--input));
     --reader-focus:var(--mk-nav-ink,var(--text));
-    --reader-fill:var(--mk-fill,#874f3c);
+    --reader-fill:var(--mk-fill,#181c3d);
     --reader-line:var(--mk-nav-line,var(--border));
     .qbl-workbench,#qblPhase3>div {
       width:min(100%,880px)!important;max-width:100%!important;
@@ -1223,7 +1223,7 @@ html[data-mark-app=accounting] body #mainContent.main #page-invoices #invListCon
     body #mainContent.main {
       :is(#page-invoices,#page-products,#page-companies) .wow-filters :is(#coStatsBar,#prStatsBar,#invStatsBar) .co-stat-pill.active > span[id^="badge-"] {
         color:#fff!important;
-        background:var(--mk-active,var(--mk-fill,#874f3c))!important;
+        background:var(--mk-active,var(--mk-fill,#181c3d))!important;
         box-shadow:inset 0 0 0 1px #ffffff47;
         opacity:1!important;
       }
@@ -1253,7 +1253,7 @@ html[data-mark-app=accounting] body #mainContent.main #page-invoices #invListCon
       #page-settings #wfLanguageTab .wf-ui-icon > svg,
       #page-purchase-planner .wf-purchase-product-choice :is(.wf-purchase-photo,.wf-purchase-sales strong),
       #page-settings [id^="wf-settings-tab-"]:not([aria-selected=true]) :is(.wf-ui-icon,.wf-cloud-icon,.wf-account-icon) {
-        color:var(--mk-ink,#efb79e)!important;
+        color:var(--mk-ink,#c7cff9)!important;
       }
     }
   }
@@ -1580,13 +1580,13 @@ html[data-mark-app=accounting] body #mainContent.main #page-invoices #invListCon
 @media screen and (forced-colors:none) {
   html[data-mark-app=accounting][data-theme] body #mainContent.main .page.active .wf-ops-body > .wf-module-notice > button.btn:enabled {
     appearance:none!important;-webkit-appearance:none!important;
-    background:var(--acct-action,#874f3c)!important;
+    background:var(--acct-action,#181c3d)!important;
     color:var(--mk-on-fill,#fff)!important;
     border-color:transparent!important;
   }
   html[data-mark-app=accounting][data-theme=dark] body #mainContent.main .page.active .wf-ops-body > .wf-module-notice > button.btn:enabled {
-    background:var(--acct-action-soft,#382924)!important;
-    color:var(--acct-action-label,#efb79e)!important;
+    background:var(--acct-action-soft,#282d4b)!important;
+    color:var(--acct-action-label,#c7cff9)!important;
     border-color:currentColor!important;
   }
 }
@@ -1833,7 +1833,10 @@ html[data-mark-app=accounting][data-theme=dark] :is(.inv-card-pay.wow-position,#
         border-block-start:1px solid var(--book-hair);
         .inv-card-pay-footer >span:last-child {
           background:transparent!important;box-shadow:none!important;
-          .wow-settlement-label {border-radius:7px;line-height:1.4}
+          .wow-settlement-label {
+            inline-size:fit-content!important;max-inline-size:100%;align-self:center;
+            border-radius:7px;line-height:1.4;padding-inline:8px!important;
+          }
           strong {background:transparent!important;box-shadow:none!important}
         }
       }
@@ -1907,4 +1910,185 @@ html[data-mark-app=accounting][data-theme=dark] :is(.inv-card-pay.wow-position,#
       #wfSettingsDialog>.wf-settings-content {min-block-size:0;overflow-y:auto;overscroll-behavior:contain}
     }
   }
+}
+
+/* Record lists share one reading order: title and count, identity, amounts,
+   then actions. Leave expanded panels and permission-driven visibility alone. */
+@media screen {
+  html[data-mark-app=accounting] body #mainContent.main {
+    :is(#page-companies,#page-invoices,#page-products).page {
+      .wow-desk .wow-intro .wow-copy:not(:has(.wow-restore:not([hidden]))) {
+        @container (min-width:340px) {
+          display:flex!important;align-items:center;justify-content:flex-start;flex-wrap:wrap;gap:4px 9px;
+        }
+        >h2 {font-size:1.0625rem!important;font-weight:750;line-height:1.5}
+        >p[role=status] {
+          inline-size:fit-content;max-inline-size:100%;padding:3px 9px;border-radius:9px;background:var(--book-tint);color:var(--mk-ink)!important;
+          font-variant-numeric:tabular-nums;font-weight:650;overflow-wrap:anywhere;
+        }
+        >.wow-refine {margin-inline-start:auto;border-radius:var(--acct-control-corner)!important;box-shadow:none!important}
+      }
+      .wow-list-header .wow-list-strip {
+        .wow-search,.wow-commands >button.btn,.wow-filters .co-stats-bar[id] >.co-stat-pill {
+          border-radius:var(--acct-control-corner)!important;
+        }
+        .co-stat-pill .csp-num {font-variant-numeric:tabular-nums}
+      }
+    }
+    /* Below this width the command group leaves too little space between
+       the search and actions for the longer filter labels. */
+    @container (min-width:1000px) and (max-width:1320px) {
+      :is(#page-companies,#page-invoices,#page-products).page .wow-list-header .wow-list-strip {
+        grid-template-columns:minmax(0,1fr) auto;
+        .wow-commands {grid-area:1/2}
+        .wow-filters {grid-area:2/1/3/-1}
+      }
+    }
+    :is(#page-companies #coGrid,#page-products #prGrid,#page-invoices #invListContainer)
+    >:is(.wow-record,.wow-client):not([data-wow-face],.selected,.active,[aria-selected=true]) {
+      background-color:var(--card)!important;
+      border-color:var(--acct-paper-line,var(--book-hair))!important;
+      box-shadow:var(--acct-paper-lift,var(--book-lift))!important;
+      :is(button,[role=button]):focus-visible {outline:2px solid var(--mk-ink)!important;outline-offset:2px}
+    }
+    #page-companies #coGrid>.co-card.wow-client:not([data-wow-face]) .co-card-body {
+      .wow-client-amounts:not(.wow-client-review) .co-fin-row {
+        min-inline-size:0;gap:4px;
+        .co-fin-val {font-variant-numeric:tabular-nums;font-size:1.0625rem!important;line-height:1.45}
+      }
+      .wow-client-quick {padding-block-start:0!important;border-block-start:0}
+    }
+    #page-invoices #invListContainer>.inv-card.wow-record:not([data-wow-face]) .inv-card-body {
+      .inv-card-num,.inv-card-pay-footer strong {font-variant-numeric:tabular-nums}
+      .inv-card-pay.wow-position .inv-card-pay-footer >span {align-items:center;justify-content:center;gap:2px}
+      .inv-card-hdr-amount {
+        padding:10px 12px!important;align-items:center!important;
+        .inv-card-total {gap:4px 9px;align-items:baseline!important}
+      }
+      @media (forced-colors:none) {
+        .inv-card-hdr-amount {
+          background:var(--acct-brand-panel,var(--mk-fill))!important;
+          .inv-card-total,.inv-card-total >bdi {color:white!important}
+          .inv-card-total >small,.inv-card-currency-tag,.inv-card-currency-tag :is(span,svg) {
+            color:color-mix(in srgb,white 87%,var(--mk-fill))!important;opacity:1!important;
+          }
+        }
+      }
+    }
+    #page-products #prGrid>.pr-card-new.wow-record:not([data-wow-face]) .pr-card-new-body {
+      .wf-product-price {
+        border-radius:var(--acct-control-corner)!important;box-shadow:none!important;gap:4px 12px;
+        .wf-product-price-value {color:var(--mk-ink)!important;line-height:1.45;overflow-wrap:anywhere}
+        .wf-product-price-label {color:var(--text)!important}
+      }
+      .wf-product-details-toggle {
+        background:var(--card)!important;border:1px solid var(--acct-paper-line,var(--book-hair))!important;
+        border-radius:var(--acct-control-corner)!important;color:var(--mk-ink)!important;
+      }
+    }
+    #page-create-invoice .fg .wf-date-context {
+      margin-block:4px 2px;
+      time {padding:0;border:0;font-weight:500;color:var(--acct-readable-muted);text-wrap:balance}
+      &[data-today] time {color:var(--mk-ink);font-weight:650}
+    }
+  }
+  html[data-mark-app=accounting] body :is(
+    #mainContent.main :is(#page-create-invoice,#page-add-company,#page-add-product,#page-payment-management),
+    .modal-ov .modal,.wf-fin-dialog
+  ) {
+    .fg {
+      >.fl {font-weight:650!important;line-height:1.5}
+      &:focus-within >.fl {color:var(--mk-ink)!important}
+      :is(input,select,textarea).fc {
+        font-variant-numeric:tabular-nums;max-inline-size:100%;
+        border-radius:var(--acct-control-corner,12px)!important;
+        &:not([readonly],:disabled,[aria-invalid=true],[data-wow-check],.error,.invalid) {
+          background-color:var(--card)!important;
+          &:not(:focus) {border-color:color-mix(in srgb,var(--text) 53%,var(--card))!important}
+        }
+        &:focus-visible {outline:2px solid var(--mk-ink)!important;outline-offset:2px}
+      }
+    }
+    .modal-footer {gap:8px;flex-wrap:wrap}
+    .modal-footer >button.btn {min-height:44px;flex:1 1 8rem;white-space:normal;overflow-wrap:anywhere}
+  }
+}
+
+/* The selected cashbox is the reference for each signed amount. */
+@media screen {
+  html[data-mark-app=accounting] body #mainContent.main #page-cashboxes .cashboxes >ol.cash-statement {
+    --cash-in:#126746;--cash-out:#ac3035;
+    margin:12px 0 0;padding:0;max-height:none;line-height:1.5;color:var(--text2);
+    >li.cash-line {
+      --impact:var(--text2);
+      display:grid;grid-template-columns:38px minmax(0,1fr) fit-content(54%);
+      gap:3px 12px;align-items:center;padding:14px 2px;margin:0;border:0;
+      border-radius:0;background:transparent;color:var(--text);min-width:0;
+      &[data-flow=in] {--impact:var(--cash-in)}
+      &[data-flow=out] {--impact:var(--cash-out)}
+      &+li {border-block-start:1px solid var(--mk-nav-line)}
+      .cash-symbol {
+        grid-area:1/1;display:grid;place-items:center;inline-size:38px;block-size:38px;
+        background:color-mix(in srgb,var(--impact) 10%,var(--card));
+        color:var(--impact);border-radius:50%;font:600 23px/1 system-ui,sans-serif;
+      }
+      .cash-description,.cash-change {min-width:0;display:grid;gap:3px;align-self:start}
+      .cash-description {grid-area:1/2}
+      .cash-kind {font-size:1rem;font-weight:700}
+      .cash-date {justify-self:start;font-size:max(13px,.8125rem);font-variant-numeric:tabular-nums;color:var(--text2)}
+      .cash-change {grid-area:1/3;justify-items:end;text-align:end;color:var(--impact)}
+      bdi.cash-value {color:inherit!important;font-size:clamp(1rem,2.5cqi,1.18rem);font-variant-numeric:tabular-nums;font-weight:750;max-inline-size:100%;text-align:match-parent}
+      .cash-impact {font-size:max(.8125rem,13px);font-weight:600}
+      .cash-more,.cash-note {grid-column:2/-1;min-inline-size:0;color:var(--text2);font-size:.875rem}
+      .cash-note {display:block;white-space:pre-wrap;overflow-wrap:anywhere;unicode-bidi:isolate}
+      .cash-more summary {color:var(--mk-ink);padding-block:11px;min-block-size:44px;touch-action:manipulation}
+      .cash-more summary:focus-visible {outline:2px solid var(--mk-ink);outline-offset:2px}
+      @container wow-cash (max-width:370px) {
+        grid-template-columns:30px minmax(0,1fr);column-gap:8px;
+        .cash-symbol {width:30px;height:30px;font-size:20px}
+        .cash-description,.cash-change {display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:3px 6px}
+        .cash-change {grid-area:2/2}
+        .cash-impact {font-size:13px}
+      }
+    }
+  }
+  html[data-mark-app=accounting][data-theme=dark] body #mainContent.main #page-cashboxes .cashboxes >ol.cash-statement {
+    --cash-in:#84ddbb;--cash-out:#ffa4a6;
+  }
+}
+
+/* Accounting • invoice deletion stays inside the open invoice. */
+@media screen {
+ html[data-mark-app=accounting] body #mainContent #invListContainer .inv-card .inv-card-actions:has(>.wf-invoice-confirm) {
+   >:not(.wf-invoice-confirm) {display:none!important}
+   .wf-invoice-confirm {
+     grid-column:1/-1;flex:1 0 100%;min-width:0;width:100%;box-sizing:border-box;
+     display:grid;gap:9px;text-align:start;padding:12px;line-height:1.5;overflow-wrap:anywhere;
+     background:var(--card);border:1px solid var(--border);border-radius:14px;
+     color:var(--text);scroll-margin-block:80px 104px;
+     >strong {font-size:1rem;color:var(--acct-readable-error,var(--mk-ink))}
+     p {margin:0;font-size:max(14px,.875rem);color:var(--text2)}
+     .dm-checks,.dm-btns {display:grid;gap:8px;margin:0;min-width:0}
+     .dm-check {
+       display:flex;align-items:center;gap:10px;min-height:46px;padding:7px 10px;box-sizing:border-box;
+       cursor:pointer;border:1px solid var(--border);border-radius:11px;
+       background:var(--input);color:var(--text);font-size:max(14px,.9rem);
+     }
+     .dm-check input {margin:0;flex:none;width:22px;height:22px;accent-color:var(--mk-fill)}
+     .dm-check:has(input:checked) {background:var(--mk-tint);border-color:var(--mk-fill)}
+     .dm-check:focus-within {outline:2px solid var(--mk-ink);outline-offset:1px}
+     .dm-stroke,[hidden] {display:none!important}
+     .dm-btns {grid-template-columns:repeat(2,minmax(0,1fr))}
+     .dm-btns button {margin:0;min-width:0;min-height:46px;padding:7px 9px;border-radius:12px;box-shadow:none;white-space:normal}
+     .dm-btn-delete:disabled {opacity:1;color:var(--text2)!important;background:var(--input)!important;border:1px dashed var(--border)}
+     .dm-btn-delete:enabled {background:#b32731!important;color:#fff!important;transform:none!important}
+     .dm-failure {color:var(--acct-readable-error,var(--text))}
+   }
+ }
+}
+@media screen and (prefers-reduced-motion:no-preference) {
+ html[data-mark-app=accounting]:not([data-wf-motion=reduced],[data-wf-calm]) #invListContainer .wf-invoice-confirm,
+ html[data-mark-app=accounting]:not([data-wf-motion=reduced],[data-wf-calm]) .wf-invoice-confirm #dmResponsibilityStep:not([hidden]) {
+   animation:wow-record-open .12s ease-out;
+ }
 }

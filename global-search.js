@@ -1,17 +1,30 @@
 /* Local record search. Only user-pinned filters and queries are stored, per account and workspace. */
 (function(root){
  'use strict';
+ const accounting=root.WFBusinessApp==='accounting';
  const string=value=>typeof value==='string'||typeof value==='number'?String(value):'';
  function normalizeSearch(value){
-  return string(value).normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase().replace(/ı/g,'i').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ـ/g,'')
+  const normalized=string(value).normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase().replace(/ı/g,'i').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ـ/g,'')
    .replace(/[٠-٩]/g,value=>String(value.charCodeAt(0)-0x660)).replace(/[۰-۹]/g,value=>String(value.charCodeAt(0)-0x6f0))
    .replace(/[^\p{L}\p{N}]+/gu,' ').trim().replace(/\s+/g,' ');
+  return accounting?normalized.replace(/[یې]/g,'ي').replace(/ک/g,'ك').replace(/ة/g,'ه'):normalized;
  }
  const kinds=['companies','products','invoices'];
  const searchFields=['any','name','reference','contact','location'];
  const archiveStates=['any','active','archived'];
  const compact=value=>value.replace(/ /g,'');
  const normalizedValues=values=>[...new Set(values.map(normalizeSearch).filter(Boolean))].map(text=>({text,compact:compact(text)}));
+ // Only the phone field can supply dialling aliases. Never strip zeroes from document numbers.
+ function phoneAliases(phone){
+  const digits=compact(normalizeSearch(phone));
+  if(!/^\d{7,16}$/.test(digits))return [];
+  const canonical=digits.replace(/^00/,'');
+  const aliases=[canonical];
+  if(string(phone).trim().startsWith('+'))aliases.push('00'+canonical);
+  if(/^90\d{10}$/.test(canonical))aliases.push('0'+canonical.slice(2));
+  if(/^0[2-5]\d{9}$/.test(digits))aliases.push('90'+digits.slice(1),'0090'+digits.slice(1));
+  return aliases;
+ }
  function buildSearchIndex(state){
   const index=[];
   const companies=new Map((Array.isArray(state?.companies)?state.companies:[]).filter(c=>c?.id!=null).map(c=>[String(c.id),c]));
@@ -22,10 +35,18 @@
    const category=kind==='products'?'':root.wfCategoryLabel?.(kind==='invoices'?root.wfInvoiceCategory?.(row,companies):root.wfCompanyCategory?.(row));
    if(category)details.splice(1,0,category);
    const name=normalizedValues(kind==='invoices'?[row.companyName,row.buyerName,row.name]:[title,row.buyerName]);
-   const reference=normalizedValues([row.id,kind==='invoices'?row.invNo:row.barcode,row.hsCode]);
-   const contact=normalizedValues(kind==='companies'?[row.phone,row.email]:[]);
+   const reference=normalizedValues([accounting?null:row.id,kind==='invoices'?row.invNo:row.barcode,row.hsCode]);
+   const contact=normalizedValues(kind==='companies'?[row.phone,row.email,...(accounting?phoneAliases(row.phone):[])]:[]);
    const location=normalizedValues(kind==='companies'?[row.city,row.country]:[]);
    const any=[...name,...reference,...contact,...location,...normalizedValues([category,row.type,kind==='invoices'?row.regDate||row.date:row.color])];
+   if(accounting){
+    // Rank public names and document numbers above metadata and incidental internal ID hits.
+    for(const value of any)value.priority=1;
+    for(const group of [name,reference,contact])for(const value of group)value.priority=0;
+    for(const id of normalizedValues([row.id])){
+     id.priority=2;reference.push(id);any.push(id);
+    }
+   }
    const referenceValue=string(kind==='products'?row.barcode:kind==='invoices'?row.invNo:'').trim();
    index.push(Object.freeze({kind,id:row.id,title,details:details.map(string).filter(Boolean),archived:kind==='invoices'&&!!row.archived,
     fields:{any,name,reference,contact,location},nameWords:[...new Set(name.flatMap(value=>value.text.split(' ')))],referenceValue}));
@@ -48,6 +69,23 @@
   if(fields.some(value=>value.text.includes(normalized)||value.compact.includes(unbroken)))return 2;
   return tokens.every(token=>includesToken(fields,token))?3:-1;
  }
+ function accountingRank(fields,unbroken,tokens){
+  if(!tokens.length)return 0;
+  let best=Infinity;
+  for(const value of fields){
+   const offset=value.priority===2?8:value.priority;
+   if(value.compact===unbroken){
+    if(!offset)return 0;
+    best=Math.min(best,offset);
+   }else if(value.compact.startsWith(unbroken))best=Math.min(best,offset+2);
+   else if(value.text.includes(' '+tokens[0])&&tokens.length===1)best=Math.min(best,offset+4);
+   else if(value.compact.includes(unbroken))best=Math.min(best,offset+6);
+  }
+  if(tokens.length>1&&best>=6&&tokens.every(token=>fields.some(value=>value.priority!==2&&
+   (value.text.startsWith(token)||value.text.includes(' '+token)))))return 4;
+  if(best!==Infinity)return best;
+  return tokens.length>1&&tokens.every(token=>includesToken(fields,token))?7:-1;
+ }
  function typoMatch(entry,tokens,field){
   let corrected=false;
   for(const token of tokens){
@@ -59,13 +97,17 @@
  }
  function searchEntries(index,query,{kind='all',offset=0,size=30,field='any',archive='any'}={}){
   field=searchFields.includes(field)?field:'any';archive=archiveStates.includes(archive)?archive:'any';
-  const normalized=normalizeSearch(string(query).slice(0,160)),tokens=normalized.split(' ').filter(Boolean),unbroken=compact(normalized);
+  const normalized=normalizeSearch(string(query).slice(0,160)),unbroken=compact(normalized);
+  // A formatted phone or numeric reference is one ordered digit run, even in a mixed query.
+  const tokens=(accounting?normalized.replace(/(\d) (?=\d)/g,'$1'):normalized).split(' ').filter(Boolean);
   const start=Math.max(0,Math.trunc(Number(offset)||0)),pageSize=Math.max(1,Math.min(50,Math.trunc(Number(size)||30)));
-  const counts={all:0,companies:0,products:0,invoices:0},ranked=Array.from({length:5},()=>[]);
+  const counts={all:0,companies:0,products:0,invoices:0},ranked=Array.from({length:accounting?16:5},()=>[]);
   const matchesArchive=entry=>archive==='any'||entry.kind!=='invoices'||entry.archived===(archive==='archived');
   for(const entry of index){
    if(!matchesArchive(entry))continue;
-   const rank=rankMatch(entry.fields[field],normalized,unbroken,tokens);if(rank<0)continue;
+   const fields=entry.fields[field];
+   const rank=accounting?accountingRank(fields,unbroken,tokens):rankMatch(fields,normalized,unbroken,tokens);
+   if(rank<0)continue;
    counts.all++;counts[entry.kind]++;
    if(tokens.length&&(kind==='all'||entry.kind===kind))ranked[rank].push(entry);
   }
@@ -73,7 +115,7 @@
   if(normalized&&!counts[kind]&&(field==='any'||field==='name')&&tokens.length<=5){
    for(const entry of index){
     if((kind!=='all'&&entry.kind!==kind)||!matchesArchive(entry)||!typoMatch(entry,tokens,field))continue;
-    ranked[4].push(entry);counts.all++;counts[entry.kind]++;approximate=true;
+    ranked[ranked.length-1].push(entry);counts.all++;counts[entry.kind]++;approximate=true;
    }
   }
   const rows=[];
@@ -88,7 +130,6 @@
  const helpers=Object.freeze({normalizeSearch,buildSearchIndex,searchEntries});
  if(typeof module==='object'&&module.exports){module.exports=helpers;return;}
  const ops=root.WFOperations;if(!ops||root.WFGlobalSearch)return;
- const accounting=root.WFBusinessApp==='accounting';
  const locales=['ar','en','tr','fr','ru'];
  const copy={
   pages:['الصفحات والأدوات','Pages and tools','Sayfalar ve araçlar','Pages et outils','Страницы и инструменты'],

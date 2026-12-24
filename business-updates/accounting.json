@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markaccounting",
-  "versionName": "1.0.122",
-  "versionCode": 123,
-  "sha256": "5bd6c722006abbf2c6a530a5accfb4e028a1d13c41613e5bfcb0703b3b583fb3",
-  "size": 99343794,
-  "url": "/business-updates/releases/mark-accounting-123.apk",
+  "versionName": "1.0.123",
+  "versionCode": 124,
+  "sha256": "b3b7e17b9d183a0a39b20db5be4640e9b77a7d039c1d295873579a648b10a74f",
+  "size": 99433880,
+  "url": "/business-updates/releases/mark-accounting-124.apk",
   "channel": "test",
   "notes": {
-    "en": "A two-column tablet dashboard pairs your totals with a seven-day chart. Select a day to see net sales or receipts in USD. The balances panel groups unpaid invoices by due date. Cash stays separated by currency. Drag across days and switch tabs without losing your selection. Updated product, collection, invoice and exchange-rate cards.",
-    "ar": "لوحة بعمودين على التابلت. اختر يومًا من آخر سبعة أيام لرؤية صافي المبيعات أو المقبوضات بالدولار. تعرض الذمم عدد الفواتير المفتوحة حسب الاستحقاق، وتبقى الأرصدة النقدية منفصلة لكل عملة. مرّر إصبعك بين الأيام، وسيبقى اختيارك عند التنقل بين التبويبات. تصميم جديد لبطاقات المنتجات والتحصيل والفواتير وأسعار الصرف.",
-    "tr": "Tablette iki sütunlu panel. Son yedi günden birini seçerek net satışları veya tahsilatları USD cinsinden görün. Açık faturalar vadeye, kasa bakiyeleri para birimine göre ayrılır. Günler arasında kaydırın. Sekmelere döndüğünüzde seçilen gün korunur. Ürün, tahsilat, fatura ve kur kartları yenilendi.",
-    "fr": "Tableau de bord à deux colonnes sur tablette. Touchez un des sept derniers jours pour voir les ventes nettes ou les encaissements en USD. Les factures ouvertes sont regroupées par échéance et les soldes par devise. Glissez entre les jours et retrouvez votre sélection en revenant à un onglet. Nouvelle présentation des produits, encaissements, factures et cours.",
-    "ru": "На планшете панель разделена на две колонки. Выберите один из семи дней, чтобы увидеть чистые продажи или поступления в USD. Открытые счета сгруппированы по сроку оплаты, остатки касс разделены по валютам. Проведите по дням графика. При смене вкладок выбранный день сохраняется. Обновлены карточки товаров, поступлений, счетов и курсов валют."
+    "en": "Arrange and collapse cards, swipe through the daily brief and change charts with one tap. Quick Add now groups relevant actions in a compact arc. Updated invoices, proformas and account statements. Improved Arabic search and reconnection after working offline. Adjust item quantities with + and − or type the number directly.",
+    "ar": "رتّب البطاقات واطوِ ما لا تحتاجه، واسحب بين شرائح موجز اليوم وبدّل شكل المخطط بلمسة. تجمع الإضافة السريعة الأوامر المناسبة في قوس واحد. حدّثنا الفواتير والبروفورمات وكشف الحساب، وحسّنّا البحث بالعربية واستئناف المزامنة بعد عودة الاتصال. عدّل عدد القطع بالزيادة والنقصان أو اكتب الكمية مباشرة.",
+    "tr": "Kartları düzenleyip daraltın, günlük özette kaydırın ve tek dokunuşla grafik türünü değiştirin. Hızlı Ekle ilgili işlemleri bir yay üzerinde toplar. Faturalar, proforma faturalar ve hesap ekstreleri yenilendi. Arapça arama ve bağlantı geri geldiğinde eşitleme iyileştirildi. Miktarı + ve − ile ayarlayın veya doğrudan yazın.",
+    "fr": "Réorganisez et repliez les cartes, parcourez le résumé du jour et changez de graphique d’un geste. L’ajout rapide regroupe les actions utiles en arc de cercle. Factures, pro formas et relevés remaniés. Recherche en arabe et reprise de la synchronisation améliorées. Ajustez les quantités avec + et − ou saisissez-les directement.",
+    "ru": "Меняйте порядок карточек, сворачивайте их, листайте сводку дня и переключайте диаграммы одним касанием. Быстрые действия расположены по дуге. Обновлены счета, проформы и выписки. Улучшены поиск на арабском языке и синхронизация после восстановления связи. Меняйте количество кнопками + и − или вводите его с клавиатуры."
   }
 }

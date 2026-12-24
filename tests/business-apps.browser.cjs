@@ -118,7 +118,7 @@ for(const [engine,width] of [[chromium,390],[webkit,820]])test(engine.name()+' b
       for(const tab of ['factory','daily','factory'])await p.locator('.mk-tabs [data-tab='+tab+']').tap();
       await p.locator('#mkWork [data-mk-route=product-costs]').waitFor();
     }
-    const fill=app==='accounting'?'rgb(135, 79, 60)':'rgb(66, 123, 148)';
+    const fill=app==='accounting'?'rgb(24, 28, 61)':'rgb(66, 123, 148)';
     assert.equal(await p.locator('#mkWork [aria-pressed=true]').first().evaluate(el=>getComputedStyle(el).backgroundColor),fill);
     assert.equal(await p.locator('#mkWork .mk-palette').count(),0);
     assert.equal(await p.locator('#themeBtn').isVisible(),false);

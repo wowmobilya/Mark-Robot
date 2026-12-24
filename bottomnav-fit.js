@@ -94,6 +94,25 @@
   const touch=()=>window.navigator.maxTouchPoints>0||window.matchMedia('(pointer:coarse)').matches;
   const editor='textarea,input:not([type=button],[type=submit],[type=reset],[type=checkbox],[type=radio],[type=file],[type=range],[type=color],[type=date],[type=time],[type=month],[type=week],[type=hidden]),[contenteditable]:not([contenteditable=false])';
   let frame=0,lastWidth=0,fullHeight=0;
+  // Android's adjustResize changes the layout AND visual viewports. Hide the
+  // dock at the intent to type, before the first intermediate WebView size.
+  // A hardware keyboard or cancelled touch must not leave it hidden.
+  const nativeLedger=()=>root.dataset.markApp==='accounting'&&root.hasAttribute('data-wow-safe-frame');
+  let openingUntil=0,confirm=0,settling=0,imeSeen=false;
+  const editable=node=>node?.closest?.(editor);
+  const canType=field=>!!(field&&!field.disabled&&!field.readOnly&&field.inputMode!=='none');
+  function beginTyping(event){
+    if(!nativeLedger()||!canType(editable(event.target))||!touch())return;
+    if(!root.hasAttribute('data-wf-dock-keyboard')){
+      fullHeight=Math.max(fullHeight,window.innerHeight);
+      lastWidth=window.innerWidth;
+    }
+    openingUntil=performance.now()+460;
+    clearTimeout(settling);clearTimeout(confirm);
+    settling=0;
+    root.setAttribute('data-wf-dock-keyboard','');
+    confirm=setTimeout(schedule,480);
+  }
   function syncKeyboard(){
     frame=0;
     const width=root.clientWidth,height=Math.max(root.clientHeight,window.innerHeight);
@@ -101,13 +120,41 @@
     const focused=document.activeElement?.closest(editor);
     const editing=!!(focused&&!focused.disabled&&!focused.readOnly&&focused.inputMode!=='none');
     const scaleIsNormal=!view||Math.abs(view.scale-1)<.015;
+    if(nativeLedger()&&touch()&&scaleIsNormal){
+      const visible=Math.min(height,view?.height||height);
+      const wasCovered=root.hasAttribute('data-wf-dock-keyboard');
+      if(!wasCovered&&!editing)fullHeight=height;
+      const loss=fullHeight-visible;
+      if((wasCovered||editing)&&loss>Math.max(72,fullHeight*.12)){
+        imeSeen=true;openingUntil=0;
+        clearTimeout(settling);settling=0;
+        root.toggleAttribute('data-wf-dock-keyboard',true);
+        return;
+      }
+      if(!wasCovered||performance.now()<openingUntil)return;
+      // Keep the last few settling frames out of the dock. Do not reset
+      // fullHeight on blur while the resized WebView is still shrunken.
+      if(imeSeen&&loss>16)return;
+      clearTimeout(settling);
+      settling=setTimeout(()=>{
+        settling=0;
+        if(performance.now()<openingUntil)return;
+        const now=Math.min(window.innerHeight,view?.height||window.innerHeight);
+        if(Math.abs(now-visible)>2){schedule();return}
+        fullHeight=now;imeSeen=false;
+        root.removeAttribute('data-wf-dock-keyboard');
+      },64);
+      return;
+    }
     if(!editing&&(!view||height-view.height<80))fullHeight=height;
     const lostHeight=Math.max(fullHeight,height)-(view?.height||height);
-    const covered=!!view&&compact.matches&&touch()&&scaleIsNormal&&
+    const covered=!!view&&(compact.matches||window.WFBusinessApp==='accounting')&&touch()&&scaleIsNormal&&
       (editing||root.hasAttribute('data-wf-dock-keyboard'))&&lostHeight>=Math.max(120,fullHeight*.2);
     root.toggleAttribute('data-wf-dock-keyboard',covered);
   }
   function schedule(){if(!frame)frame=requestAnimationFrame(syncKeyboard);}
+  document.addEventListener('pointerdown',beginTyping,{capture:true,passive:true});
+  document.addEventListener('focusin',beginTyping,true);
   document.addEventListener('focusin',schedule);
   document.addEventListener('focusout',schedule);
   window.addEventListener('resize',schedule,{passive:true});
@@ -117,7 +164,7 @@
 
   // A retained click from a closing touch gesture must not select a page behind it.
   document.addEventListener('click',event=>{
-    const dock=event.target.closest?.('#bottomNav,#wfContextNav');
+    const dock=event.target.closest?.('#bottomNav,#wfContextNav,#wowHomeDock');
     if(dock&&getComputedStyle(dock).getPropertyValue('--wf-dock-covered').trim()==='1'){
       event.preventDefault();event.stopImmediatePropagation();
     }
