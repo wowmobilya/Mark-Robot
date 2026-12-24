@@ -39,3 +39,15 @@ test('Accounting formats mixed invoice and date digits without changing source f
   assert.equal(display(null),null);
   assert.equal(invoiceFunction('wfAccountingDisplayDigits',{window:{WFBusinessApp:'showroom'}})(source.invNo),'WA-٠۰١');
 });
+
+test('Payment and share labels isolate the invoice ID from mixed-direction customer names',()=>{
+  for(const app of ['accounting','showroom']){
+    const ctx={window:{WFBusinessApp:app}};
+    ctx.wfAccountingDisplayDigits=invoiceFunction('wfAccountingDisplayDigits',ctx);
+    const label=invoiceFunction('wfAccountingInvoiceLabel',ctx);
+    assert.equal(label('WA-٠۰١'),app==='accounting'?'\u2068WA-001\u2069':'WA-٠۰١');
+    assert.equal(label(null),null);
+    assert.equal(label(''),'');
+  }
+  assert.equal((html.match(/wfAccountingInvoiceLabel\(inv\.invNo/g)||[]).length,4);
+});

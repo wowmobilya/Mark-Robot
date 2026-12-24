@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markaccounting",
-  "versionName": "1.0.110",
-  "versionCode": 111,
-  "sha256": "e1e64126ffde5a51b77bd3d3d0be61b854b9573e0adfa64daeb9625d6322164f",
-  "size": 99215822,
-  "url": "/business-updates/releases/mark-accounting-111.apk",
+  "versionName": "1.0.111",
+  "versionCode": 112,
+  "sha256": "8f1e56359c16f833f41b547ff318e4ce72d428c6b459d693a3b32be1d71b4bf0",
+  "size": 99216054,
+  "url": "/business-updates/releases/mark-accounting-112.apk",
   "channel": "test",
   "notes": {
-    "en": "Quicker navigation and clear feedback when reconnecting. Numbers and dates use 0–9 in all five languages, including printed invoice dates.",
-    "ar": "تنقّل أخف وإشارة واضحة عند عودة الاتصال. تظهر الأرقام والتواريخ بصيغة 0123456789 في اللغات الخمس، بما فيها تواريخ الفاتورة المطبوعة.",
-    "tr": "Daha akıcı gezinme ve yeniden bağlanırken durum bildirimi. Basılı fatura tarihleri dahil beş dilde de sayılar ve tarihler 0–9 rakamlarıyla gösterilir.",
-    "fr": "Navigation plus fluide et indication lors de la reconnexion. Les nombres et les dates utilisent les chiffres 0 à 9 dans les cinq langues, y compris les dates des factures imprimées.",
-    "ru": "Более плавная навигация и подсказка при восстановлении связи. Числа и даты на всех пяти языках отображаются цифрами 0–9, включая даты в печатных счетах."
+    "en": "Keep legacy invoice numbers together next to customer names in payments and sharing. Numbers and dates use 0–9 in all five languages.",
+    "ar": "يظهر رقم الفاتورة القديمة كاملًا بجوار اسم العميل في الدفعات والمشاركة. تظهر الأرقام والتواريخ بصيغة 0123456789 في اللغات الخمس.",
+    "tr": "Ödemelerde ve paylaşımda eski fatura numaraları müşteri adının yanında doğru sırada görünür. Beş dilde de sayılar ve tarihler 0–9 rakamlarını kullanır.",
+    "fr": "Les anciens numéros de facture restent groupés près du nom du client lors du paiement et du partage. Les nombres et les dates utilisent les chiffres de 0 à 9 dans les cinq langues.",
+    "ru": "Номера старых счетов отображаются целиком рядом с именем клиента при оплате и отправке. Во всех пяти языках для чисел и дат используются цифры от 0 до 9."
   }
 }

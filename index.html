@@ -6983,9 +6983,9 @@ if(window.WFAndroidEdition?.management){
 <script src="barcode-workspace.js?v=1" defer></script>
 <script src="touch-keyboard.js?v=819" defer></script>
 <script src="developer-profile.js?v=764" defer></script>
-<script src="app-updates.js?v=827" defer data-release="827"></script>
+<script src="app-updates.js?v=828" defer data-release="828"></script>
 <link rel="stylesheet" href="release-notes.css?v=521">
-<script src="release-notes-browser.js?v=827" defer data-surface="main" data-release="827"></script>
+<script src="release-notes-browser.js?v=828" defer data-surface="main" data-release="828"></script>
 <link rel="stylesheet" href="currency-calculator.css?v=656">
 <link rel="stylesheet" href="business-ui.css?v=1">
 <link rel="stylesheet" href="smart-select.css?v=774">
@@ -18762,9 +18762,9 @@ function openPaymentMgmt(invId) {
   set('payMgmtTitle', t('pay_mgmt_title'));
   set('payMgmtCompany', wfCategoryName(inv.companyName,wfInvoiceCategory(inv)));
   set('payMgmtGrand', grand==null?'—':wfStatementInvoiceMoney(grand,inv));
-  set('payMgmtInvNo', inv.invNo);
-  set('payMgmtDate', inv.loadDate || inv.date || '—');
-  set('payMgmtInvInfo', `${inv.invNo} · ${wfCategoryName(inv.companyName,wfInvoiceCategory(inv))}`);
+  set('payMgmtInvNo', wfAccountingDisplayDigits(inv.invNo));
+  set('payMgmtDate', wfAccountingDisplayDigits(inv.loadDate || inv.date || '—'));
+  set('payMgmtInvInfo', `${wfAccountingInvoiceLabel(inv.invNo)} · ${wfCategoryName(inv.companyName,wfInvoiceCategory(inv))}`);
   set('payMgmtPct', balance.review?wfStatementLabel('review'):pct.toFixed(1) + '%');
   set('pmTotal', grand==null?'—':wfStatementInvoiceMoney(grand,inv));
   set('pmPaid', balance.review?'—':wfStatementInvoiceMoney(totalPaid,inv));
@@ -19119,7 +19119,7 @@ async function deleteInv(id){
   if(window.WFAccountAccess&&!window.WFAccountAccess.allow('invoices.delete'))return;
 
   const inv=S.invoices.find(i=>i.id===id);if(!inv)return;
-  openDM(inv.invNo||'—',async()=>{
+  openDM(wfAccountingDisplayDigits(inv.invNo||'—'),async()=>{
     const invPayments=S.payments.filter(p=>p.invoiceId===id);
     await wfWriteBatch([
       {store:'invoices',type:'delete',id},
@@ -20342,6 +20342,12 @@ function _toWordsCore(n, lang) {
 function wfAccountingDisplayDigits(value) {
   return window.WFBusinessApp==='accounting' && typeof value==='string'
     ? value.replace(/[٠-٩۰-۹]/g,c=>String(c.charCodeAt(0)&15)) : value;
+}
+// Keep the invoice reference together next to an opposite-direction customer name.
+// Isolates are for mixed display labels only. Do not add them to stored IDs or QR data.
+function wfAccountingInvoiceLabel(value) {
+  if (window.WFBusinessApp!=='accounting' || value==null || value==='') return value;
+  return '\u2068'+wfAccountingDisplayDigits(value)+'\u2069';
 }
 function wfInvoiceOrderDate(inv, lang='en') {
   const formatISO = value => {
@@ -29137,7 +29143,7 @@ window.openUnifiedShareModal=function(e){
   try{e&&e.preventDefault&&e.preventDefault();e&&e.stopPropagation&&e.stopPropagation()}catch(_){ }
   const ov=q('wfUnifiedShareOverlay');if(ov&&ov.classList.contains('open'))return true;
   const inv=ensurePreview();if(!inv){if(typeof showToast==='function')showToast(t('noInvoice'),'er');return false}
-  setStaticText();const chip=q('wfShareInvoiceChip');if(chip)chip.textContent=(inv.invNo||'Invoice')+'  •  '+wfCategoryName(inv.companyName,wfInvoiceCategory(inv));
+  setStaticText();const chip=q('wfShareInvoiceChip');if(chip)chip.textContent=wfAccountingInvoiceLabel(inv.invNo||'Invoice')+'  •  '+wfCategoryName(inv.companyName,wfInvoiceCategory(inv));
   WF10.token++;WF10.key=previewKey();WF10.pdf=null;WF10.excelCandidates=[];WF10.excelIndex=0;WF10.sharing=false;const token=WF10.token;
   setChoice('pdf','prep');setChoice('excel','prep');show();prepPdf(token);prepExcel(token);return true;
 };
@@ -29356,7 +29362,7 @@ function wf11SetStatic(inv){
   const set=(id,val)=>{const el=wf11Q(id);if(el)el.textContent=val};
   set('wfShareTitle',wf11Text('title'));set('wfShareSub',wf11Text('sub'));
   set('wfSharePdfDesc',wf11Text('pdfDesc'));set('wfShareExcelDesc',wf11Text('excelDesc'));set('wfShareNote',wf11Text('note'));
-  set('wfShareInvoiceChip',(inv.invNo||'Invoice')+'  •  '+wfCategoryName(inv.companyName,wfInvoiceCategory(inv)));
+  set('wfShareInvoiceChip',wfAccountingInvoiceLabel(inv.invNo||'Invoice')+'  •  '+wfCategoryName(inv.companyName,wfInvoiceCategory(inv)));
   const eb=wf11Q('wfShareExcelChoice');if(eb){eb.disabled=false;eb.dataset.wfMode='download';eb.classList.remove('error','downloading','downloaded');eb.classList.add('ready')}
   const ea=eb?.querySelector('.wf-share-choice-arrow');if(ea)ea.textContent='↓';
   set('wfShareExcelState',wf11Text('excelReady'));
@@ -29575,7 +29581,7 @@ function buildModal(inv){
   const L=uiLang(),T=copy(L),choices=q('wfUnifiedShareOverlay')?.querySelector('.wf-share-choices');
   if(!choices)return;
   q('wfShareTitle').textContent=T.title;q('wfShareSub').textContent=T.sub;
-  q('wfShareInvoiceChip').textContent=(inv.invNo||'Invoice')+'  •  '+wfCategoryName(inv.companyName,wfInvoiceCategory(inv));
+  q('wfShareInvoiceChip').textContent=wfAccountingInvoiceLabel(inv.invNo||'Invoice')+'  •  '+wfCategoryName(inv.companyName,wfInvoiceCategory(inv));
   choices.innerHTML=`
     <div class="wf13-format-card">
       <div class="wf13-format-head"><span class="wf13-format-icon pdf">PDF</span><div class="wf13-format-copy"><div class="wf13-format-title">PDF</div><div class="wf13-format-desc">${T.pdfDesc}</div></div></div>
