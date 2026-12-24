@@ -41,8 +41,8 @@ async function surface(page){
       tabs:list('#mkWork .mk-tabs button',b=>b.dataset.tab),
       labels:list('#mkWork .mk-categories button',b=>b.textContent.trim()),
       actions:list('#mkWork .mk-shortcuts button',b=>b.dataset.mkRoute||b.textContent.trim()),
-      // The standalone brief switch belongs to its app shell, not to the shared routes.
-      header:list('#mkWork .mk-banner button:not(.mk-view)',b=>b.dataset.mkRoute||b.textContent.trim()),
+      // Compare visible actions separately from the standalone brief switch.
+      header:list('#mkWork .mk-banner button:not(.mk-view)',b=>b.id==='wowQuickScan'?'quick-barcode':b.dataset.mkRoute||b.textContent.trim()),
       dock:list('#wowHomeDock [data-wow-route]',b=>b.dataset.wowRoute),
       tone:getComputedStyle(document.documentElement).getPropertyValue('--mk-fill').trim()
     };
@@ -94,10 +94,17 @@ for(const [width,lang] of [[320,'ar'],[820,'fr'],[1366,'en']]){
       const hide=accounting?{ar:'إخفاء الموجز',fr:'Masquer le résumé',en:'Hide brief'}[lang]:lang==='ar'?'تركيز':'Focus';
       assert.equal((await view.textContent()).trim(),hide);
       assert.equal(await view.getAttribute('aria-label'),hide);
-      // Accounting has a standalone invoice/customer pair. The embedded
+      // Accounting has standalone invoice, customer and barcode shortcuts. The embedded
       // workspace keeps its statement and cashbox actions, with shared grants.
       if(accounting)assert.deepEqual(actual.header,['wfAccountStatementNav','cashboxes']);
-      const expected=accounting?{...actual,tone:'#874f3c',header:['select-invoice-type','select-client-type']}:actual;
+      const scan=ref.locator('#mkWork button#wowQuickScan');
+      assert.equal(await scan.count(),accounting?1:0);
+      if(accounting){
+        assert.ok((await scan.getAttribute('aria-label'))?.trim());
+        assert.ok(await scan.isVisible());
+        assert.equal(await p.locator('#wowQuickScan').count(),0);
+      }
+      const expected=accounting?{...actual,tone:'#874f3c',header:['select-invoice-type','select-client-type','quick-barcode']}:actual;
       assert.deepEqual(await surface(ref),expected);
       await view.click();
       assert.equal(await view.getAttribute('aria-expanded'),'false');

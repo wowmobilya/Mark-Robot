@@ -6981,12 +6981,12 @@ if(window.WFAndroidEdition?.management){
 <script src="invoice-preview.js?v=772" defer></script>
 <script src="proforma-tools.js?v=669" defer></script>
 <script src="modules/business-apps/date-fields.js?v=768" defer></script>
-<script src="barcode-workspace.js?v=1" defer></script>
+<script src="barcode-workspace.js?v=833" defer></script>
 <script src="touch-keyboard.js?v=832" defer></script>
 <script src="developer-profile.js?v=764" defer></script>
-<script src="app-updates.js?v=832" defer data-release="832"></script>
+<script src="app-updates.js?v=833" defer data-release="833"></script>
 <link rel="stylesheet" href="release-notes.css?v=521">
-<script src="release-notes-browser.js?v=832" defer data-surface="main" data-release="832"></script>
+<script src="release-notes-browser.js?v=833" defer data-surface="main" data-release="833"></script>
 <link rel="stylesheet" href="currency-calculator.css?v=656">
 <link rel="stylesheet" href="business-ui.css?v=1">
 <link rel="stylesheet" href="smart-select.css?v=774">
@@ -7053,11 +7053,11 @@ if(window.WFAndroidEdition?.management){
 <link rel="stylesheet" href="global-search.css?v=495">
 <link rel="stylesheet" href="modules/business-apps/apps.css?v=831">
 <link rel="stylesheet" href="modules/business-apps/navigation.css?v=831">
-<link rel="stylesheet" href="modules/business-apps/sections.css?v=832">
+<link rel="stylesheet" href="modules/business-apps/sections.css?v=833">
 <link rel="stylesheet" href="modules/business-apps/home-workspace.css?v=825">
 <script src="modules/business-apps/ledger.js?v=771" defer></script>
-<script src="modules/business-apps/home.js?v=831" defer></script>
-<script src="modules/business-apps/sections.js?v=832" defer></script>
+<script src="modules/business-apps/home.js?v=833" defer></script>
+<script src="modules/business-apps/sections.js?v=833" defer></script>
 </head>
 <body>
 <section id="wfStartupCover" aria-labelledby="wfStartupTitle">
@@ -9272,7 +9272,7 @@ if(window.WFAndroidEdition?.management){
 
   <div class="qbl-workbench">
     <div class="qbl-modes">
-      <button id="qblScanMode" aria-controls="qblCameraWrap" aria-pressed="true" onclick="if(qblDropdownOpen)qblCloseDropdown();if(!QBL.stream)qblStartCamera()" data-wf-ui="Scan barcode">مسح الباركود</button>
+      <button id="qblScanMode" aria-controls="qblCameraWrap" aria-pressed="true" onclick="if(qblDropdownOpen)qblCloseDropdown();if(!QBL.stream)qblStartCamera(true)" data-wf-ui="Scan barcode">مسح الباركود</button>
       <button id="qblBrowseMode" aria-controls="qblDropdown" aria-pressed="false" onclick="if(!qblDropdownOpen)qblOpenDropdown()" data-wf-ui="Products">المنتجات</button>
     </div>
     <div class="qbl-panel">
@@ -9350,11 +9350,11 @@ if(window.WFAndroidEdition?.management){
 
           <input type="text" id="qblInput" class="fc" inputmode="search" enterkeyhint="search" onclick="qblOpenKeyboard()"
             placeholder="اسم الموديل أو الباركود..."
-            oninput="onQblInput()"
-            onkeydown="if(event.key==='Enter')searchQbl()"
+            oninput="if(!event.isComposing)onQblInput()"
+            onkeydown="if(event.key==='Enter'&&!event.isComposing){event.preventDefault();searchQbl()}"
             style="flex:1;" data-wf-ui-placeholder="Model name or barcode...">
 
-          <button type="button" class="btn btn-p qbl-search-trigger" aria-haspopup="dialog" onclick="qblOpenKeyboard()" data-wf-ui="Search">بحث</button>
+          <button type="button" class="btn btn-p qbl-search-trigger" aria-haspopup="dialog" onclick="if(window.WFBusinessApp==='accounting'&amp;&amp;document.getElementById('qblInput').value.trim())searchQbl();else qblOpenKeyboard()" data-wf-ui="Search">بحث</button>
 
         </div>
       </div>
@@ -14591,7 +14591,8 @@ if(id==='add-product'){
   // ✅ أوقف الكاميرا القديمة أولاً قبل إعادة التهيئة
   qblStopCamera();
   // ✅ ثم أعد التهيئة
-  wfDebouncedRender('qbl-init',() => { if(getCurrentPage()==='quick-barcode')initQblPage(); },50);
+  if(window.WFBusinessApp==='accounting')initQblPage();
+  else wfDebouncedRender('qbl-init',() => { if(getCurrentPage()==='quick-barcode')initQblPage(); },50);
 
   const bar = document.getElementById('qblStickyCart');
   if (bar) bar.classList.remove('visible');
@@ -23748,7 +23749,7 @@ function initQblPage() {
   qblStartCamera();
 
   const statusEl = document.getElementById('qblStatus');
-  if (statusEl) statusEl.textContent = qblTx('scan_hint');
+  if (statusEl && window.WFBusinessApp!=='accounting') statusEl.textContent = qblTx('scan_hint');
 
 // setTimeout(() => { if (inp) inp.focus(); }, 500);
 }
@@ -23760,6 +23761,66 @@ let qblCameraGeneration = 0;
 let qblFallbackControls = null;
 let qblFallbackLoading = null;
 let qblSearchTimer = null;
+
+// A camera session belongs to an explicit tap in the Accounting reader.
+function wowReaderWords(key){
+  const words={
+    start:['فتح الكاميرا','Open camera','Kamerayı aç','Ouvrir la caméra','Открыть камеру'],
+    stop:['إيقاف المسح','Stop scanning','Taramayı durdur','Arrêter le scan','Остановить сканирование'],
+    idle:['امسح الرمز أو اكتب الرقم أو اسم المنتج','Scan a code or enter a number or product name','Kodu tarayın veya numara ya da ürün adı girin','Scannez un code ou entrez le numéro ou le nom du produit','Сканируйте код или введите номер или название'],
+    retry:['إعادة المحاولة','Try again','Yeniden dene','Réessayer','Повторить'],
+    requesting:['جارٍ فتح الكاميرا…','Opening camera…','Kamera açılıyor…','Ouverture de la caméra…','Открытие камеры…'],
+    error:['الكاميرا غير متاحة. يمكنك البحث بالاسم أو الرمز.','Camera unavailable. Search by name or code.','Kamera kullanılamıyor. Ad veya kod ile arayın.','Caméra indisponible. Cherchez par nom ou par code.','Камера недоступна. Найдите товар по названию или коду.']
+  };
+  return words[key]?.[['ar','en','tr','fr','ru'].indexOf(S.lang)]||words[key]?.[1]||'';
+}
+function wowSetReaderState(state){
+  const wrap=document.getElementById('qblCameraWrap');
+  if(!wrap)return;
+  let start=document.getElementById('wowScanStart'),stop=document.getElementById('wowScanStop');
+  if(!start){
+    start=document.createElement('button');stop=document.createElement('button');
+    start.type=stop.type='button';start.id='wowScanStart';stop.id='wowScanStop';
+    start.setAttribute('aria-controls','qblVideo');stop.setAttribute('aria-controls','qblVideo');
+    const mark=path=>'<svg aria-hidden="true" viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+path+'"/></svg>';
+    start.innerHTML=mark('M3 8V5a2 2 0 0 1 2-2h3m8 0h3a2 2 0 0 1 2 2v3M3 16v3a2 2 0 0 0 2 2h3m8 0h3a2 2 0 0 0 2-2v-3M7 8v8m3-8v8m4-8v8m3-8v8')+'<span></span>';
+    stop.innerHTML=mark('m6 6 12 12M6 18 18 6');
+    start.addEventListener('click',()=>qblStartCamera(true));
+    stop.addEventListener('click',()=>{qblStopCamera();start.focus({preventScroll:true})});
+    wrap.append(start,stop);
+    const query=document.getElementById('qblInput');
+    if(query){
+      query.autocomplete='off';query.spellcheck=false;query.dir='auto';
+      query.addEventListener('focus',()=>{if(QBL.stream||wrap.dataset.readerState==='requesting')qblStopCamera()});
+      query.addEventListener('compositionend',()=>onQblInput());
+    }
+  }
+  const focus=start===document.activeElement||stop===document.activeElement;
+  wrap.dataset.readerState=state;
+  wrap.toggleAttribute('data-camera-unavailable',state==='error');
+  const pending=state==='requesting',running=state==='running';
+  start.hidden=running;stop.hidden=!running;
+  start.disabled=pending;
+  start.setAttribute('aria-busy',String(pending));
+  start.querySelector('span').textContent=wowReaderWords(pending?'requesting':state==='error'?'retry':'start');
+  stop.setAttribute('aria-label',wowReaderWords('stop'));
+  const label=document.getElementById('qblStatus');
+  if(label)label.textContent=running?qblTx('scan_hint'):pending?'':wowReaderWords(state);
+  if(focus&&!pending&&getCurrentPage()==='quick-barcode')(running?stop:start).focus({preventScroll:true});
+}
+function wowReaderText(value){
+  return String(value??'').replace(/[٠-٩۰-۹]/g,d=>String(d.charCodeAt(0)%16)).trim().toUpperCase();
+}
+function wowAccountingLookup(query){
+  const q=wowReaderText(query);
+  if(!q)return null;
+  const term=v=>wowReaderText(v)===q;
+  return S.products.find(item=>term(item.barcode))||
+    S.products.find(item=>term(item.model))||
+    S.products.find(item=>term(item.name))||
+    S.products.find(item=>wowReaderText(item.name).includes(q)||wowReaderText(item.model).includes(q));
+}
+
 function qblStopCamera() {
   qblCameraGeneration++;
   if(qblFallbackControls){qblFallbackControls.stop();qblFallbackControls=null;}
@@ -23767,33 +23828,59 @@ function qblStopCamera() {
   if (QBL.stream)   { QBL.stream.getTracks().forEach(t => t.stop()); QBL.stream = null; }
   const v = document.getElementById('qblVideo');
   if (v?.srcObject) v.srcObject = null;
+  if(window.WFBusinessApp==='accounting'){
+    clearTimeout(qblSearchTimer);
+    if(document.getElementById('qblCameraWrap')?.dataset.readerState &&
+       document.getElementById('qblCameraWrap').dataset.readerState!=='idle')wowSetReaderState('idle');
+  }
 }
 
-async function qblStartCamera() {
+async function qblStartCamera(explicit=false) {
+  const accounting=window.WFBusinessApp==='accounting';
+  if(accounting){
+    if(getCurrentPage()!=='quick-barcode'||document.hidden||QBL.phase!==1||qblDropdownOpen)return;
+    const panel=document.getElementById('qblCameraWrap');
+    if(QBL.stream||panel?.dataset.readerState==='requesting')return;
+    if(explicit!==true){wowSetReaderState('idle');return;}
+    if(!window.WFAccountAccess?.canRoute('quick-barcode')||document.documentElement.dataset.wfAccountState!=='ready')return;
+  }
   qblStopCamera();
+  if(accounting)wowSetReaderState('requesting');
   if(window.WFBusinessApp==='accounting'){
     const wrap=document.getElementById('qblCameraWrap');
     wrap?.removeAttribute('data-camera-unavailable');
     const label=document.getElementById('qblStatus');
-    if(label)label.textContent=qblTx('scan_hint');
+    if(label)label.textContent='';
   }
   const generation = qblCameraGeneration;
   try {
     const stream = await navigator.mediaDevices.getUserMedia({
       video: { facingMode: 'environment' }
     });
-    if (generation !== qblCameraGeneration || getCurrentPage() !== 'quick-barcode') { stream.getTracks().forEach(t=>t.stop()); return; }
+    if (generation !== qblCameraGeneration || getCurrentPage() !== 'quick-barcode'||(accounting&&(document.hidden||QBL.phase!==1||qblDropdownOpen||!window.WFAccountAccess?.canRoute('quick-barcode')))) {
+      stream.getTracks().forEach(t=>t.stop());
+      if(accounting&&generation===qblCameraGeneration)qblStopCamera();
+      return;
+    }
     QBL.stream = stream;
     const video = document.getElementById('qblVideo');
     if (!video) { qblStopCamera(); return; }
     video.srcObject = stream;
     await video.play();
-    if (generation === qblCameraGeneration && QBL.stream === stream) qblStartDetection(video);
+    if (generation === qblCameraGeneration && QBL.stream === stream) {
+      if(accounting){
+        wowSetReaderState('running');
+        for(const track of stream.getVideoTracks?.()||[])track.addEventListener?.('ended',()=>{
+          if(QBL.stream===stream){qblStopCamera();wowSetReaderState('error')}
+        },{once:true});
+      }
+      qblStartDetection(video);
+    }
   } catch {
     if (generation !== qblCameraGeneration) return;
     if(window.WFBusinessApp==='accounting'){
       qblStopCamera();
-      document.getElementById('qblCameraWrap')?.setAttribute('data-camera-unavailable','');
+      wowSetReaderState('error');return;
     }
     const el = document.getElementById('qblStatus');
     if (el) el.textContent = qblTx('cam_err');
@@ -23823,7 +23910,7 @@ async function qblStartFallback(video,generation){
     if(generation!==qblCameraGeneration || found){controls.stop();return;}
     qblFallbackControls=controls;
   }catch(_){
-    if(generation===qblCameraGeneration){const el=document.getElementById('qblStatus');if(el)el.textContent=qblTx('cam_err');}
+    if(generation===qblCameraGeneration){if(window.WFBusinessApp==='accounting'){qblStopCamera();wowSetReaderState('error');return;}const el=document.getElementById('qblStatus');if(el)el.textContent=qblTx('cam_err');}
   }
 }
 function qblStartDetection(video) {
@@ -23853,35 +23940,6 @@ document.addEventListener('visibilitychange',()=>{
 /* ══════════════════════════════════════════
    البحث
 ══════════════════════════════════════════ */
-function onQblInput() {
-  const inp = document.getElementById('qblInput');
-  if (!inp) return;
-
-  const raw = inp.value;
-  if (!raw) {
-    if (QBL.phase !== 1) qblResetToScan();
-    if (qblDropdownOpen) qblBuildDropdown('');
-    return;
-  }
-
-  // ── التصحيح التلقائي
-  const corrected = raw
-    .replace(/\s+/g, ' ')
-    .trim()
-    .replace(/^([A-Za-z]+)\s*(\d+)/, '$1 $2')
-    .replace(/([A-Za-z]+)\s*(\d)/g, '$1 $2');
-
-  if (inp.value !== corrected) {
-    const pos = inp.selectionStart + (corrected.length - raw.length);
-    inp.value = corrected;
-    try { inp.setSelectionRange(pos, pos); } catch {}
-  }
-
-  // ── تحديث القائمة إذا كانت مفتوحة
-  clearTimeout(qblSearchTimer);
-  if (qblDropdownOpen) qblSearchTimer=setTimeout(()=>{if(qblDropdownOpen)qblBuildDropdown(inp.value,qblActiveType);},120);
-}
-
 let qblLastScan = {code: '', time: 0};
 let qblAudio;
 function qblEnableSound() {
@@ -23919,6 +23977,7 @@ function qblAcceptScan(value) {
 
 let qblKeyboard;
 function qblOpenKeyboard() {
+  if(window.WFBusinessApp==='accounting')qblStopCamera();
   if(window.WFTouchKeyboard){
     if(!window.WFTouchKeyboard.open('qblInput')) document.getElementById('qblInput')?.focus({preventScroll:true});
     return;
@@ -23989,8 +24048,13 @@ function searchQbl() {
 }
 
 function qblFindProduct(query) {
+  const accounting=window.WFBusinessApp==='accounting';
+  if(accounting){
+    if(getCurrentPage()!=='quick-barcode'||QBL.phase!==1||!window.WFAccountAccess?.canRoute('quick-barcode')||!wowReaderText(query))return;
+    qblStopCamera();if(qblDropdownOpen)qblCloseDropdown();
+  }
   const q = query.toUpperCase().trim();
-  const product =
+  const product = accounting?wowAccountingLookup(query):
     S.products.find(p => String(p.barcode || '').toUpperCase() === q) ||
     S.products.find(p => (p.name||'').toUpperCase() === q) ||
     S.products.find(p => (p.name||'').toUpperCase().includes(q));
@@ -24000,7 +24064,7 @@ function qblFindProduct(query) {
     return;
   }
 
-  showToast(qblTx('found_toast') + ': ' + product.name, 'ok');
+  if(window.WFBusinessApp!=='accounting')showToast(qblTx('found_toast') + ': ' + product.name, 'ok');
   QBL.currentProduct = product;
   qblTransitionToTierSelect(product);
 }
@@ -24456,7 +24520,7 @@ function qblShowNotFound(query) {
   if (nf) nf.style.display = 'block';
   
   qblShowPhase3();
-  showToast(`⚠️ "${query}" — ${qblTx('not_found_t')}`, 'in');
+  if(window.WFBusinessApp!=='accounting')showToast(`⚠️ "${query}" — ${qblTx('not_found_t')}`, 'in');
 }
 
 
@@ -25124,6 +25188,7 @@ function qblOpenDropdown() {
 }
 
 function qblCloseDropdown() {
+  clearTimeout(qblSearchTimer);
   qblDropdownOpen = false;
   qblActiveType   = null;
 
@@ -25357,7 +25422,8 @@ function qblBuildDropdown(filter, type) {
 
   let filtered = S.products.filter(p => {
     const matchType = !type || (p.type || 'other') === type;
-    const matchText = !f ||
+    const matchText = !f || (window.WFBusinessApp==='accounting'&&
+      [p.name,p.model,p.barcode].some(value=>wowReaderText(value).includes(f))) ||
       String(p.name??'').toUpperCase().includes(f) ||
       String(p.barcode??'').toUpperCase().includes(f);
     return matchType && matchText;
@@ -25445,6 +25511,18 @@ function qblEmptyState() {
 /* ── عند الكتابة ── */
 function onQblInput() {
   const inp = document.getElementById('qblInput');
+  if(inp&&window.WFBusinessApp==='accounting'){
+    const value=inp.value.replace(/[٠-٩۰-۹]/g,d=>String(d.charCodeAt(0)%16));
+    if(value!==inp.value){
+      const {selectionStart,selectionEnd}=inp;inp.value=value;inp.setSelectionRange(selectionStart,selectionEnd);
+    }
+    clearTimeout(qblSearchTimer);
+    if(!value&&QBL.phase!==1)qblResetToScan();
+    if(qblDropdownOpen)qblSearchTimer=setTimeout(()=>{
+      if(qblDropdownOpen&&getCurrentPage()==='quick-barcode'&&QBL.phase===1)qblBuildDropdown(inp.value,qblActiveType);
+    },90);
+    return;
+  }
   if (!inp) return;
 
   const raw = inp.value;
@@ -25481,7 +25559,7 @@ function qblPickFromDropdown(productId) {
   if (inp) inp.value = product.name;
 
   qblCloseDropdown();
-  showToast(qblTx('found_toast') + ': ' + product.name, 'ok');
+  if(window.WFBusinessApp!=='accounting')showToast(qblTx('found_toast') + ': ' + product.name, 'ok');
   QBL.currentProduct = product;
   qblTransitionToTierSelect(product);
 }

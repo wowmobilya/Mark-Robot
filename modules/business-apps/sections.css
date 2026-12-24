@@ -854,3 +854,287 @@ html[data-mark-app=accounting] body #mainContent.main #page-invoices #invListCon
     >button#wfSidebarClose {min-inline-size:44px!important;min-block-size:44px!important;inset-block-start:calc(env(safe-area-inset-top,0px) + 17px)!important}
   }
 }
+
+/* Accounting reader. Preserve the existing stage, access and focus lifecycle. */
+@media screen {
+  html[data-mark-app=accounting] body #mainContent.main #page-quick-barcode {
+    --reader-tint:var(--acct-tint,var(--input));
+    --reader-focus:var(--mk-nav-ink,var(--text));
+    --reader-fill:var(--mk-fill,#874f3c);
+    --reader-line:var(--mk-nav-line,var(--border));
+    .qbl-workbench,#qblPhase3>div {
+      width:min(100%,880px)!important;max-width:100%!important;
+      margin-inline:auto!important;box-sizing:border-box;
+    }
+    .qbl-workbench {gap:12px!important}
+    .qbl-modes {
+      background:var(--card)!important;border-color:var(--reader-line)!important;
+      gap:5px!important;padding:5px!important;
+      button {
+        color:var(--reader-focus)!important;font-size:15px!important;overflow-wrap:anywhere;
+        &[aria-pressed=true] {background:var(--reader-fill)!important;color:white!important}
+      }
+    }
+    :is(#qblPhase1,#qblPhase2,#qblPhase3) :is(button,[role=button]) {
+      touch-action:manipulation;
+      &:focus-visible {outline:3px solid var(--reader-focus)!important;outline-offset:-3px}
+      &:active:not(:disabled) {opacity:.84}
+    }
+    :is(#wowScanStart,#wowScanStop,.qbl-modes button[aria-pressed=true]):focus-visible {
+      outline:2px solid white!important;outline-offset:-5px;
+    }
+    #qblPhase1 .qbl-panel {
+      display:grid;grid-template-columns:minmax(0,1fr);gap:12px;
+      padding:clamp(10px,2vw,18px)!important;border:1px solid var(--reader-line)!important;
+      box-shadow:var(--acct-low)!important;
+      .qbl-view {
+        background:var(--reader-tint)!important;
+        &:has(>#qblCameraWrap[data-reader-state]:not([data-reader-state=running])) {
+          block-size:auto!important;height:auto!important;min-height:0!important;
+          aspect-ratio:auto!important;
+        }
+        & + div {padding:0!important;min-inline-size:0}
+        & + div > div {align-items:stretch;gap:8px!important}
+      }
+      #qblInput {flex:1 1 auto!important;min-width:0!important;width:0!important;padding-inline:10px!important}
+      .qbl-search-trigger {padding-inline:clamp(12px,2vw,22px)!important;max-width:45%;white-space:normal!important;overflow-wrap:anywhere;background:var(--reader-fill)!important}
+    }
+    #qblCameraWrap {
+      #qblStatus {
+        backdrop-filter:none!important;white-space:normal!important;overflow-wrap:anywhere;
+        font-size:14px!important;line-height:1.5!important;
+      }
+      :is(#wowScanStart,#wowScanStop)[hidden] {display:none!important}
+      :is(#wowScanStart,#wowScanStop):not([hidden]) {
+        display:inline-flex;align-items:center;justify-content:center;
+        cursor:pointer;border:0;box-sizing:border-box;color:white;
+        svg {inline-size:24px;block-size:24px;flex:none}
+      }
+      #wowScanStart:not([hidden]) {
+        order:-1;min-height:52px;max-width:100%;gap:10px;
+        padding:12px clamp(16px,4vw,30px);background:var(--reader-fill)!important;
+        border-radius:16px;box-shadow:var(--acct-low);
+        font:inherit;font-weight:750;line-height:1.4;white-space:normal;overflow-wrap:anywhere;
+        &:disabled {opacity:.74;cursor:progress}
+      }
+      #wowScanStop:not([hidden]) {
+        position:absolute;inset-block-start:10px;inset-inline-end:10px;
+        width:46px;height:46px;z-index:2;border-radius:50%;background:#101318dc;
+        box-shadow:0 0 0 1px #ffffff75;
+      }
+      &[data-reader-state]:not([data-reader-state=running]) {
+        position:relative!important;inset:auto!important;display:flex;
+        align-items:center;justify-content:center;flex-direction:column;gap:12px;
+        padding:clamp(16px,4vw,38px) 12px;box-sizing:border-box;
+        min-block-size:clamp(154px,23dvh,224px);
+        background:var(--reader-tint)!important;
+        >video,>video+div:not(:has(#qblStatus)) {display:none!important}
+        >div:has(>#qblStatus) {
+          position:static!important;display:block!important;padding:0!important;max-width:100%;
+          #qblStatus {background:none!important;color:var(--text)!important;border:0!important;max-width:100%!important;padding:0!important;font-weight:600!important}
+        }
+      }
+      &[data-reader-state=running] {
+        >video+div >div {border-color:white!important}
+        >video+div >div:last-child {animation:none!important;background:linear-gradient(90deg,transparent,white,transparent)!important;box-shadow:none!important}
+        #qblStatus {background:#101318dc!important;color:white!important}
+      }
+    }
+    #qblPhase1 .qbl-workbench:has(#qblBrowseMode[aria-pressed=true]) .qbl-panel {
+      grid-template-columns:minmax(0,1fr);
+      .qbl-view {
+        height:clamp(285px,calc(100dvh - 348px),570px)!important;
+        block-size:clamp(285px,calc(100dvh - 348px),570px)!important;
+        background:var(--card)!important;
+        & + div {grid-row:1}
+      }
+      #qblCameraWrap {visibility:hidden}
+    }
+    #qblDropdown {
+      background:var(--card)!important;
+      >div:first-child {padding:3px 2px 10px!important}
+      #qblDdTabs {
+        grid-template-columns:repeat(2,minmax(0,1fr))!important;
+        gap:8px!important;max-height:min(33dvh,200px);
+        .wf-category-barcode-tab {
+          padding:8px!important;gap:2px;align-items:center;justify-content:center;
+          border-radius:13px!important;overflow-wrap:anywhere;min-height:58px!important;
+          strong {font-size:14px!important}
+          &[aria-pressed=true] {outline:none!important;background:var(--reader-tint)!important;border-color:var(--reader-focus)!important;color:var(--reader-focus)!important}
+          .wf-category-photo {display:none}
+        }
+      }
+      #qblDdList > :is([onclick^="qblPickFromDropdown"],button,[role=button]) {
+        min-height:58px;gap:8px!important;padding:10px 8px!important;overflow-wrap:anywhere;
+        > span:nth-child(3) {max-width:40%;font-size:13px!important;direction:ltr;unicode-bidi:isolate;font-variant-numeric:tabular-nums}
+      }
+    }
+    #qblPhase2Blur,#qblTierCard * {backdrop-filter:none!important}
+    #qblPhase2 #qblTierCard {
+      box-sizing:border-box;background:var(--card)!important;border:1px solid var(--reader-line);
+      box-shadow:var(--acct-low)!important;
+      >div:first-child {margin-bottom:10px!important}
+      >div:first-child>div:first-child {background:var(--reader-tint)!important;border:none!important;color:var(--reader-focus)!important}
+      #qblTierBtns {
+        gap:8px!important;
+        button[data-tier] {
+          min-height:70px!important;animation:none!important;transition:none!important;
+          background:var(--reader-tint)!important;border-color:var(--reader-line)!important;
+          &:is(:hover,:focus-visible,:active) {border-color:var(--reader-focus)!important}
+          span {color:var(--reader-focus)!important}
+        }
+      }
+      >div:last-child {margin-top:14px!important}
+      #qblCancelTierBtn {width:100%;min-height:46px}
+    }
+    #qblPhase3>div {
+      padding-inline:0!important;
+      #qblProductCard {
+        min-width:0!important;border-radius:var(--acct-radius)!important;
+        padding:0!important;box-shadow:var(--acct-low)!important;
+        >div:nth-child(2) {container:reader-data / inline-size;min-width:0;padding:clamp(12px,2vw,22px)!important}
+        >div:nth-child(2)>div:first-child {border:0!important;padding:0!important;background:none!important;text-align:start!important}
+        #qblFinalName {line-height:1.45!important;font-size:19px!important;overflow-wrap:anywhere}
+        #qblFinalTypeLbl {font-size:13px!important;overflow-wrap:anywhere}
+        #qblFinalImg {
+          height:clamp(164px,28dvh,260px)!important;background:var(--reader-tint)!important;
+          >div:not(.wf-category-product-fallback) {display:none!important}
+          >div:last-child {display:block!important;inset-inline-start:8px!important;inset-inline-end:auto!important;top:8px!important;
+            box-shadow:none!important;background:var(--reader-fill)!important;padding:4px 10px!important;font-size:14px!important;backdrop-filter:none!important}
+          img {object-fit:contain!important;object-position:center!important}
+        }
+        #qblFinalDetails {
+          grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important;
+          &:empty {display:none}
+          >div:last-child:nth-child(odd) {grid-column:1/-1}
+          >div {padding:8px!important;min-inline-size:0}
+          >div>div {min-width:0}
+          >div>div>div {max-width:none!important;overflow-wrap:anywhere;white-space:normal!important;font-size:13px!important}
+        }
+        #qblFinalPriceBox {border:1px solid var(--reader-line)!important;background:var(--reader-tint)!important;padding:6px!important}
+        #qblPriceRows > div {
+          grid-template-columns:repeat(3,minmax(0,1fr))!important;
+          >div {min-width:0;justify-content:center;border:0!important}
+          span {font-size:13px!important;white-space:normal!important;overflow-wrap:anywhere}
+          span:last-child {font-size:16px!important;font-variant-numeric:tabular-nums;color:var(--reader-focus)!important;direction:ltr;unicode-bidi:isolate}
+        }
+        #qblQtyWrap {
+          grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)!important;
+          gap:6px!important;padding:9px!important;
+          #qblQtyPriceLabel {font-size:13px!important}
+          #qblQtyNum {min-width:44px!important;font-size:18px!important}
+          #qblQtyTotal {direction:ltr;color:var(--reader-focus)!important;unicode-bidi:isolate}
+          button {background:var(--card)!important;color:var(--reader-focus)!important;min-width:46px!important;min-height:46px!important}
+        }
+        #qblQtyWrap+button {background:var(--reader-fill)!important;min-height:50px!important;color:white!important;transform:none!important;box-shadow:none!important}
+        #qblQtyWrap+button+div button {min-width:0;white-space:normal!important;overflow-wrap:anywhere;min-height:46px!important;font-size:14px!important}
+      }
+      #qblNotFound {padding:clamp(16px,4vw,32px)!important;overflow-wrap:anywhere}
+    }
+    @container reader-data (max-width:425px) {
+      #qblPhase3>div #qblProductCard #qblPriceRows > div {
+        grid-template-columns:minmax(0,1fr)!important;
+        >div {flex-direction:row!important;justify-content:space-between!important;padding:6px 10px!important}
+      }
+      #qblPhase3>div #qblProductCard #qblQtyWrap {
+        grid-template-columns:minmax(0,1fr) auto!important;
+        #qblQtyLabel {grid-area:1 / 1;min-width:0;overflow-wrap:anywhere}
+        >div:first-of-type {grid-area:1 / 2!important}
+        >div:last-child {grid-area:2 / 1 / 3 / -1!important;display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0;width:100%;text-align:start!important}
+        #qblQtyTotal {min-width:0;overflow-wrap:anywhere}
+      }
+    }
+    @media(min-width:650px) {
+      #qblDropdown #qblDdTabs[data-wf-categories] {
+        grid-template-columns:repeat(4,minmax(0,1fr))!important;
+        .wf-category-barcode-tab .wf-category-photo {
+          display:block;width:100%;height:clamp(52px,9dvh,90px);margin:4px 0 0;border-radius:9px;
+          img {object-fit:contain!important}
+        }
+      }
+    }
+    @media(min-width:820px) {
+      #qblPhase3>div #qblProductCard:not([style*="display: none"]):not([style*="display:none"]):not([hidden]) {
+        display:grid!important;grid-template-columns:minmax(0,.8fr) minmax(420px,1.2fr);align-items:center;
+        #qblFinalImg {height:100%!important}
+        #qblFinalImg>img {position:absolute;inset:0}
+      }
+    }
+    @media(max-height:520px) {
+      #qblCameraWrap[data-reader-state]:not([data-reader-state=running]) {min-block-size:132px;padding-block:12px}
+      #qblDropdown #qblDdTabs[data-wf-categories] {max-height:106px;.wf-category-barcode-tab .wf-category-photo{display:none}}
+      #qblPhase2 #qblTierCard {
+        padding:12px!important;max-width:510px!important;max-block-size:calc(100dvh - 120px)!important;
+        overflow-y:auto!important;overscroll-behavior:contain;
+        #qblFoundName {font-size:16px!important;line-height:1.35!important}
+        >div:first-child {margin-bottom:4px!important}
+        >div:first-child>div:first-child {margin-bottom:6px!important;padding:3px 12px!important}
+        #qblChooseLabel {margin-bottom:6px!important}
+        >div:last-child {margin-top:8px!important}
+      }
+      #qblPhase2 #qblTierCard #qblTierBtns button[data-tier] {min-height:50px!important;padding-block:8px!important}
+      #qblPhase2 #qblTierCard #qblTierBtns button[data-tier]>span {font-size:24px!important}
+    }
+    @media(min-width:650px) and (max-height:520px) {
+      #qblPhase1 .qbl-panel {
+        grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);align-items:center;
+        .qbl-view + div>div {flex-direction:column}
+        .qbl-search-trigger {max-width:100%;width:100%}
+        #qblInput {width:100%!important}
+      }
+    }
+    :is(#qblPhase1,#qblPhase2,#qblPhase3,#qblPhase2Blur,#qblTierCard,#qblCameraWrap,#qblDropdown) {
+      transition:opacity 130ms ease-out!important;
+    }
+  }
+  html[data-mark-app=accounting]:is([data-wf-motion=reduced],[data-wf-calm]) body #mainContent.main #page-quick-barcode *,
+  html[data-mark-app=accounting] body #mainContent.main #page-quick-barcode :is(#qblPhase2Blur,#qblTierCard) {
+    transition:none!important;
+  }
+  @media(prefers-reduced-motion:reduce) {
+    html[data-mark-app=accounting] body #mainContent.main #page-quick-barcode * {transition:none!important;animation:none!important}
+  }
+}
+
+
+@media screen{
+  html[data-mark-app=accounting] body #mainContent.main #page-dashboard #mkWork .mk-banner .mk-actions:has(>#wowQuickScan){
+    display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 46px!important;
+    align-items:stretch;gap:8px!important;
+    >#wowQuickScan{
+      display:grid;place-items:center;min-width:46px;min-height:46px;padding:0;
+      background:var(--acct-tint);border:1px solid var(--mk-nav-line);border-radius:14px;
+      color:var(--mk-nav-ink);touch-action:manipulation;cursor:pointer;
+      &:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+      &:active{transform:scale(.96)}
+    }
+    @media(max-width:380px){
+      gap:5px!important;
+      >.mk-small{font-size:13px!important;min-width:0!important;gap:4px!important;padding-inline:4px!important}
+      >.mk-small .mk-glyph{display:none!important}
+    }
+    @media(prefers-reduced-motion:no-preference){>#wowQuickScan{transition:transform .12s ease-out,background-color .12s ease-out}}
+  }
+  @media(prefers-reduced-motion:reduce){html[data-mark-app=accounting] #wowQuickScan{transform:none!important}}
+}
+
+/* Show only the current step. Animations never gate pointer or keyboard input. */
+@media screen and (prefers-reduced-motion:no-preference) {
+  @keyframes wow-reader-enter {from{opacity:.4;transform:translate3d(0,6px,0)}to{opacity:1;transform:none}}
+  @keyframes wow-reader-lens {from{transform:scale(.97);opacity:.3}to{transform:scale(1);opacity:1}}
+  html[data-mark-app=accounting]:not([data-wf-motion=reduced]) body #mainContent.main #page-quick-barcode.active {
+    &[data-barcode-stage=tier] #qblTierCard,
+    &[data-barcode-stage=result] #qblPhase3 > div,
+    #qblCameraWrap[data-reader-state=error] #wowScanStart {animation:wow-reader-enter 155ms cubic-bezier(.2,.7,.2,1)}
+    #qblCameraWrap[data-reader-state=running] #qblVideo {animation:wow-reader-lens 155ms ease-out}
+    :is(#wowScanStart,#wowScanStop,.qbl-modes button,.qbl-search-trigger,#qblTierBtns button) {
+      transition:transform 110ms ease-out,background-color 120ms ease-out!important;
+      &:active:not(:disabled){transform:scale(.972)!important}
+    }
+  }
+}
+@media screen {
+  html[data-mark-app=accounting][data-wf-motion=reduced] body #mainContent.main :is(#page-quick-barcode *,#wowQuickScan){
+    transition:none!important;animation:none!important;
+  }
+}

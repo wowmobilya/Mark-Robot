@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markaccounting",
-  "versionName": "1.0.115",
-  "versionCode": 116,
-  "sha256": "81b19ac4620976eded42044e96679a045a61df697526f1047f609fcbd37b9e83",
-  "size": 99236970,
-  "url": "/business-updates/releases/mark-accounting-116.apk",
+  "versionName": "1.0.116",
+  "versionCode": 117,
+  "sha256": "e2281beb092100987445e94ad25660595949f8b4974cd52c3c7e021e731684ba",
+  "size": 99242318,
+  "url": "/business-updates/releases/mark-accounting-117.apk",
   "channel": "test",
   "notes": {
-    "en": "Forms fit tablet, phone and split-screen windows. Phone fields handle pasted international numbers. Contact hints and task-specific keyboards make entry easier. Product category photos fit in full. The sidebar now has an accounting icon.",
-    "ar": "تتكيف النوافذ والحقول مع الهاتف والتابلت وتقسيم الشاشة. تحسّن لصق الأرقام الدولية، وأضفنا إرشادات لبيانات الاتصال ولوحات إدخال تناسب الحقول. تظهر صور فئات المنتجات كاملة. وتحدّث رمز المحاسبة في القائمة الجانبية.",
-    "tr": "Formlar telefon, tablet ve bölünmüş ekrana uyum sağlar. Uluslararası numaraları yapıştırmak kolaylaştı. İletişim ipuçları ve alana uygun klavyeler eklendi. Kategori görselleri tam görünür. Yan menüde muhasebe simgesi yenilendi.",
-    "fr": "Les formulaires s’adaptent aux téléphones, tablettes et écrans partagés. Le collage de numéros internationaux est amélioré. Conseils de saisie, claviers adaptés et photos de catégories entières. L’icône comptable du menu latéral a été actualisée.",
-    "ru": "Формы подстраиваются под размер окна телефона и планшета. Улучшена вставка международных номеров, добавлены подсказки и подходящие клавиатуры. Фото категорий видны целиком. Обновлён значок бухгалтерии в боковом меню."
+    "en": "A barcode shortcut on the dashboard, a camera that starts on tap and quick search by code, product or model. Pick a price, adjust quantity and review the product in one place.",
+    "ar": "زر الباركود في لوحة الأعمال. تفتح الكاميرا عند الضغط، ويمكن البحث بالرمز أو المنتج أو الموديل. حدّد السعر والكمية وراجع صورة المنتج في المكان نفسه.",
+    "tr": "Ana ekranda barkod kısayolu. Kamera dokununca açılır. Kod, ürün veya model ile arayın, fiyat ve miktarı seçin ve ürün görselini aynı ekranda inceleyin.",
+    "fr": "Un raccourci pour les codes-barres sur l’accueil. La caméra s’ouvre à la demande. Recherchez par code, produit ou modèle, puis choisissez le prix et la quantité.",
+    "ru": "Кнопка сканирования на главной панели. Камера включается по нажатию. Ищите по коду, товару или модели и выбирайте цену и количество на одном экране."
   }
 }

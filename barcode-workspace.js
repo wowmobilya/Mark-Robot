@@ -38,7 +38,9 @@
       if (owner !== generation || !active()) return;
       callback();
       sync();
-    }, delay);
+    }, window.WFBusinessApp==='accounting'
+      ? (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches||document.documentElement.dataset.wfMotion==='reduced'?0:Math.round(delay*0.24))
+      : delay);
     pending.add(timer);
   }
   function sync() {
