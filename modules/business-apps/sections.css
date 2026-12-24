@@ -1557,3 +1557,171 @@ html[data-mark-app=accounting] body #mainContent.main #page-invoices #invListCon
     display:none!important;content:none!important;
   }
 }
+@media screen {
+  html[data-mark-app=accounting] body #mainContent.main {
+    .page .wow-record :is(.inv-card-total,.co-fin-val,.wf-product-price-value) {
+      font-variant-numeric: tabular-nums;
+    }
+
+    #page-dashboard #mkWork.mk-board .mk-launch .mk-kpis {
+      gap: clamp(8px, 1.2cqi, 14px);
+    }
+
+    #page-dashboard #mkWork.mk-board .mk-launch .mk-metric {
+      align-content: space-between;
+      row-gap: 8px;
+      padding-block: clamp(10px, 1.6cqi, 18px);
+      > bdi {font-variant-numeric: tabular-nums}
+    }
+
+    #page-dashboard #mkWork.mk-board :is(.mk-columns,.mk-launch) {
+      gap: clamp(8px, 1.4cqi, 16px);
+    }
+
+    #page-invoices #invListContainer .inv-card.wow-record .inv-card-body .inv-card-pay.wow-position {
+      .inv-card-pay-footer > span:last-child strong {
+        font-variant-numeric: tabular-nums;
+        color: var(--wow-balance-ink, var(--wow-ink)) !important;
+        background: transparent;
+        box-shadow: none;
+      }
+    }
+
+    #page-payment-management #pmBalanceSummary[data-state] #pmRemain {
+      color: var(--wow-balance-ink, var(--text));
+    }
+
+    :is(.inv-card-pay.wow-position,#pmBalanceSummary)[data-state] .wow-settlement-label {
+      display: inline-block;
+      max-inline-size: 100%;
+      border: 1px solid var(--wow-balance-border, var(--wow-edge));
+      border-radius: 8px;
+      padding: 2px 7px;
+      background: var(--wow-balance-bg, var(--wow-paper));
+      color: var(--wow-balance-ink, var(--wow-ink));
+      font-size: max(12px, .86em);
+      font-weight: 700;
+      line-height: 1.45;
+      overflow-wrap: anywhere;
+    }
+
+    #page-invoices #invListContainer .inv-card.wow-record[data-wow-invoice-action=collect] .wow-invoice-shortcuts:has(
+      > button[onclick^="openPaymentMgmt("]:not([hidden],:disabled,[aria-disabled=true])
+    ) {
+      > button[onclick^="previewSaved("] {
+        background: var(--wow-paper) !important;
+        border-color: var(--wow-edge) !important;
+        color: var(--acct-action-label, var(--wow-text)) !important;
+      }
+      > button[onclick^="openPaymentMgmt("] {
+        background: var(--wow-accent) !important;
+        border-color: var(--wow-accent) !important;
+        color: var(--mk-on-fill, #fff) !important;
+      }
+    }
+  }
+}
+
+@media screen and (forced-colors:active) {
+  html[data-mark-app=accounting] :is(.inv-card-pay.wow-position,#pmBalanceSummary)[data-state] .wow-settlement-label {
+    border-color: CanvasText;
+  }
+}
+
+/* Radix Colors 3.0.0: selected sRGB steps for accounting settlement states.
+
+MIT License
+
+Copyright (c) 2021 Radix
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+*/
+html[data-mark-app=accounting] :is(.inv-card-pay.wow-position,#pmBalanceSummary)[data-state]:is([data-state=due],[data-state=partial]) {
+  --wow-balance-bg: #f6edea;
+  --wow-balance-border: #d3bcb3;
+  --wow-balance-ink: #43302b;
+}
+html[data-mark-app=accounting] :is(.inv-card-pay.wow-position,#pmBalanceSummary)[data-state=overdue] {
+  --wow-balance-bg: #feebe7;
+  --wow-balance-border: #f5a898;
+  --wow-balance-ink: #5c271f;
+}
+html[data-mark-app=accounting] :is(.inv-card-pay.wow-position,#pmBalanceSummary)[data-state=paid] {
+  --wow-balance-bg: #e6f7ed;
+  --wow-balance-border: #8bceb6;
+  --wow-balance-ink: #1d3b31;
+}
+html[data-mark-app=accounting] :is(.inv-card-pay.wow-position,#pmBalanceSummary)[data-state=credit] {
+  --wow-balance-bg: #e6f4fe;
+  --wow-balance-border: #8ec8f6;
+  --wow-balance-ink: #113264;
+}
+html[data-mark-app=accounting] :is(.inv-card-pay.wow-position,#pmBalanceSummary)[data-state=review] {
+  --wow-balance-bg: #fff7c2;
+  --wow-balance-border: #e9c162;
+  --wow-balance-ink: #4f3422;
+}
+html[data-mark-app=accounting][data-theme=dark] :is(.inv-card-pay.wow-position,#pmBalanceSummary)[data-state]:is([data-state=due],[data-state=partial]) {
+  --wow-balance-bg: #262220;
+  --wow-balance-border: #5a4c47;
+  --wow-balance-ink: #ede0d9;
+}
+html[data-mark-app=accounting][data-theme=dark] :is(.inv-card-pay.wow-position,#pmBalanceSummary)[data-state=overdue] {
+  --wow-balance-bg: #391714;
+  --wow-balance-border: #853a2d;
+  --wow-balance-ink: #fbd3cb;
+}
+html[data-mark-app=accounting][data-theme=dark] :is(.inv-card-pay.wow-position,#pmBalanceSummary)[data-state=paid] {
+  --wow-balance-bg: #0f2e22;
+  --wow-balance-border: #246854;
+  --wow-balance-ink: #adf0d4;
+}
+html[data-mark-app=accounting][data-theme=dark] :is(.inv-card-pay.wow-position,#pmBalanceSummary)[data-state=credit] {
+  --wow-balance-bg: #0d2847;
+  --wow-balance-border: #205d9e;
+  --wow-balance-ink: #c2e6ff;
+}
+html[data-mark-app=accounting][data-theme=dark] :is(.inv-card-pay.wow-position,#pmBalanceSummary)[data-state=review] {
+  --wow-balance-bg: #302008;
+  --wow-balance-border: #714f19;
+  --wow-balance-ink: #ffe7b3;
+}
+
+@media screen {
+  #deleteModal [hidden] {display:none!important}
+  html[data-mark-app=accounting] #deleteModal {
+    .delete-modal {max-block-size:calc(100dvh - 32px);overflow:auto}
+    .dm-icon-wrap {inline-size:44px;block-size:44px;font-size:22px;animation:none}
+    .dm-item-name {margin-block-end:10px;white-space:normal;overflow-wrap:anywhere}
+    .dm-warning {margin-block-end:10px}
+    .dm-checks {display:grid;gap:8px;margin-block-end:12px}
+    .dm-check {
+      display:flex;align-items:center;gap:10px;min-block-size:48px;
+      padding:8px 12px;text-align:start;line-height:1.45;
+      border:1px solid var(--border);border-radius:12px;
+      background:var(--input);color:var(--text);cursor:pointer;
+    }
+    .dm-check input {flex:none;inline-size:22px;block-size:22px;margin:0;accent-color:var(--mk-fill)}
+    .dm-check:focus-within {outline:2px solid var(--mk-ink);outline-offset:2px}
+    .dm-check:has(input:checked) {border-color:var(--mk-fill);background:var(--mk-tint)}
+    .dm-failure {margin:0;color:var(--acct-readable-error,var(--text));text-align:start}
+    .dm-btns button {min-block-size:44px}
+    .dm-btn-delete:disabled {cursor:default}
+  }
+}

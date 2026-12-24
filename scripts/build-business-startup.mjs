@@ -123,13 +123,16 @@ function entryFirst(html, read, files, generated, release, chat, native) {
   // Never accept runtime text, and never replace a document that's already open.
   generated.set(name,Buffer.from('if(document.readyState==="loading"&&document.currentScript?.id==="wfWorkspaceParcel")document.write('+JSON.stringify(markup)+');'));
   files.add(name);
+  const accountingFavicon=read('accounting/index.html').toString().match(/href="(\/accounting\/icon-192\.png(?:\?v=\d+)?)"/)?.[1];
+  if(!accountingFavicon)throw Error('Accounting favicon path missing');
   const warm='<link rel="preload" as="font" href="/chat/fonts/alexandria.woff2" type="font/woff2" crossorigin>'+
     // The signed pack already contains both icons. Preload just the matching
     // one on this origin so the form can reuse it before the workspace arrives.
     (chat?'':'<script>(()=>{const app=location.pathname.split("/")[1];'+
       'if(app!=="accounting"&&app!=="showroom"&&!window.WFAndroidEdition?.management)return;'+
       'const logo=document.createElement("link");logo.rel="preload";logo.as="image";'+
-      'logo.href=window.WFAndroidEdition?.management?"/management/icon-192.png":"/"+app+"/icon-192.png"+(app==="accounting"?"?v=626":"");document.head.append(logo)})();</script>')+
+      'logo.href=window.WFAndroidEdition?.management?"/management/icon-192.png":app==="accounting"?'+
+      JSON.stringify(accountingFavicon)+':"/showroom/icon-192.png";document.head.append(logo)})();</script>')+
     '<script>(()=>{document.documentElement.classList.add("wf-booting");'+
     'document.addEventListener("DOMContentLoaded",()=>document.getElementById("wfEarlyLook")?.remove(),{once:true});})();</script>';
   const cover=source.slice(body,end);
@@ -242,6 +245,11 @@ export function buildBusinessStartup(root, chat=false, lazy=new Map(), managemen
     for(const size of [180,192,512]){
       const file=app+'/icon-'+size+'.png';
       files.add(file);files.add(file+'?v=626');
+    }
+    const entry=read(app+'/index.html').toString();
+    const manifest=read(app+'/manifest.webmanifest').toString();
+    for(const [,icon] of (entry+manifest).matchAll(/"(\/(?:accounting|showroom)\/icon-(?:180|192|512)\.png\?v=\d+)"/g)){
+      if(icon.startsWith('/'+app+'/'))files.add(icon.slice(1));
     }
   }
   function read(file){

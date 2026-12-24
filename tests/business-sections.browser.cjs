@@ -31,6 +31,31 @@ async function check(engine,app){
    S.products=[{id:'p',name:'طاولة قهوة من خشب الجوز',barcode:'606',priceA:150,priceB:142,type:'coffee_table'}];
    S.invoices=[{id:'i',companyId:'co',companyName:'مؤسسة الفيحاء',invNo:'WA-001',companyType:'external',currency:'USD',grandTotal:750,remainingUSD:500,date:'2026-11-16',items:[{qty:5,productId:'p'}]}];
  });
+ if(app==='accounting'){
+   await page.evaluate(()=>{window.fixtureDeleteCalls=0;openDM('WA-001',async()=>{window.fixtureDeleteCalls++})});
+   const dialog=page.locator('#deleteModal.open');
+   const first=dialog.locator('#dmReviewed'),second=dialog.locator('#dmResponsibility');
+   const confirm=dialog.locator('#dmDeleteBtn');
+   assert(await dialog.locator('#dmInput').isHidden());
+   assert(await second.isHidden());
+   assert(await confirm.isDisabled());
+   await first.press('Space');
+   await second.waitFor();
+   assert(await second.evaluate(el=>el===document.activeElement));
+   await page.evaluate(()=>executeDM());
+   assert.equal(await page.evaluate(()=>window.fixtureDeleteCalls),0);
+   await second.press('Space');
+   assert(await confirm.isEnabled());
+   await first.press('Space');
+   assert(await second.isHidden());
+   assert(await confirm.isDisabled());
+   await first.press('Space');
+   assert.equal(await second.isChecked(),false);
+   await second.press('Space');
+   await confirm.click();
+   await dialog.waitFor({state:'hidden'});
+   assert.equal(await page.evaluate(()=>window.fixtureDeleteCalls),1);
+ }
  await page.context().setOffline(true);
  await seed();
  for(const [kind,selector] of [['products','#prGrid .pr-card-new'],['invoices','#invListContainer .inv-card']]){
@@ -42,8 +67,36 @@ async function check(engine,app){
    assert(await secondary.isHidden());
    assert.equal(await toggle.getAttribute('aria-expanded'),'false');
    if(kind==='invoices'){
-     assert(await card.locator('[onclick^="previewSaved("]').isVisible());
-     assert(await card.locator('[onclick^="openPaymentMgmt("]').isVisible());
+     const preview=card.locator('[onclick^="previewSaved("]');
+     const collect=card.locator('[onclick^="openPaymentMgmt("]');
+     assert(await preview.isVisible());
+     assert(await collect.isVisible());
+     if(app==='accounting'){
+       const balance=card.locator('.wow-position[data-state=due]');
+       const status=balance.locator('.wow-settlement-label');
+       assert(await status.isVisible());
+       assert.equal(await card.getAttribute('data-wow-invoice-action'),'collect');
+       const color=button=>button.evaluate(b=>getComputedStyle(b).backgroundColor);
+       for(const theme of ['light','dark']){
+         const ink=await status.evaluate((el,value)=>{
+           const root=document.documentElement;
+           const previous=root.dataset.theme;
+           root.dataset.theme=value;
+           const css=getComputedStyle(el);
+           const colors=[css.color,css.backgroundColor];
+           if(previous===undefined)delete root.dataset.theme;
+           else root.dataset.theme=previous;
+           return colors;
+         },theme);
+         assert.deepEqual(ink,theme==='dark'?
+           ['rgb(237, 224, 217)','rgb(38, 34, 32)']:['rgb(67, 48, 43)','rgb(246, 237, 234)']);
+         assert.notEqual(await color(collect),await color(preview));
+       }
+       await collect.tap();
+       await page.locator('#page-payment-management.active #pmBalanceSummary[data-state=due] .wow-settlement-label').waitFor();
+       await page.evaluate(()=>showPage('invoices'));
+       await card.waitFor();
+     }
    }
    await toggle.tap();
    await secondary.waitFor();
@@ -108,7 +161,8 @@ async function check(engine,app){
      await toggle.press('Escape');
      await secondary.waitFor({state:'hidden'});
      assert.equal(await toggle.getAttribute('aria-expanded'),'false');
-     assert.ok(Math.abs((await card.boundingBox()).height-closed)<1,label+' collapse restores card height');
+     // WebKit can round adjacent grid tracks separately after the tray is removed.
+     assert.ok(Math.abs((await card.boundingBox()).height-closed)<=2,label+' collapse restores card height');
    }
    await page.setViewportSize({width:390,height:844});
    await page.evaluate(()=>setLang('ar'));
@@ -152,6 +206,6 @@ async function check(engine,app){
 }
 // Run full applications serially even with --test-concurrency=1. A top-level
 // Promise.all bypasses that limit and competes for a shared runner's CPU.
-for(const [engine,app] of [[chromium,'accounting'],[webkit,'showroom']]){
+for(const [engine,app] of [[chromium,'accounting'],[webkit,'accounting'],[webkit,'showroom']]){
  test(app+' responsive workspaces in '+engine.name(),()=>check(engine,app));
 }

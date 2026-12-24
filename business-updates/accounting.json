@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markaccounting",
-  "versionName": "1.0.119",
-  "versionCode": 120,
-  "sha256": "791a727bd78f75416a71a1ff0e28fe37fcf1756990e813b4a52fcfac5eaf53f7",
-  "size": 99254946,
-  "url": "/business-updates/releases/mark-accounting-120.apk",
+  "versionName": "1.0.120",
+  "versionCode": 121,
+  "sha256": "3b4f412e07f5d20d81966dc618d26f30c5ab8a11117823ef2498c574fe57beba",
+  "size": 99297138,
+  "url": "/business-updates/releases/mark-accounting-121.apk",
   "channel": "test",
   "notes": {
-    "en": "Refined cards and controls. Invoice filters now follow the selected tab and show the applied status when the panel closes, with lighter touch feedback.",
-    "ar": "بطاقات وأزرار أوضح، ومؤشر يتبع الفلتر المحدد في الفواتير، وإشارة عند تطبيق حالة الفاتورة وإغلاق لوحة التصفية، مع استجابة أخف للمس.",
-    "tr": "Kartlar ve düğmeler daha net. Faturalarda gösterge seçili filtreyi izliyor. Filtre paneli kapanırken uygulanan durum vurgulanıyor ve dokunma tepkisi daha hafif.",
-    "fr": "Cartes et boutons plus lisibles. Le repère suit le filtre choisi. Le statut de la facture est mis en évidence à la fermeture du panneau, avec un retour tactile plus léger.",
-    "ru": "Карточки и кнопки стали нагляднее. Индикатор следует за выбранным фильтром накладных, а статус подсвечивается при закрытии панели. Отклик на касание стал легче."
+    "en": "Reorganized the Accounting dashboard and sidebar. Invoice cards show payment status, highlight collection when available, and use a warm copper app icon. Restores the small floating layout button and confirms deletion with two sequential checkboxes.",
+    "ar": "ترتيب جديد للوحة المحاسبة والقائمة الجانبية. تعرض بطاقات الفواتير حالة السداد وتبرز زر التحصيل عندما يكون متاحًا، مع لون نحاسي لأيقونة التطبيق. عودة الزر المتنقل الصغير، وتأكيد الحذف بعلامتي اختيار متتاليتين دون كتابة.",
+    "tr": "Muhasebe ana ekranı ve yan menü yeniden düzenlendi. Fatura kartları ödeme durumunu gösterir ve kullanılabilir olduğunda tahsilatı öne çıkarır. Uygulama simgesi bakır tonunda yenilendi. Küçük yüzen düzen düğmesi geri geldi. Silme işlemi, sırayla işaretlenen iki onay kutusuyla doğrulanır.",
+    "fr": "Tableau de bord et menu latéral réorganisés. Les cartes de facture affichent le statut de paiement et mettent en avant l’encaissement lorsqu’il est disponible. L’icône adopte une teinte cuivrée. Retour du petit bouton flottant. Deux cases successives permettent de confirmer la suppression.",
+    "ru": "Обновлены рабочий стол и боковое меню. Карточки показывают статус оплаты и выделяют доступное действие приёма платежа. Значок приложения выполнен в медных тонах. Возвращена компактная плавающая кнопка. Удаление подтверждается двумя последовательными отметками."
   }
 }

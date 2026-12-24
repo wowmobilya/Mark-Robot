@@ -463,7 +463,7 @@ for(const [engine,app,lang,width,height] of [[chromium,'accounting','ar',740,360
     await p.locator('#printOptionsModal .modal-close').tap();
     await p.locator('#printOptionsModal.open').waitFor({state:'detached'});
     await p.evaluate(()=>openDM('Item '.repeat(45),()=>{}));
-    await p.locator('#dmInput:focus').waitFor();
+    await p.locator(app==='accounting'?'#dmReviewed:focus':'#dmInput:focus').waitFor();
     await pinned('#dmTitle','#deleteModal .delete-modal','#dmCancelBtn');
     await p.locator('#dmCancelBtn').tap();
     await visit(p,'products');

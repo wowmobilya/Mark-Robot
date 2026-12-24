@@ -314,3 +314,45 @@
 }
 
 @media screen{html[data-mark-app=accounting] body #wf-nav-main .nav-item[aria-current=page]>.nav-icon{animation:none!important}html[data-mark-app=accounting] #mkWork .mk-tabs>button,html[data-mark-app=accounting] #wf-nav-main .wf-group-toggle{touch-action:manipulation}html[data-mark-app=accounting] body #mainContent :is(.wf-heading-row,.wow-commands,.wow-invoice-shortcuts,.wow-client-quick,.mk-tools) button:enabled:is([data-wf-pressed],:active),html[data-mark-app=accounting] body #sidebar #wf-nav-main button:enabled:is([data-wf-pressed],:active){opacity:.82}}@media screen and (prefers-reduced-motion:no-preference){html[data-mark-app=accounting]:not([data-wf-motion=reduced],[data-wf-calm]){--wf-choice-start:1}html[data-mark-app=accounting]:not([data-wf-motion=reduced],[data-wf-calm]) body :is(#wf-nav-main .wf-group-toggle,#mkWork .mk-tabs button,.wow-commands .btn,.wow-client-quick button,.wow-invoice-shortcuts button,.wf-heading-row button){transition:background-color .12s ease-out,border-color .12s ease-out,opacity .1s ease-out}html[data-mark-app=accounting]:not([data-wf-motion=reduced],[data-wf-calm]) body #mainContent .wf-heading-row button:is([data-wf-pressed],:active){transition-duration:40ms}html[data-mark-app=accounting]:not([data-wf-motion=reduced],[data-wf-calm]) body :is(#wowQuickCreate[open],#mainContent details[open]>[role=menu]){animation:acct-disclose 145ms cubic-bezier(.16,1,.3,1)}@keyframes acct-disclose{0%{opacity:.72}to{opacity:1}}}
+/* Give the directory one reading order: search, shortcuts, then groups.
+   Leave group and destination buttons in their existing keyboard order. */
+@media screen {
+  html[data-mark-app=accounting] body aside#sidebar.sidebar:not(.wf-icon-rail) {
+    #wfSidebarSearchToggle {text-align: start}
+    > .mk-quick-links {gap: 8px !important}
+    #wf-nav-main[data-wf-directory=true] {
+      scroll-padding-block: 10px;
+      .wf-nav-group {margin-block-end: 7px !important}
+      .wf-group-toggle:has(.wf-group-icon) {
+        gap: 8px;
+        .wf-group-label {
+          min-inline-size: 0;
+          white-space: normal;
+          overflow-wrap: anywhere;
+          line-height: 1.35;
+        }
+        .wf-group-count {font-variant-numeric: tabular-nums}
+      }
+      .wf-nav-group > .nav-item[aria-current=page] {
+        border-radius: 12px !important;
+        scroll-margin-block: 8px;
+      }
+    }
+  }
+}
+@media screen and (forced-colors:none) {
+  html[data-mark-app=accounting] body aside#sidebar.sidebar:not(.wf-icon-rail) {
+    #wf-nav-main[data-wf-directory=true] {
+      .wf-nav-group:has(> .wf-group-toggle[aria-expanded=true]) {
+        background: var(--dir-surface) !important;
+        box-shadow: inset 0 0 0 1px var(--dir-stroke) !important;
+      }
+      .wf-nav-group > .nav-item:not(.active,[aria-current=page]) {
+        color: var(--text) !important;
+      }
+      .wf-group-toggle[aria-expanded=true] + .nav-item:not([hidden]) {
+        margin-block-start: 3px !important;
+      }
+    }
+  }
+}

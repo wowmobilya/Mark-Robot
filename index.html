@@ -6850,7 +6850,7 @@ if(window.WFAndroidEdition?.management){
 <script src="robot-face.js?v=754" defer></script>
 <script src="program-speech.js?v=268" defer></script>
 <script src="notifications-workspace.js?v=829" defer></script>
-<script src="modules/platform/push/wow-push-device.js?v=691" defer></script>
+<script src="modules/platform/push/wow-push-device.js?v=837" defer></script>
 <script src="modules/platform/push/wow-push-client.js?v=776" defer></script>
 <script src="modules/platform/push/wow-device-feedback.js?v=823" defer></script>
 <script src="modules/platform/push/wow-push-chat.js?v=275" defer></script>
@@ -6984,9 +6984,9 @@ if(window.WFAndroidEdition?.management){
 <script src="barcode-workspace.js?v=833" defer></script>
 <script src="touch-keyboard.js?v=832" defer></script>
 <script src="developer-profile.js?v=764" defer></script>
-<script src="app-updates.js?v=836" defer data-release="836"></script>
+<script src="app-updates.js?v=837" defer data-release="837"></script>
 <link rel="stylesheet" href="release-notes.css?v=521">
-<script src="release-notes-browser.js?v=836" defer data-surface="main" data-release="836"></script>
+<script src="release-notes-browser.js?v=837" defer data-surface="main" data-release="837"></script>
 <link rel="stylesheet" href="currency-calculator.css?v=656">
 <link rel="stylesheet" href="business-ui.css?v=1">
 <link rel="stylesheet" href="smart-select.css?v=774">
@@ -7028,7 +7028,7 @@ if(window.WFAndroidEdition?.management){
 <link rel="stylesheet" href="product-labels.css?v=733">
 <link rel="stylesheet" href="business-workspace.css?v=783">
 <link rel="stylesheet" href="home-layout.css?v=3">
-<link rel="stylesheet" href="home-customizer.css?v=834">
+<link rel="stylesheet" href="home-customizer.css?v=837">
 <link rel="stylesheet" href="invoice-workspace.css?v=773">
 <link rel="stylesheet" href="barcode-workspace.css?v=2">
 <link rel="stylesheet" href="touch-keyboard.css?v=273">
@@ -7051,9 +7051,9 @@ if(window.WFAndroidEdition?.management){
 <link rel="stylesheet" href="procurement-followup.css?v=1">
 <link rel="stylesheet" href="review-center.css?v=1">
 <link rel="stylesheet" href="global-search.css?v=495">
-<link rel="stylesheet" href="modules/business-apps/apps.css?v=831">
-<link rel="stylesheet" href="modules/business-apps/navigation.css?v=831">
-<link rel="stylesheet" href="modules/business-apps/sections.css?v=835">
+<link rel="stylesheet" href="modules/business-apps/apps.css?v=837">
+<link rel="stylesheet" href="modules/business-apps/navigation.css?v=837">
+<link rel="stylesheet" href="modules/business-apps/sections.css?v=837">
 <link rel="stylesheet" href="modules/business-apps/home-workspace.css?v=825">
 <script src="modules/business-apps/ledger.js?v=771" defer></script>
 <script src="modules/business-apps/home.js?v=835" defer></script>
@@ -7238,8 +7238,8 @@ if(window.WFAndroidEdition?.management){
 <div class="sidebar-overlay" id="sideOv" aria-hidden="true" onclick="closeSidebar()"></div>
 
 <!-- ========== DELETE CONFIRM MODAL ========== -->
-<div class="delete-modal-ov" id="deleteModal">
-  <div class="delete-modal">
+<div class="delete-modal-ov" id="deleteModal" inert onkeydown="wfDmKeydown(event)">
+  <div class="delete-modal" role="dialog" aria-modal="true" aria-labelledby="dmTitle" aria-describedby="dmSubtitle" tabindex="-1">
     <div class="dm-icon-wrap">🗑️</div>
     <div class="dm-title" id="dmTitle"><span data-wf-ui="Confirm Delete">تأكيد الحذف</span></div>
     <div class="dm-subtitle" id="dmSubtitle"><span data-wf-ui="This action cannot be undone">هذا الإجراء لا يمكن التراجع عنه</span></div>
@@ -7250,9 +7250,14 @@ if(window.WFAndroidEdition?.management){
       <input type="text" class="dm-input" id="dmInput" autocomplete="off" autocorrect="off" spellcheck="false" oninput="onDmInput(this.value)" onpaste="return false">
       <div class="dm-input-hint" id="dmInputHint"><span data-wf-ui="Type:">اكتب:</span> <strong id="dmKeyword"><span data-wf-ui="Delete">حذف</span></strong></div>
     </div>
+    <div class="dm-checks" id="dmChecks" hidden>
+      <label class="dm-check"><input type="checkbox" id="dmReviewed" onchange="wfDmCheckChanged(this)"><span id="dmReviewedText"></span></label>
+      <label class="dm-check" id="dmResponsibilityStep" hidden><input type="checkbox" id="dmResponsibility" onchange="wfDmCheckChanged(this)"><span id="dmResponsibilityText"></span></label>
+      <p id="dmFailure" class="dm-failure" role="alert" hidden></p>
+    </div>
     <div class="dm-btns">
       <button class="dm-btn-cancel" onclick="closeDM()" id="dmCancelBtn"><span data-wf-ui="Cancel">إلغاء</span></button>
-      <button class="dm-btn-delete" id="dmDeleteBtn" onclick="executeDM()"><span data-wf-ui="🗑️ Delete">🗑️ حذف</span></button>
+      <button class="dm-btn-delete" id="dmDeleteBtn" disabled onclick="executeDM()"><span data-wf-ui="🗑️ Delete">🗑️ حذف</span></button>
     </div>
   </div>
 </div>
@@ -9041,7 +9046,7 @@ if(window.WFAndroidEdition?.management){
         <div class="pay-stat-val" id="pmPaid">$0.00</div>
 <div class="pay-stat-lbl" data-i18n="pm_stat_paid">المدفوع</div>
       </div>
-      <div class="pay-stat-box remain">
+      <div class="pay-stat-box remain" id="pmBalanceSummary">
         <div class="pay-stat-val" id="pmRemain">$0.00</div>
 <div class="pay-stat-lbl" id="pmBalanceLabel" data-i18n="pm_stat_remaining">المتبقي</div>
       </div>
@@ -13006,43 +13011,125 @@ const DM_TEXTS={
   fr:{"title":"Confirmer la suppression","subtitle":"Cette action est irréversible","warning":"Cet élément sera supprimé définitivement","label":"Saisissez le mot de confirmation :","hint":"Saisissez :","cancel":"Annuler","deleteBtn":"🗑️ Supprimer"},
   ru:{"title":"Подтвердить удаление","subtitle":"Это действие нельзя отменить","warning":"Этот элемент будет удалён навсегда","label":"Введите слово для подтверждения:","hint":"Введите:","cancel":"Отмена","deleteBtn":"🗑️ Удалить"},
 };
-let _dmCallback=null;
+const DM_CHECK_TEXTS={
+  ar:['راجعت العنصر المحدد وأؤكد أنني أريد حذفه.','أفهم أن الحذف نهائي وأتحمل مسؤوليته.','تعذّر الحذف. يمكنك إعادة المحاولة.'],
+  en:['I reviewed this item and confirm I want to delete it.','I understand that deletion is permanent and accept responsibility.','Could not delete the item. You can try again.'],
+  tr:['Bu öğeyi kontrol ettim ve silmek istediğimi onaylıyorum.','Silmenin kalıcı olduğunu anlıyorum ve sorumluluğu kabul ediyorum.','Öğe silinemedi. Tekrar deneyebilirsiniz.'],
+  fr:['J’ai vérifié cet élément et je confirme sa suppression.','Je comprends que la suppression est définitive et j’en accepte la responsabilité.','Impossible de supprimer cet élément. Vous pouvez réessayer.'],
+  ru:['Я проверил этот элемент и подтверждаю, что хочу его удалить.','Я понимаю, что удаление необратимо, и принимаю ответственность.','Не удалось удалить элемент. Можно повторить попытку.'],
+};
+let _dmCallback=null, _dmFocus=null, _dmBusy=false;
+function wfDmCheckMode(){
+  return !document.getElementById('dmChecks').hidden;
+}
+function wfDmConfirmed(){
+  if(wfDmCheckMode()){
+    return document.getElementById('dmReviewed').checked &&
+      document.getElementById('dmResponsibility').checked;
+  }
+  return document.getElementById('dmInput').value.trim()===(DM_KEYWORDS[S.lang||'ar']||'حذف');
+}
+function wfDmUpdate(){
+  const ready=!_dmBusy && wfDmConfirmed();
+  const submit=document.getElementById('dmDeleteBtn');
+  submit.disabled=!ready;
+  submit.classList.toggle('enabled',ready);
+}
+function wfDmCheckChanged(field){
+  const first=document.getElementById('dmReviewed');
+  const second=document.getElementById('dmResponsibility');
+  document.getElementById('dmResponsibilityStep').hidden=!first.checked;
+  if(!first.checked)second.checked=false;
+  else if(field===first)second.focus({preventScroll:true});
+  wfDmUpdate();
+}
+function wfDmKeydown(event){
+  if(event.key!=='Tab'||!wfDmCheckMode())return;
+  const fields=[...event.currentTarget.querySelectorAll('input,button')].filter(el=>!el.disabled&&el.getClientRects().length);
+  const edge=event.shiftKey?fields[0]:fields.at(-1);
+  if(document.activeElement===edge){
+    event.preventDefault();
+    (event.shiftKey?fields.at(-1):fields[0])?.focus();
+  }
+}
 function openDM(itemName,callback){
-  const lang=S.lang||'ar';const texts=DM_TEXTS[lang]||DM_TEXTS.ar;const kw=DM_KEYWORDS[lang]||'حذف';
+  if(_dmBusy)return;
+  const lang=S.lang||'ar',texts=DM_TEXTS[lang]||DM_TEXTS.ar,kw=DM_KEYWORDS[lang]||'حذف';
+  const modal=document.getElementById('deleteModal');
+  const checks=document.documentElement.dataset.markApp==='accounting';
+  const inp=document.getElementById('dmInput');
+  if(!modal.classList.contains('open'))_dmFocus=document.activeElement;
   _dmCallback=callback;
   document.getElementById('dmTitle').textContent=texts.title;
   document.getElementById('dmSubtitle').textContent=texts.subtitle;
   document.getElementById('dmWarning').textContent=texts.warning;
   document.getElementById('dmConfirmLabel').textContent=texts.label;
-  document.getElementById('dmInputHint').innerHTML=`${texts.hint} <strong style="color:#e53e3e;">${kw}</strong>`;
+  const hint=document.getElementById('dmInputHint');
+  const word=document.createElement('strong');
+  word.textContent=kw;
+  hint.replaceChildren(texts.hint+' ',word);
   document.getElementById('dmCancelBtn').textContent=texts.cancel;
-  document.getElementById('dmDeleteBtn').innerHTML=texts.deleteBtn;
+  document.getElementById('dmDeleteBtn').textContent=texts.deleteBtn;
   document.getElementById('dmItemName').textContent=itemName||'—';
-  const inp=document.getElementById('dmInput');
+  document.getElementById('dmConfirmLabel').hidden=checks;
+  inp.closest('.dm-input-wrap').hidden=checks;
   inp.value='';inp.placeholder=kw;inp.className='dm-input';
-  document.getElementById('dmDeleteBtn').classList.remove('enabled');
-  document.getElementById('deleteModal').classList.add('open');
-  setTimeout(()=>inp.focus(),200);
+  document.getElementById('dmChecks').hidden=!checks;
+  const first=document.getElementById('dmReviewed');
+  const second=document.getElementById('dmResponsibility');
+  first.checked=second.checked=false;
+  document.getElementById('dmResponsibilityStep').hidden=true;
+  const [review,accept,failure]=DM_CHECK_TEXTS[lang]||DM_CHECK_TEXTS.ar;
+  document.getElementById('dmReviewedText').textContent=review;
+  document.getElementById('dmResponsibilityText').textContent=accept;
+  const error=document.getElementById('dmFailure');
+  error.textContent=failure;error.hidden=true;
+  modal.inert=false;
+  modal.classList.add('open');
+  wfDmUpdate();
+  (checks?first:inp).focus({preventScroll:true});
 }
-function onDmInput(val){
-  const kw=DM_KEYWORDS[S.lang||'ar']||'حذف';
-  const isValid=val.trim()===kw;
-  document.getElementById('dmInput').classList.toggle('valid',isValid);
-  document.getElementById('dmDeleteBtn').classList.toggle('enabled',isValid);
+function onDmInput(){
+  document.getElementById('dmInput').classList.toggle('valid',wfDmConfirmed());
+  wfDmUpdate();
 }
 function closeDM(){
-  document.getElementById('deleteModal').classList.remove('open');
+  if(_dmBusy)return;
+  const modal=document.getElementById('deleteModal');
+  modal.classList.remove('open');
+  modal.inert=true;
   _dmCallback=null;
-  const inp=document.getElementById('dmInput');
-  if(inp){inp.value='';inp.className='dm-input';}
+  document.getElementById('dmDeleteBtn').disabled=true;
   document.getElementById('dmDeleteBtn').classList.remove('enabled');
+  if(_dmFocus?.isConnected)_dmFocus.focus({preventScroll:true});
+  _dmFocus=null;
 }
 async function executeDM(){
-  const kw=DM_KEYWORDS[S.lang||'ar']||'حذف';
-  if(document.getElementById('dmInput').value.trim()!==kw)return;
   const cb=_dmCallback;
-  if(typeof cb==='function')await cb();
-  closeDM();
+  if(_dmBusy||!wfDmConfirmed()||typeof cb!=='function')return;
+  _dmBusy=true;
+  const modal=document.getElementById('deleteModal');
+  const controls=[...modal.querySelectorAll('input,#dmCancelBtn')];
+  controls.forEach(el=>el.disabled=true);
+  modal.querySelector('[role=dialog]').focus({preventScroll:true});
+  wfDmUpdate();
+  let completed=false;
+  try{
+    await cb();
+    completed=true;
+  }catch{
+    const failure=document.getElementById('dmFailure');
+    if(wfDmCheckMode())failure.hidden=false;
+    else showToast(failure.textContent,'er');
+  }finally{
+    controls.forEach(el=>el.disabled=false);
+    _dmBusy=false;
+  }
+  if(completed)closeDM();
+  else {
+    wfDmUpdate();
+    document.getElementById('dmCancelBtn').focus({preventScroll:true});
+  }
 }
 
 /* ============================================================
@@ -18448,8 +18535,7 @@ function renderInvList(){
       const value=WOWStatementCore.invoiceCurrencyAmount(usd,inv);
       return value==null?'—':'<bdi dir="ltr">'+wfEsc(symOf(inv.currency||'USD')+WF_CURRENCY_NUMBER_FORMAT.format(value))+'</bdi>';
     };
-    const status=balance.review?wfStatementLabel('review'):balance.credit?balance.label:balance.state==='paid'?captions.settled:
-      balance.state==='overdue'?captions.overdue:t('pm_stat_remaining');
+    const status=wfInvoiceBalanceLabel(balance,captions);
     const collectLabel=canCollect&&remaining>0&&!balance.future?captions.collect:captions.history;
     const barColor=pct>=100?'#38a169':pct>=60?'#c8a96e':'#e53e3e';
     const pctColor=pct>=100?'var(--green)':pct>=60?'var(--gold2)':'var(--red)';
@@ -18481,7 +18567,7 @@ function renderInvList(){
     const fallbackIcon=typeDefaultIcons[category]||'📄';
 
        return `
-    <div class="inv-card" data-invoice-id="${wfRecordAttribute(inv.id)}"${inv.archived?' style="opacity:.85"':''}
+    <div class="inv-card"${document.documentElement.dataset.markApp==='accounting'&&canCollect&&remaining>0&&!balance.future?' data-wow-invoice-action="collect"':''} data-invoice-id="${wfRecordAttribute(inv.id)}"${inv.archived?' style="opacity:.85"':''}
          onclick="toggleInvCard(event, this)">
 
           <!-- زر رجوع — يظهر فقط مع الأزرار -->
@@ -18551,7 +18637,7 @@ function renderInvList(){
           <div class="inv-card-pay wow-position" data-state="${balance.state}" data-wf-permission="payments.view">
             <div class="inv-card-pay-footer">
               <span>${captions.paid} <strong>${invMoney(totalPaid)}</strong></span>
-              <span>${wfEsc(status)} <strong>${invMoney(balance.amountUSD)}</strong></span>
+              <span><span class="wow-settlement-label">${wfEsc(status)}</span> <strong>${invMoney(balance.amountUSD)}</strong></span>
             </div>
             ${balance.future?`<small>${captions.future}</small>`:''}
           </div>`:`
@@ -18969,7 +19055,7 @@ function openPaymentMgmt(invId) {
   set('payMgmtPct', balance.review?wfStatementLabel('review'):pct.toFixed(1) + '%');
   set('pmTotal', grand==null?'—':wfStatementInvoiceMoney(grand,inv));
   set('pmPaid', balance.review?'—':wfStatementInvoiceMoney(totalPaid,inv));
-  set('pmBalanceLabel',balance.label||t('pm_stat_remaining'));
+  wfPaintPaymentBalance(balance);
   set('pmRemain',balance.amountUSD==null?'—':wfStatementInvoiceMoney(balance.amountUSD,inv));
 
   const currBadge = document.getElementById('payMgmtCurrBadge');
@@ -18993,6 +19079,25 @@ function openPaymentMgmt(invId) {
   updateReceiptTypeLabels();
   renderPayHistory(invId);
   showPage('payment-management');
+}
+
+function wfInvoiceBalanceLabel(balance,captions) {
+  if (balance.review) return wfStatementLabel('review');
+  if (balance.credit) return balance.label;
+  if (balance.state === 'paid') return captions.settled;
+  if (balance.state === 'overdue') return captions.overdue;
+  return t('pm_stat_remaining');
+}
+
+function wfPaintPaymentBalance(balance) {
+  const label = document.getElementById('pmBalanceLabel');
+  const summary = document.getElementById('pmBalanceSummary');
+  if (!label || !summary) return;
+  summary.dataset.state = balance.state;
+  label.classList.add('wow-settlement-label');
+  label.textContent = document.documentElement.dataset.markApp === 'accounting'
+    ? wfInvoiceBalanceLabel(balance,wfCollectionText())
+    : balance.label || t('pm_stat_remaining');
 }
 
 function renderPayHistory(invId) {
@@ -19082,7 +19187,7 @@ function renderPayHistory(invId) {
   const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
   window.wfPreviewPayment?.();
   set('pmPaid',       balance.review?'—':wfStatementInvoiceMoney(totalPaid,inv));
-  set('pmBalanceLabel',balance.label||t('pm_stat_remaining'));
+  wfPaintPaymentBalance(balance);
   set('pmRemain',balance.amountUSD==null?'—':wfStatementInvoiceMoney(balance.amountUSD,inv));
   set('payMgmtPct',   balance.review?wfStatementLabel('review'):pct.toFixed(1) + '%');
   const fill = document.getElementById('payMgmtFill');

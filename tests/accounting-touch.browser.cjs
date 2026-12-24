@@ -74,9 +74,10 @@ for(const engine of [chromium,webkit])test('Accounting dashboard touch and drawe
     await settle(p);
     const fit=await p.evaluate(()=>{
       const rect=s=>document.querySelector(s).getBoundingClientRect();
+      const tabs=rect('.mk-tabs'),brief=rect('#mkBriefCard');
       return {
         fits:document.documentElement.scrollWidth<=innerWidth+1,
-        ordered:rect('.mk-tabs').bottom<=rect('#mkBriefCard').top+1,
+        ordered:tabs.bottom<=brief.top+1||tabs.right<=brief.left+1||brief.right<=tabs.left+1,
         touch:[...document.querySelectorAll('.mk-tabs button,#wowHomeDock button')].filter(b=>b.offsetWidth)
           .every(b=>b.offsetWidth>=44&&b.offsetHeight>=44),
         stable:!matchMedia('(prefers-reduced-motion:reduce)').matches||

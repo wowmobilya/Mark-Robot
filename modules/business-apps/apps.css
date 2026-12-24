@@ -22,7 +22,7 @@
   html:is([data-wow-edition=management],[data-mark-app=accounting],[data-mark-app=showroom]) {--wow-edition-icon:var(--mk-app-art)}
   html[data-wow-edition=management] .wf-push-inbox li::before {background:var(--mk-app-art) center / contain no-repeat}
   html[data-mark-app=showroom] {--mk-app-art:url("/showroom/icon-192.png")}
-  html[data-mark-app=accounting] {--mk-app-art:url("/accounting/icon-192.png?v=626")}
+  html[data-mark-app=accounting] {--mk-app-art:url("/accounting/icon-192.png?v=837")}
   /* The common login draws its own palette. Resolve its tokens here so
      each business edition keeps its selected tone before and after unlock. */
   html:is([data-mark-app=accounting],[data-mark-app=showroom]):not([data-wow-edition=management]) body #wfAccountLock {
