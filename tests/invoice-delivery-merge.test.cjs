@@ -10,8 +10,13 @@ const categories = source.slice(source.indexOf('function wfCompanyCategory('),so
 const labels = {en:{t_ext:'External',t_int_whl:'Internal Wholesale',t_int_retail:'Internal Retail'}};
 const formatDisplay = source.slice(source.indexOf('function wfAccountingDisplayDigits('),source.indexOf('function wfInvoiceOrderDate('));
 const delivery = formatDisplay+categories+source.slice(source.indexOf('let _deliverModalCallback'),source.indexOf("document.addEventListener('DOMContentLoaded'",source.indexOf('function unarchiveInv')));
-const pos = source.indexOf('const list=[...S.invoices].reverse().filter(inv=>',source.indexOf('function renderInvList'));
-const listFilter = categories+source.slice(source.indexOf("const wfCompanyIndex=",source.indexOf("function renderInvList(")),source.indexOf("  S.invoices.forEach(inv=>",source.indexOf("const wfCompanyIndex=",source.indexOf("function renderInvList("))))+source.slice(pos, source.indexOf('if(!list.length)', pos));
+// Execute the tab counts and selection together so the ordinary, unfiltered
+// accounting path has the same inputs as the full search path.
+const invoiceList = source.slice(source.indexOf('function renderInvList('));
+const counters = invoiceList.slice(invoiceList.indexOf('  const counts='),invoiceList.indexOf('  const animBadge='));
+const selection = invoiceList.slice(invoiceList.indexOf('  const list='),invoiceList.indexOf('  if(!list.length)'));
+assert.ok(counters.includes('wfCompanyIndex')&&selection.includes('visibleInvoices'));
+const listFilter = categories+counters+selection;
 
 function fixture() {
   const id = 'W-170';
@@ -142,7 +147,7 @@ test('repeated delivery preserves original dates and a legacy restore preserves 
 test('legacy invoice list search tolerates missing invoice numbers and numeric customer and invoice labels', () => {
   const list=(rows,search,invTabFilter='all',invClientFilter='',businessMatch=undefined)=>{
     const container={dataset:{}};
-    const context={TR:labels,S:{companies:[],lang:"en",invoices:rows,invTabFilter,invClientFilter},search,businessMatch,container};
+    const context={TR:labels,S:{companies:[],lang:"en",invoices:rows,invTabFilter,invClientFilter},search,businessMatch,container,statusMatch:undefined};
     const ids=Array.from(vm.runInNewContext(listFilter+'list.map(row=>row.id);',context));
     assert.equal(container.dataset.wowMatches,businessMatch?String(ids.length):undefined);
     return ids;
@@ -153,4 +158,24 @@ test('legacy invoice list search tolerates missing invoice numbers and numeric c
   assert.deepEqual(list(rows,'73','all','c'),['num']);
   assert.deepEqual(list(rows,'custom','all','c',row=>row.id==='none'),['none']);
   assert.deepEqual(list(rows,'absent','all','c',()=>false),[]);
+});
+
+test('Accounting keeps newest-first ordering, search filters, visibility and counts without mutating records',()=>{
+  const rows=Object.freeze([
+    {id:'1',companyId:1,companyName:'North'}, {id:'2',companyId:2,archived:true},
+    {id:'3',companyId:2,companyName:'South'}, {id:'4',companyId:1,companyName:'North'}
+  ].map(Object.freeze));
+  const select=(patch={},state={})=>{
+    const S={companies:[],lang:'en',invoices:rows,invTabFilter:'all',invClientFilter:'',...state};
+    const context={TR:labels,S,search:'',businessMatch:()=>true,statusMatch:undefined,container:{dataset:{}},window:{WFBusinessApp:'accounting'},...patch};
+    const result=vm.runInNewContext(listFilter+'({ids:visibleInvoices.map(i=>i.id),all:counts.all,archived:counts.archived})',context);
+    assert.equal(context.container.dataset.wowMatches,context.businessMatch?String(result.ids.length):undefined);
+    return [Array.from(result.ids),result.all,result.archived];
+  };
+  assert.deepEqual(select(),[['4','3','1'],3,1]);
+  assert.deepEqual(select({businessMatch:row=>row.id!=='3'}),[['4','1'],3,1]);
+  assert.deepEqual(select({statusMatch:row=>row.id==='1'}),[['1'],3,1]);
+  assert.deepEqual(select({search:'south',businessMatch:undefined}),[['3'],3,1]);
+  assert.deepEqual(select({}, {invTabFilter:'archived'}),[['2'],3,1]);
+  assert.deepEqual(select({}, {invClientFilter:'2'}),[['3','2'],2,1]);
 });

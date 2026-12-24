@@ -6983,9 +6983,9 @@ if(window.WFAndroidEdition?.management){
 <script src="barcode-workspace.js?v=1" defer></script>
 <script src="touch-keyboard.js?v=819" defer></script>
 <script src="developer-profile.js?v=764" defer></script>
-<script src="app-updates.js?v=829" defer data-release="829"></script>
+<script src="app-updates.js?v=830" defer data-release="830"></script>
 <link rel="stylesheet" href="release-notes.css?v=521">
-<script src="release-notes-browser.js?v=829" defer data-surface="main" data-release="829"></script>
+<script src="release-notes-browser.js?v=830" defer data-surface="main" data-release="830"></script>
 <link rel="stylesheet" href="currency-calculator.css?v=656">
 <link rel="stylesheet" href="business-ui.css?v=1">
 <link rel="stylesheet" href="smart-select.css?v=774">
@@ -7052,7 +7052,7 @@ if(window.WFAndroidEdition?.management){
 <link rel="stylesheet" href="global-search.css?v=495">
 <link rel="stylesheet" href="modules/business-apps/apps.css?v=821">
 <link rel="stylesheet" href="modules/business-apps/navigation.css?v=825">
-<link rel="stylesheet" href="modules/business-apps/sections.css?v=829">
+<link rel="stylesheet" href="modules/business-apps/sections.css?v=830">
 <link rel="stylesheet" href="modules/business-apps/home-workspace.css?v=825">
 <script src="modules/business-apps/ledger.js?v=771" defer></script>
 <script src="modules/business-apps/home.js?v=829" defer></script>
@@ -14787,14 +14787,15 @@ function wfSyncDashboardMarkup(host,markup,marker){
 }
 function updateDash(){
   const total=S.invoices.reduce((s,i)=>s+(i.grandTotal||0),0);
-  const set2=(id,v)=>{const el=document.getElementById(id);if(el)el.textContent=v;};
+  const set2=(id,v)=>{
+    const el=document.getElementById(id);
+    if(el&&(typeof window==='undefined'||window.WFBusinessApp!=='accounting'||el.textContent!==String(v)))el.textContent=v;
+  };
   set2('s-co',S.companies.length);set2('s-pr',S.products.length);
   set2('s-inv',S.invoices.length);
   set2('s-total','$'+total.toLocaleString('en-US',{minimumFractionDigits:2}));
   wfUpdateDashboardTrends({companies:S.companies.length,products:S.products.length,invoices:S.invoices.length,total});
-  const bco=document.getElementById('badge-co');if(bco)bco.textContent=S.companies.length;
-  const bpr=document.getElementById('badge-pr');if(bpr)bpr.textContent=S.products.length;
-  const binv=document.getElementById('badge-inv');if(binv)binv.textContent=S.invoices.length;
+  set2('badge-co',S.companies.length);set2('badge-pr',S.products.length);set2('badge-inv',S.invoices.length);
   const recent=S.invoices.slice(-5).reverse();
   wfRenderDashboardIntelligence(total);
   if (getCurrentPage()==='reports') wfRenderReports(total);
@@ -18187,11 +18188,14 @@ function renderInvList(){
   const wfCompanyIndex=new Map(S.companies.map(c=>[String(c.id),c]));
   const scopedClient=S.invClientFilter!=null&&S.invClientFilter!=='';
   const forClient=inv=>inv.companyId!=null&&String(inv.companyId)===String(S.invClientFilter);
+  const openRows=typeof window!=='undefined'&&window.WFBusinessApp==='accounting'&&!search&&!scopedClient&&
+    S.invTabFilter==='all'&&typeof statusMatch!=='function'?[]:null;
   S.invoices.forEach(inv=>{
     if(inv.archived&&(!scopedClient||forClient(inv)))counts.archived++;
     if(scopedClient ? !forClient(inv) : inv.archived)return;
     counts.all++;
     const tp=wfInvoiceCategory(inv,wfCompanyIndex);
+    if(openRows&&(!businessMatch||businessMatch(inv,tp)))openRows.push(inv);
     if(counts[tp]!==undefined)counts[tp]++;
   });
 
@@ -18222,7 +18226,7 @@ function renderInvList(){
   const arcEl=document.getElementById('invArchivedLbl');
   if(arcEl&&(window.WFBusinessApp!=='accounting'||arcEl.textContent!==(arcLbls[S.lang]||arcLbls.en)))arcEl.textContent=arcLbls[S.lang]||arcLbls.en;
 
-  const list=[...S.invoices].reverse().filter(inv=>{
+  const list=openRows?openRows.reverse():[...S.invoices].reverse().filter(inv=>{
     if(typeof statusMatch==='function'&&!statusMatch(inv))return false;
     const isArchived = inv.archived || false;
     const category=wfInvoiceCategory(inv,wfCompanyIndex);
@@ -23697,6 +23701,12 @@ function qblStopCamera() {
 
 async function qblStartCamera() {
   qblStopCamera();
+  if(window.WFBusinessApp==='accounting'){
+    const wrap=document.getElementById('qblCameraWrap');
+    wrap?.removeAttribute('data-camera-unavailable');
+    const label=document.getElementById('qblStatus');
+    if(label)label.textContent=qblTx('scan_hint');
+  }
   const generation = qblCameraGeneration;
   try {
     const stream = await navigator.mediaDevices.getUserMedia({
@@ -23711,6 +23721,10 @@ async function qblStartCamera() {
     if (generation === qblCameraGeneration && QBL.stream === stream) qblStartDetection(video);
   } catch {
     if (generation !== qblCameraGeneration) return;
+    if(window.WFBusinessApp==='accounting'){
+      qblStopCamera();
+      document.getElementById('qblCameraWrap')?.setAttribute('data-camera-unavailable','');
+    }
     const el = document.getElementById('qblStatus');
     if (el) el.textContent = qblTx('cam_err');
   }
@@ -25010,6 +25024,7 @@ function qblOpenDropdown() {
   const dd  = document.getElementById('qblDropdown');
   const cam = document.getElementById('qblCameraWrap');
   qblSyncModes();
+  cam?.removeAttribute('data-camera-unavailable');
   qblStopCamera();
 
   // بناء التبويبات
@@ -25435,7 +25450,9 @@ let _bnavFrame = 0;
 
 function updateQabActive(pageId) {
   _bnavCurrentIdx = BNAV_CONFIG.pages[pageId] ?? 2;
-  bnavMoveToIndex(_bnavCurrentIdx);
+  // The accounting shell uses its own dock. Measuring the hidden legacy
+  // bar here forces layout immediately after each route change.
+  if(window.WFBusinessApp!=='accounting')bnavMoveToIndex(_bnavCurrentIdx);
 }
 
 function bnavMoveToIndex(idx,measuredCenter,half=24) {

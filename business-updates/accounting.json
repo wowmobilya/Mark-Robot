@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markaccounting",
-  "versionName": "1.0.112",
-  "versionCode": 113,
-  "sha256": "f44caf69e2656672ce3d84f3cda6df6479d946c909c1cb1c2d2b7d740ad46b74",
-  "size": 99218578,
-  "url": "/business-updates/releases/mark-accounting-113.apk",
+  "versionName": "1.0.113",
+  "versionCode": 114,
+  "sha256": "13948d40adaebb422319c799e4c50e9c8b2b8efc0b7e9d5f7bd3770dea8277be",
+  "size": 99221198,
+  "url": "/business-updates/releases/mark-accounting-114.apk",
   "channel": "test",
   "notes": {
-    "en": "Faster invoice lists with totals, payments and remaining balances grouped together. Product sync keeps open invoice details in place. Customer names and invoice counts refresh after sync.",
-    "ar": "قائمة فواتير أسرع تجمع الإجمالي والمدفوع والمتبقي في بطاقة واحدة. تبقى التفاصيل مفتوحة عند مزامنة المنتجات، ويتحدّث اسم العميل وعدد فواتيره بعد المزامنة.",
-    "tr": "Fatura listeleri daha hızlı açılır. Toplam, ödenen ve kalan tutar bir arada görünür. Ürün eşitlemesi fatura ayrıntılarını kapatmaz. Müşteri adı ve fatura sayısı eşitlemeden sonra güncellenir.",
-    "fr": "La liste des factures est plus rapide et regroupe le total, les versements et le solde. Les détails restent ouverts pendant la synchronisation des produits. Le nom du client et le nombre de factures sont actualisés après synchronisation.",
-    "ru": "Список счетов открывается быстрее. Сумма, оплата и остаток показаны вместе. При синхронизации товаров детали счёта остаются открытыми. Имя клиента и число счетов обновляются после синхронизации."
+    "en": "A lighter home screen with grouped shortcuts, clearer balances and subtle touch feedback. Manual barcode search stays close at hand when the camera is unavailable.",
+    "ar": "رئيسية أخف باختصارات مرتّبة وأرصدة أوضح، مع حركات قصيرة تستجيب للمس. أصبح البحث اليدوي أقرب عند تعذّر تشغيل كاميرا الباركود.",
+    "tr": "Gruplanmış kısayollar, daha net bakiyeler ve hafif dokunma efektleriyle daha sade bir ana ekran. Kamera kullanılamadığında elle barkod aramak artık daha kolay.",
+    "fr": "Accueil allégé avec raccourcis regroupés, soldes plus lisibles et animations discrètes au toucher. La recherche manuelle reste accessible si la caméra est indisponible.",
+    "ru": "Обновлённый главный экран с группами быстрых действий, наглядными остатками и плавным откликом на касания. Если камера недоступна, ручной поиск штрихкода теперь ближе."
   }
 }
