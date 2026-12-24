@@ -53,13 +53,24 @@ async function check(engine,app){
    await page.evaluate(()=>{for(let i=0;i<25;i++)document.querySelector('.page.active .wow-record-toggle').click()});
    await secondary.waitFor();
    const search=page.locator(kind==='invoices'?'#invSearch':'#prSearch');
+   const checkInvoices=app==='accounting'&&kind==='invoices';
+   if(checkInvoices)await page.evaluate(()=>{
+     // Clearing the filter must restore another invoice even if the matching card is unchanged.
+     S.invoices.unshift({...S.invoices[0],id:'second',invNo:'WA-002'});
+   });
    await search.fill('missing');
    await page.locator('.page.active .wow-no-match button').waitFor();
    await search.fill(kind==='products'?'٦٠٦':'wa ٠٠١');
    await card.waitFor();
+   const invoiceIds=()=>page.locator(selector).evaluateAll(rows=>rows.map(c=>c.dataset.invoiceId).sort());
+   if(checkInvoices)assert.deepEqual(await invoiceIds(),['i']);
    const previous=await card.elementHandle();
    await page.locator('.page.active .wow-clear').tap();
    await page.waitForFunction(el=>!el.isConnected,previous);
+   if(checkInvoices){
+     assert.equal(await search.inputValue(),'');
+     assert.deepEqual(await invoiceIds(),['i','second']);
+   }
    await card.waitFor();
    if(process.env.SECTIONS_SCREENSHOTS)await card.screenshot({path:'work/sections-'+app+'-'+kind+'.png'});
    for(const [width,lang] of [[320,'ar'],[390,'fr'],[768,'tr'],[1280,'ru']]){
