@@ -720,16 +720,18 @@
       else expanded=expanded===group?null:group;
       layout();
       if(window.WFBusinessApp==='accounting'&&expanded===group&&!group.hidden){
-        // Expanding a lower group can collapse a taller list above it.
-        // Keep the heading and the first action inside the drawer scroller.
+        // Measure after the other group has collapsed. Move only the drawer,
+        // keeping the entire new group in view or anchoring its heading if tall.
         requestAnimationFrame(()=>{
           if(ticket!==selection||expanded!==group||group.hidden||drawer.inert||isRail()||drawer.classList.contains('wf-searching'))return;
           const list=nav.scrollHeight>nav.clientHeight+1?nav:drawer;
-          const frame=list.getBoundingClientRect(),box=button.getBoundingClientRect();
-          const action=group.querySelector('.nav-item:not([hidden])');
-          const bottom=action?.getBoundingClientRect().bottom||box.bottom;
-          const delta=Math.min(box.top-frame.top,Math.max(0,bottom-frame.bottom));
-          if(box.height&&Math.abs(delta)>1)list.scrollTop+=delta;
+          const frame=list.getBoundingClientRect(),box=group.getBoundingClientRect();
+          const top=frame.top+list.clientTop+6,bottom=top+list.clientHeight-12;
+          const target=box.height>bottom-top||box.top<top?box.top-top:Math.max(0,box.bottom-bottom);
+          if(!box.height||list.clientHeight<1)return;
+          const reduced=root.dataset.wfMotion==='reduced'||root.hasAttribute('data-wf-calm')||
+            matchMedia('(prefers-reduced-motion: reduce)').matches;
+          list.scrollTo({top:Math.max(0,list.scrollTop+target),behavior:reduced||Math.abs(target)<2?'instant':'smooth'});
         });
       }
     };
@@ -994,15 +996,25 @@
   new MutationObserver(translateClear).observe(root,{attributes:true,attributeFilter:['lang']});
   translateClear();
   function terms(text){
+    if(accounting&&window.WFGlobalSearch?.normalize)return window.WFGlobalSearch.normalize(text);
     return normalize(text).replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ـ/g,'');
   }
+  const accountingAliases={
+    companies:'عميل زبون شركة عملاء شركات زبائن customer müşteri client клиент',
+    invoices:'فاتورة فاتوره فواتير مبيعات invoice fatura facture счёт',
+    products:'منتج صنف أصناف مخزون موديل بضاعة سلعة product stock ürün produit товар',
+    cashboxes:'قبض دفع صندوق خزينة دفعة صندوق نقدية cash deposit caisse kasa касса',
+    finance:'حساب محاسبة ذمم تسديد تحصيل رصيد دين ديون balance accounting solde bakiye баланс',
+    reports:'تقرير تقارير إحصاءات احصائيات report rapor rapport отчёт',
+    settings:'اعدادات ضبط مظهر خطوط ألوان لغة settings ayarlar réglages настройки',
+    exchange:'صرف دولار عملات عملة سعر currency döviz devise валюта',
+    manufacturing:'انتاج تصنيع مصنع معمل ورشة production workshop fabrika atelier завод'
+  };
   const searchIndex=new WeakMap();
   const resultButtons=new WeakMap();
   let renderedButtons=[];
-  function renderResults(){
-    if(window.WFAccountAccess?.isRevalidating?.()){closeSearch(false);return;}
-    availableSections();
-    const query=terms(search.value.trim());
+  function matchingDestinations(value,category){
+    const query=terms(value.trim());
     const termsUsed=query.split(/\s+/);
     const focusedWords=directory&&termsUsed.length>1?termsUsed.filter(word=>!['في','من','عن','الى','the','in','my','de','la','le','les','в'].includes(word)):termsUsed;
     const words=focusedWords.length?focusedWords:termsUsed;
@@ -1014,17 +1026,57 @@
       let entry=searchIndex.get(item);
       if(!entry||entry.caption!==caption||entry.key!==key||entry.id!==item.id||entry.section!==section||entry.lang!==root.lang){
         const name=terms(caption);
-        const keywords=directory?terms([name,section,aliases[key],aliases[item.id],key.replace(/[-_]/g,' ')].filter(Boolean).join(' ')):name;
+        const keywords=directory?terms([name,section,aliases[key],aliases[item.id],accounting?accountingAliases[key]:null,key.replace(/[-_]/g,' ')].filter(Boolean).join(' ')):name;
         entry={item,caption,section,key,id:item.id,lang:root.lang,name,keywords};searchIndex.set(item,entry);
       }
-      if(sectionFilter?.value&&sectionFilter.value!==group?.dataset.wfSection)continue;
+      if(category&&category!==group?.dataset.wfSection)continue;
       const staff=key==='payroll'&&payroll;
       if(!words.every(word=>entry.keywords.includes(word)||staff&&staff.includes(word))||!permitted(item))continue;
       const direct=staff&&query.length>=3&&words.every(word=>staff.includes(word));
       const score=direct?6:entry.name===query?5:entry.name.startsWith(query)?4:entry.name.includes(query)?3:words.every(word=>entry.name.includes(word))?2:1;
       matches.push({entry,score});
     }
-    matches.sort((a,b)=>b.score-a.score);
+    return matches.sort((a,b)=>b.score-a.score);
+  }
+  function activateDestination(item){
+    if(window.WFAccountAccess?.isRevalidating?.()||!permitted(toggle)||!permitted(item)||item.disabled||(directory&&!nav.contains(item)))return;
+    closeSearch(false);expanded=item.closest('.wf-nav-group');layout();
+    const parent=submenus.some(entry=>entry.parent===item);
+    if(directory){if(parent)navigationActions.get(item)?.call(item);else item.click();}
+    else {item.onclick?.call(item);if(parent)item.focus();}
+  }
+  // The same live directory drives the drawer and the Accounting search page.
+  // Do not index hidden destinations or let an old match bypass authorization.
+  const canSearchRecords=()=>accounting&&directory&&root.dataset.wfAccountState==='ready'&&
+    !window.WFAccountAccess?.isRevalidating?.()&&window.WFAccountAccess?.can?.('search.view')&&
+    window.WFAccountAccess.canRoute('global-search')&&permitted(toggle)&&window.WFGlobalSearch;
+  let records;
+  if(accounting&&directory){
+    window.WFAccountingSearchPages=value=>{
+      if(!canSearchRecords()||!terms(value))return [];
+      return matchingDestinations(value).filter(({entry})=>entry.key!=='global-search'&&!entry.item.disabled)
+        .map(({entry:{key,caption,section,item}})=>({key,caption,section,open(){
+          if(canSearchRecords()&&window.getCurrentPage()==='global-search')activateDestination(item);
+        }}));
+    };
+    records=document.createElement('button');
+    records.type='button';records.id='wfSearchInRecords';records.hidden=true;
+    results.before(records);
+    records.onclick=()=>{
+      const phrase=search.value.trim();
+      if(dialog.hidden||!phrase||!canSearchRecords()||records.hidden)return;
+      closeSearch(false);
+      window.WFGlobalSearch.open(phrase);
+    };
+  }
+  function renderResults(){
+    if(window.WFAccountAccess?.isRevalidating?.()){closeSearch(false);return;}
+    availableSections();
+    const matches=matchingDestinations(search.value,sectionFilter?.value);
+    if(records){
+      records.hidden=!search.value.trim()||!!sectionFilter?.value||!canSearchRecords();
+      records.textContent=({ar:'ابحث في السجلات أيضًا',en:'Also search records',tr:'Kayıtlarda da ara',fr:'Chercher aussi dans les données',ru:'Искать и в записях'})[root.lang]||'Also search records';
+    }
     const rendered=[];
     for(const {entry:{item,caption,section}} of matches){
       const signature=JSON.stringify([caption,section,item.children[0]?.innerHTML,item.children[0]?.getAttribute('src')]);
@@ -1041,13 +1093,7 @@
           const context=document.createElement('small');context.className='wf-result-section';context.textContent=section;
           result.append(context);result.setAttribute('aria-label',caption+' · '+section);
         }
-        result.onclick=()=>{
-          if(window.WFAccountAccess?.isRevalidating?.()||!permitted(toggle)||!permitted(item)||item.disabled||(directory&&!nav.contains(item)))return;
-          closeSearch(false);expanded=item.closest('.wf-nav-group');layout();
-          const parent=submenus.some(entry=>entry.parent===item);
-          if(directory){if(parent)navigationActions.get(item)?.call(item);else item.click();}
-          else {item.onclick?.call(item);if(parent)item.focus();}
-        };
+        result.onclick=()=>activateDestination(item);
         cached={signature,result};resultButtons.set(item,cached);
       }
       const {result}=cached;

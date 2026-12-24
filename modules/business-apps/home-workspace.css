@@ -95,3 +95,566 @@
 @media screen{html:is([data-mark-app=showroom],[data-mark-app=accounting]) #mkWork .mk-launch .mk-kpis{grid-auto-rows:1fr}html:is([data-mark-app=showroom],[data-mark-app=accounting]) #mkWork .mk-launch .mk-metric{grid-template-columns:auto minmax(0,1fr);align-content:stretch;min-block-size:4.75rem;row-gap:8px}html:is([data-mark-app=showroom],[data-mark-app=accounting]) #mkWork .mk-launch .mk-metric>span:not(.mk-glyph){min-inline-size:0;text-wrap:balance;overflow-wrap:anywhere;-webkit-hyphens:auto;hyphens:auto}html:is([data-mark-app=showroom],[data-mark-app=accounting]) #mkWork .mk-launch .mk-metric bdi{min-inline-size:0;align-self:end}html:is([data-mark-app=showroom],[data-mark-app=accounting]) #mkWork .mk-launch .mk-categories{gap:8px}html:is([data-mark-app=showroom],[data-mark-app=accounting]) #mkWork .mk-launch :is(.mk-category,.mk-action){min-block-size:46px;touch-action:manipulation}html:is([data-mark-app=showroom],[data-mark-app=accounting]) #mkWork .mk-launch :is(.mk-category,.mk-action,.mk-metric):focus-visible{outline:2px solid var(--wow-ink);outline-offset:2px}html:is([data-mark-app=showroom],[data-mark-app=accounting]) #mkWork .mk-launch :is(.mk-action,.mk-metric):enabled:not([aria-disabled=true],[aria-pressed=true]):is(:active,[data-wf-pressed]){border-color:var(--desk-color);background-color:var(--desk-mist)}html:is([data-mark-app=showroom],[data-mark-app=accounting]) #mkWork .mk-launch .mk-category:enabled:not([aria-disabled=true]):is(:active,[data-wf-pressed]){box-shadow:inset 0 0 0 2px currentColor}@container launch (max-width:15rem){html:is([data-mark-app=showroom],[data-mark-app=accounting]) #mkWork .mk-launch .mk-kpis,html:is([data-mark-app=showroom],[data-mark-app=accounting]) #mkWork .mk-launch .mk-tools.mk-shortcuts[data-count]{grid-template-columns:minmax(0,1fr);grid-auto-rows:auto}html:is([data-mark-app=showroom],[data-mark-app=accounting]) #mkWork .mk-launch .mk-kpis .mk-metric bdi{grid-column:1/-1;grid-row:2}html:is([data-mark-app=showroom],[data-mark-app=accounting]) #mkWork .mk-launch .mk-kpis .mk-metric>span:not(.mk-glyph){grid-column:2;grid-row:1}html:is([data-mark-app=showroom],[data-mark-app=accounting]) #mkWork .mk-launch .mk-tools.mk-shortcuts[data-count] .mk-action{flex-wrap:nowrap;justify-content:flex-start;text-align:start;min-height:50px;gap:8px;padding:8px}}}@media screen and (prefers-reduced-motion:no-preference){html:is([data-mark-app=showroom],[data-mark-app=accounting]):not([data-wf-motion=reduced],[data-wf-calm]) #mkWork .mk-launch :is(.mk-action:not([aria-pressed]),.mk-metric){transition:border-color .11s ease-out,background-color .11s ease-out}}
 @media screen{html:is([data-mark-app=showroom],[data-mark-app=accounting])[data-wf-account-state=ready] body #mainContent:has(#page-dashboard.active #mkWork){background-color:var(--bg);background-blend-mode:soft-light}html:is([data-mark-app=showroom],[data-mark-app=accounting]) #page-dashboard #mkWork.mk-working:has(#mkBriefCard){grid-template-columns:minmax(0,1fr);gap:12px;reading-flow:grid-rows}html:is([data-mark-app=showroom],[data-mark-app=accounting]) #page-dashboard #mkWork.mk-working:has(#mkBriefCard) .mk-brief{display:contents}html:is([data-mark-app=showroom],[data-mark-app=accounting]) #page-dashboard #mkWork.mk-working:has(#mkBriefCard) .mk-banner{grid-area:1/1}html:is([data-mark-app=showroom],[data-mark-app=accounting]) #page-dashboard #mkWork.mk-working:has(#mkBriefCard) .mk-launch{grid-area:2/1}html:is([data-mark-app=showroom],[data-mark-app=accounting]) body #mainContent #page-dashboard #mkWork.mk-board.mk-working .wf-greeting-flip:has(>#mkBriefCard){grid-area:3/1!important}html:is([data-mark-app=showroom],[data-mark-app=accounting]) #page-dashboard #mkWork.mk-working:has(#mkBriefCard) .mk-columns{grid-area:4/1;gap:12px}html:is([data-mark-app=showroom],[data-mark-app=accounting]) #page-dashboard #mkWork.mk-board .mk-identity .mk-banner:has(.mk-view){container:brief / inline-size;padding:12px;gap:12px;background:var(--wow-paper);border:0;box-shadow:none}html:is([data-mark-app=showroom],[data-mark-app=accounting]) #page-dashboard #mkWork .mk-identity .mk-name h1{font-size:clamp(1.125rem,2.7cqi,1.625rem);line-height:1.3;text-wrap:balance}html:is([data-mark-app=showroom],[data-mark-app=accounting]) #page-dashboard #mkWork .mk-identity .mk-name>span{column-gap:10px;row-gap:2px;margin-block-start:4px}html:is([data-mark-app=showroom],[data-mark-app=accounting]) #page-dashboard #mkWork .mk-identity :is(.mk-view,.mk-small){min-block-size:48px;border-color:transparent}html:is([data-mark-app=showroom],[data-mark-app=accounting]) #page-dashboard #mkWork .mk-identity .mk-view{background:var(--desk-mist);color:var(--desk-color)}html:is([data-mark-app=showroom],[data-mark-app=accounting]) #page-dashboard #mkWork .mk-identity .mk-actions .mk-small:not(.mk-primary){color:var(--desk-color);background:var(--wow-paper);border-color:var(--desk-hairline)}html:is([data-mark-app=showroom],[data-mark-app=accounting]) #page-dashboard #mkWork.mk-board .mk-launch{background:transparent;box-shadow:none;border:0;padding:0;gap:12px}html:is([data-mark-app=showroom],[data-mark-app=accounting]) #page-dashboard #mkWork .mk-launch .mk-kpis{background:var(--desk-fill);background:color-mix(in srgb,var(--desk-fill) 66%,#0a1922);border-radius:20px;gap:0;overflow:hidden;isolation:isolate;grid-template-columns:repeat(2,minmax(0,1fr))}html:is([data-mark-app=showroom],[data-mark-app=accounting]) body #mainContent #page-dashboard #mkWork .mk-launch .mk-kpis button.mk-metric{position:relative;min-block-size:5.5rem;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px;padding:12px;box-shadow:none;border:0;border-radius:0!important;background:transparent;color:#fff}html:is([data-mark-app=showroom],[data-mark-app=accounting]) #page-dashboard #mkWork .mk-launch .mk-kpis .mk-metric :is(.mk-glyph,bdi){color:inherit}html:is([data-mark-app=showroom],[data-mark-app=accounting]) #page-dashboard #mkWork .mk-launch .mk-kpis .mk-metric>.mk-glyph{grid-column:1;grid-row:1;display:grid;place-items:center;align-self:center}html:is([data-mark-app=showroom],[data-mark-app=accounting]) #page-dashboard #mkWork .mk-launch .mk-kpis .mk-metric>span:not(.mk-glyph){grid-column:2;grid-row:1;align-self:center;text-align:start;line-height:1.35;font-size:max(12px,.8125rem);font-weight:600}html:is([data-mark-app=showroom],[data-mark-app=accounting]) #page-dashboard #mkWork .mk-launch .mk-kpis .mk-metric bdi{grid-column:1/-1;grid-row:2;line-height:1.25;font-size:clamp(1.0625rem,2.45cqi,1.5625rem);font-variant-numeric:tabular-nums}html:is([data-mark-app=showroom],[data-mark-app=accounting]) #page-dashboard #mkWork .mk-launch .mk-kpis .mk-metric bdi:after{color:inherit}html:is([data-mark-app=showroom],[data-mark-app=accounting]) body #mainContent #page-dashboard #mkWork .mk-launch .mk-kpis .mk-metric:first-of-type{background-color:#ffffff17}html:is([data-mark-app=showroom],[data-mark-app=accounting]) #page-dashboard #mkWork .mk-launch .mk-metric:before,html:is([data-mark-app=showroom],[data-mark-app=accounting]) #page-dashboard #mkWork .mk-launch .mk-metric:after{content:"";position:absolute;pointer-events:none;background:#ffffff3d}html:is([data-mark-app=showroom],[data-mark-app=accounting]) #page-dashboard #mkWork .mk-launch .mk-metric:nth-of-type(2n):before{inset-inline-start:0;inset-block:12px;inline-size:1px}html:is([data-mark-app=showroom],[data-mark-app=accounting]) #page-dashboard #mkWork .mk-launch .mk-metric:nth-of-type(n+3):after{inset-inline:12px;inset-block-start:0;block-size:1px}html:is([data-mark-app=showroom],[data-mark-app=accounting]) body #mainContent #page-dashboard #mkWork .mk-launch .mk-metric:enabled:is(:active,[data-wf-pressed]){background-color:#fff3}html:is([data-mark-app=showroom],[data-mark-app=accounting]) #page-dashboard #mkWork .mk-launch .mk-kpis .mk-metric:focus-visible{outline:2px solid white;outline-offset:-5px}html:is([data-mark-app=showroom],[data-mark-app=accounting]) #page-dashboard #mkWork .mk-launch :is(.mk-tabs,.mk-categories){background:var(--wow-paper);padding:4px;gap:4px}html:is([data-mark-app=showroom],[data-mark-app=accounting]) #page-dashboard #mkWork .mk-launch :is(.mk-tabs,.mk-categories) button[aria-pressed=true]{color:#fff;background:var(--desk-fill);box-shadow:none}html:is([data-mark-app=showroom],[data-mark-app=accounting]) #page-dashboard #mkWork .mk-launch :is(.mk-tabs,.mk-categories) button[aria-pressed=false]{color:var(--wow-muted)}html:is([data-mark-app=showroom],[data-mark-app=accounting]) #page-dashboard #mkWork .mk-launch .mk-tool-search input{min-block-size:52px;background:var(--wow-paper);border-color:transparent}html:is([data-mark-app=showroom],[data-mark-app=accounting]) #page-dashboard #mkWork .mk-launch .mk-tools.mk-shortcuts[data-count] .mk-action{min-block-size:58px;justify-content:flex-start;gap:10px;padding-inline:10px;background:var(--wow-paper);border-color:transparent;box-shadow:none}html:is([data-mark-app=showroom],[data-mark-app=accounting]) #page-dashboard #mkWork .mk-launch .mk-tools .mk-action .mk-glyph{flex-shrink:0;inline-size:34px;block-size:34px;border-radius:12px;color:var(--desk-color);background:color-mix(in srgb,currentColor 10%,transparent)}html:is([data-mark-app=showroom],[data-mark-app=accounting]) #page-dashboard #mkWork .mk-launch .mk-tools .mk-action .mk-glyph svg{width:20px;height:20px}html:is([data-mark-app=showroom],[data-mark-app=accounting]) #page-dashboard #mkWork .mk-columns .mk-panel{border-color:transparent;box-shadow:none}html:is([data-mark-app=showroom],[data-mark-app=accounting]) #page-dashboard #mkWork .mk-columns .mk-panel .mk-line h2{font-size:clamp(1.125rem,2.5cqi,1.375rem);font-weight:700}html:is([data-mark-app=showroom],[data-mark-app=accounting]):not(.wf-section-mode) body:has(#page-dashboard.active) nav.navbar :is(#wfNotificationsButton,#desktopSidebarToggle,#wfCartHeaderButton,#headerSettingsBtn){box-shadow:none!important;border-color:transparent!important;background-color:transparent!important}html:is([data-mark-app=showroom],[data-mark-app=accounting]) body #wowHomeDock button:not(.wow-create)>span:first-child{background:transparent!important;box-shadow:none!important}html:is([data-mark-app=showroom],[data-mark-app=accounting]) body #wowHomeDock button:not(.wow-create)>span:first-child svg{width:22px;height:22px}html:is([data-mark-app=showroom],[data-mark-app=accounting]) #page-dashboard #mkWork .mk-launch .mk-tools.mk-shortcuts[data-count] .mk-action:enabled:is(:active,[data-wf-pressed]){background:var(--desk-mist);border-color:var(--desk-color)}html:is([data-mark-app=showroom],[data-mark-app=accounting]) #page-dashboard #mkWork .mk-launch .mk-tool-search input:focus-visible{border-color:var(--desk-color);outline:2px solid var(--desk-color);outline-offset:2px}html:is([data-mark-app=showroom],[data-mark-app=accounting]) #page-dashboard #mkWork .mk-identity .mk-actions button.mk-small:not(.mk-primary):enabled:is(:active,[data-wf-pressed]){background:var(--desk-mist)}@container desk (min-width:655px){html[data-mark-app=accounting] #page-dashboard #mkWork:not(.mk-working) #mkBriefCard~#wfHomeQuickTools>button:not([hidden]){min-block-size:64px}}@container desk (min-width:655px){html:is([data-mark-app=showroom],[data-mark-app=accounting]) #page-dashboard #mkWork.mk-board:has(#mkBriefCard){grid-template-columns:minmax(0,1fr);gap:12px}html:is([data-mark-app=showroom],[data-mark-app=accounting]) #page-dashboard #mkWork.mk-board:has(#mkBriefCard) .mk-brief{display:contents}html:is([data-mark-app=showroom],[data-mark-app=accounting]) #page-dashboard #mkWork.mk-board .mk-identity .mk-banner:has(.mk-view){grid-area:1/1;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) auto;padding:12px 16px}html:is([data-mark-app=showroom],[data-mark-app=accounting]) #page-dashboard #mkWork.mk-board .mk-banner .mk-view{grid-area:1/3}html:is([data-mark-app=showroom],[data-mark-app=accounting]) #page-dashboard #mkWork.mk-board .mk-banner .mk-actions:not(:empty){grid-area:1/2;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}html:is([data-mark-app=showroom],[data-mark-app=accounting]) #page-dashboard #mkWork.mk-board:has(#mkBriefCard) .mk-launch{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);align-items:stretch}html:is([data-mark-app=showroom],[data-mark-app=accounting]) #page-dashboard #mkWork.mk-board .mk-launch>*{grid-column:1/-1}html:is([data-mark-app=showroom],[data-mark-app=accounting]) #page-dashboard #mkWork.mk-board .mk-launch .mk-tool-search{grid-column:1}html:is([data-mark-app=showroom],[data-mark-app=accounting]) #page-dashboard #mkWork.mk-board .mk-launch .mk-tool-search input{height:100%}html:is([data-mark-app=showroom],[data-mark-app=accounting]) #page-dashboard #mkWork.mk-board .mk-launch .mk-categories{grid-column:2}html:is([data-mark-app=showroom],[data-mark-app=accounting]) #page-dashboard #mkWork.mk-board:not(.mk-working):has(#mkBriefCard) .mk-launch{grid-area:3/1}html:is([data-mark-app=showroom],[data-mark-app=accounting]) body #mainContent #page-dashboard #mkWork.mk-board:not(.mk-working) .wf-greeting-flip:has(>#mkBriefCard){grid-area:2/1!important}html[data-mark-app=accounting] body #mainContent #page-dashboard #mkWork.mk-board:not(.mk-working) .wf-greeting-flip:has(>#mkBriefCard):has(>#wfFairCard:not([hidden])){grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto 1fr auto;align-items:start;gap:8px 12px}html[data-mark-app=accounting] #page-dashboard #mkWork.mk-board:not(.mk-working) .wf-greeting-flip:has(>#wfFairCard:not([hidden]))>#mkBriefCard{grid-area:1/1/3/2!important;min-width:0;margin:0!important}html[data-mark-app=accounting] #page-dashboard #mkWork.mk-board:not(.mk-working) .wf-greeting-flip:has(>#wfFairCard:not([hidden]))>#wfHomeQuickTools{grid-area:3/1!important;min-width:0;margin:0!important}html[data-mark-app=accounting] #page-dashboard #mkWork.mk-board:not(.mk-working) .wf-greeting-flip:has(>#wfFairCard:not([hidden]))>#wfTurkeyCalendar{grid-area:1/2!important;min-width:0;margin:0!important}html[data-mark-app=accounting] #page-dashboard #mkWork.mk-board:not(.mk-working) .wf-greeting-flip:has(>#mkBriefCard)>#wfFairCard{grid-area:2/2/4/3!important;align-self:stretch;min-width:0;margin:0!important}html:is([data-mark-app=showroom],[data-mark-app=accounting]) #page-dashboard #mkWork.mk-board .mk-columns{grid-area:4/1;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}html:is([data-mark-app=showroom],[data-mark-app=accounting]) #page-dashboard #mkWork.mk-board .mk-columns>.mk-panel{align-self:stretch;min-width:0}html:is([data-mark-app=showroom],[data-mark-app=accounting]) body #mainContent #page-dashboard #mkWork.mk-working .wf-greeting-flip:has(>#wfHomeQuickTools:not([hidden])):has(>#wfTurkeyCalendar:not([hidden])):has(>#wfFairCard:not([hidden])){display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto auto;gap:8px 12px}html:is([data-mark-app=showroom],[data-mark-app=accounting]) #page-dashboard #mkWork.mk-working .wf-greeting-flip:has(>#wfHomeQuickTools:not([hidden])):has(>#wfTurkeyCalendar:not([hidden])):has(>#wfFairCard:not([hidden]))>#wfFairCard{grid-area:1/2/3/3!important;align-self:stretch;min-width:0;margin:0!important}html:is([data-mark-app=showroom],[data-mark-app=accounting]) #page-dashboard #mkWork.mk-working .wf-greeting-flip:has(>#wfHomeQuickTools:not([hidden])):has(>#wfTurkeyCalendar:not([hidden])):has(>#wfFairCard:not([hidden]))>:is(#wfHomeQuickTools,#wfTurkeyCalendar){grid-column:1!important;grid-row:auto!important;align-self:stretch;min-width:0;margin:0!important}html:is([data-mark-app=showroom],[data-mark-app=accounting]) #page-dashboard #mkWork.mk-working #mkBriefCard~#wfHomeQuickTools>button:not([hidden]){display:flex;align-items:center;justify-content:center;min-block-size:48px;gap:8px}}@container launch (min-width:300px) and (max-width:509px){html:is([data-mark-app=showroom],[data-mark-app=accounting]) #page-dashboard #mkWork .mk-launch .mk-tools.mk-shortcuts:not([data-count="1"],[data-count="2"],[data-count="4"]) .mk-action{justify-content:center;padding:10px 4px;gap:6px}}html:is([data-mark-app=showroom],[data-mark-app=accounting]) #page-dashboard #mkWork .mk-launch .mk-kpis:has(>.mk-warning){grid-auto-rows:auto}html:is([data-mark-app=showroom],[data-mark-app=accounting]) #page-dashboard #mkWork .mk-launch .mk-kpis>.mk-warning{grid-column:1/-1;padding:12px;background:var(--wow-paper);color:var(--wow-ink);font-weight:700}html:is([data-mark-app=showroom],[data-mark-app=accounting]) #page-dashboard #mkWork .mk-launch .mk-kpis>.mk-metric:only-of-type{grid-column:1/-1}@container launch (min-width:18rem) and (max-width:39.99rem){html:is([data-mark-app=showroom],[data-mark-app=accounting]) #page-dashboard #mkWork .mk-launch .mk-kpis>.mk-metric:nth-of-type(3):last-of-type{grid-column:1/-1}}@container launch (min-width:300px) and (max-width:47.99rem){html:is([data-mark-app=showroom],[data-mark-app=accounting]) #page-dashboard #mkWork .mk-launch .mk-tools.mk-shortcuts[data-count="5"]{grid-template-columns:repeat(6,minmax(0,1fr))}html:is([data-mark-app=showroom],[data-mark-app=accounting]) #page-dashboard #mkWork .mk-launch .mk-tools.mk-shortcuts[data-count="5"]>.mk-action{grid-column:span 2}html:is([data-mark-app=showroom],[data-mark-app=accounting]) #page-dashboard #mkWork .mk-launch .mk-tools.mk-shortcuts[data-count="5"]>.mk-action:nth-last-child(-n+2 of:not([hidden])){grid-column:span 3}}@container launch (min-width:48rem){html:is([data-mark-app=showroom],[data-mark-app=accounting]) #page-dashboard #mkWork .mk-launch .mk-tools.mk-shortcuts[data-count="5"]{grid-template-columns:repeat(5,minmax(0,1fr))}}@container launch (min-width:40rem){html:is([data-mark-app=showroom],[data-mark-app=accounting]) #page-dashboard #mkWork .mk-launch .mk-kpis{grid-template-columns:repeat(auto-fit,minmax(calc((100% - 1px)/4),1fr))}html:is([data-mark-app=showroom],[data-mark-app=accounting]) #page-dashboard #mkWork .mk-launch .mk-kpis:has(>.mk-warning){grid-template-columns:repeat(4,minmax(0,1fr))}html:is([data-mark-app=showroom],[data-mark-app=accounting]) body #mainContent #page-dashboard #mkWork .mk-launch .mk-kpis button.mk-metric{min-block-size:6rem;padding:clamp(12px,1.5cqi,20px)}html:is([data-mark-app=showroom],[data-mark-app=accounting]) #page-dashboard #mkWork .mk-launch .mk-metric:not(:nth-of-type(4n+1)):before{inset-inline-start:0;inset-block:20px;inline-size:1px}html:is([data-mark-app=showroom],[data-mark-app=accounting]) #page-dashboard #mkWork .mk-launch .mk-metric:nth-of-type(n+3):after{content:none}html:is([data-mark-app=showroom],[data-mark-app=accounting]) #page-dashboard #mkWork .mk-launch .mk-tools.mk-shortcuts[data-count="4"]{grid-template-columns:repeat(4,minmax(0,1fr))}}@container launch (max-width:18rem){html:is([data-mark-app=showroom],[data-mark-app=accounting]) #page-dashboard #mkWork .mk-launch .mk-kpis{grid-template-columns:minmax(0,1fr);grid-auto-rows:auto}html:is([data-mark-app=showroom],[data-mark-app=accounting]) #page-dashboard #mkWork .mk-launch .mk-metric:nth-of-type(2n):before{content:none}html:is([data-mark-app=showroom],[data-mark-app=accounting]) #page-dashboard #mkWork .mk-launch .mk-metric+.mk-metric:after{inset-inline:12px;inset-block-start:0;block-size:1px}}@media(hover:hover)and (pointer:fine){html:is([data-mark-app=showroom],[data-mark-app=accounting]) #page-dashboard #mkWork .mk-launch .mk-tools.mk-shortcuts[data-count] .mk-action:enabled:hover{border-color:var(--desk-color)}html:is([data-mark-app=showroom],[data-mark-app=accounting]) body #mainContent #page-dashboard #mkWork .mk-launch .mk-kpis button.mk-metric:enabled:hover{background-color:#ffffff26}}}
 @media screen{html[data-mark-app=accounting] #page-dashboard #mkWork.mk-board:has(#mkBriefCard){grid-template-columns:minmax(0,1fr);gap:10px;reading-flow:grid-rows}html[data-mark-app=accounting] #page-dashboard #mkWork.mk-board .mk-brief{display:contents}html[data-mark-app=accounting] #page-dashboard #mkWork.mk-board #mkBriefCard{container:brief / inline-size;min-inline-size:0}html[data-mark-app=accounting] #page-dashboard #mkWork.mk-board .mk-brief>.mk-identity{display:grid;grid-area:1/1;grid-template-columns:minmax(0,1fr);gap:8px;margin:0}html[data-mark-app=accounting] #page-dashboard #mkWork.mk-board .mk-identity .mk-banner:has(.mk-view){padding:9px 12px;gap:8px;box-shadow:none}html[data-mark-app=accounting] body #mainContent #page-dashboard #mkWork.mk-board:has(#mkBriefCard) .mk-launch{grid-area:2/1;gap:9px}html[data-mark-app=accounting] body #mainContent #page-dashboard #mkWork.mk-board:not(.mk-working) .wf-greeting-flip:has(>#mkBriefCard){grid-area:3/1!important}html[data-mark-app=accounting] #page-dashboard #mkWork.mk-board .mk-columns{grid-area:4/1}html[data-mark-app=accounting] #page-dashboard #mkWork .mk-launch :is(.mk-tabs,.mk-categories){position:relative;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);background:var(--desk-mist);gap:4px;padding:4px;border-radius:18px}html[data-mark-app=accounting] #page-dashboard #mkWork .mk-tabs .mk-action{min-inline-size:0;min-block-size:46px;line-height:1.35;gap:6px;overflow-wrap:anywhere}html[data-mark-app=accounting] #page-dashboard #mkWork .mk-launch :is(.mk-tabs,.mk-categories) button[aria-pressed=false]{background:transparent;color:var(--desk-color)}html[data-mark-app=accounting] #page-dashboard #mkWork .mk-launch .mk-tool-search input{min-block-size:48px;border-radius:24px;border-color:var(--desk-hairline)}html[data-mark-app=accounting] #page-dashboard #mkWork .mk-launch .mk-tools.mk-shortcuts[data-count] .mk-action{min-block-size:54px;border-radius:var(--wow-control-radius);gap:8px;padding:7px 10px}html[data-mark-app=accounting] #page-dashboard #mkWork .mk-shortcuts .mk-action .mk-glyph{border-radius:50%}@container launch (max-width:39.99rem){html[data-mark-app=accounting] body #mainContent #page-dashboard #mkWork .mk-launch .mk-kpis button.mk-metric{min-block-size:4.625rem;gap:4px 7px;padding:9px 11px}}@container launch (max-width:20rem){html[data-mark-app=accounting] #page-dashboard #mkWork .mk-launch .mk-tools.mk-shortcuts[data-count] .mk-action{gap:5px;padding-inline:6px}html[data-mark-app=accounting] #page-dashboard #mkWork .mk-launch .mk-tools .mk-action .mk-glyph{inline-size:26px;block-size:30px}}}
+
+/* Accounting overview. The browser handles swipes and snap alignment. */
+@media screen {
+ html[data-mark-app=accounting] body #mainContent.main #page-dashboard.page {
+  --overview-edge:color-mix(in srgb,var(--text) 12%,var(--card));
+  --overview-soft:color-mix(in srgb,var(--mk-fill) 8%,var(--card));
+  #mkWork.mk-board .mk-identity {
+   gap:10px!important;
+   .mk-banner:has(.mk-view) {
+    background:var(--card)!important;box-shadow:none!important;border:1px solid var(--overview-edge);
+    border-radius:20px!important;padding:clamp(12px,1.6vw,20px)!important;
+    gap:12px!important;
+    .mk-name h1 {font-size:clamp(1.15rem,2.2vw,1.55rem)!important;line-height:1.42!important;color:var(--text)!important}
+    .mk-name > span {font-size:max(.825rem,13px)!important;color:var(--text2)!important;gap:4px 8px;flex-wrap:wrap}
+   }
+   .mk-switches {display:flex;align-items:center;justify-content:flex-end;gap:6px;min-width:0}
+   .mk-switches :is(button.mk-view,.mk-fold-all) {
+    display:inline-flex!important;align-items:center;justify-content:center;gap:6px;background:var(--overview-soft)!important;
+    min-block-size:44px!important;min-inline-size:44px;max-inline-size:100%;border:0!important;border-radius:14px!important;
+    color:var(--mk-ink)!important;font:650 max(.8125rem,13px)/1.45 var(--wow-control-font);padding:6px 10px!important;cursor:pointer;
+    overflow-wrap:anywhere;box-shadow:none!important;
+   }
+   .mk-fold-all::before {content:"";flex:none;inline-size:7px;block-size:7px;transform:rotate(45deg);border-style:solid;border-width:2px 0 0 2px}
+   .mk-fold-all[data-open=false]::before {transform:rotate(225deg)}
+   .mk-reel {
+    container:overview / inline-size;min-inline-size:0;max-inline-size:100%;align-self:start;
+    border-radius:21px;overflow:hidden;color:#fff;isolation:isolate;
+    background:linear-gradient(112deg,color-mix(in srgb,var(--mk-fill) 65%,#19191e),color-mix(in srgb,var(--mk-fill) 20%,#141d28) 82%);
+    border:1px solid #ffffff1a;box-shadow:0 5px 12px #17181c12;
+   }
+   .mk-reel-nav {display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);grid-template-columns:repeat(3,minmax(0,1fr)) 44px;
+    align-items:center;padding:7px 9px;gap:3px;background:#0002}
+   .mk-reel-nav:has(> .mk-reel-tab:nth-last-child(3):first-child) {grid-template-columns:repeat(2,minmax(0,1fr)) 44px}
+   .mk-reel-nav :is(.mk-reel-tab,.mk-fold){
+    display:flex!important;align-items:center;justify-content:center;gap:4px;
+    color:#f6eae5!important;background:transparent!important;border:0!important;border-radius:12px!important;
+    cursor:pointer;min-inline-size:0!important;min-block-size:44px!important;padding:5px 3px!important;
+    font-size:max(.83rem,13px)!important;font-weight:650!important;line-height:1.4!important;overflow-wrap:anywhere;
+    box-shadow:none!important;
+   }
+   .mk-reel-nav .mk-reel-tab[aria-pressed=true] {color:#211d1b!important;background:#fff8f3!important;font-weight:750!important}
+   .mk-reel-nav button:focus-visible,.mk-reel-track button:focus-visible {outline:2px solid #ffd4ab!important;outline-offset:-3px!important}
+   .mk-reel-track {
+    display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;
+    scrollbar-width:none;min-inline-size:0;direction:inherit;scroll-behavior:auto;
+   }
+   .mk-reel-track::-webkit-scrollbar {display:none}
+   .mk-reel-page {
+    display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;box-sizing:border-box;
+    flex:0 0 100%;min-inline-size:0;scroll-snap-align:start;scroll-snap-stop:always;padding:8px;
+   }
+   .mk-reel-page > button.mk-metric.mk-figure {
+    display:grid!important;grid-template-columns:auto minmax(0,1fr)!important;grid-template-rows:1fr auto!important;
+    align-items:center!important;align-content:center!important;gap:9px 8px!important;min-inline-size:0!important;min-block-size:84px!important;
+    background:transparent!important;border:0!important;border-radius:14px!important;
+    box-shadow:none!important;text-align:start!important;padding:clamp(8px,2.1cqi,20px)!important;
+    color:white!important;overflow:visible!important;cursor:pointer;
+    &::before,&::after {display:none!important}
+    &:first-child {background:#ffffff0d!important}
+    &:disabled {cursor:default;opacity:1!important}
+    &:enabled:is(:active,[data-wf-pressed]) {background:#ffffff24!important}
+    > .mk-glyph {display:grid!important;place-items:center;grid-area:1/1!important;inline-size:32px!important;block-size:32px!important;
+     border-radius:11px!important;color:#fff4eb!important;background:#ffffff1a!important;box-shadow:none!important}
+    > .mk-glyph svg {width:19px!important;height:19px!important}
+    > span:not(.mk-glyph) {grid-area:1/2!important;font-size:clamp(.84rem,2.4cqi,1rem)!important;font-weight:550!important;line-height:1.45!important;color:#fcefe7!important;overflow-wrap:anywhere;white-space:normal!important}
+    > bdi {grid-area:2/1/3/-1!important;justify-self:start!important;font-size:clamp(1.18rem,4.7cqi,2rem)!important;line-height:1.36!important;font-weight:750!important;
+      color:white!important;font-variant-numeric:tabular-nums;max-inline-size:100%;white-space:normal!important;overflow-wrap:anywhere;letter-spacing:normal!important}
+    > bdi.mk-wide-value {font-size:clamp(1rem,4.35cqi,1.72rem)!important}
+    .mk-unit {font-size:.67em;color:#ffdfcd!important;letter-spacing:.012em;font-weight:600}
+   }
+   @container overview (max-width:420px) {
+    .mk-reel-page.mk-long-amount {grid-template-columns:minmax(0,1fr)}
+    .mk-reel-page.mk-long-amount > button.mk-metric.mk-figure {min-block-size:52px!important;grid-template-columns:1fr auto!important;gap:6px!important;
+     > .mk-glyph {display:none!important}
+     > span:not(.mk-glyph) {grid-area:1/1!important}
+     > bdi {grid-area:1/2!important;font-size:1rem!important;max-width:53cqi}
+    }
+   }
+   @container overview (max-width:340px) {
+    .mk-reel-page>button.mk-metric.mk-figure {grid-template-columns:1fr!important;gap:5px!important;padding:7px!important;
+     > .mk-glyph {display:none!important}
+     > span:not(.mk-glyph){grid-area:1/1!important}
+    }
+    .mk-reel-nav {padding:6px;gap:1px}
+   }
+  }
+  button.mk-fold {
+    display:flex;align-items:center;justify-content:center;flex:none;inline-size:44px!important;min-block-size:44px!important;
+    background:var(--overview-soft)!important;color:var(--mk-ink)!important;border:0!important;box-shadow:none!important;cursor:pointer;border-radius:14px!important;
+    padding:0!important;touch-action:manipulation;
+    >svg {width:20px!important;height:20px!important;flex:none}
+    &[aria-expanded=false]>svg {transform:rotate(180deg)}
+    &.mk-fold-row {inline-size:100%!important;gap:12px;justify-content:space-between;padding-inline:14px!important;
+      font-weight:700;font-size:max(.88rem,14px);line-height:1.5;grid-column:1/-1}
+  }
+  #mkWork .mk-launch > .mk-tabs:has(>.mk-fold) {grid-template-columns:repeat(2,minmax(0,1fr)) 44px!important;align-items:center}
+  #mkWork .mk-line:has(>.mk-fold) {display:flex!important;flex-wrap:wrap;gap:6px!important;
+    h2 {flex:1 1 90px!important;overflow-wrap:anywhere;font-size:clamp(1.04rem,1.8vw,1.3rem)!important}
+  }
+  #mkWork .mk-columns:has([data-mk-folded]) {align-items:start!important}
+  #mkWork .mk-columns .mk-panel[data-mk-folded] {min-block-size:0!important;align-self:start!important;height:auto!important;grid-template-rows:auto!important}
+  #wfHomeLayout > .wf-home-section[data-mk-fold] > .mk-fold-row {margin-block-end:10px}
+  #wfHomeLayout > .wf-home-section[data-mk-folded] {min-block-size:0!important;height:auto!important;align-self:start!important;
+     > .mk-fold-row {margin:0}
+  }
+ }
+ html[data-mark-app=accounting] body #mainContent.main #page-dashboard.page #wfHomeLayout {
+  #mkWork .mk-identity .mk-reel[data-mk-folded] > .mk-reel-track,
+  #mkWork .mk-launch[data-mk-folded] > :not(.mk-tabs,.mk-fold),
+  #mkWork .mk-columns .mk-panel[data-mk-folded] > :not(.mk-line),
+  > .wf-home-section[data-mk-folded] > :not(.mk-fold) {display:none!important}
+ }
+}
+@media screen and (max-width:1000px){
+ html[data-mark-app=accounting] body #mainContent.main #page-dashboard #mkWork .mk-identity .mk-banner:has(.mk-view) {
+  grid-template-columns:minmax(0,1fr) auto!important;
+  .mk-actions {grid-area:2/1/3/-1!important;max-inline-size:100%!important;inline-size:100%!important}
+  .mk-switches {grid-area:1/2!important}
+ }
+}
+@media screen and (max-width:599px){
+ html[data-mark-app=accounting] body #mainContent.main #page-dashboard #mkWork .mk-identity .mk-banner:has(.mk-view) {
+   .mk-switches button.mk-view>span:last-child {display:none!important}
+   .mk-name > span {font-size:12px!important}
+ }
+}
+@media screen and (prefers-reduced-motion:no-preference){
+ html[data-mark-app=accounting]:not([data-wf-motion=reduced],[data-wf-calm]) #page-dashboard {
+   .mk-reel::before {transition:transform 150ms cubic-bezier(.2,.75,.2,1)}
+   :is(.mk-reel-tab,.mk-fold,.mk-figure,.mk-fold-all) {transition:background-color 130ms ease-out,color 110ms ease-out}
+ }
+}
+@media screen {
+ html[data-mark-app=accounting] body #mainContent.main #page-dashboard.page #mkWork.mk-board .mk-identity {
+   .mk-reel {
+     position:relative;
+     --metal:color-mix(in srgb,var(--mk-fill) 92%,#563126);
+     --night:color-mix(in srgb,var(--mk-fill) 27%,#1f1718);
+     background:linear-gradient(118deg,var(--metal),var(--night) 94%);
+     &[data-face="1"]::before {transform:translate3d(4%,0,0) scale(1.11)}
+     &[data-face="2"]::before {transform:translate3d(-3%,0,0) scale(1.18)}
+     &::before {
+       content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:.16;
+       background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20700%20224%22%20fill%3D%22none%22%20stroke%3D%22white%22%20stroke-width%3D%22.8%22%3E%3Cpath%20d%3D%22M-94%20246%20C96%2072%2016%20-112%20450%20-34%20S612%20223%20824%20104%22/%3E%3Cpath%20d%3D%22M-88%20246%20C103%2075%2028%20-98%20456%20-29%20S608%20227%20824%20108%22/%3E%3Cpath%20d%3D%22M-82%20246%20C110%2078%2040%20-84%20462%20-24%20S604%20231%20824%20112%22/%3E%3Cpath%20d%3D%22M-76%20246%20C117%2081%2052%20-70%20468%20-19%20S600%20235%20824%20116%22/%3E%3Cpath%20d%3D%22M-70%20246%20C124%2084%2064%20-56%20474%20-14%20S596%20239%20824%20120%22/%3E%3Cpath%20d%3D%22M-64%20246%20C131%2087%2076%20-42%20480%20-9%20S592%20243%20824%20124%22/%3E%3Cpath%20d%3D%22M-58%20246%20C138%2090%2088%20-28%20486%20-4%20S588%20247%20824%20128%22/%3E%3Cpath%20d%3D%22M-52%20246%20C145%2093%20100%20-14%20492%201%20S584%20251%20824%20132%22/%3E%3Cpath%20d%3D%22M-46%20246%20C152%2096%20112%200%20498%206%20S580%20255%20824%20136%22/%3E%3Cpath%20d%3D%22M-40%20246%20C159%2099%20124%2014%20504%2011%20S576%20259%20824%20140%22/%3E%3Cpath%20d%3D%22M-34%20246%20C166%20102%20136%2028%20510%2016%20S572%20263%20824%20144%22/%3E%3Cpath%20d%3D%22M-28%20246%20C173%20105%20148%2042%20516%2021%20S568%20267%20824%20148%22/%3E%3Cpath%20d%3D%22M-22%20246%20C180%20108%20160%2056%20522%2026%20S564%20271%20824%20152%22/%3E%3Cpath%20d%3D%22M-16%20246%20C187%20111%20172%2070%20528%2031%20S560%20275%20824%20156%22/%3E%3Cpath%20d%3D%22M-10%20246%20C194%20114%20184%2084%20534%2036%20S556%20279%20824%20160%22/%3E%3Cpath%20d%3D%22M-4%20246%20C201%20117%20196%2098%20540%2041%20S552%20283%20824%20164%22/%3E%3Cpath%20d%3D%22M2%20246%20C208%20120%20208%20112%20546%2046%20S548%20287%20824%20168%22/%3E%3Cpath%20d%3D%22M8%20246%20C215%20123%20220%20126%20552%2051%20S544%20291%20824%20172%22/%3E%3Cpath%20d%3D%22M14%20246%20C222%20126%20232%20140%20558%2056%20S540%20295%20824%20176%22/%3E%3Cpath%20d%3D%22M20%20246%20C229%20129%20244%20154%20564%2061%20S536%20299%20824%20180%22/%3E%3Cpath%20d%3D%22M26%20246%20C236%20132%20256%20168%20570%2066%20S532%20303%20824%20184%22/%3E%3C/svg%3E") left center/cover no-repeat;
+     }
+   }
+   .mk-reel-nav {background:#230f0b42;perspective:260px}
+   .mk-reel-nav .mk-reel-tab {position:relative;isolation:isolate;
+      &[aria-pressed=true] {background:transparent!important}
+      &:focus-visible {outline:2px solid var(--mk-fill)!important;outline-offset:-4px!important}
+   }
+   .mk-tab-leaf {position:absolute;z-index:-1;inset:0;background:#fff9f2;border-radius:12px;box-shadow:0 2px 6px #0c162026;pointer-events:none}
+   .mk-reel-page {align-content:stretch;padding:8px 12px 10px;gap:0 8px}
+   .mk-reel-page > button.mk-metric.mk-figure {
+     padding:clamp(6px,1.5cqi,15px)!important;row-gap:4px!important;
+     > bdi {font-size:clamp(1.25rem,5.7cqi,2.1rem)!important}
+     > bdi.mk-wide-value {font-size:clamp(1.02rem,4.3cqi,1.85rem)!important}
+     &:first-child {background:transparent!important}
+     &:enabled:is(:active,[data-wf-pressed]) {background:#ffffff1c!important}
+   }
+   .mk-reel-page > .mk-figure-note {
+     grid-column:1/-1;display:inline-flex;align-items:center;gap:7px;justify-self:start;align-self:end;
+     background:#0a101938!important;border:1px solid #ffffff35!important;box-shadow:none!important;border-radius:14px!important;
+     color:#fff!important;font-weight:600!important;font-size:max(.81rem,13px)!important;line-height:1.4;
+     min-height:44px!important;cursor:pointer;padding:5px 14px!important;overflow-wrap:anywhere;text-align:start;
+     .mk-glyph {display:grid;place-items:center;background:none!important;color:inherit!important}
+     svg {width:17px;height:17px}
+     &::after {content:"";inline-size:6px;block-size:6px;flex:none;border-block-start:1.7px solid;border-inline-end:1.7px solid;transform:rotate(45deg);margin-inline:4px}
+     &:dir(rtl)::after {transform:rotate(-45deg)}
+   }
+   .mk-reel-page:has(.mk-figure-note) {grid-template-rows:1fr auto}
+   @container overview (min-width:685px) {
+     .mk-reel-page:has(.mk-figure-note) {grid-template-columns:1fr 1fr minmax(155px,.8fr);grid-template-rows:auto;align-items:stretch;
+       .mk-figure-note {grid-area:1/3;align-self:center;justify-self:center;min-inline-size:0;max-inline-size:100%}
+     }
+   }
+   @container overview (max-width:420px) {
+     .mk-reel-page {padding:6px 8px 9px;gap:4px}
+     .mk-reel-page:has(.mk-figure-note) .mk-figure-note {justify-self:stretch;justify-content:center}
+   }
+   .mk-next:has(> :only-child) {max-width:100%;justify-self:stretch;min-width:0}
+   .mk-next .mk-next-action {min-block-size:44px!important;justify-content:flex-start!important;gap:8px}
+   &:has(.mk-reel[data-mk-folded]) > :is(.mk-next,.mk-attention,#mkCashBalances){display:none!important}
+ }
+ html[data-mark-app=accounting] body #mainContent.main #page-dashboard.page #wfHomeLayout>.wf-home-section[data-mk-fold] {
+   >.mk-fold-row {background:transparent!important;border-radius:12px!important;text-align:start}
+   &[data-mk-folded] {background:var(--card)!important;border-radius:18px;padding:5px!important;border:1px solid var(--overview-edge)!important}
+ }
+}
+@media (forced-colors:active) {
+ #mkWork .mk-reel-tab[aria-pressed=true] {outline:2px solid Highlight;outline-offset:-3px}
+}
+/* Accounting dashboard: one type scale, density and copper palette. */
+@media screen {
+ html[data-mark-app=accounting] body #mainContent.main #page-dashboard.page #wfHomeLayout {
+  --home-edge:color-mix(in srgb,var(--mk-fill) 16%,var(--card));
+  --home-wash:color-mix(in srgb,var(--mk-fill) 5%,var(--card));
+  --home-title:clamp(1.015rem,1.6vw,1.19rem);
+  --home-note:max(.8125rem,13px);
+  gap:clamp(12px,1.45vw,20px)!important;
+  :is(h1,h2,h3,.mk-fold-label,.mk-details,.ih-co,.wf-business-metric dt,.stat-lbl) {
+    letter-spacing:normal!important;text-wrap:pretty;overflow-wrap:anywhere;line-height:1.48!important
+  }
+  :is(bdi,.stat-val,dd,.ih-amt,.curr-item,.wf-catalog-row b) {font-variant-numeric:tabular-nums}
+  :is(button,input):focus-visible {outline:2px solid var(--mk-ink);outline-offset:2px}
+  #mkWork.mk-board {
+   gap:12px!important;
+   .mk-identity {
+    .mk-banner:has(.mk-view) {
+      padding:clamp(13px,1.8vw,20px)!important;border:1px solid var(--home-edge)!important;
+      .mk-name {min-inline-size:0;max-inline-size:100%;padding:0!important}
+      .mk-name h1 {font-size:clamp(1.25rem,2.7vw,1.7rem)!important;font-weight:750!important}
+      .mk-name time {font-weight:550;unicode-bidi:isolate;direction:inherit!important;white-space:normal!important}
+      .mk-actions .mk-small {font-size:max(.88rem,14px)!important;min-block-size:46px!important}
+    }
+    #mkCashBalances:not([hidden]) {border-color:var(--home-edge);padding:8px 10px;
+      .mk-cash-list dt {font-size:var(--home-note);color:var(--mk-ink)}
+      .mk-cash-list dd {font-size:clamp(1.02rem,3.15cqi,1.22rem);line-height:1.38}
+    }
+    .mk-attention,.mk-next {gap:9px;min-width:0;max-width:100%}
+    :is(.mk-alert,.mk-next-action) {
+      font-size:max(14px,.875rem)!important;min-block-size:48px!important;
+      background:var(--card)!important;border:1px solid var(--home-edge)!important;border-radius:15px!important;
+      box-shadow:none!important;color:var(--text)!important;
+      bdi {margin-inline-start:auto;color:var(--mk-ink)!important;background:var(--overview-soft)!important;
+        padding:4px 9px!important;line-height:1.5;border-radius:10px;overflow-wrap:anywhere}
+    }
+    .mk-next:has(> :only-child) {grid-template-columns:minmax(0,1fr)!important}
+   }
+   .mk-launch {
+     padding:clamp(9px,1.4vw,16px)!important;gap:10px!important;box-sizing:border-box;min-inline-size:0;
+     background:var(--card)!important;border:1px solid var(--home-edge)!important;
+     border-radius:20px!important;box-shadow:none!important;
+     .mk-tabs {border-radius:14px!important;background:var(--overview-soft)!important}
+     .mk-tabs>.mk-action,.mk-tools>.mk-action,.mk-category {min-height:44px!important;line-height:1.45!important}
+     .mk-tools>.mk-action {
+       border:1px solid var(--home-edge)!important;
+       color:var(--text)!important;border-radius:15px!important;min-block-size:58px!important;
+       background:var(--card)!important;box-shadow:none!important;
+       > .mk-glyph {border-radius:12px!important;color:var(--mk-ink)!important;background:var(--overview-soft)!important}
+       > span:last-child {font-size:max(14px,.88rem)!important;line-height:1.5!important;white-space:normal!important;overflow-wrap:anywhere}
+     }
+   }
+   .mk-columns {align-items:start!important;gap:12px!important;
+     > .mk-panel {
+       align-self:start!important;min-height:0!important;height:auto!important;
+       border:1px solid var(--home-edge)!important;box-shadow:none!important;border-radius:20px!important;
+       padding:clamp(11px,1.6vw,18px)!important;
+       .mk-line {align-items:center!important;h2 {font-size:var(--home-title)!important;font-weight:750!important}}
+       .mk-filters {padding:4px!important;border-radius:15px!important;background:var(--home-wash)!important}
+       .mk-filters button {font-size:max(.835rem,13.5px)!important;padding:6px!important;line-height:1.4!important}
+       .mk-filters button[aria-pressed=true] {background:var(--mk-fill)!important;color:#fff!important;box-shadow:none!important;border-radius:12px!important}
+       .mk-entry {
+         border-block-start:1px solid var(--home-edge)!important;padding-block:13px!important;
+         .mk-details {min-width:0;gap:4px}
+         .mk-details > bdi {font-weight:700!important;font-size:max(.94rem,15px)!important}
+         .mk-details small {font-size:var(--home-note)!important;line-height:1.5!important;overflow-wrap:anywhere}
+         .mk-amount {font-size:max(.93rem,15px)!important;line-height:1.5!important;overflow-wrap:anywhere}
+         .mk-product {width:44px;height:44px;object-fit:contain;border-radius:11px}
+         .mk-actions {gap:8px!important}
+         .mk-small {font-size:max(.84rem,13.5px)!important}
+       }
+     }
+     .mk-production>.mk-action {border-radius:14px!important;min-height:54px!important;background:var(--home-wash)!important;border:1px solid var(--home-edge)!important}
+   }
+   input.mk-find {font-size:max(15px,.94rem)!important;min-height:46px!important;border-radius:13px!important;
+     background:var(--home-wash)!important;border-color:var(--home-edge)!important;color:var(--text)!important}
+   /* No decorative card beneath a swipe. Keep only the two interactive faces during the gesture. */
+   #mkBriefCard {
+     background:var(--card)!important;border-radius:20px!important;box-shadow:0 0 0 1px var(--home-edge)!important;
+     &::before,&::after {display:none!important;content:none!important}
+     .wf-greeting-faces {border-radius:20px 20px 0 0!important;background:var(--card)!important;overflow:hidden!important}
+     .wf-greeting-faces > * {border:0!important;box-shadow:none!important;border-radius:0!important;background:var(--card)!important}
+     .wf-greeting-faces > #wfGreetingLogo {background:radial-gradient(ellipse at 50% 5%,var(--mk-tint),var(--card) 75%)!important}
+     #wfGreetingLogoTitle {font-size:var(--home-title)!important;font-weight:750!important;color:var(--mk-ink)!important}
+     .wf-smart-pager {background:var(--home-wash)!important;border-top:1px solid var(--home-edge)!important;border-radius:0 0 20px 20px!important}
+     .wf-smart-page[aria-current=page] .mk-glyph {box-shadow:none!important;color:white!important;background:var(--mk-fill)!important}
+   }
+   :is(#wfTurkeyCalendar,#wfFairCard,#wfHomeQuickTools) {border-color:var(--home-edge)!important;box-shadow:none!important;border-radius:17px!important}
+   #wfFairCard {background:var(--card)!important;align-self:start!important}
+   #wfHomeQuickTools>button {background:var(--card)!important;border-color:var(--home-edge)!important;color:var(--text)!important}
+  }
+  >.wf-home-section[data-mk-fold] {
+    min-width:0;position:relative;
+    >.mk-fold-row {
+      padding:0!important;gap:9px;line-height:1.45!important;
+      .mk-fold-label {flex:1;color:var(--text)!important;font-weight:750;font-size:var(--home-title)}
+      .mk-glyph {display:grid;place-items:center;flex:none;width:35px;height:35px;color:var(--mk-ink);border-radius:12px;background:var(--overview-soft)}
+      .mk-glyph svg {width:19px;height:19px}
+      >svg {flex:none;margin-inline:10px}
+    }
+    &[data-mk-folded] {padding:6px 10px!important;border-color:var(--home-edge)!important}
+    &:not([data-mk-folded]):is(#wfDashRates,#wfHomeSection-recent) {
+      > .mk-fold-row {position:absolute;z-index:1;inset-block-start:14px;inset-inline-end:14px;
+        inline-size:44px!important;background:var(--overview-soft)!important;
+        .mk-fold-label,.mk-glyph {display:none}
+      }
+      :is(.curr-bar-top,.card-hdr) {padding-inline-end:52px!important;gap:6px!important;min-height:44px!important;flex-wrap:wrap}
+    }
+  }
+  :is(#wfHomeSection-sales,#wfHomeMetrics,#currBar,.wf-dash-recent,#dashIntelligence>.wf-insight-card) {
+    background:var(--card)!important;border:1px solid var(--home-edge)!important;
+    box-shadow:none!important;border-radius:20px!important;padding:14px!important;color:var(--text)!important;min-width:0;
+  }
+  :is(.wf-insight-head h3,.wf-business-heading h3,#currBar h2,.wf-dash-recent .card-title) {font-size:var(--home-title)!important;line-height:1.48!important;color:var(--text)!important}
+  #wfHomeSection-sales:not([data-mk-folded]) {
+    justify-content:flex-start!important;
+    &::before,&::after {display:none!important}
+    .sales-heading {background:var(--home-wash);padding:10px!important;border-radius:15px;min-height:76px;flex-wrap:wrap;gap:10px!important}
+    .sales-heading .stat-icon {background:var(--mk-tint)!important;color:var(--mk-ink)!important}
+    #s-total {font-size:clamp(1.45rem,3vw,1.95rem)!important;line-height:1.36!important;color:var(--text)!important;overflow-wrap:anywhere}
+    .sales-currencies {gap:8px!important;flex:1;align-items:stretch}
+    .sales-currencies>div {align-content:center;gap:4px;border-radius:14px!important;background:var(--card)!important;border:1px solid var(--home-edge)!important}
+    dt {color:var(--mk-ink)!important;font-size:var(--home-note)!important;font-weight:650}
+    dd {font-size:max(.98rem,16px)!important;line-height:1.38!important;font-weight:700!important}
+  }
+  #wfHomeMetrics {
+    #wfHomeMetricsTitle {position:absolute!important;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);margin:0!important}
+    .stats-grid .stat-card {border-radius:15px!important;box-shadow:none!important;gap:7px!important;background:var(--home-wash)!important}
+    .stats-grid .stat-card.wf-sales-action {background:var(--card)!important;border:1px solid var(--home-edge)!important}
+    .stat-val {color:var(--text)!important;font-size:max(1.22rem,19px)!important;line-height:1.3!important}
+    .stat-icon {color:var(--mk-ink)!important}
+    :is(.stat-lbl,.wf-sales-action-label) {font-size:var(--home-note)!important;line-height:1.45!important;font-weight:650!important}
+  }
+  #currBar {
+    .curr-refresh {background:var(--overview-soft)!important;color:var(--mk-ink)!important;border:0!important;border-radius:13px!important}
+    :is(.wf-rate-status,.wf-fx-origin) {font-size:var(--home-note)!important;line-height:1.5!important;white-space:normal!important}
+    .wf-rate-status:is([data-state=failed],[data-state=invalid],[data-state=unsaved],[data-state=stale]) {color:var(--acct-readable-error,var(--mk-ink))!important}
+    .curr-bar-grid {gap:8px!important}
+    .curr-item {background:var(--home-wash)!important;border:1px solid var(--home-edge)!important;border-radius:15px!important;
+      min-height:65px;padding:9px 6px!important;color:var(--text)!important;line-height:1.45!important}
+  }
+  #dashRecentInv .inv-hist {
+    background:var(--home-wash)!important;box-shadow:none!important;border:1px solid transparent!important;border-radius:14px!important;
+    .ih-num {background:var(--card)!important;color:var(--mk-ink)!important;line-height:1.45!important}
+    .ih-amt,.ih-co {font-size:max(.94rem,15px)!important;line-height:1.48!important;color:var(--text)!important}
+    .ih-meta {font-size:var(--home-note)!important}
+  }
+  #wfHomeSection-insights >.mk-fold-row {margin-block-end:8px!important}
+  #dashIntelligence {
+    gap:12px!important;align-items:start;
+    .wf-business-metric {border-color:var(--home-edge)!important;border-radius:14px!important;background:var(--home-wash)!important}
+    .wf-business-metric.wf-business-emphasis {background:var(--overview-soft)!important}
+    .wf-business-metric dd {font-weight:700!important;font-size:max(1rem,16px)!important;line-height:1.45!important}
+    :is(.wf-business-basis,.wf-business-metric dt,.wf-catalog-label,.wf-catalog-row) {font-size:var(--home-note)!important;line-height:1.5!important}
+    .wf-catalog-row {min-height:24px}
+    :is(.wf-business-refresh,.wf-business-toggle,.wf-business-icon) {background:var(--overview-soft)!important;border:0!important;color:var(--mk-ink)!important}
+  }
+ }
+}
+@media screen and (min-width:640px) and (max-width:1049px) {
+ html[data-mark-app=accounting] body #mainContent.main #page-dashboard.page #wfHomeLayout #mkWork.mk-board .mk-identity:has(.mk-reel) {
+   grid-template-columns:repeat(2,minmax(0,1fr))!important;
+   > * {grid-column:1/-1}
+   &:has(>.mk-next>:only-child):has(>.mk-attention>:only-child) {
+     > .mk-attention {grid-column:1}
+     > .mk-next {grid-column:2}
+   }
+ }
+}
+@media screen and (prefers-reduced-motion:no-preference) {
+ /* UI Moments · Step Track, scaled down for small touch controls. */
+ html[data-mark-app=accounting]:not([data-wf-motion=reduced],[data-wf-calm]) #page-dashboard #mkWork #mkBriefCard .wf-smart-page[aria-current=page] .mk-glyph {
+   animation:mk-current-page 215ms var(--wf-glyph-spring,cubic-bezier(.3,1.32,.5,1))
+ }
+ @keyframes mk-current-page {from{scale:.82}to{scale:1}}
+}
+@media screen and (hover:hover) {
+ html[data-mark-app=accounting] body #mainContent.main #page-dashboard.page #wfHomeLayout :is(#mkWork .mk-tools>.mk-action,#dashRecentInv button.inv-hist,#wfHomeMetrics .stat-card):enabled:hover {
+   background:var(--overview-soft)!important;border-color:var(--mk-line)!important
+ }
+}
+/* Wallet header. One surface groups the date, balances and primary commands.
+   Financial values retain their original bdi and locale formatting. */
+@media screen {
+ html[data-mark-app=accounting] body #mainContent.main #page-dashboard.page #wfHomeLayout #mkWork.mk-board {
+  --wallet-metal:color-mix(in srgb,var(--mk-fill) 88%,#421e11);
+  --wallet-base:color-mix(in srgb,var(--mk-fill) 24%,#211411);
+  --wallet-edge:#fff4e633;
+  .mk-identity .mk-banner.mk-wallet:has(.mk-view) {
+    display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;align-items:center!important;
+    grid-template-areas:"name switches" "figures figures" "commands commands"!important;
+    grid-template-rows:auto auto auto!important;
+    gap:14px 12px!important;padding:clamp(14px,2.4vw,24px)!important;isolation:isolate;overflow:hidden!important;
+    position:relative!important;color:#fff!important;
+    background:radial-gradient(90% 140% at 12% -35%,#f8bf8f51,transparent 78%),linear-gradient(120deg,var(--wallet-metal),var(--wallet-base))!important;
+    border:0!important;border-radius:24px!important;box-shadow:0 6px 18px #361c1117!important;
+    &::before,&::after {content:none!important}
+    .mk-name {grid-area:name!important;display:grid!important;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:2px 12px!important}
+    .mk-signature {
+      grid-area:1/1/3/2;display:block!important;align-self:center;inline-size:52px!important;block-size:52px!important;
+      padding:4px;object-fit:contain;background:#fff6eb;border-radius:17px!important;flex:none;box-sizing:border-box;
+    }
+    .mk-name>h1 {grid-area:1/2;color:#fff!important;margin:0!important;font-size:clamp(1.16rem,2.65vw,1.56rem)!important;line-height:1.38!important}
+    .mk-name>span {
+      grid-area:2/2;display:flex;gap:3px 9px!important;
+      &,& :is(bdi,time) {color:#fbe5d8!important;font-size:max(13px,.81rem)!important;line-height:1.45!important;font-weight:500!important}
+    }
+    .mk-switches {grid-area:switches!important;gap:7px!important;align-self:start;align-items:center}
+    .mk-switches :is(.mk-view,.mk-fold-all) {
+      background:#fff1df14!important;color:#ffefe5!important;border:1px solid var(--wallet-edge)!important;box-shadow:none!important;border-radius:15px!important;
+      .mk-glyph,svg,span {color:inherit!important;background:transparent!important}
+      &:is(:active,[data-wf-pressed]){background:#fff3!important}
+    }
+    .mk-reel {
+      grid-area:figures!important;min-width:0;width:100%;background:transparent!important;
+      border:0!important;border-radius:0!important;box-shadow:none!important;overflow:visible!important;
+      &::before {inset:-120px -45px -90px;opacity:.085}
+      .mk-reel-nav {
+        background:#1808043d!important;border:1px solid #ffffff12;border-radius:17px;gap:3px!important;
+        padding:4px!important;
+        .mk-tab-leaf {background:#fff2e5;border-radius:13px}
+        .mk-reel-tab[aria-pressed=true] {color:#522b20!important}
+        .mk-reel-tab:not([aria-pressed=true]) {color:#ffece3!important}
+      }
+      .mk-reel-page {padding:7px 0 2px;min-width:0}
+      .mk-reel-page > button.mk-figure.mk-metric {
+        min-height:78px!important;
+        .mk-glyph {background:transparent!important;width:23px!important;height:26px!important;color:#ffd2ad!important}
+        > bdi {font-size:clamp(1.2rem,5.7cqi,2.22rem)!important}
+        > bdi[data-direction]::after {color:#ffdfbd!important}
+        > bdi.mk-wide-value {font-size:clamp(1rem,4.25cqi,1.86rem)!important}
+        .mk-unit {font-size:.58em!important;color:#ffd4b3!important}
+      }
+      .mk-reel-page .mk-figure-note {border:1px solid var(--wallet-edge)!important;background:#fff1df12!important}
+    }
+    >.mk-actions {
+      grid-area:commands!important;inline-size:100%!important;max-inline-size:100%!important;min-width:0!important;
+      gap:8px!important;align-items:stretch;
+      .mk-small,#wowQuickScan {
+        background:#fff1df14!important;color:#fff!important;border:1px solid var(--wallet-edge)!important;
+        border-radius:15px!important;box-shadow:none!important;
+        span,.mk-glyph,svg {color:inherit!important;background:transparent!important}
+        &.mk-primary {background:#fff2e5!important;border-color:#fff2e5!important;color:#562c1e!important}
+      }
+      .mk-switch {color:#fff!important}
+    }
+    :is(button,a):focus-visible {outline:2px solid #ffe5ca!important;outline-offset:1px!important}
+    @media(min-width:1050px){
+      grid-template-columns:minmax(0,.94fr) minmax(0,1.34fr)!important;
+      grid-template-areas:"name figures" "switches figures" "commands figures"!important;
+      gap:12px clamp(24px,3vw,42px)!important;
+      .mk-switches {justify-content:flex-start}
+      .mk-reel {align-self:center}
+      &:not(:has(.mk-reel)) {grid-template-areas:"name switches" "commands commands"!important}
+    }
+    @media(max-width:599px){
+      padding:13px!important;gap:11px 6px!important;
+      .mk-name {grid-template-columns:minmax(0,1fr)!important;gap:3px!important}
+      .mk-name>h1,.mk-name>span {grid-column:1!important}
+      .mk-signature {display:none!important}
+      .mk-name > span :is(bdi,time) {font-size:12px!important}
+      .mk-name > span > bdi:last-of-type {display:none}
+      .mk-switches button.mk-view {padding:5px!important}
+      .mk-switches .mk-fold-all {padding:5px 7px!important;font-size:13px!important}
+      .mk-reel-nav .mk-reel-tab {font-size:clamp(12px,3.5vw,14px)!important;justify-content:center!important;text-align:center!important}
+      .mk-actions .mk-small {padding:7px 5px!important;font-size:max(.82rem,13px)!important}
+    }
+    @media(max-width:359px) {
+      .mk-name>h1 {font-size:1.01rem!important;overflow-wrap:normal!important}
+      .mk-switches .mk-fold-all {font-size:0!important;gap:0;padding:6px!important}
+      .mk-reel-nav .mk-reel-tab {line-height:1.25!important;hyphens:auto}
+    }
+    @media(max-height:490px) {
+      grid-template-areas:"name switches" "commands commands" "figures figures"!important;
+      grid-template-columns:minmax(0,1fr) auto!important;gap:7px!important;padding:9px 12px!important;
+      .mk-name h1 {font-size:1.02rem!important}
+      .mk-name > span {display:none!important}
+    }
+  }
+  .mk-identity .mk-banner.mk-wallet:not(:has(.mk-reel)) {grid-template-areas:"name switches" "commands commands"!important;grid-template-rows:auto auto!important}
+  .mk-identity #mkCashBalances:not([hidden]) {
+    background:var(--card);padding-block:10px;border:0;border-radius:19px;
+    .mk-cash-open {background:var(--overview-soft)!important}
+    .mk-cash-list {gap:10px 4px}
+    .mk-cash-list>div {flex-direction:column;align-items:center;justify-content:center;gap:1px}
+    .mk-cash-list dt {font-size:12px;font-weight:700}
+    @media (min-width:370px) { .mk-cash-list:has(>div:nth-child(3):last-child) {grid-template-columns:repeat(3,minmax(0,1fr))} }
+    .mk-cash-list dd {font-size:clamp(.94rem,2.65cqi,1.16rem)}
+  }
+  .mk-launch {
+    padding:0!important;gap:12px!important;background:transparent!important;border:0!important;
+    .mk-tabs {background:var(--card)!important;padding:5px!important;border:1px solid var(--home-edge)!important;border-radius:18px!important}
+    .mk-tabs>.mk-action {border-radius:13px!important}
+    .mk-tabs>.mk-fold {background:transparent!important}
+    .mk-categories {
+      background:transparent!important;border:0!important;box-shadow:none!important;gap:4px!important;padding:0!important;
+      .mk-category {background:transparent!important;color:var(--text2)!important;box-shadow:none!important;border:0!important}
+      .mk-category[aria-pressed=true] {color:var(--mk-ink)!important;background:var(--mk-tint)!important;border-radius:14px!important}
+    }
+    .mk-tool-search input.mk-find {background:var(--card)!important}
+    .mk-tools {
+      gap:9px!important;
+      >button.mk-action:not([hidden]) {
+       display:flex;flex-direction:column!important;justify-content:center!important;align-items:center!important;
+       min-block-size:88px!important;gap:7px!important;padding:10px 6px!important;
+       background:var(--card)!important;border-color:transparent!important;border-radius:18px!important;
+       .mk-glyph {inline-size:40px!important;block-size:40px!important;background:var(--overview-soft)!important;border-radius:14px!important}
+       .mk-glyph svg {width:22px!important;height:22px!important}
+       >span:last-child {text-align:center!important;text-wrap:balance;line-height:1.35!important}
+      }
+    }
+  }
+  .mk-columns>.mk-panel {
+   border:0!important;
+   .mk-line {gap:8px!important}
+   .mk-line .mk-section-mark {display:grid;place-items:center;width:36px;height:36px;border-radius:13px;color:var(--mk-ink);background:var(--overview-soft);flex:none}
+   .mk-section-mark svg {width:20px;height:20px}
+   .mk-line .mk-small {padding-inline:10px!important;border:0!important;color:var(--mk-ink)!important;background:transparent!important}
+   .mk-line .mk-small>.mk-glyph {display:none!important}
+   .mk-filters {
+     gap:5px!important;background:transparent!important;padding:0!important;
+     button {display:flex!important;gap:4px 7px!important;justify-content:center;flex-wrap:wrap;
+       background:var(--home-wash)!important;border:0!important;border-radius:13px!important;
+       span {text-wrap:balance;line-height:1.36!important}
+     }
+     .mk-mode-count {display:inline-grid;place-items:center;min-width:23px;min-height:23px;padding:1px 6px;border-radius:9px;background:var(--card);font-size:13px!important;color:var(--mk-ink)!important}
+     button[aria-pressed=true] .mk-mode-count {background:#fff2e5!important;color:#5c3225!important}
+     button:last-child:nth-child(odd) {grid-column:1/-1}
+   }
+   .mk-list {display:grid;gap:8px}
+   .mk-list>.mk-entry {
+     margin:0!important;border:1px solid var(--home-edge)!important;border-radius:16px;padding:12px!important;
+     .mk-product {border-radius:12px!important;width:48px!important;height:48px!important}
+     .mk-actions .mk-small:not(.mk-primary) {border:none!important;background:var(--overview-soft)!important}
+   }
+  }
+ }
+ @container overview (min-width:625px) {
+  html[data-mark-app=accounting] body #mainContent.main #page-dashboard.page #wfHomeLayout #mkWork.mk-board .mk-identity .mk-wallet .mk-reel .mk-reel-page:has(.mk-figure-note) {
+    grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(136px,.82fr);grid-template-rows:auto;align-items:stretch;
+    .mk-figure-note {grid-area:1/3;align-self:center;justify-self:center;min-width:0;max-width:100%}
+  }
+ }
+}
+@media screen {
+ html[data-mark-app=accounting] #page-dashboard #mkWork .mk-work [data-mk-elastic] {
+   isolation:isolate;overflow:hidden!important;
+   >button {position:relative;isolation:isolate;overflow:visible!important}
+   >button[aria-pressed=true] {z-index:1}
+   >button .mk-choice-ink {
+     display:block!important;position:absolute!important;inset:0!important;z-index:-1;
+     pointer-events:none;border-radius:14px;background:color-mix(in srgb,var(--mk-fill) 24%,transparent)!important;
+   }
+ }
+}
+@media screen {
+ html[data-mark-app=accounting] #page-dashboard #mkWork .mk-queue .mk-line h2 {
+   scroll-margin-block-start:calc(var(--safe-top,0px) + 90px);
+ }
+ html[data-mark-app=accounting] #page-dashboard #mkWork .mk-wallet .mk-figure bdi[data-direction] {
+   animation:none!important;
+ }
+}
+@media screen and (prefers-reduced-motion:no-preference) {
+ html[data-mark-app=accounting]:not([data-wf-motion=reduced],[data-wf-calm]) #page-dashboard #mkWork .mk-wallet .mk-figure bdi[data-direction] {
+   animation:mk-updated-amount 240ms var(--wf-settle-curve,ease-out)!important;
+ }
+ @keyframes mk-updated-amount {
+   from {translate:0 4px;opacity:.84;text-shadow:0 0 8px #ffd4ac55}
+   to {translate:0 0;opacity:1;text-shadow:none}
+ }
+}

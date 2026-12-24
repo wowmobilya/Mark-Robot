@@ -609,6 +609,7 @@ html[data-wf-motion="reduced"] .wf-emoji-glyph[data-wf-emoji-playing] > span { v
   --wf-return-curve:linear(0,0.2049,0.3828,0.5354,0.6646,0.7722,0.8599,0.9294,0.9827,1.0215,1.0475,1.0626,1.0685,1.067,1.0599,1.0491,1.0362,1.023,1.0114,1.0032,1);
   --wf-settle-curve:linear(0,0.1855,0.3439,0.478,0.5904,0.6836,0.7599,0.8215,0.8704,0.9085,0.9375,0.959,0.9744,0.985,0.9919,0.9961,0.9984,0.9995,0.9999,1,1);
   --wf-sheet-curve:linear(0,0.1426,0.271,0.3859,0.488,0.5781,0.657,0.7254,0.784,0.8336,0.875,0.9089,0.936,0.9571,0.973,0.9844,0.992,0.9966,0.999,0.9999,1);
+  --wf-glyph-spring:linear(0, 0.015 2.1%, 0.111 6.4%, 0.562 19.1%, 0.747, 0.877, 0.958, 1.002 44.7%, 1.023 53.2%, 1);
  }
 }
 /* End of motion curves */
@@ -739,5 +740,24 @@ html[data-wf-calm] body [data-wf-rapid-entry] {--wf-appearance-time:0ms;}
  html:not([data-wf-calm],[data-wf-motion=reduced]) body :is(#wfSettingsDialog,#page-settings,.modal-ov.open)
   :is(.btn,.tab-btn,.print-lang-btn,.modal-close):enabled:active:not([draggable=true]) {
   box-shadow:inset 0 0 0 2px color-mix(in srgb,currentColor 28%,transparent);
+ }
+}
+/* Accounting. Feedback on the glyph only, preserving the shared cancellation
+   and touch handling on menus, sheets, dialogs and navigation controls. */
+@media screen and (prefers-reduced-motion:no-preference) {
+ html[data-mark-app=accounting]:not([data-wf-motion=reduced],[data-wf-calm]) {
+  --wf-return-curve:var(--wf-glyph-spring,cubic-bezier(.22,1,.36,1));
+  :is(#mkWork,#wfHomeLayout,#wfSettingsDialog,#wfGlobalSearch,#sidebar,.modal-ov) button:enabled:not([aria-disabled=true],[data-wf-own-press],[draggable=true])
+  > :is(.mk-glyph,.stat-icon,.wf-ui-icon,.wf-business-icon):not([data-wf-choice-feedback]) {
+    transition:scale 190ms var(--wf-return-curve),background-color 120ms ease-out;
+    transform-origin:center;
+  }
+  :is(#mkWork,#wfHomeLayout,#wfSettingsDialog,#wfGlobalSearch,#sidebar,.modal-ov) button:enabled:not([aria-disabled=true],[data-wf-own-press],[draggable=true]):is(:active,[data-wf-pressed])
+  > :is(.mk-glyph,.stat-icon,.wf-ui-icon,.wf-business-icon):not([data-wf-choice-feedback]) {
+    scale:.93;transition-duration:55ms;transition-timing-function:ease-out;
+  }
+  #page-dashboard :is(.mk-fold>svg,.mk-fold-all::before) {transition:transform 205ms var(--wf-return-curve)}
+  #page-dashboard .mk-fold-all::before {transform-origin:50% 40%}
+  #page-dashboard #mkWork .mk-filters button {transition:color 110ms ease-out,background-color 140ms ease-out}
  }
 }

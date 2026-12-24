@@ -197,7 +197,7 @@
   if (typeof module === 'object' && module.exports) module.exports = api;
   if (typeof document === 'undefined') return;
 
-  async function readCommitted() {
+  async function readCommitted({summaryOnly=false}={}) {
     if (root.WFAccountAccess?.ledgerLanding?.()) throw new Error('ACCESS_DENIED');
     if (root.WF_RESTORE_WRITE_LOCK) throw new Error('RESTORE_IN_PROGRESS');
     if (typeof initDB !== 'function') throw new Error('DATA_UNAVAILABLE');
@@ -209,8 +209,14 @@
       try {
         transaction = connection.transaction(stores, 'readonly');
         for (const store of stores) {
-          const request = transaction.objectStore(store).getAll();
-          request.onsuccess = () => { data[store] = request.result || []; };
+          const table = transaction.objectStore(store);
+          // The overview counts distinct product ids only. Keep the public
+          // full-snapshot reader intact for annual reports and other callers.
+          const keysOnly = summaryOnly && store === 'products' && typeof table.getAllKeys === 'function';
+          const request = keysOnly ? table.getAllKeys() : table.getAll();
+          request.onsuccess = () => {
+            data[store] = keysOnly ? request.result.map(id => ({id})) : request.result || [];
+          };
         }
         transaction.oncomplete = () => {
           if (root.WF_RESTORE_WRITE_LOCK) { reject(new Error('RESTORE_IN_PROGRESS')); return; }
@@ -224,7 +230,7 @@
   }
   root.WFBusinessOverview = { build, localize, readCommitted };
   root.wfBusinessOverviewSnapshot = async function ({ locale = document.documentElement.lang || 'en', date = Core.today() } = {}) {
-    try { return localize(build(await readCommitted(), { date }), locale); }
+    try { return localize(build(await readCommitted({summaryOnly:true}), { date }), locale); }
     catch (_) { return { date, locale, narration: '', narrationSegments: [], unavailableReason: (text[locale] || text.en).unavailable }; }
   };
   const node = (tag, className, content) => {
@@ -338,7 +344,8 @@
     let expanded = disclosure.get(hostKey);
     const heading = node('div', 'wf-business-heading');
     const title = node('h3', '', L.title);
-    const refresh = node('button', 'wf-business-refresh', '↻');
+    const refresh = node('button', 'wf-business-refresh');
+    refresh.innerHTML = '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10a8 8 0 1 0-1 6M20 4v6h-6"/></svg>';
     refresh.dataset.businessAction = 'refresh';
     refresh.type = 'button'; refresh.title = L.refresh; refresh.setAttribute('aria-label', L.refresh); refresh.addEventListener('click', schedule);
     const details = node('div', 'wf-business-details');
@@ -411,7 +418,115 @@
     details.append(notes); panel.append(details);
     if (focusedAction) actions.querySelector('[data-business-action="' + focusedAction + '"]')?.focus({ preventScroll: true });
   }
+  // Reuse the committed as-of reading. Native cash, sales and receivables have
+  // different meanings; the card never converts or adds currency balances.
+  const cashLabels = {
+    ar: ['أرصدتي','فتح صناديق العملات'], en: ['My balances','Open cashboxes'],
+    tr: ['Bakiyelerim','Kasaları aç'], fr: ['Mes soldes','Ouvrir les caisses'],
+    ru: ['Мои остатки','Открыть кассы']
+  };
+  let cashHost, cashData, cashScope = null, cashEpoch = 0;
+  function currentCashScope() {
+    const access = root.WFAccountAccess;
+    if (root.WFBusinessApp !== 'accounting' || document.documentElement.dataset.wfAccountState !== 'ready' ||
+        !access || access.isRevalidating?.() || access.ledgerLanding?.() || root.WF_RESTORE_WRITE_LOCK ||
+        !access.canRoute?.('dashboard') || !access.canRoute?.('cashboxes') ||
+        !access.can?.('reports.view') || !access.can?.('payments.view')) return null;
+    const cloud = root.WFCloud?.getSnapshot?.(), actor = access.actor?.();
+    const workspace = access.service?.getSnapshot?.()?.workspaceId;
+    if (cloud?.mode === 'remote' || access.isRemote?.()) {
+      if (!actor?.id || !(workspace || cloud?.workspaceId) ||
+          (workspace && cloud?.workspaceId && workspace !== cloud.workspaceId) ||
+          (cloud?.userId && id(cloud.userId) !== id(actor.id))) return null;
+    }
+    return JSON.stringify([actor?.id, workspace || cloud?.workspaceId, cloud?.sessionVersion, access.cartKey?.()]);
+  }
+  function clearCashHost() {
+    if (!cashHost) return;
+    cashHost.hidden = true;
+    cashHost.replaceChildren();
+  }
+  function syncCashAccess() {
+    const next = currentCashScope();
+    if (next === cashScope) return false;
+    cashScope = next;
+    cashEpoch++;
+    cashData = null;
+    clearCashHost();
+    return true;
+  }
+  function paintCash() {
+    if (!cashHost) return;
+    if (!cashScope || !cashData || !cashData.rows.length && !cashData.review) {
+      clearCashHost();
+      return;
+    }
+    const lang = document.documentElement.lang || 'en';
+    const words = text[lang] || text.en;
+    const [label, open] = cashLabels[lang] || cashLabels.en;
+    const title = node('button','mk-cash-open');
+    title.type = 'button';
+    title.title = open;
+    title.setAttribute('aria-label',label+' · '+open);
+    title.innerHTML = root.WFMarkSectionIcons?.svg('cashboxes') ||
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 9h18M7 14h5"/></svg>';
+    title.append(node('span','',label));
+    const owner = cashEpoch;
+    title.onclick = () => {
+      syncCashAccess();
+      if (cashScope && owner === cashEpoch && title.isConnected && title.closest('#page-dashboard.active')) {
+        root.showPage('cashboxes');
+      }
+    };
+    const strip = node('dl','mk-cash-list');
+    strip.setAttribute('aria-label', words.cash + ' · ' + words.asOf + ' ' + cashData.date);
+    const number = new Intl.NumberFormat(lang, {numberingSystem:'latn',minimumFractionDigits:2,maximumFractionDigits:2});
+    for (const row of cashData.rows) {
+      const cell = node('div'), amount = node('dd');
+      amount.append(node('bdi','',row.valid ? number.format(row.balance) : '—'));
+      cell.append(node('dt','',row.currency),amount);
+      strip.append(cell);
+    }
+    const keepFocus = cashHost.contains(document.activeElement);
+    cashHost.replaceChildren(title);
+    if (cashData.rows.length) cashHost.append(strip);
+    if (cashData.review) cashHost.append(node('span','mk-cash-review',words.partial));
+    cashHost.hidden = false;
+    if (keepFocus) title.focus({preventScroll:true});
+  }
+  function updateCash(snapshot, epoch) {
+    if (!cashScope || epoch !== cashEpoch) return;
+    const unknown = !snapshot.complete || snapshot.warnings?.some(item => ['duplicateCash','unknownCashCurrency'].includes(item.code));
+    const rows = (snapshot.cashboxes || []).filter(row => row.entries || row.complete === false).map(row => ({
+      currency:row.currency, balance:row.balance,
+      valid:!unknown && row.complete && Number.isFinite(row.balance) && /^[A-Z]{3}$/.test(row.currency)
+    }));
+    cashData = {date:snapshot.date, rows, review:rows.some(row=>!row.valid) ||
+      !!snapshot.warnings?.some(item=>item.code==='unknownCashCurrency')};
+    paintCash();
+  }
+  if (root.WFBusinessApp === 'accounting') {
+    root.WFAccountingCashCard = Object.freeze({
+      mount(element) {
+        if (element?.id !== 'mkCashBalances') return;
+        if (cashHost !== element) clearCashHost();
+        cashHost = element;
+        if (syncCashAccess() && cashScope) schedule();
+        paintCash();
+      }
+    });
+    const refreshCash = () => {
+      if (document.querySelector('#page-dashboard.active') && currentCashScope()) schedule();
+    };
+    root.addEventListener('wf-cashbox-entry-saved',refreshCash);
+    root.addEventListener('wf-cloud-data-change',event=>{
+      const stores=event.detail?.stores;
+      if (!Array.isArray(stores) || stores.some(key=>['payments','settings','invoices'].includes(key))) refreshCash();
+    });
+  }
+
   function syncScope() {
+    syncCashAccess();
     const accountState = document.documentElement.dataset.wfAccountState;
     const locked = accountState === 'locked' || accountState === 'checking' || root.WFAccountAccess?.ledgerLanding?.();
     const cloud = locked ? null : root.WFCloud?.getSnapshot?.();
@@ -429,10 +544,26 @@
   async function refresh() {
     const scope = syncScope();
     if (scope === null) return;
-    const current = ++revision;
-    const snapshot = await root.wfBusinessOverviewSnapshot();
+    const current = ++revision, cashRead = cashEpoch;
+    // Post-save updateDash also refreshes badge counts while editing a row.
+    // Avoid opening all ledger stores for invisible dashboard/report panels.
+    // Their active-page observer requests a fresh snapshot on re-entry.
+    if (root.WFBusinessApp === 'accounting' && !document.querySelector('#page-dashboard.active,#page-reports.active')) return;
+    let snapshot,timer;
+    try {
+      // Bound presentation only. A delayed read cannot overwrite a retry,
+      // and a database timeout is never reported as a zero balance.
+      const deadline = new Promise((_,reject) => {
+        timer = setTimeout(() => reject(new Error('READ_TIMEOUT')),12000);
+      });
+      snapshot = await Promise.race([root.wfBusinessOverviewSnapshot(),deadline]);
+    } catch (_) {
+      const locale = document.documentElement.lang || 'en';
+      snapshot = {locale,unavailableReason:(text[locale] || text.en).unavailable};
+    } finally { clearTimeout(timer); }
     if (current !== revision || syncScope() !== scope) return;
     syncSalesHeadline(snapshot);
+    updateCash(snapshot,cashRead);
     for (const host of hosts) if (host.isConnected) render(host, snapshot);
   }
   function schedule() {
@@ -461,15 +592,18 @@
     if (page) new MutationObserver(() => { if (page.classList.contains('active')) schedule(); }).observe(page, { attributes: true, attributeFilter: ['class'] });
   }
   function scopeChanged() {
-    const previous = activeScope;
+    const previous = activeScope, previousCash = cashEpoch;
     const scope = syncScope();
-    if (scope !== null && scope !== previous) schedule();
+    if (scope !== null && (scope !== previous || cashScope && previousCash !== cashEpoch)) schedule();
   }
   for (const event of ['wf-account-access-change', 'wf-cloud-session-change']) root.addEventListener(event, scopeChanged);
   new MutationObserver(records => {
     scopeChanged();
     if (records.some(record => record.attributeName === 'lang')) schedule();
   }).observe(document.documentElement, { attributes: true, attributeFilter: ['lang', 'data-wf-account-state'] });
+  root.addEventListener('online', () => {
+    if (root.WFBusinessApp === 'accounting' && !document.hidden) schedule();
+  });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) schedule(); });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', schedule, { once: true });
   else schedule();

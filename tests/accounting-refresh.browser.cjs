@@ -122,6 +122,26 @@ for(const engine of [chromium,webkit])test('Accounting · invoice focus, permiss
   });
   assert.deepEqual(access,{moved:true,draft:true,revoked:true});
 
+  // A projection opened before a local commit must not replace the saved
+  // row, nor drop a second store that arrived in the same sync batch.
+  const saved=await p.evaluate(async()=>{
+    const old=structuredClone(S.companies);
+    let release;
+    window.fixtureRead=key=>key==='companies'?new Promise(done=>{release=()=>done(old);}):structuredClone(S[key]);
+    const pending=project('companies','invoices');
+    const company={id:'locally-saved',name:'Committed customer',type:'external'};
+    await dbPut('companies',company);
+    S.companies.push(company);
+    release();await pending;
+    const retained=S.companies.some(row=>row.id===company.id);
+    const queued=[...WF_CLOUD_REFRESH_STORES].sort();
+    clearTimeout(WF_CLOUD_REFRESH_TIMER);WF_CLOUD_REFRESH_TIMER=null;
+    window.fixtureRead=key=>structuredClone(S[key]);
+    await wfRefreshCloudView();
+    return {retained,queued,stillPresent:S.companies.some(row=>row.id===company.id)};
+  });
+  assert.deepEqual(saved,{retained:true,queued:['companies','invoices'],stillPresent:true});
+
   const switched=await p.evaluate(async()=>{
     let done;
     const stale=structuredClone(S.invoices);stale.at(-1).invNo='PREVIOUS-BOOK';
@@ -134,5 +154,45 @@ for(const engine of [chromium,webkit])test('Accounting · invoice focus, permiss
     }finally{window.WFAccountAccess=access;}
   });
   assert.equal(switched,'RECOVERED');
+  const reads=await p.evaluate(async()=>{
+    const original=window.wfBusinessOverviewSnapshot;
+    let count=0;
+    window.wfBusinessOverviewSnapshot=async(...args)=>{count++;return original(...args);};
+    updateDash();
+    await new Promise(resolve=>setTimeout(resolve,20));
+    const whileEditing=count;
+    showPage('dashboard');
+    await new Promise(resolve=>setTimeout(resolve,80));
+    window.wfBusinessOverviewSnapshot=original;
+    return {whileEditing,refreshed:count>0};
+  });
+  assert.deepEqual(reads,{whileEditing:0,refreshed:true});
+
+  // A stalled overview gets an explicit retry state. The late result cannot
+  // replace a newer snapshot, including when recovering on the online event.
+  const recovery=await p.evaluate(async()=>{
+    const original=window.wfBusinessOverviewSnapshot;
+    const now=WOWStatementCore.today(),small=WFBusinessOverview.build({companies:[],products:[],invoices:[],payments:[]},{date:now});
+    const find=sel=>document.querySelector('#dashIntelligence .wf-business-overview '+sel);
+    const tick=()=>new Promise(resolve=>setTimeout(resolve,40));
+    const originalTimeout=window.setTimeout;
+    let finish;
+    try{
+      window.setTimeout=(fn,delay,...rest)=>originalTimeout(fn,delay===12000?5:delay,...rest);
+      window.wfBusinessOverviewSnapshot=()=>new Promise(resolve=>{finish=resolve;});
+      find('[data-business-action=refresh]').click();
+      await tick();
+      const unavailable=!!find('.wf-business-note')&&!find('.wf-business-primary-metrics')&&
+        document.getElementById('s-total').textContent==='—';
+      window.wfBusinessOverviewSnapshot=async()=>({...small,locale:'en',balances:{...small.balances,receivables:125}});
+      window.dispatchEvent(new Event('online'));
+      await tick();
+      const current=find('.wf-business-emphasis dd')?.textContent;
+      finish({...small,locale:'en',balances:{...small.balances,receivables:999}});
+      await tick();
+      return {unavailable,current,after:find('.wf-business-emphasis dd')?.textContent};
+    }finally{window.wfBusinessOverviewSnapshot=original;window.setTimeout=originalTimeout;}
+  });
+  assert.deepEqual(recovery,{unavailable:true,current:'$125.00',after:'$125.00'});
   assert.deepEqual(errors,[]);
 });

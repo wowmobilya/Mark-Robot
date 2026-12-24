@@ -22,7 +22,7 @@
   html:is([data-wow-edition=management],[data-mark-app=accounting],[data-mark-app=showroom]) {--wow-edition-icon:var(--mk-app-art)}
   html[data-wow-edition=management] .wf-push-inbox li::before {background:var(--mk-app-art) center / contain no-repeat}
   html[data-mark-app=showroom] {--mk-app-art:url("/showroom/icon-192.png")}
-  html[data-mark-app=accounting] {--mk-app-art:url("/accounting/icon-192.png?v=837")}
+  html[data-mark-app=accounting] {--mk-app-art:url("/accounting/icon-192.png?v=838")}
   /* The common login draws its own palette. Resolve its tokens here so
      each business edition keeps its selected tone before and after unlock. */
   html:is([data-mark-app=accounting],[data-mark-app=showroom]):not([data-wow-edition=management]) body #wfAccountLock {
@@ -564,4 +564,168 @@
   --mk-ink:#efb79e;--mk-tint:#382924;--mk-line:#645048;
  }
  html[data-mark-app=accounting] .mk-palette [value=management] + * {background-color:#874f3c}
+}
+
+/* UI Moments · Stroke Checklist and Leaf Tabs, adapted from gallery/originals.
+https://github.com/guanmo-ai/ui-moments
+MIT License
+
+Copyright (c) 2026 guanmo-ai
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+*/
+@media screen {
+  html[data-mark-app=accounting] {
+    --muted:#58687a;--wow-muted:#52647a;--wow-ink:var(--text);
+    --wow-paper:var(--card);--mk-nav-surface:var(--card);
+    accent-color:var(--mk-fill);
+    &[data-theme=dark] {--muted:#b3bfcc;--wow-muted:#b3bfcc;--mk-nav-surface:var(--card)}
+    body {
+      :is(.page.active .wf-heading-row,.page.active .wow-list-header,nav.navbar,#wowHomeDock) {
+        background-color:var(--card)!important;
+      }
+      :is(#currCalcModal .curr-calc-modal,.modal-ov .modal,.delete-modal,.wf-fin-dialog,#wfSettingsDialog) {
+        background-color:var(--card)!important;color:var(--text);
+      }
+      #currCalcModal :is(#ccSubtitle,#ccResult,#ccRateInfo,.cc-currency-route) {direction:ltr;unicode-bidi:isolate;font-variant-numeric:tabular-nums}
+      #currCalcModal #ccRateInfo {font-weight:650;font-size:max(13px,.82rem);line-height:1.45}
+      #currCalcModal #ccIcon svg {inline-size:24px;block-size:24px}
+      #deleteModal .dm-checks label.dm-check {
+        position:relative;isolation:isolate;
+        input {position:absolute;opacity:0;inset-inline-start:12px}
+        .dm-stroke {display:grid;place-items:center;flex:none;width:22px;height:22px;border:1.6px solid var(--text2);border-radius:6px;pointer-events:none}
+        .dm-stroke svg {width:16px;height:16px;fill:none;stroke:var(--mk-on-fill,#fff);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:18;stroke-dashoffset:18}
+        input:checked + .dm-stroke {background:var(--mk-fill);border-color:var(--mk-fill)}
+        input:checked + .dm-stroke svg {stroke-dashoffset:0}
+      }
+    }
+  }
+}
+@media screen and (forced-colors:active) {
+ html[data-mark-app=accounting] body #deleteModal .dm-checks label.dm-check {
+   input {position:static;opacity:1}
+   .dm-stroke {display:none}
+ }
+}
+@media screen and (prefers-reduced-motion:no-preference) {
+ html[data-mark-app=accounting]:not([data-wf-motion=reduced],[data-wf-calm]) body #deleteModal .dm-checks label.dm-check {
+  .dm-stroke {transition:background-color .18s,border-color .18s}
+  .dm-stroke svg {transition:stroke-dashoffset .3s cubic-bezier(.16,1,.3,1) .05s}
+  input:checked + .dm-stroke {animation:mkStrokePop .32s cubic-bezier(.16,1,.3,1)}
+ }
+}
+@keyframes mkStrokePop {0%{scale:.7}60%{scale:1.12}100%{scale:1}}
+/* Keep the transparent original mascot at the same aspect ratio as its animated eyes. */
+@media screen {
+ html:root[data-mark-app=accounting] body #wfAccountLock[data-entry-layout] {
+   background:var(--bg,#f5f6f8)!important;
+   color:var(--text,#243247)!important;
+   &::before {opacity:.072!important;background:var(--mk-ink)!important;mask:var(--acct-motifs) repeat 8px 6px/320px auto!important}
+   .wf-login-hero::before {background:none!important;box-shadow:none!important}
+   .wf-login-hero .wf-login-face[data-entry-logo] {
+     background:transparent!important;border:none!important;box-shadow:none!important;overflow:visible!important;
+     &::before {content:none!important}
+     .wow-mascot {filter:drop-shadow(0 4px 5px #34170b1a)}
+   }
+   .wf-login-wordmark .wf-login-brand-name {font-size:clamp(1.6rem,6vw,2.1rem)!important;letter-spacing:normal!important;line-height:1.4!important}
+   .wf-login-card {background:var(--card,#fff)!important;border:1px solid var(--border,#dfe5ed)!important;box-shadow:0 6px 22px #1420300a!important;border-radius:22px!important}
+   #wfAccountLoginTitle {font-size:clamp(1.3rem,5.4vw,1.6rem)!important;line-height:1.45!important;color:var(--text,#243247)!important}
+   .wf-login-card :is(.wf-login-intro,.wf-login-product-line) {color:var(--text2,#52647a)!important}
+   .wf-login-card input {font-size:max(16px,1rem)!important}
+   .wf-login-card :is(input,button):focus-visible {outline:2px solid var(--mk-ink,#743b29)!important;outline-offset:2px!important}
+ }
+}
+
+@media screen and (forced-colors:none) {
+ html[data-mark-app=accounting] {
+   --acct-motifs:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20360%20268%22%20width%3D%22360%22%20height%3D%22268%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.6%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20transform%3D%22translate%2824%2032%29%20rotate%28-11%2012%2012%29%22%20d%3D%22M4%2022V3h16v19l-4-2-4%202-4-2-4%202ZM8%208h8M8%2012h8m-8%204h4%22/%3E%3Cpath%20transform%3D%22translate%28142%2015%29%20rotate%288%2012%2012%29%22%20d%3D%22M3%2019V5m0%2014h18M7%2015l5-6%203%202%206-7m-5%200h5v5%22/%3E%3Cpath%20transform%3D%22translate%28246%2055%29%20rotate%2812%2012%2012%29%22%20d%3D%22M19%208H5A2%202%200%200%201%205%204h13v4M3%206v12a2%202%200%200%200%202%202h16V8h-2m2%204h-5v4h5%22/%3E%3Cpath%20transform%3D%22translate%2882%20106%29%20rotate%2810%2012%2012%29%22%20d%3D%22M5%202h14a1%201%200%200%201%201%201v18a1%201%200%200%201-1%201H5a1%201%200%200%201-1-1V3a1%201%200%200%201%201-1ZM8%206h8v3H8zM8%2013h.1m4%200h.1m4%200h.1M8%2017h.1m4%200h.1m4%200h.1%22/%3E%3Cpath%20transform%3D%22translate%28199%20154%29%20rotate%28-8%2012%2012%29%22%20d%3D%22M2%205h20v14H2zM2%2010h20M6%2015h4m5%200h3%22/%3E%3Cpath%20transform%3D%22translate%28310%20122%29%20rotate%28-12%2012%2012%29%22%20d%3D%22M3%207a4%204%200%200%201%204-4h10a4%204%200%200%201%204%204v7a4%204%200%200%201-4%204h-4l-5%204v-4H7a4%204%200%200%201-4-4ZM8%209h.1m7.9%200h.1M9%2013q3%203%206%200%22/%3E%3Cpath%20transform%3D%22translate%2839%20203%29%20rotate%28-9%2012%2012%29%22%20d%3D%22M3%207h18l-5-5M21%2017H3l5%205%22/%3E%3Cpath%20transform%3D%22translate%28285%20219%29%20rotate%2814%2012%2012%29%22%20d%3D%22M3%208l9-5%209%205m-17%202h16M6%2013v5m6-5v5m6-5v5M3%2021h18%22/%3E%3C/svg%3E");
+   #page-dashboard #mkWork .mk-identity .mk-banner {
+     position:relative;isolation:isolate;
+     &::before {content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;border-radius:inherit;
+       background:var(--mk-ink);opacity:.045;mask:var(--acct-motifs) repeat 6px 0/300px auto}
+   }
+ }
+}
+@media (prefers-contrast:more),(forced-colors:active) {
+ html:root[data-mark-app=accounting] body #wfAccountLock[data-entry-layout]::before,
+ html[data-mark-app=accounting] #page-dashboard #mkWork .mk-identity .mk-banner::before {display:none!important}
+}
+
+/* Accounting workspaces: keep the shared toolbar geometry and card actions. */
+@media screen and (forced-colors:none) {
+ html:root[data-mark-app=accounting] body {
+  --acct-copper-panel:linear-gradient(112deg,color-mix(in srgb,var(--mk-fill,#874f3c) 64%,#19191e),color-mix(in srgb,var(--mk-fill,#874f3c) 20%,#141d28) 88%);
+  --acct-copper-action:linear-gradient(112deg,var(--mk-fill,#874f3c),color-mix(in srgb,var(--mk-fill,#874f3c) 74%,#241c20));
+  --acct-paper-line:color-mix(in srgb,var(--mk-ink,#743b29) 18%,var(--card));
+  --acct-paper-lift:0 2px 4px #27161108,0 6px 18px #27161106;
+  & #mainContent.main .page.active:not(#page-dashboard) {
+   & .wf-heading-row.wf-notifications-slot,
+   & #wfSettingsDialog[open] > header {
+    background:var(--acct-copper-panel)!important;
+    color:#fff!important;
+    & :is(.wf-centered-heading,.wf-centered-heading h1,.wf-centered-heading h1 span,#wfSettingsDialogTitle,.wf-settings-dialog-label) { color:#fff!important }
+    & .wf-centered-heading p { color:#ffe1cd!important }
+    & h1.wf-centered-heading::before,
+    & .sct-sticky-title.wf-centered-heading h1::before {background-color:#ffd1b4!important}
+    & .wf-centered-heading .wf-ui-icon {color:#ffd1b4!important}
+    & > :is(.sct-back-btn,.wf-section-menu,#wfNotificationsButton),
+    & .wf-settings-dialog-symbol {
+     background:#ffffff13!important;color:#ffe3d1!important;
+     box-shadow:inset 0 0 0 1px #ffffff26!important;
+     & .wf-ui-icon { color:inherit!important }
+    }
+   }
+   & .wf-heading-row.wf-notifications-slot:not(.sct-sticky-header) {border-radius:24px!important}
+   & .sct-sticky-header.wf-heading-row.wf-notifications-slot::before {background:var(--acct-copper-panel)!important}
+   & #wfSettingsDialog[open] > header .wf-settings-dialog-symbol {border-radius:8px!important}
+   & #wfSettingsDialog[open] > header > button {background:#ffffff18!important;color:white!important;border-color:#fff3!important}
+   & .wow-list-strip .wow-search {border-color:var(--acct-paper-line)!important;box-shadow:inset 0 1px 3px #24160e0b!important}
+   & .wow-list-strip .wow-search:focus-within {box-shadow:inset 0 0 0 2px var(--mk-ink)!important}
+   & :is(.wow-list-strip .wow-commands .wow-create,.wow-list-strip .co-stat-pill.active,#coGrid .wow-client-quick .wow-client-statement) {
+    background:var(--acct-copper-action)!important;color:white!important;box-shadow:inset 0 1px #ffffff26,0 2px 4px #36190c1a!important;
+   }
+   & #coGrid .co-card.wow-client:not([data-wow-face]),
+   & #mkFinance :is(.mk-panel,.mk-metric,.mk-tools .mk-action),
+   & #wfReportsOverview .wf-insight-card,
+   & .wf-settings-workspace:has(>#wfSettingsDialog) > .tabs > button.tab-btn[id]:not([hidden]) {
+    border-color:var(--acct-paper-line)!important;box-shadow:var(--acct-paper-lift)!important;
+   }
+   & #coGrid .co-card.wow-client .wow-client-amounts,
+   & #mkFinance .mk-kpis > .mk-metric:first-child,
+   & #wfReportsOverview .wf-business-primary-metrics > .wf-business-emphasis,
+   & .wf-settings-workspace:has(>#wfSettingsDialog) > .tabs > button.tab-btn[id].active:not([hidden]) {
+    background:var(--acct-copper-panel)!important;color:#fff!important;border-color:transparent!important;
+    & :is(dd,.co-fin-val,span:not(.wf-ui-icon,.co-fin-lbl)) {color:white!important}
+    & :is(.wf-settings-card-description,.co-fin-lbl,dt) {color:#ffe1cd!important}
+    & :is(.wf-ui-icon,.wf-business-icon,.mk-glyph) {background-color:#ffffff1c!important;color:#ffd1b4!important}
+    & .co-fin-row {border-color:#ffffff38!important}
+    & .co-fin-val.red {color:#ffb7a9!important}
+    & .co-fin-val.green {color:#9cf0d7!important}
+   }
+   & .wf-settings-workspace:has(>#wfSettingsDialog) > .tabs > button.tab-btn[id]:not(.active):not([hidden]) {
+    background:var(--card)!important;
+    & .wf-ui-icon {background-color:var(--mk-tint)!important;color:var(--mk-ink)!important}
+   }
+   & #mkFinance .mk-tools .mk-action .mk-glyph {background-color:var(--mk-tint)!important;color:var(--mk-ink)!important}
+   & :is(.wf-heading-row,.wow-list-strip,.wf-settings-workspace,#mkFinance,#wfReportsOverview,#coGrid .wow-client-quick) button:focus-visible {
+    outline:2px solid currentColor!important;outline-offset:-4px!important;
+   }
+  }
+ }
 }

@@ -480,17 +480,35 @@
     }));
   }
 
+  function weatherDisconnected(){
+    if(weatherRequest){weatherRequest.abort();weatherRequest=null;}
+    loading=false;
+    failed=true;
+    render();
+  }
+  window.addEventListener('offline',weatherDisconnected);
+  window.addEventListener('online',()=>{
+    // Keep the last forecast visible and bypass the error cooldown only on
+    // a real connection transition. Hidden faces wait until they are opened.
+    if(!failed)return;
+    retryAfter=0;
+    if(document.hidden)return;
+    if(detail?.page.classList.contains('active'))refreshWeather();
+    else refreshActiveWeather();
+  });
   async function refreshWeather() {
     configureCity();
     if(weatherOwner==='')return;
+    if(navigator.onLine===false){weatherDisconnected();return;}
     if(picker&&!autoChecked){
       autoChecked=true;
       const current=picker;
       await current.auto();
       if(current!==picker||weatherOwner!==ownerKey())return;
+      if(navigator.onLine===false){weatherDisconnected();return;}
     }
     const now = Date.now();
-    if (loading || now < retryAfter || now - fetched < 20 * 60 * 1000) return;
+    if (loading || now < retryAfter || (!failed && now - fetched < 20 * 60 * 1000)) return;
     loading = true;
     render();
     const request=weatherRequest=new AbortController();

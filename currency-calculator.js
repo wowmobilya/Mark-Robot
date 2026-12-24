@@ -185,7 +185,11 @@
     const cfg = CC_CONFIGS[_ccCurrentKey];
     document.getElementById('ccTitle').textContent = cfg.titles[S.lang] || cfg.titles.en;
     document.getElementById('ccSubtitle').textContent = cfg.subtitles[S.lang] || cfg.subtitles.en;
-    document.getElementById('ccIcon').textContent = cfg.icon;
+    const icon=document.getElementById('ccIcon');
+    if(window.WFBusinessApp==='accounting'){
+      icon.replaceChildren(route.querySelector('svg').cloneNode(true));
+      icon.setAttribute('aria-hidden','true');
+    }else icon.textContent=cfg.icon;
     fromPicker.value = cfg.from;
     toPicker.value = cfg.to;
     fromPicker.setAttribute('aria-label', words()[0]);
@@ -260,7 +264,7 @@
     const present = !keepError && /^\d{0,14}(\.\d{0,6})?$/.test(amount) && /\d/.test(amount);
     if (!keepError) input.removeAttribute('aria-invalid');
     const info = document.getElementById('ccRateInfo');
-    const description = valid ? '1 ' + cfg.from + ' = ' + converted('1', cfg, cfg.from === 'TRY' ? 6 : 4) : words()[2];
+    const description = valid ? '1 ' + cfg.from + ' = ' + converted('1', cfg, cfg.from === 'TRY' ? 6 : 4) + (window.WFBusinessApp==='accounting'?' '+cfg.to:'') : words()[2];
     if (info.textContent !== description) info.textContent = description;
     result.textContent = valid && present ? converted(amount, cfg, cfg.resultDecimals) : '—';
     result.style.setProperty('--cc-digits', result.textContent.length);

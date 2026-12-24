@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markaccounting",
-  "versionName": "1.0.120",
-  "versionCode": 121,
-  "sha256": "3b4f412e07f5d20d81966dc618d26f30c5ab8a11117823ef2498c574fe57beba",
-  "size": 99297138,
-  "url": "/business-updates/releases/mark-accounting-121.apk",
+  "versionName": "1.0.121",
+  "versionCode": 122,
+  "sha256": "905d8812ef00916f5c9e405128ad34de17fdaa5cbee7d583e4b6e28d1365cc89",
+  "size": 99339514,
+  "url": "/business-updates/releases/mark-accounting-122.apk",
   "channel": "test",
   "notes": {
-    "en": "Reorganized the Accounting dashboard and sidebar. Invoice cards show payment status, highlight collection when available, and use a warm copper app icon. Restores the small floating layout button and confirms deletion with two sequential checkboxes.",
-    "ar": "ترتيب جديد للوحة المحاسبة والقائمة الجانبية. تعرض بطاقات الفواتير حالة السداد وتبرز زر التحصيل عندما يكون متاحًا، مع لون نحاسي لأيقونة التطبيق. عودة الزر المتنقل الصغير، وتأكيد الحذف بعلامتي اختيار متتاليتين دون كتابة.",
-    "tr": "Muhasebe ana ekranı ve yan menü yeniden düzenlendi. Fatura kartları ödeme durumunu gösterir ve kullanılabilir olduğunda tahsilatı öne çıkarır. Uygulama simgesi bakır tonunda yenilendi. Küçük yüzen düzen düğmesi geri geldi. Silme işlemi, sırayla işaretlenen iki onay kutusuyla doğrulanır.",
-    "fr": "Tableau de bord et menu latéral réorganisés. Les cartes de facture affichent le statut de paiement et mettent en avant l’encaissement lorsqu’il est disponible. L’icône adopte une teinte cuivrée. Retour du petit bouton flottant. Deux cases successives permettent de confirmer la suppression.",
-    "ru": "Обновлены рабочий стол и боковое меню. Карточки показывают статус оплаты и выделяют доступное действие приёма платежа. Значок приложения выполнен в медных тонах. Возвращена компактная плавающая кнопка. Удаление подтверждается двумя последовательными отметками."
+    "en": "Swipe between Today, Balances and Collections. View recorded cash by currency, collapse dashboard sections and search records and tools offline. Saved invoices retain their exchange rates. Faster recovery after saving and reconnecting.",
+    "ar": "اسحب بين ملخّص اليوم والذمم والتحصيل. تظهر الأرصدة النقدية بكل عملة على حدة. اطوِ أقسام الرئيسية وابحث في السجلات والأدوات دون اتصال. تحتفظ الفاتورة بسعر صرفها عند التعديل، وتتحدّث البطاقات بعد الحفظ وعودة الاتصال.",
+    "tr": "Bugün, Bakiyeler ve Tahsilat arasında kaydırın. Kasaları para birimine göre görün, bölümleri daraltın ve çevrimdışı arayın. Düzenlenen faturaların kuru korunur. Kayıt ve yeniden bağlantı sonrası kartlar yenilenir.",
+    "fr": "Balayez les cartes du jour, des soldes et des encaissements. Consultez les caisses par devise, repliez les sections et recherchez hors ligne. Les factures modifiées conservent leur taux. Actualisation après enregistrement et reconnexion.",
+    "ru": "Листайте сводку дня, остатки и платежи. Кассы разделены по валютам. Сворачивайте разделы и ищите записи без интернета. При изменении счёта сохраняется его курс. Карточки обновляются после сохранения и подключения."
   }
 }

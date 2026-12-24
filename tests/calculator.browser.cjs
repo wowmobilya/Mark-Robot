@@ -6,7 +6,7 @@ const base=path.resolve(__dirname,'..');
 async function check(engine,app){
  const browser=await engine.launch();
  try {
- const page=await browser.newPage({serviceWorkers:'block',hasTouch:true,reducedMotion:app==='accounting'?'reduce':'no-preference'});
+ const page=await browser.newPage({locale:'ar',serviceWorkers:'block',hasTouch:true,reducedMotion:app==='accounting'?'reduce':'no-preference'});
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  page.setDefaultTimeout(6000);
  if(!process.env.TEST_URL) await page.route('**/*',async route=>{

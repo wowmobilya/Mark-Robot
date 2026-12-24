@@ -117,6 +117,18 @@ const load = file => fs.readFile(path.join(__dirname, '..', file), 'utf8');
     assert.equal(await days.count(),7);
     await page.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
     assert.equal(requested,2);
+    // The five-minute failure cooldown must not suppress recovery when the
+    // device actually reconnects. Repeated online events share one request.
+    offline=false;
+    await page.evaluate(()=>{
+      window.dispatchEvent(new Event('offline'));
+      window.dispatchEvent(new Event('online'));
+      window.dispatchEvent(new Event('online'));
+    });
+    await weather.getByText(/Last saved forecast/).waitFor({state:'hidden',timeout:3000});
+    assert.equal(requested,3);
+    assert.equal(await days.count(),7);
+
     assert.deepEqual(errors,[]);
     console.log('Weather carousel verified with cached, localized data.');
   } finally { await browser.close(); }

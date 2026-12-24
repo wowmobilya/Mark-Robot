@@ -455,6 +455,32 @@ test('new sales invoices capture raw product costs privately and return no cost 
   assert.equal(saved.items[0].costSnapshot,undefined);assert.equal(saved.items[0].priceUSD,100);
 });
 
+test('Accounting saves read only referenced product costs and keep numeric and text legacy matches',async()=>{
+  const h=runtime({initial:identity([row('owner'),row('worker','sales')])});await h.signed();
+  h.context.WFBusinessApp='accounting';
+  const products=[{id:7,costing:{unitCostUSD:14,currency:'USD'}},
+    {id:'7',costing:{unitCostUSD:15,currency:'USD'}},{id:9,costing:{unitCostUSD:9,currency:'USD'}},
+    ...Array.from({length:200},(_,i)=>({id:'unrelated-'+i}))];
+  const business=installStorage(h,{invoices:[],products,media:[]});
+  const open=business.database.transaction.bind(business.database),reads=[];
+  business.database.transaction=(...args)=>{
+    const tx=open(...args),store=tx.objectStore.bind(tx);
+    tx.objectStore=name=>{
+      const table=store(name);
+      if(name!=='products')return table;
+      return {...table,get:id=>{reads.push(id);return table.get(id);},getAll(){throw Error('unnecessary catalog scan');}};
+    };
+    return tx;
+  };
+  const invoice={id:'new',invNo:'W2',items:[7,'7','9','absent'].map((productId,i)=>({
+    lineId:'item-'+i,productId,name:'Table',qty:1,priceUSD:30
+  }))};
+  const [saved]=await h.context.wfWriteBatch([{store:'invoices',value:invoice,returnRecord:true}]);
+  assert.deepEqual(reads,[7,'7',9,'9','absent']);
+  assert.deepEqual(business.get('invoices','new').items.map(line=>line.costSnapshot?.unitCostUSD??null),[15,15,9,null]);
+  assert(saved.items.every(line=>line.costSnapshot===undefined));
+});
+
 test('staff invoice edits preserve historical unknown costs while privately capturing only new lines',async()=>{
   const h=runtime({initial:identity([row('owner'),row('worker','sales')])});await h.signed();
   const old={id:'i',invNo:'W1',items:[{lineId:'old-line',productId:'p1',name:'Old table',qty:1,priceUSD:100,costSnapshot:null}]};
