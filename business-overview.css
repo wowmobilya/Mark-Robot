@@ -133,7 +133,7 @@
 /* Keep the ledger units side by side in both reading directions. */
 @media screen {
   html[data-mark-app=accounting] #page-dashboard #mkWork .mk-identity {
-    #mkCashBalances[hidden], .mk-banner:has(.mk-reel[data-mk-folded]) ~ #mkCashBalances {display:none!important}
+    #mkCashBalances[hidden], .mk-reel[data-mk-folded] ~ #mkCashBalances {display:none!important}
     #mkCashBalances:not([hidden]) {
       container:cash-card / inline-size;
       display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;min-inline-size:0;
@@ -163,6 +163,7 @@
         display:grid;grid-template-columns:repeat(2,minmax(0,1fr));flex-basis:100%
       }
       #mkCashBalances:not([hidden]):has(.mk-cash-list > div:nth-child(3)) .mk-cash-open {flex:1}
+      #mkCashBalances:not([hidden]) .mk-cash-list > div:last-child:nth-child(odd):not(:only-child) {grid-column:1/-1}
     }
   }
 }

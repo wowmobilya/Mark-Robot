@@ -104,17 +104,41 @@ for(const engine of [chromium,webkit])test('Accounting dashboard · offline reel
   await page.evaluate(()=>scrollTo({top:0,behavior:'instant'}));
 
   await selected(page,0);
-  if(engine===chromium){await swipeLeftToRight(page);await selected(page,1)}
+  const plot=page.locator('#mkWork .mk-plot'), bars=plot.locator('.mk-bar');
+  const amount=plot.locator('.mk-plot-live bdi');
+  assert.equal(await bars.count(),7);
+  assert.match(await amount.textContent(),/900\.00/);
+  await bars.first().tap();
+  assert.match(await amount.textContent(),/\b0\.00/);
+  await bars.first().press('End');
+  assert.equal(await bars.last().getAttribute('aria-pressed'),'true');
+  assert.match(await amount.textContent(),/900\.00/);
+  if(engine===chromium){
+    const r=await plot.locator('.mk-bars').boundingBox();
+    const cdp=await page.context().newCDPSession(page);
+    try{
+      for(const x of [.94,.8,.51,.27,.06])await cdp.send('Input.dispatchTouchEvent',{type:x===.94?'touchStart':'touchMove',
+        touchPoints:[{x:r.x+x*r.width,y:r.y+r.height/2,id:1}]});
+      await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+      await settle(page);
+      assert.equal(await bars.first().getAttribute('aria-pressed'),'true');
+    }finally{await cdp.detach()}
+    await swipeLeftToRight(page);await selected(page,1)
+  }
   await tabs.nth(0).tap();await selected(page,0);
+  if(engine===chromium)assert.equal(await bars.first().getAttribute('aria-pressed'),'true','selected day survives returning to the graph');
   await tabs.nth(1).tap();await selected(page,1);
   if(engine===webkit){
     assert.ok(await reel.evaluate(el=>matchMedia('(prefers-reduced-motion: reduce)').matches&&
       !el.querySelector('.mk-tab-leaf')?.getAnimations().length),'no leaf flip in reduced motion');
   }
+  assert.equal(await plot.locator('.mk-donut strong').textContent(),'1');
+  assert.deepEqual(await plot.locator('.mk-breakdown dd').allTextContents(),['0','0','1']);
   assert.match(await reel.locator('#mkOverview-1 .mk-figure').first().textContent(),/650\.00/);
   await tabs.nth(2).tap();await selected(page,2);
   assert.deepEqual(await reel.locator('#mkOverview-2 .mk-figure > bdi').allTextContents(),['1','1']);
-  await reel.locator('.mk-fold').tap();assert.ok(await summary.isHidden());
+  assert.match(await amount.textContent(),/250\.00/);
+  await reel.locator('.mk-fold').tap();assert.ok(await summary.isHidden());assert.ok(await plot.isHidden());
   await reel.locator('.mk-fold').tap();await selected(page,2);
   await tabs.first().tap();await tabs.nth(2).tap();await selected(page,2);
   const all=page.locator('#mkWork .mk-fold-all');
@@ -169,5 +193,6 @@ for(const engine of [chromium,webkit])test('Accounting dashboard · offline reel
     dispatchEvent(new Event('wf-cloud-session-change'));
   });
   await reel.waitFor({state:'detached'});
+  await plot.waitFor({state:'detached'});
   assert.deepEqual(errors,[]);
 });

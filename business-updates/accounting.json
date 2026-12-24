@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markaccounting",
-  "versionName": "1.0.121",
-  "versionCode": 122,
-  "sha256": "905d8812ef00916f5c9e405128ad34de17fdaa5cbee7d583e4b6e28d1365cc89",
-  "size": 99339514,
-  "url": "/business-updates/releases/mark-accounting-122.apk",
+  "versionName": "1.0.122",
+  "versionCode": 123,
+  "sha256": "5bd6c722006abbf2c6a530a5accfb4e028a1d13c41613e5bfcb0703b3b583fb3",
+  "size": 99343794,
+  "url": "/business-updates/releases/mark-accounting-123.apk",
   "channel": "test",
   "notes": {
-    "en": "Swipe between Today, Balances and Collections. View recorded cash by currency, collapse dashboard sections and search records and tools offline. Saved invoices retain their exchange rates. Faster recovery after saving and reconnecting.",
-    "ar": "اسحب بين ملخّص اليوم والذمم والتحصيل. تظهر الأرصدة النقدية بكل عملة على حدة. اطوِ أقسام الرئيسية وابحث في السجلات والأدوات دون اتصال. تحتفظ الفاتورة بسعر صرفها عند التعديل، وتتحدّث البطاقات بعد الحفظ وعودة الاتصال.",
-    "tr": "Bugün, Bakiyeler ve Tahsilat arasında kaydırın. Kasaları para birimine göre görün, bölümleri daraltın ve çevrimdışı arayın. Düzenlenen faturaların kuru korunur. Kayıt ve yeniden bağlantı sonrası kartlar yenilenir.",
-    "fr": "Balayez les cartes du jour, des soldes et des encaissements. Consultez les caisses par devise, repliez les sections et recherchez hors ligne. Les factures modifiées conservent leur taux. Actualisation après enregistrement et reconnexion.",
-    "ru": "Листайте сводку дня, остатки и платежи. Кассы разделены по валютам. Сворачивайте разделы и ищите записи без интернета. При изменении счёта сохраняется его курс. Карточки обновляются после сохранения и подключения."
+    "en": "A two-column tablet dashboard pairs your totals with a seven-day chart. Select a day to see net sales or receipts in USD. The balances panel groups unpaid invoices by due date. Cash stays separated by currency. Drag across days and switch tabs without losing your selection. Updated product, collection, invoice and exchange-rate cards.",
+    "ar": "لوحة بعمودين على التابلت. اختر يومًا من آخر سبعة أيام لرؤية صافي المبيعات أو المقبوضات بالدولار. تعرض الذمم عدد الفواتير المفتوحة حسب الاستحقاق، وتبقى الأرصدة النقدية منفصلة لكل عملة. مرّر إصبعك بين الأيام، وسيبقى اختيارك عند التنقل بين التبويبات. تصميم جديد لبطاقات المنتجات والتحصيل والفواتير وأسعار الصرف.",
+    "tr": "Tablette iki sütunlu panel. Son yedi günden birini seçerek net satışları veya tahsilatları USD cinsinden görün. Açık faturalar vadeye, kasa bakiyeleri para birimine göre ayrılır. Günler arasında kaydırın. Sekmelere döndüğünüzde seçilen gün korunur. Ürün, tahsilat, fatura ve kur kartları yenilendi.",
+    "fr": "Tableau de bord à deux colonnes sur tablette. Touchez un des sept derniers jours pour voir les ventes nettes ou les encaissements en USD. Les factures ouvertes sont regroupées par échéance et les soldes par devise. Glissez entre les jours et retrouvez votre sélection en revenant à un onglet. Nouvelle présentation des produits, encaissements, factures et cours.",
+    "ru": "На планшете панель разделена на две колонки. Выберите один из семи дней, чтобы увидеть чистые продажи или поступления в USD. Открытые счета сгруппированы по сроку оплаты, остатки касс разделены по валютам. Проведите по дням графика. При смене вкладок выбранный день сохраняется. Обновлены карточки товаров, поступлений, счетов и курсов валют."
   }
 }
