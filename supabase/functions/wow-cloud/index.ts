@@ -130,7 +130,7 @@ const moduleActions={...accountRecovery.actions,...workflow.actions,...createPla
     signingKey:Deno.env.get('WOW_OFFLINE_OWNER_SIGNING_JWK'),loadSigningKey:remote.offlineSigningKey})};
 const unifiedPushOrigin=Deno.env.get('WOW_UNIFIEDPUSH_ORIGIN');
 const androidFcm=createAndroidFcm({serviceAccount:Deno.env.get('WOW_FCM_SERVICE_ACCOUNT_JSON')});
-const app=createHandler({...remote,fcmConfigured:androidFcm.configured,unifiedPushOrigin,origins,moduleActions,issueRecoveryReceipt:accountRecovery.issue,publicActions:{...accountRecovery.publicActions,...companyJoin.publicActions,...founderActivation.publicActions,...customerAuth.publicActions,...ownerActivation.publicActions},policy,dataPolicy:globals.WFAccountDataPolicy,costCore:globals.WFCostCore});
+const app=createHandler({...remote,catalogNotifications:Deno.env.get('WOW_CATALOG_NOTIFICATIONS')==='true',fcmConfigured:androidFcm.configured,unifiedPushOrigin,origins,moduleActions,issueRecoveryReceipt:accountRecovery.issue,publicActions:{...accountRecovery.publicActions,...companyJoin.publicActions,...founderActivation.publicActions,...customerAuth.publicActions,...ownerActivation.publicActions},policy,dataPolicy:globals.WFAccountDataPolicy,costCore:globals.WFCostCore});
 let worker: ((req:Request)=>Promise<Response>)|undefined;
 Deno.serve(async(req:Request)=>{
   if(/^\/(?:functions\/v1\/)?wow-cloud\/company\.webmanifest$/.test(new URL(req.url).pathname))return companyManifest(req,origins);

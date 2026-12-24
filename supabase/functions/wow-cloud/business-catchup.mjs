@@ -3,7 +3,7 @@ import {cleanPushText,formatPushPayload} from './push-events.mjs';
 const defaults=['https://markrobot.wowfurniture.com.tr','https://galeri.wowfurniture.com.tr'];
 const apps=new Map([['app.accounting.catchup','accounting'],['app.showroom.catchup','showroom']]);
 const allowed={
-  accounting:new Set(['proforma','payment','expense','receipt','workflow.task','workflow.notice']),
+  accounting:new Set(['proforma','payment','expense','receipt','catalog.product','catalog.customer','workflow.task','workflow.notice']),
   showroom:new Set(['proforma','payment','order.created','order.updated','stock.updated'])
 };
 const uuid=/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;

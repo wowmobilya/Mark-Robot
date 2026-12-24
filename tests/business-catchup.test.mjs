@@ -16,6 +16,7 @@ test('Accounting and Showroom missed notices on the provider schema',async t=>{
   for(const file of JSON.parse(await load('release.json')).migrations.slice(1))await db.exec(await load(file));
   await db.exec(await load('modules/business-catchup.sql'));
   await db.exec(await load('modules/business-catchup.sql'));
+  await db.exec(await load('modules/accounting-catalog-notifications.sql'));
   const workspace=uuid(),foreign=uuid();
   await rows("insert into wow_workspaces(id,name) values($1,'Company'),($2,'Other')",[workspace,foreign]);
   async function account(role,permissions=[],wid=workspace){
@@ -68,6 +69,22 @@ test('Accounting and Showroom missed notices on the provider schema',async t=>{
     }
     assert.fail('history failed to terminate');
   }
+  await isolate('catalog mutations are queued once and caught up only by this company owner in Accounting',async()=>{
+    const raw={name:'Sample chair',barcode:'CHAIR7'};
+    await rows("insert into wow_records(workspace_id,store,record_id,payload,revision,change_id,updated_by) values($1,'products',$2::jsonb,$3::jsonb,1,nextval('wow_change_sequence'),$4)",
+      [workspace,JSON.stringify('chair'),JSON.stringify(raw),worker.userId]);
+    const enqueue=events=>value("select public.wow_push_enqueue($1,$2,$3::jsonb,'live')",[workspace,worker.userId,JSON.stringify(events)]);
+    const event={store:'products',kind:'catalog.product',action:'created',id:'chair',revision:1,details:{reference:raw.name,barcode:raw.barcode}};
+    assert.equal(await enqueue([event]),1);
+    assert.equal(await enqueue([event]),0);
+    const page=await fetch();
+    assert.equal(page.items.length,1);
+    assert.equal(page.items[0].event.kind,'catalog.product');
+    assert.match(formatPushPayload(page.items[0].event,page.items[0].recipient).title,/📦.*Sample chair/u);
+    assert.deepEqual(await fetch(owner,'showroom'),empty);
+    assert.deepEqual(await fetch(other,'accounting'),empty);
+    assert.deepEqual(await fetch(worker,'accounting'),empty);
+  });
   await isolate('only an authenticated, matching session and an allowlisted app are accepted',async()=>{
     for(const role of ['anon','authenticated','service_role']){
       assert.equal(await value("select has_function_privilege($1,'public.wow_business_catchup(text,text,text,jsonb)','execute')",[role]),role==='service_role');

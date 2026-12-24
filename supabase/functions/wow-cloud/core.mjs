@@ -513,7 +513,7 @@ export function createHandler(deps) {
         requireValue(origin==='live'||prepared.context.account.role==='owner','ACCESS_DENIED',403);
         const batch=prepareBatch({...deps,context:prepared.context,operations:body.operations,records:prepared.records,products:prepared.products,uploads:prepared.uploads});
         await authorizeNewMediaReferences(actor,prepared,batch);
-        const pushEvents=origin==='live'?derivePushEvents({operations:batch.operations,records:prepared.records,relatedInvoices:prepared.relatedInvoices,actorName:prepared.context.account.name}):[];
+        const pushEvents=origin==='live'?derivePushEvents({operations:batch.operations,records:prepared.records,relatedInvoices:prepared.relatedInvoices,actorName:prepared.context.account.name,catalog:deps.catalogNotifications===true}):[];
         const projected=batch.operations.map(op=>projectChange(prepared.context.account,{...op,revision:op.baseRevision+1},{dataPolicy,allowMedia:op.store==='media'})).filter(Boolean);
         try{
           const result=await rpc('sync.commit',{...actor,...batch,batchId:body.batchId,deviceId:body.deviceId,requestHash,projected,sourceProductIds:[...productIds],origin,pushEvents});

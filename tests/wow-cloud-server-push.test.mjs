@@ -19,6 +19,31 @@ test('events distinguish invoice, canonical payment and cashbox expense with sav
   assert.equal(events[1].details.amount,350);assert.equal(events[1].details.currency,'TRY');assert.equal(events[1].details.customer,'Acme');
   assert.equal(events[2].details.amount,123.45);assert.equal(events[2].details.currency,'EUR');
 });
+test('catalog additions and deletions retain a bounded label and use their own owner notice',()=>{
+  const operations=[
+    op('products',3,{name:'Oak table',barcode:'0123',cost:900,notes:'Internal costing'}),
+    {store:'companies',id:'c',kind:'delete',baseRevision:2},
+    op('products',5,{name:'Renamed'},1),
+    op('settings','private',{name:'Private configuration'})
+  ];
+  const records=[
+    row('companies','c',{name:'Example client',phone:'0123456789',notes:'Private note'},2),
+    row('products',5,{name:'Old label'})
+  ];
+  assert.deepEqual(derivePushEvents({operations,records}),[]);
+  const [added,deleted,...extra]=derivePushEvents({operations,records,catalog:true,actorName:'Employee'});
+  assert.deepEqual(extra,[]);
+  assert.equal(added.kind,'catalog.product');
+  assert.equal(added.action,'created');
+  assert.equal(deleted.kind,'catalog.customer');
+  assert.equal(deleted.action,'deleted');
+  assert.equal(deleted.revision,3);
+  const notice=event=>formatPushPayload({...event,id:'evt'},{language:'ar',userId:'owner',workspaceId:'tenant',deviceId:'device'});
+  assert.match(notice(added).title,/📦.*Oak table/u);
+  assert.match(notice(added).body,/0123.*Employee/s);
+  assert.match(notice(deleted).title,/👤.*Example client/u);
+  assert.doesNotMatch(JSON.stringify([added,deleted]),/Internal costing|Private note|0123456789|900/);
+});
 test('invoice payment mirrors and unchanged canonical rows do not generate duplicate notices',()=>{
   const payment={id:'p',invoiceId:7,amount:10,currency:'USD',date:'2026-11-21'};
   const events=derivePushEvents({operations:[op('invoices',7,{...invoice,payments:[payment],totalPaidUSD:260,remainingUSD:990},1),op('payments','p',payment,1)],records:[row('invoices',7,invoice),row('payments','p',payment)]});

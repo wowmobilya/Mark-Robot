@@ -115,7 +115,8 @@
     "modules/company-book-notifications.sql",
     "modules/company-books-offline.sql",
     "modules/account-recovery.sql",
-    "modules/worker-reward-rules.sql"
+    "modules/worker-reward-rules.sql",
+    "modules/accounting-catalog-notifications.sql"
   ],
   "liveAcceptanceRequired": [
     "authorized-target-inventory-and-backup",

@@ -2,6 +2,12 @@ const ADMIN_NAMES={ar:'إدارة مارك',en:'Mark Admin',tr:'Mark Yönetimi',
 import {normalizeLanguage} from './push-security.mjs';
 import {formatGalleryNotice} from './modules/gallery.mjs';
 const key=(store,id)=>store+':'+JSON.stringify(id);
+const catalogKinds={products:'catalog.product',companies:'catalog.customer'};
+const catalogCopy={
+  ar:['منتج','عميل'],en:['Product','Customer'],tr:['Ürün','Müşteri'],
+  fr:['Produit','Client'],ru:['Товар','Клиент'],
+};
+const recordIcons={proforma:'🧾',payment:'💳',expense:'↗',receipt:'↙','catalog.product':'📦','catalog.customer':'👤'};
 const numeric=value=>value!==null&&value!==''&&Number.isFinite(Number(value))?Number(value):null;
 export const cleanPushText=(value,limit=180)=>Array.from(String(value??'').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g,'').trim()).slice(0,limit).join('');
 const currency=value=>{const c=String(value||'').toUpperCase();return c==='TL'?'TRY':/^[A-Z]{3}$/.test(c)?c:'USD';};
@@ -15,19 +21,27 @@ function invoiceMaterial(value){const out={};for(const field of invoiceFields)ou
 function material(store,value){if(store==='invoices')return invoiceMaterial(value);if(store==='payments')return Object.fromEntries(paymentFields.map(f=>[f,value?.[f]]));return {type:value?.type,date:value?.date,note:value?.note,legs:value?.legs};}
 function paymentAmount(value){const original=numeric(value.originalAmount);if(original!==null&&value.originalCurrency)return {amount:original,currency:currency(value.originalCurrency)};
   return {amount:numeric(value.amountUSD)??numeric(value.amount),currency:value.amountBasis==='USD'||numeric(value.amountUSD)!==null?'USD':currency(value.currency)};}
-export function derivePushEvents({operations=[],records=[],relatedInvoices=[],actorName=''}){
+export function derivePushEvents({operations=[],records=[],relatedInvoices=[],actorName='',catalog=false}){
   const previous=new Map(records.map(row=>[key(row.store,row.id),row])),invoices=new Map();
   for(const row of [...records,...relatedInvoices])if(row.store==='invoices'&&!row.deleted)invoices.set(JSON.stringify(row.id),row.value);
   for(const op of operations)if(op.store==='invoices'&&op.kind!=='delete')invoices.set(JSON.stringify(op.id),op.value);
   const events=[];
   for(const op of operations){
-    if(!['invoices','payments','settings'].includes(op.store))continue;
+    const catalogKind=catalog&&Object.hasOwn(catalogKinds,op.store)?catalogKinds[op.store]:null;
+    if(!catalogKind&&!['invoices','payments','settings'].includes(op.store))continue;
     if(op.store==='settings'&&!(typeof op.id==='string'&&op.id.startsWith('cashbox-entry/')))continue;
     const prior=previous.get(key(op.store,op.id)),before=prior&&!prior.deleted?prior.value:null,after=op.kind==='delete'?null:op.value;
-    if(!before&&!after||before&&after&&same(material(op.store,before),material(op.store,after)))continue;
+    if(!before&&!after||before&&after&&(catalogKind||same(material(op.store,before),material(op.store,after))))continue;
     const value=after||before,action=!after?'deleted':before?'updated':'created';
     let kind,details={actorName:cleanPushText(actorName,80),date:cleanPushText(value.regDate||value.date||'',40),note:cleanPushText(value.note||value.notes||'',180)};
-    if(op.store==='invoices'){
+    if(catalogKind){
+      kind=catalogKind;
+      // Use only the persisted label and a product reference. Contact details,
+      // product costs and arbitrary catalog notes stay out of the notification.
+      delete details.note;
+      details.reference=cleanPushText(value.name||value.buyerName||op.id,80);
+      if(kind==='catalog.product')details.barcode=cleanPushText(value.barcode,50);
+    }else if(op.store==='invoices'){
       kind='proforma';Object.assign(details,{reference:cleanPushText(value.invNo,80),customer:cleanPushText(value.companyName||value.buyerName,120),amount:numeric(value.grandTotal),currency:'USD',paid:numeric(value.totalPaidUSD),remaining:numeric(value.remainingUSD),items:Array.isArray(value.items)?value.items.length:0});
       if(before&&after&&numeric(before.grandTotal)!==numeric(after.grandTotal))details.previousAmount=numeric(before.grandTotal);
     }else if(op.store==='payments'){
@@ -166,20 +180,22 @@ export function formatPushPayload(event,recipient){
     bindingId:recipient.bindingId,sessionVersion:recipient.sessionVersion,validUntil:recipient.validUntil,language,timestamp:event.createdAt};
   const notice=sharedNotice(kind,d,language);
   const company=cleanPushText(recipient.companyName,60).replace(/\s+/g,' ').trim();
-  const brandedTitle=title=>cleanPushText(company?company+' · '+title:title,120);
+  const brandedTitle=title=>cleanPushText(company?company+' · '+title:title,120).slice(0,120).replace(/[\uD800-\uDBFF]$/u,'');
   if(kind==='device.request'){
     if(!Number.isFinite(Date.parse(envelope.validUntil)))invalidNotice();
     envelope.validUntil=new Date(Math.min(Date.parse(envelope.validUntil),Date.parse(d.expiresAt))).toISOString();
     return {...envelope,...notice};
   }
   if(notice)return {...envelope,...notice,title:(kind.startsWith('support.')||kind.startsWith('workflow.')||kind==='owner.approval'||kind==='subscription.request'||kind==='platform.announcement')?notice.title:brandedTitle(notice.title)};
-  if(!['test','proforma','payment','expense','receipt'].includes(kind))invalidNotice();
+  if(kind!=='test'&&!Object.hasOwn(recordIcons,kind))invalidNotice();
   const number=new Intl.NumberFormat(language==='ar'?'ar-u-nu-latn':language,{minimumFractionDigits:2,maximumFractionDigits:2});
   const money=(amount,code=d.currency)=>amount!==null&&Number.isFinite(Number(amount))?currency(code)+' '+number.format(Number(amount)):'';
   const lines=[];
   if(kind==='test')lines.push(t.testBody);
   else{
     if(d.customer)lines.push(t.customer+': '+d.customer);
+    if(kind.startsWith('catalog.')&&d.reference)lines.push(d.reference);
+    if(d.barcode)lines.push(d.barcode);
     if(d.amount!==null&&d.amount!==undefined)lines.push((kind==='proforma'?t.total:t.amount)+': '+money(d.amount));
     if(d.previousAmount!==undefined&&d.previousAmount!==null)lines.push(t.previous+': '+money(d.previousAmount,d.previousCurrency||d.currency));
     if(kind==='proforma'){
@@ -191,7 +207,9 @@ export function formatPushPayload(event,recipient){
     if(d.actorName)lines.push(t.actor+': '+d.actorName);
     if(d.note)lines.push(t.note+': '+d.note);
   }
-  const title=kind==='test'?t.test:[t[event.action]||t.updated,t[d.movement==='transfer'?'transfer':d.movement==='opening'?'opening':kind]||t.proforma,d.reference&&'· '+d.reference].filter(Boolean).join(' ');
+  const itemName=kind==='catalog.product'?catalogCopy[language][0]:kind==='catalog.customer'?catalogCopy[language][1]:
+    t[d.movement==='transfer'?'transfer':d.movement==='opening'?'opening':kind];
+  const title=kind==='test'?t.test:[recordIcons[kind],t[event.action]||t.updated,itemName,d.reference&&'· '+d.reference].filter(Boolean).join(' ');
   const payload={...envelope,title:brandedTitle(title),body:cleanPushText(lines.join('\n')||t[kind],450)};
   const bytes=new TextEncoder();while(bytes.encode(JSON.stringify(payload)).length>3072&&payload.body)payload.body=Array.from(payload.body).slice(0,-16).join('');
   return payload;
