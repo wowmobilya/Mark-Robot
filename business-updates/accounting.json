@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markaccounting",
-  "versionName": "1.0.163",
-  "versionCode": 164,
-  "sha256": "50f80ff6e937375b6453e6338620e2d308152b3e138fed70ad731b4d4a0a391d",
-  "size": 99789616,
-  "url": "/business-updates/releases/mark-accounting-164.apk",
+  "versionName": "1.0.164",
+  "versionCode": 165,
+  "sha256": "477eaca9a1233b1e363d1804045e040de7cc1ecdb98fdbbf9cc8368fe2de64fa",
+  "size": 99796360,
+  "url": "/business-updates/releases/mark-accounting-165.apk",
   "channel": "test",
   "notes": {
-    "en": "This Accounting update protects invoice drafts during navigation. When leaving an invoice with unsaved changes, you can stay and keep editing or confirm that you want to discard the draft. The bottom shortcuts now adapt to enlarged labels, keeping the Arabic buttons readable on narrow screens. After adding an employee, the app returns to Payroll without jumping to Home.",
-    "ar": "يحمي تحديث المحاسبة هذا مسودات الفواتير أثناء التنقل. عند مغادرة فاتورة فيها تعديلات غير محفوظة يمكنك البقاء ومواصلة التحرير أو تأكيد التخلي عن المسودة. ويتكيّف شريط الاختصارات السفلي مع تكبير النص لتبقى أسماء الأزرار العربية واضحة على الشاشات الضيقة. وبعد إضافة موظف يرجع التطبيق إلى الرواتب ويبقى فيها دون القفز إلى الرئيسية.",
-    "tr": "Bu Muhasebe güncellemesi, gezinirken fatura taslaklarını korur. Kaydedilmemiş değişiklikleri olan bir faturadan ayrılırken düzenlemeye devam edebilir veya taslağı atmayı onaylayabilirsiniz. Alt kısayollar büyütülen etiketlere uyum sağlar ve dar ekranlarda Arapça düğme adları okunabilir kalır. Çalışan eklendikten sonra uygulama ana sayfaya geçmeden Bordro ekranına döner.",
-    "fr": "Cette mise à jour de la Comptabilité protège les brouillons de facture pendant la navigation. En quittant une facture comportant des modifications non enregistrées, vous pouvez continuer à la modifier ou confirmer l’abandon du brouillon. Les raccourcis du bas s’adaptent aux textes agrandis, ce qui garde les libellés arabes lisibles sur les écrans étroits. Après l’ajout d’un employé, l’application revient à la paie sans passer par l’accueil.",
-    "ru": "Это обновление Бухгалтерии защищает черновики счетов при переходах. При выходе из счета с несохранёнными изменениями можно продолжить редактирование или подтвердить отказ от черновика. Нижняя панель подстраивается под увеличенный текст, сохраняя читаемость арабских подписей на узких экранах. После добавления сотрудника приложение возвращается в раздел зарплаты без перехода на главный экран."
+    "ar": "يتحدّث سجل الدفعات وكشف الحساب عند وصول دفعة من جهاز آخر، مع الحفاظ على ما تكتبه. تحسّن إرسال الدفعات المستقلة بعد انقطاع الاتصال والتحقق من الحفظ دون تكرار. يمكنك متابعة الاتصال من «حسابي» وإعادة المحاولة عند الحاجة. يظهر رقم الفاتورة التالي بوضوح عند الإنشاء.",
+    "en": "Payment history and account statements refresh when a payment arrives from another device, keeping your draft intact. Independent payments can sync more reliably after a disconnection, with confirmation checks to avoid duplicates. Check the connection in My account and retry when available. New invoices clearly label the next number.",
+    "tr": "Başka bir cihazdan ödeme geldiğinde ödeme geçmişi ve hesap ekstresi taslağınız korunarak yenilenir. Bağlantı kesildikten sonra bağımsız ödemeler daha güvenilir şekilde eşitlenir. Kayıt onayı kontrol edilerek tekrarlar önlenir. Bağlantıyı Hesabım bölümünden kontrol edebilir, gerektiğinde yeniden deneyebilirsiniz. Yeni faturada sıradaki numara açıkça belirtilir.",
+    "fr": "Les paiements et le relevé de compte s’actualisent à la réception d’un paiement depuis un autre appareil, en conservant votre brouillon. La synchronisation des paiements indépendants après une coupure vérifie la confirmation pour éviter les doublons. Consultez la connexion dans Mon compte et réessayez si nécessaire. Le prochain numéro de facture est indiqué à la création.",
+    "ru": "При получении платежа с другого устройства история платежей и выписка обновляются с сохранением черновика. После обрыва связи независимые платежи синхронизируются с проверкой подтверждения, чтобы избежать дублей. В разделе «Мой аккаунт» можно проверить подключение и при необходимости повторить попытку. При создании счёта обозначен следующий номер."
   }
 }
