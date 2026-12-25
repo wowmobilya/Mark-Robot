@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markaccounting",
-  "versionName": "1.0.164",
-  "versionCode": 165,
-  "sha256": "477eaca9a1233b1e363d1804045e040de7cc1ecdb98fdbbf9cc8368fe2de64fa",
-  "size": 99796360,
-  "url": "/business-updates/releases/mark-accounting-165.apk",
+  "versionName": "1.0.166",
+  "versionCode": 167,
+  "sha256": "4382959e0ec0a380f5f8ae0d5d113ab7e963b416097832d431644e95f1e3fc38",
+  "size": 99798524,
+  "url": "/business-updates/releases/mark-accounting-167.apk",
   "channel": "test",
   "notes": {
-    "ar": "يتحدّث سجل الدفعات وكشف الحساب عند وصول دفعة من جهاز آخر، مع الحفاظ على ما تكتبه. تحسّن إرسال الدفعات المستقلة بعد انقطاع الاتصال والتحقق من الحفظ دون تكرار. يمكنك متابعة الاتصال من «حسابي» وإعادة المحاولة عند الحاجة. يظهر رقم الفاتورة التالي بوضوح عند الإنشاء.",
-    "en": "Payment history and account statements refresh when a payment arrives from another device, keeping your draft intact. Independent payments can sync more reliably after a disconnection, with confirmation checks to avoid duplicates. Check the connection in My account and retry when available. New invoices clearly label the next number.",
-    "tr": "Başka bir cihazdan ödeme geldiğinde ödeme geçmişi ve hesap ekstresi taslağınız korunarak yenilenir. Bağlantı kesildikten sonra bağımsız ödemeler daha güvenilir şekilde eşitlenir. Kayıt onayı kontrol edilerek tekrarlar önlenir. Bağlantıyı Hesabım bölümünden kontrol edebilir, gerektiğinde yeniden deneyebilirsiniz. Yeni faturada sıradaki numara açıkça belirtilir.",
-    "fr": "Les paiements et le relevé de compte s’actualisent à la réception d’un paiement depuis un autre appareil, en conservant votre brouillon. La synchronisation des paiements indépendants après une coupure vérifie la confirmation pour éviter les doublons. Consultez la connexion dans Mon compte et réessayez si nécessaire. Le prochain numéro de facture est indiqué à la création.",
-    "ru": "При получении платежа с другого устройства история платежей и выписка обновляются с сохранением черновика. После обрыва связи независимые платежи синхронизируются с проверкой подтверждения, чтобы избежать дублей. В разделе «Мой аккаунт» можно проверить подключение и при необходимости повторить попытку. При создании счёта обозначен следующий номер."
+    "ar": "عند تأكيد تعارض في السداد، تُستبعد الدفعة المرفوضة من إجمالي المدفوع على الفاتورة. تُحفظ الدفعة للمراجعة ويُمنع حذف الفاتورة أو تعديلها أثناء المراجعة. تبقى مسودتك عند وصول دفعة من جهاز آخر.",
+    "en": "When a payment conflict is confirmed, the rejected payment is excluded from the invoice’s paid total. The payment stays available for review. Invoice edits and deletion are paused during review. A payment from another device preserves your draft.",
+    "tr": "Ödeme çakışması doğrulandığında reddedilen ödeme faturanın ödenen tutarına dahil edilmez. Ödeme inceleme için saklanır. İnceleme sırasında fatura düzenleme ve silme durdurulur. Başka bir cihazdan ödeme geldiğinde taslağınız korunur.",
+    "fr": "En cas de conflit de paiement confirmé, le paiement refusé est exclu du total payé sur la facture. Le paiement reste disponible pour vérification. La modification et la suppression de la facture sont suspendues pendant ce contrôle. Un paiement reçu d’un autre appareil préserve votre brouillon.",
+    "ru": "При подтверждённом конфликте отклонённый платёж не учитывается в оплаченной сумме счёта. Платёж сохранён для проверки. До её завершения счёт нельзя изменить или удалить. При получении платежа с другого устройства черновик сохраняется."
   }
 }
