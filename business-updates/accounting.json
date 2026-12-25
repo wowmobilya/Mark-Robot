@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markaccounting",
-  "versionName": "1.0.134",
-  "versionCode": 135,
-  "sha256": "acbef45096f0fdd1157cde40303a056010d456032197911e94de102bd59c8824",
-  "size": 99457568,
-  "url": "/business-updates/releases/mark-accounting-135.apk",
+  "versionName": "1.0.147",
+  "versionCode": 148,
+  "sha256": "fbe6fd721b6f3e7bf5133d6ff7a5aae42ede099652db9230b00dbd58b6796f76",
+  "size": 99776108,
+  "url": "/business-updates/releases/mark-accounting-148.apk",
   "channel": "test",
   "notes": {
-    "en": "Saved sign-in survives temporary connection errors. Quick Add and navigation preserve the first tap during session verification. App permissions are available in the sidebar.",
-    "ar": "تبقى جلسة الدخول المحفوظة قابلة للاستعادة عند أخطاء الاتصال المؤقتة. يستجيب زر الإضافة والتنقل لأول لمسة أثناء التحقق من الجلسة. أذونات التطبيق متاحة في القائمة الجانبية.",
-    "tr": "Geçici bağlantı hatalarında oturum yeniden yüklenebilir. Oturum doğrulanırken Hızlı Ekle ve gezinme ilk dokunuşu korur. Uygulama izinleri yan menüdedir.",
-    "fr": "La connexion enregistrée reste récupérable après une erreur réseau temporaire. L’ajout rapide et la navigation conservent le premier appui pendant la vérification. Les autorisations sont dans le menu latéral.",
-    "ru": "Сохранённый вход восстанавливается после временных сбоев связи. Быстрое добавление и навигация сохраняют первое нажатие во время проверки. Разрешения доступны в боковом меню."
+    "en": "Restores Accounting access for a verified manager after a previous owner session can no longer be resumed. An older verification response cannot replace the active session. Eligible cash movements retry with their original identifier after the app confirms a new credit in the primary cashbox in the same currency. Includes the approved white robot face, a steadier side menu and invoice list, a read-only account profile, and PDF cashbox receipts. A denied attachment is held or skipped for review without signing out an otherwise verified account.",
+    "ar": "يستعيد المدير الذي تم التحقق منه دخول المحاسبة عندما يتعذّر استئناف جلسة المالك السابقة. تبقى الجلسة الحالية محمية من ردود التحقق المتأخرة. تُعاد محاولة مزامنة حركات الصندوق المؤهلة بمعرّفاتها الأصلية بعد تأكيد إيداع جديد في الصندوق الرئيسي بالعملة نفسها. يشمل التحديث وجه روبوت واو الأبيض المعتمد، وثبات القائمة الجانبية وسجل الفواتير، وعرض بيانات الحساب للقراءة فقط، وإيصالات الصندوق بصيغة PDF. عند رفض مرفق محدد تبقى الجلسة الموثّقة مفتوحة وتظل العملية المتأثرة محفوظة للمراجعة.",
+    "tr": "Önceki şirket sahibi oturumu sürdürülemediğinde, kimliği doğrulanmış yöneticinin Muhasebe erişimi geri yüklenir. Eski bir doğrulama yanıtı etkin oturumun yerini alamaz. Aynı para biriminde ana kasaya yeni bir giriş doğrulandığında, uygun kasa hareketleri ilk işlem kimlikleriyle yeniden eşitlenmeye çalışılır. Onaylı beyaz robot simgesi, daha kararlı yan menü ve fatura listesi, salt okunur hesap profili ve PDF kasa makbuzları da bu sürümde yer alır. Tek bir ek reddedildiğinde doğrulanmış oturum kapanmaz ve etkilenen işlem inceleme için saklanır.",
+    "fr": "Rétablit l’accès à la Comptabilité pour un responsable dont l’identité a été vérifiée lorsque la session précédente du propriétaire ne peut plus être reprise. Une réponse de vérification ancienne ne remplace pas la session active. Les mouvements de caisse admissibles sont renvoyés avec leur identifiant d’origine après confirmation d’un nouveau crédit dans la caisse principale, dans la même devise. Cette version inclut la face blanche du robot approuvée, un menu latéral et une liste de factures plus stables, le profil du compte en lecture seule et les reçus de caisse en PDF. Le refus d’une pièce jointe ne ferme plus une session par ailleurs vérifiée. L’opération concernée reste disponible pour examen.",
+    "ru": "Восстанавливает доступ к Бухгалтерии для проверенного руководителя, если прежний сеанс владельца больше нельзя возобновить. Устаревший ответ проверки не заменяет активный сеанс. Подходящие кассовые операции повторно отправляются с исходным идентификатором после подтверждения нового поступления в основную кассу в той же валюте. В версии также есть утверждённое белое лицо робота, более стабильные боковое меню и список счетов, профиль только для чтения и кассовые квитанции в PDF. Отказ по отдельному вложению не завершает подтверждённый сеанс. Затронутая операция сохраняется для проверки."
   }
 }
