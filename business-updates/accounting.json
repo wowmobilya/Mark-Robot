@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markaccounting",
-  "versionName": "1.0.160",
-  "versionCode": 161,
-  "sha256": "b195084c90759e778f0e5edb40d2ac605a9050dd2dd97bd8b8f99d17c7cae83c",
-  "size": 99783440,
-  "url": "/business-updates/releases/mark-accounting-161.apk",
+  "versionName": "1.0.161",
+  "versionCode": 162,
+  "sha256": "262c93826536332f5c9a4bea8842f13635522de44a5bb5d1e8bb817bbfe45c09",
+  "size": 99787156,
+  "url": "/business-updates/releases/mark-accounting-162.apk",
   "channel": "test",
   "notes": {
-    "en": "Eligible independent products can finish synchronizing while a linked accounting operation awaits review. Accounting checks the original receipt and product and attachment dependencies before sending an eligible batch with its original identifier. Pending invoices, payments and cashbox movements keep their original data and cannot bypass their accounting checks.",
-    "ar": "تستأنف مزامنة المنتجات المستقلة المؤهلة عند توقف عملية مرتبطة تحتاج مراجعة. يتحقق التطبيق من إقرار الحفظ الأصلي ومن تبعيات المنتج ومرفقاته قبل إرسال المجموعة المؤهلة بمعرّفها الأصلي. تبقى الفواتير والدفعات وحركات الصندوق المعلقة محفوظة وتخضع لفحوص المحاسبة.",
-    "tr": "İnceleme bekleyen bağlantılı bir muhasebe işlemi varken uygun bağımsız ürünlerin eşitlemesi tamamlanabilir. Uygulama, uygun bir grubu özgün kimliğiyle göndermeden önce kaydın makbuzunu, ürün ve ek bağımlılıklarını kontrol eder. Bekleyen faturalar, ödemeler ve kasa hareketleri özgün verilerini korur ve muhasebe kontrollerinden geçer.",
-    "fr": "Les produits indépendants admissibles peuvent finir de se synchroniser pendant qu’une opération comptable liée reste en cours d’examen. Avant d’envoyer un lot admissible avec son identifiant d’origine, la Comptabilité vérifie le reçu initial et les dépendances des produits et pièces jointes. Les factures, paiements et mouvements de caisse en attente conservent leurs données et restent soumis aux contrôles comptables.",
-    "ru": "Независимые товары могут завершить синхронизацию, пока связанная бухгалтерская операция ожидает проверки. Перед отправкой подходящего пакета с исходным идентификатором Бухгалтерия проверяет исходную квитанцию и зависимости товаров и вложений. Ожидающие счета, платежи и кассовые операции сохраняют исходные данные и проходят бухгалтерские проверки."
+    "en": "Accounting refreshes automatically more often while open and connected. When a locally created record is removed before its first send, its pending creation and unsent attachments stay out of the upload queue. Invoice navigation shows current active and archive counts and clears outdated previews to prevent downloading the wrong invoice.",
+    "ar": "تُحدّث المحاسبة البيانات تلقائياً بوتيرة أسرع أثناء فتحها واتصالها. عند إزالة سجل منشأ محلياً قبل إرساله الأول، تبقى عملية إنشائه ومرفقاته غير المرسلة خارج طابور الرفع. يعرض التنقل بين الفواتير العدد الحالي للفواتير النشطة والمؤرشفة ويزيل المعاينات القديمة لمنع تنزيل فاتورة أخرى.",
+    "tr": "Muhasebe açık ve bağlantı varken otomatik yenileme daha sık çalışır. Yerelde oluşturulan bir kayıt ilk gönderiminden önce kaldırıldığında, oluşturma işlemi ve gönderilmemiş ekler yükleme kuyruğuna alınmaz. Fatura gezintisi güncel etkin ve arşivlenmiş fatura sayılarını gösterir, yanlış faturayı indirmeyi önlemek için eski önizlemeleri temizler.",
+    "fr": "La Comptabilité se rafraîchit automatiquement plus souvent lorsqu’elle est ouverte et connectée. Si une fiche créée localement est retirée avant son premier envoi, sa création en attente et ses pièces jointes non envoyées restent hors de la file d’envoi. La navigation affiche le nombre actuel de factures actives et archivées et efface les anciens aperçus pour éviter le téléchargement d’une autre facture.",
+    "ru": "Бухгалтерия обновляется автоматически чаще, пока приложение открыто и подключено к сети. Если локальная запись удалена до первой отправки, операция создания и неотправленные вложения не попадают в очередь загрузки. Навигация показывает текущее число активных и архивных счетов и очищает устаревшие предпросмотры, чтобы не скачать другой счёт."
   }
 }
