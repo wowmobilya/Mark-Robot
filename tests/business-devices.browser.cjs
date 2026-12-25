@@ -39,6 +39,18 @@ async function check(engine,app){
  await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
  assert.equal(await page.locator('#wfPersonalDeviceSettings').count(),0,'no repeated device settings row on invoices');
  assert.equal(await page.locator('#wfSidebarDeviceSettings').count(),1,'personal settings remain in menu');
+ await page.locator('#desktopSidebarToggle:visible,.page.active .wf-section-menu:visible').first().tap();
+ const settingsGroup=page.locator('[data-wf-section=settings]');
+ const groupToggle=settingsGroup.locator('.wf-group-toggle');
+ if(await groupToggle.getAttribute('aria-expanded')==='false')await groupToggle.tap();
+ const appPermissions=settingsGroup.locator('#wfSidebarAppPermissions');
+ await appPermissions.tap();
+ const devicePermissions=page.locator('#wfAppPermissions[open]');
+ await devicePermissions.getByRole('heading',{name:'أذونات التطبيق'}).waitFor();
+ await devicePermissions.getByRole('button',{name:'إغلاق'}).first().tap();
+ await devicePermissions.waitFor({state:'hidden'});
+ if(await page.locator('#sidebar.open').isVisible())await page.locator('#wfSidebarClose').tap();
+
  await page.context().setOffline(true);
  const launch=page.locator('#mark-device-tools'),panel=page.locator('#mark-device-panel');
  const location=panel.locator('[data-device-action=location]');

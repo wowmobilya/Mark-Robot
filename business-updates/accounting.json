@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markaccounting",
-  "versionName": "1.0.133",
-  "versionCode": 134,
-  "sha256": "6cd49850f961bfbb4ee980cba61158bf57916764115405ed19b622fdeb728b6f",
-  "size": 99457804,
-  "url": "/business-updates/releases/mark-accounting-134.apk",
+  "versionName": "1.0.134",
+  "versionCode": 135,
+  "sha256": "acbef45096f0fdd1157cde40303a056010d456032197911e94de102bd59c8824",
+  "size": 99457568,
+  "url": "/business-updates/releases/mark-accounting-135.apk",
   "channel": "test",
   "notes": {
-    "en": "Quick Add opens faster in the Android Accounting app. The update keeps the sidebar stable, preserves drafts on return, and confirms saves when the server accepts them.",
-    "ar": "تفتح الإضافة السريعة باستجابة أفضل في تطبيق المحاسبة على أندرويد. يحافظ التحديث على ثبات القائمة والمسودات عند الرجوع، ويعرض تأكيد المزامنة بعد قبول السيرفر للحفظ.",
-    "tr": "Android Muhasebe uygulamasında Hızlı Ekle daha hızlı açılır. Yan menü sabit kalır, geri dönüşte taslaklar korunur ve sunucu kaydı kabul edince eşitleme onayı gösterilir.",
-    "fr": "L’ajout express s’ouvre plus rapidement dans l’application de comptabilité Android. Le menu reste stable, les brouillons sont protégés au retour et la synchronisation est confirmée après acceptation par le serveur.",
-    "ru": "Панель быстрого добавления открывается быстрее в приложении бухгалтерии для Android. Боковое меню стабильно, черновики сохраняются при возврате, а синхронизация подтверждается после принятия записи сервером."
+    "en": "Saved sign-in survives temporary connection errors. Quick Add and navigation preserve the first tap during session verification. App permissions are available in the sidebar.",
+    "ar": "تبقى جلسة الدخول المحفوظة قابلة للاستعادة عند أخطاء الاتصال المؤقتة. يستجيب زر الإضافة والتنقل لأول لمسة أثناء التحقق من الجلسة. أذونات التطبيق متاحة في القائمة الجانبية.",
+    "tr": "Geçici bağlantı hatalarında oturum yeniden yüklenebilir. Oturum doğrulanırken Hızlı Ekle ve gezinme ilk dokunuşu korur. Uygulama izinleri yan menüdedir.",
+    "fr": "La connexion enregistrée reste récupérable après une erreur réseau temporaire. L’ajout rapide et la navigation conservent le premier appui pendant la vérification. Les autorisations sont dans le menu latéral.",
+    "ru": "Сохранённый вход восстанавливается после временных сбоев связи. Быстрое добавление и навигация сохраняют первое нажатие во время проверки. Разрешения доступны в боковом меню."
   }
 }

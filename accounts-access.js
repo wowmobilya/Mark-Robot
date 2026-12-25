@@ -1506,7 +1506,7 @@
     // auth.refresh already returns the device-verified session snapshot. Reuse
     // that check on a normal Chat launch, including a reload of its inbox.
     const chatLaunch=root.WFMarkChatApp===true&&!root.location?.search&&(!root.location?.hash||root.location.hash==='#chat');
-    const remoteStartup=remoteMode&&(quickEntry||chatLaunch||/(?:^|[?&])wf-cloud=employee(?:&|$)/.test(root.location?.search||''))&&service.ready;
+    const remoteStartup=remoteMode&&(quickEntry||chatLaunch||management||/(?:^|[?&])wf-cloud=employee(?:&|$)/.test(root.location?.search||''))&&service.ready;
     ready=(remoteStartup||service.refresh()).catch(error=>{if(!transientSessionFailure(error))throw error;return service.getSnapshot();})
       .then(state=>{checking=false;lastSnapshot=service.getSnapshot();if(!remoteMode)root.WFCloud?.localIdentityChanged?.();if(!lastSnapshot.configured)setLocked(false);scheduleControls();return state;});
   }catch(error){ready=Promise.reject(error);}
@@ -1515,7 +1515,7 @@
   root.WFAccountAccess={ready,service,ledgerLanding,isRevalidating:()=>resumeChecking,whenRevalidated:()=>resumeVerification||Promise.resolve(),beforeInit,can,canRoute,allow,assert,initialRoute,requestLock,prepareWrites,assertCurrentSession,finalizeWrite,needsInvoiceCosts,captureInvoiceCosts,projectRead,projectKeys,cartKey,actor,recordCommit,requiredForElement,
     employeeCanOpen,appAllowed:app=>appAllowed(app,snapshot()),hasAccounts:()=>snapshot().configured,isRemote:()=>remoteMode,refresh:fresh,syncRecordControls,syncControls:scheduleControls};
   if(earlySurface)root.WFAccountAccess.prepareBusinessEntry=prepareBusinessEntry;
-  if(channel)channel.onmessage=()=>fresh().catch(()=>{if(booted)invalidate();});
+  if(channel)channel.onmessage=()=>fresh().catch(refreshFailed);
   function changesControlTree(record){
     if(record.type==='attributes')return true;
     const isElement=node=>node.nodeType===1;

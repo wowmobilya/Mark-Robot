@@ -522,6 +522,25 @@
       if(isFanOpen()&&event.key==='Escape'){event.preventDefault();dismiss();}
     });
   }
+  let dockIntent;
+  function afterSessionCheck(button,route,activate){
+    const access=window.WFAccountAccess;
+    const accountScope=()=>{
+      const state=access.service?.getSnapshot?.();
+      return state?.currentAccount?[state.currentAccount.id,state.workspaceId,state.authGeneration,state.sessionVersion].join('|'):'';
+    };
+    const scope=accountScope(),page=activeRoute();
+    if(!scope||!page||!access.whenRevalidated)return;
+    const intent={deadline:performance.now()+4000};
+    dockIntent=intent;
+    void access.whenRevalidated().then(()=>{
+      if(dockIntent!==intent)return;
+      dockIntent=null;
+      if(performance.now()>intent.deadline||document.hidden||scope!==accountScope()||page!==activeRoute()||
+          !button.isConnected||button.dataset.wowRoute!==route||button.hidden||dock.hidden||covered()||!available())return;
+      activate();
+    }).catch(()=>{if(dockIntent===intent)dockIntent=null;});
+  }
   const makeButton=route=>{
     const button=document.createElement('button'),symbol=document.createElement('span');
     button.type='button';
@@ -536,23 +555,24 @@
     button.append(symbol,document.createElement('span'));
     button.addEventListener('click',event=>{
       if(covered()||button.hidden||dock.hidden||app==='accounting'&&dock.dataset.forPage!==activeRoute())return;
-      // Use the same bounded, account-scoped retry as the home shortcuts.
-      // Never queue the create sheet, an editor or a hidden destination.
-      if(app==='accounting'&&route!==add&&window.WFAccountAccess?.isRevalidating?.()&&
-         dashboard.classList.contains('active')&&!dock.hidden&&!button.hidden&&
-         !isFanOpen()&&button.getClientRects().length){
-        window.WFBusinessHome?.deferRoute?.(route,true);
+      const touch=event.pointerType==='touch';
+      const activate=()=>{
+        if(!available()||!button.getClientRects().length)return;
+        if(route===add){openTools(touch);return;}
+        if(!can(route))return;
+        if(app==='accounting'&&route===activeRoute()){
+          window.scrollTo({top:0,behavior:'instant'});return;
+        }
+        window.showPage(route);
+        if(route==='global-search')document.querySelector('#page-global-search.active #wfGlobalSearchInput')?.focus({preventScroll:true});
+      };
+      if(window.WFAccountAccess?.isRevalidating?.()&&!isFanOpen()){
+        // Record only the request to show an authorized screen or menu.
+        afterSessionCheck(button,route,activate);
         return;
       }
-      // Reject stale clicks after a session change or an overlay taking focus.
-      if(!available()||!button.getClientRects().length)return;
-      if(route===add){openTools(event.pointerType==='touch');return;}
-      if(!can(route))return;
-      if(app==='accounting'&&route===activeRoute()){
-        window.scrollTo({top:0,behavior:'instant'});return;
-      }
-      window.showPage(route);
-      if(route==='global-search')document.querySelector('#page-global-search.active #wfGlobalSearchInput')?.focus({preventScroll:true});
+      dockIntent=null;
+      activate();
     });
     return button;
   };
@@ -666,6 +686,9 @@
       buttons=routes.map(makeButton);
       dock.replaceChildren(...buttons,jump);
     }
+    // Keep the dock's touch targets in place during a foreground identity
+    // check. Actions still recheck the current session before opening anything.
+    if(window.WFAccountAccess?.isRevalidating?.()&&!dock.hidden&&root.dataset.wfAccountState==='ready')return;
     const ready=available()&&!!workspace;
     if(home){
       const hide=!ready||routeNow==='dashboard',title=label('dashboard');

@@ -1,15 +1,15 @@
 {
   "packageName": "tr.com.wowfurniture.wowmanagement",
-  "versionCode": 62,
-  "versionName": "1.0.61",
-  "sha256": "e92a53548a0c164b290b821edf35d48217daaaffc1611050aa45437a2f642fcb",
-  "size": 22500929,
+  "versionCode": 63,
+  "versionName": "1.0.62",
+  "sha256": "babf9adb74a1cb7850a48a391342563282f9c1bdfa165d1e279bfb496e856bf2",
+  "size": 23332417,
   "notes": {
-    "en": "The downloads you start run side by side. Returning shows active, ready and failed transfers without starting another download. Clearer shortcuts and system controls.",
-    "ar": "تعمل التنزيلات التي تختارها بالتوازي. عند العودة تظهر التنزيلات الجارية والجاهزة والمتعثرة دون تكرار الطلب. تحسّن شريط الاختصارات وأزرار النظام.",
-    "tr": "Seçtiğiniz indirmeler paralel çalışır. Döndüğünüzde devam eden, hazır ve başarısız aktarımlar yeniden başlatılmadan görünür. Kısayollar ve sistem tuşları netleştirildi.",
-    "fr": "Suivez les téléchargements lancés en parallèle. Au retour, retrouvez les transferts en cours, prêts ou en échec, sans doublon. Raccourcis et boutons système plus clairs.",
-    "ru": "Выбранные загрузки идут параллельно. При возврате видны активные, готовые и неудачные загрузки без повторного запуска. Улучшены нижняя панель и системные кнопки."
+    "en": "Recovery retries a temporarily inaccessible saved session. The sidebar shows device permissions and gives access to Android settings.",
+    "ar": "تُعاد محاولة قراءة الجلسة المحفوظة عندما يتعذر الوصول إليها مؤقتاً. تعرض القائمة الجانبية حالة أذونات الجهاز وتتيح فتح إعدادات أندرويد.",
+    "tr": "Geçici olarak okunamayan oturum yeniden denenir. Yan menü cihaz izinlerinin durumunu gösterir ve Android ayarlarını açar.",
+    "fr": "Une session enregistrée temporairement inaccessible peut être relue. Le menu latéral affiche les autorisations de l’appareil et permet d’ouvrir les réglages Android.",
+    "ru": "Временно недоступный сохранённый сеанс можно прочитать снова. Боковое меню показывает разрешения устройства и открывает настройки Android."
   },
-  "url": "https://markrobot.wowfurniture.com.tr/wow-management-updates/releases/wow-management-62.apk"
+  "url": "https://markrobot.wowfurniture.com.tr/wow-management-updates/releases/wow-management-63.apk"
 }

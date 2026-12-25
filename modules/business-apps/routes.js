@@ -28,7 +28,7 @@
   const summaryName=()=>['موجز اليوم','Today at a glance','Gün özeti','Résumé du jour','Обзор дня'][locale()]||'Today at a glance';
   const directory=(route,id)=>{
     if((app||management||root.WFMarkChatApp)&&['cad','mark-designer','mark-designer-collection','smart-studio'].includes(String(route||id).replace(/^#/,'')))return false;
-    if(management)return !route&&!id||company.has(route||id);
+    if(management)return !route&&(!id||id==='wfSidebarAppPermissions')||company.has(route||id);
     if(!app)return true;
     const routes=directories.get(app);
     if(!routes)return false;

@@ -41,6 +41,50 @@ for (const engine of [chromium, webkit]) for (const app of ['accounting', 'showr
     const add = page.locator('#wowHomeDock .wow-create');
     const sheet = page.locator('#wowQuickCreate:is([open],[data-quick-open])');
     await add.waitFor();
+    if(app==='accounting'){
+      // Model a cold foreground check held by the service. A single trusted
+      // tap must survive the check without opening a form or recording anything.
+      await page.setViewportSize({width:engine===chromium?390:777,height:844});
+      async function holdCheck(){
+        await page.evaluate(()=>{
+          const access=WFAccountAccess;
+          const saved={isRevalidating:access.isRevalidating,whenRevalidated:access.whenRevalidated,
+            get:access.service.getSnapshot};
+          // The unauthenticated fixture has intentionally disabled Cloud.
+          // Give the dock a stable account scope without granting any new actions.
+          const service=access.service;
+          access.service={...service,getSnapshot:()=>({...saved.get(),currentAccount:{id:'test-account'},
+            workspaceId:'test-company',authGeneration:1,sessionVersion:1})};
+          let finish;
+          const pending=new Promise(resolve=>{finish=resolve});
+          access.isRevalidating=()=>true;
+          access.whenRevalidated=()=>pending;
+          window.finishDockCheck=()=>{
+            Object.assign(access,{isRevalidating:saved.isRevalidating,whenRevalidated:saved.whenRevalidated});
+            dispatchEvent(new Event('wf-account-access-change'));
+            finish();
+          };
+          window.restoreDockFixture=()=>{access.service=service};
+        });
+      }
+      await holdCheck();
+      await add.tap();
+      assert.equal(await sheet.count(),0,'no unauthorized preview');
+      const started=Date.now();
+      await page.evaluate(()=>finishDockCheck());
+      await sheet.waitFor({timeout:4000});
+      console.log(engine.name(),'one tap, first Quick Add after verification',Date.now()-started,'ms');
+      await page.keyboard.press('Escape');
+      await sheet.waitFor({state:'hidden'});
+      await page.evaluate(()=>restoreDockFixture());
+
+      await holdCheck();
+      await page.locator('#wowHomeDock [data-wow-route="invoices"]').tap();
+      await page.evaluate(()=>finishDockCheck());
+      await page.locator('#page-invoices.active').waitFor({timeout:4000});
+      await page.evaluate(()=>{restoreDockFixture();showPage('dashboard',false);});
+      await add.waitFor();
+    }
     await page.context().setOffline(true);
     const counts = () => page.evaluate(() => Promise.all(['products','companies','invoices'].map(async key => (await dbGetAll(key)).length)));
     const dock = page.locator('#wowHomeDock');

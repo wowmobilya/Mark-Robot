@@ -267,16 +267,17 @@
       for(const source of ['local','session'])try{remoteStorage(source)?.setItem(key,'1');}catch(_){}
     }
     function readOwner(){
+      let unavailable=false;
       for(const source of ['local','session'])try{
         const storage=remoteStorage(source),raw=storage?.getItem(REMOTE_OWNER_KEY);if(!raw)continue;
         let value;try{value=JSON.parse(raw);}catch(_){}
         if(ownerEnvelope(value,source==='session'&&explicitOwner)){
-          let retired;try{retired=ownerIsRetired(value,source);}catch(_){return null;}
+          let retired;try{retired=ownerIsRetired(value,source);}catch(_){return {unavailable:true};}
           if(!retired)return {value,source};
         }
         storage.removeItem(REMOTE_OWNER_KEY);
-      }catch(_){if(source==='local')durableUsable=false;else remoteStoreUsable=false;}
-      return null;
+      }catch(_){unavailable=true;}
+      return unavailable?{unavailable:true}:null;
     }
     const siblingApps=['chat','accounting','showroom'];
     const nativePage=()=>instance===nativeClient&&configured&&root===root.top&&
@@ -346,7 +347,8 @@
     const freshTarget=target&&ordinaryEntry&&!activation&&freshInstallation();
     const teamTarget=freshTarget||target&&ordinaryEntry&&!activation&&freshInstallation(true);
     const savedOwner=configured&&(explicitOwner||ordinaryEntry)?readOwner():null;
-    const automaticOwner=ordinaryEntry&&!!savedOwner;
+    let ownerReadPending=!!savedOwner?.unavailable&&(explicitOwner||root.WFAndroidEdition?.management===true);
+    const automaticOwner=ordinaryEntry&&(!!savedOwner?.value||ownerReadPending);
     const memberHome='wf_wow_employee_home_v1:'+config.endpoint;
     let automaticMember=false;
     const entryQuery=new URLSearchParams(root.location?.search||'');
@@ -366,7 +368,7 @@
       root.location.origin===config.productionOrigin&&/\bMarkRobotAndroid\/\d/.test(root.navigator?.userAgent||'');
     const mode=options.mode==='remote'||!options.mode&&(remoteRequest(root.location?.search)||automaticOwner||automaticMember||nativeLaunch||businessLaunch||chatLaunch)?'remote':'local';
     const ownerEntry=mode==='remote'&&(explicitOwner||automaticOwner);
-    if(ownerEntry&&savedOwner){remoteContinuation=savedOwner.value;remoteSource=savedOwner.source;}
+    if(ownerEntry&&savedOwner?.value){remoteContinuation=savedOwner.value;remoteSource=savedOwner.source;}
     const keyForMember=workspace=>'wf_wow_member_v1:'+JSON.stringify([config.endpoint,workspace]);
     let memberKey=keyForMember(workspaceHint);
     let employeeEntry=mode==='remote'&&!ownerEntry&&uuid(workspaceHint);
@@ -652,7 +654,7 @@
       return saved;
     }
     function clearRemoteStored(all=false){
-      pendingOwnerWrite=null;
+      pendingOwnerWrite=null;ownerReadPending=false;
       const previous=remoteContinuation;remoteContinuation=null;remoteSource=null;recovering=null;
       for(const kind of ['local','session']){
        let retiring=previous;
@@ -910,6 +912,10 @@
         }else content=JSON.stringify({...payload,action});
         response=await fetcher(endpoint,{...(robot||status||subscriptions||recovery||team||action.startsWith('recovery.')||action.startsWith('auth.recovery')||action==='accounts.purgeEmployee'||action==='auth.devicePair'||action==='device.issuePairing'?{redirect:'error'}:{}),method:'POST',headers,body:content,signal:controller?.signal,credentials:'omit',cache:'no-store'});
         try{body=await response.json();}catch(error){
+          if(action==='auth.refresh'&&(response.status===401||response.status===403)){
+            // A non-protocol gateway response cannot confirm that the device session was revoked.
+            throw failure('SERVICE_UNAVAILABLE',503);
+          }
           if(response.status===401||response.status===403)throw failure(response.status===401?'AUTH_REQUIRED':'ACCESS_DENIED',response.status);
           if(error?.name!=='SyntaxError'||controller?.signal.aborted)throw error;
           // Proxies may send an HTML outage page before a refresh reaches the identity service.
@@ -920,7 +926,7 @@
         }
       }catch(error){
         if(signal?.aborted)throw requestCancelled();
-        if(error?.code==='INVALID_RESPONSE'||error?.status===401||error?.status===403)throw error;
+        if(['INVALID_RESPONSE','SERVICE_UNAVAILABLE'].includes(error?.code)||error?.status===401||error?.status===403)throw error;
         if(!quiet&&sentGeneration===generation){connection='offline';lastError='NETWORK';emit();}
         throw failure('NETWORK');
       }finally{if(timeout)clearTimeout(timeout);signal?.removeEventListener('abort',abort);}
@@ -991,6 +997,12 @@
     }
     function recoverOwner(){
       if(recovering)return recovering;
+      if(ownerReadPending){
+        const saved=readOwner();
+        if(saved?.unavailable)return recoveryFailed(storageBusy(),generation);
+        ownerReadPending=false;
+        if(saved){remoteContinuation=saved.value;remoteSource=saved.source;}
+      }
       if(!ownerEntry||session||!remoteContinuation)return Promise.resolve(snapshot());
       const expected=generation;if(!savedAccess){connection='checking';emit();}
       const verify=root.navigator?.onLine===false?Promise.reject(failure('NETWORK')):ownerRefresh(expected,true);
@@ -1135,7 +1147,10 @@
       try{
         try{return await send(firstToken);}catch(error){
           assertNotCancelled();
-          if(action==='accounts.purgeEmployee'||error?.local||error?.code!=='SESSION_EXPIRED'||!memberTag)throw error;
+          // Only replay the existing member flow or a session check that the
+          // server stopped before performing any work. Never replay another write.
+          const sessionCheck=action==='session.snapshot'||action==='session.touch';
+          if(action==='accounts.purgeEmployee'||error?.local||error?.code!=='SESSION_EXPIRED'||!(memberTag||sessionCheck))throw error;
           checkGeneration(expected);
           if(session.access_token===firstToken)await refreshLive(expected,true);
           checkGeneration(expected);await authorize();
@@ -1639,7 +1654,7 @@
       const resume=event=>{if(root.navigator?.onLine===false||root.document?.visibilityState==='hidden')return;
         return ready.then(()=>{
           expire();
-          if(!session&&remoteContinuation)return resumeRemote(event,recovering,recoverOwner);
+          if(!session&&(remoteContinuation||ownerReadPending))return resumeRemote(event,recovering,recoverOwner);
           if(session&&pendingOwnerWrite?.generation===generation&&pendingOwnerWrite.source===remoteSource)rememberOwner();
         }).catch(()=>{});};
       for(const type of ['online','focus','pageshow'])root.addEventListener?.(type,resume);

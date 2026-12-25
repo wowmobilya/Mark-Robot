@@ -539,7 +539,7 @@
     finance:{titles:['المالية والتقارير','Finance and reports','Finans ve raporlar','Finances et rapports','Финансы и отчёты'],icon:'cost',routes:['reports','finance','cashboxes','exchange','payroll','metals','product-costs','cost-analysis','wfAccountStatementNav']},
     team:{titles:['الفريق والتواصل','Team and communication','Ekip ve iletişim','Équipe et communication','Команда и связь'],icon:'users',routes:['chat','communications','assistant','wfNotificationsNav','notifications','wfMarkHelpNav']},
     resources:{titles:['الملفات والموقع','Files and website','Dosyalar ve site','Fichiers et site','Файлы и сайт'],icon:'files',routes:['files','mark-device-tools','website','wfSidebarReleaseNotes']},
-    settings:{titles:['الإعدادات والدعم','Settings and support','Ayarlar ve destek','Paramètres et assistance','Настройки и поддержка'],icon:'settings',routes:['settings','support','server-admin','wfEmployeeSupportNav']}
+    settings:{titles:['الإعدادات والدعم','Settings and support','Ayarlar ve destek','Paramètres et assistance','Настройки и поддержка'],icon:'settings',routes:['settings','wfSidebarAppPermissions','support','server-admin','wfEmployeeSupportNav']}
   };
   const sectionFor=new Map(Object.entries(directorySections).flatMap(([section,config])=>config.routes.map(route=>[route,section])));
   const destinationOrder=new Map(Object.values(directorySections).flatMap(({routes})=>routes.map((route,index)=>[route,index])));

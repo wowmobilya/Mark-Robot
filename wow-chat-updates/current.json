@@ -1,14 +1,14 @@
 {
   "packageName": "tr.com.wowfurniture.wowchat",
-  "versionCode": 93,
-  "versionName": "1.0.92",
-  "size": 77316760,
-  "sha256": "c8f1a878c21a10d8a83881f1c49af55ad99e3a410a18aaab1354b8fb00451b22",
+  "versionCode": 94,
+  "versionName": "1.0.93",
+  "size": 78111384,
+  "sha256": "a1bbdc313183d63ac61e60fc7ac1e1e3a0a14e5d57e3381b6c3a7c6c2b3de98e",
   "notes": {
-    "en": "Darker copper icon and controls, contact photos, more room for messages and faster rewards search.",
-    "ar": "أيقونة وأزرار بنحاسي أغمق، وصور للأسماء، ومساحة أوسع للرسائل، وفتح أسرع للجوائز والبحث فيها.",
-    "tr": "Daha koyu bakır simge ve düğmeler, kişi fotoğrafları, mesajlara daha fazla alan ve daha hızlı ödül araması.",
-    "fr": "Icône et boutons en cuivre plus foncé, photos des contacts, plus de place pour les messages et recherche des récompenses accélérée.",
-    "ru": "Значок и кнопки стали темнее, добавлены фото контактов и больше места для сообщений. Поиск наград ускорен."
+    "en": "Temporary connection errors during session renewal keep the protected sign-in available. Notification and media permissions remain accessible in Chat settings.",
+    "ar": "تبقى جلسة الدخول المحمية قابلة للاستعادة بعد أخطاء الاتصال المؤقتة أثناء التجديد. أذونات الإشعارات والوسائط متاحة في إعدادات الشات.",
+    "tr": "Oturum yenileme sırasında geçici bağlantı hatalarında korunan giriş yeniden kullanılabilir. Bildirim ve medya izinleri Sohbet ayarlarındadır.",
+    "fr": "La connexion protégée reste récupérable après une erreur réseau temporaire pendant le renouvellement. Les autorisations de notifications et de médias figurent dans les réglages du chat.",
+    "ru": "Защищённый вход остаётся доступен после временных ошибок при обновлении сеанса. Разрешения уведомлений и мультимедиа доступны в настройках чата."
   }
 }

@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markshowroom",
-  "versionName": "1.0.100",
-  "versionCode": 101,
-  "sha256": "7af91196c26c1eb1a6194efccb57f216377dbc1277c65e9802bcbe3c7aec911e",
-  "size": 99186526,
-  "url": "/business-updates/releases/mark-showroom-101.apk",
+  "versionName": "1.0.101",
+  "versionCode": 102,
+  "sha256": "8c3ebfc700c80a8b68c14023696cef901e5148ae725b1c76d0d664b22b5bece3",
+  "size": 99414688,
+  "url": "/business-updates/releases/mark-showroom-102.apk",
   "channel": "test",
   "notes": {
-    "en": "Full-screen Quick Create, aligned bottom shortcuts and clearer system controls. Keeps the selected color and supports landscape phones.",
-    "ar": "إضافة سريعة بملء الشاشة، واختصارات سفلية متناسقة، وأزرار نظام أوضح بلون التطبيق المختار مع دعم الهاتف بالعرض.",
-    "tr": "Tam ekran hızlı ekleme, düzenli alt kısayollar ve seçilen renge uyan sistem düğmeleri. Yatay telefon desteği.",
-    "fr": "Création rapide en plein écran, raccourcis alignés et boutons système adaptés à la couleur choisie, même en paysage.",
-    "ru": "Быстрое создание на весь экран, ровные значки внизу и системные кнопки в цвет выбранной темы, в том числе на телефоне в альбомной ориентации."
+    "en": "Saved sign-in recovery retries temporary connection errors. Open device permissions from the sidebar and return to the same workspace.",
+    "ar": "تُعاد محاولة استعادة الدخول المحفوظ بعد أعطال الاتصال المؤقتة. يمكن فتح أذونات الجهاز من القائمة الجانبية والعودة إلى مساحة العمل نفسها.",
+    "tr": "Geçici bağlantı hatalarından sonra kaydedilen oturum yeniden denenir. Yan menüden cihaz izinlerini açıp aynı çalışma alanına dönün.",
+    "fr": "La récupération de la connexion enregistrée peut reprendre après un incident réseau temporaire. Ouvrez les autorisations depuis le menu latéral et retrouvez le même espace de travail.",
+    "ru": "Восстановление сохранённого входа можно повторить после временного сбоя связи. Откройте разрешения устройства в боковом меню и вернитесь в ту же рабочую область."
   }
 }

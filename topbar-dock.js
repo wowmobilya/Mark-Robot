@@ -7,6 +7,11 @@
  if(!home||!main)return;
  const standalone=!!(window.WFBusinessApp||window.WFMarkChatApp||window.WFAndroidEdition?.management);
  const shortcut=document.getElementById('wfSidebarDeviceSettings');
+ const permissions=document.getElementById('wfSidebarAppPermissions');
+ if(permissions&&standalone&&!window.WFMarkChatApp){
+  window.WFAppPermissions?.mount(permissions,{navigation:true,
+   allowed:()=>window.WFAccountAccess?.can('@personal:device')===true});
+ }
  const trigger=document.createElement('button'),caption=document.createElement('span');
  trigger.type='button';trigger.id='wfPersonalDeviceSettings';trigger.className='btn btn-s btn-sm wf-employee-settings';
  const icon=window.WFDeviceUI?.icon('settings');if(icon){icon.setAttribute('width','18');icon.setAttribute('height','18');trigger.append(icon);}
@@ -51,6 +56,11 @@
     shortcut.setAttribute('aria-label',label);shortcut.title=label;
    }
    if(shortcut.dataset.wfNavUnavailable!==String(!available))shortcut.dataset.wfNavUnavailable=String(!available);
+  }
+  if(permissions){
+   const available=standalone&&!window.WFMarkChatApp&&!!window.WFAppPermissions&&
+    window.WFAccountAccess?.can('@personal:device')===true;
+   if(permissions.dataset.wfNavUnavailable!==String(!available))permissions.dataset.wfNavUnavailable=String(!available);
   }
   const account=window.WFAccountAccess?.service?.getSnapshot?.()?.currentAccount;
   const page=main.querySelector(':scope > .page.active');

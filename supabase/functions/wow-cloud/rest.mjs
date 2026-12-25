@@ -3,6 +3,7 @@
 import {failure} from './core.mjs';
 import {createCompanyStorage,workspaceOwnsPath} from './company-storage.mjs';
 const AUTH_CODES=new Set(['AUTH_REQUIRED','SESSION_REVOKED','SESSION_EXPIRED']);
+const REJECTED_REFRESH=new Set(['refresh_token_not_found','refresh_token_already_used','session_not_found','session_expired','user_not_found','user_banned']);
 const FORBIDDEN_CODES=new Set(['REWARDS_DISABLED','CONFIRMATION_REQUIRED','DEVICE_SINGLE_ONLY','DEVICE_REQUEST_REJECTED','DEVICE_ALREADY_BOUND','DEVICE_PROOF_REQUIRED','DEVICE_BLOCKED','ACCESS_DENIED','PERMISSION_DENIED','ACCOUNT_UNAVAILABLE','SETUP_PROOF_INVALID','SETUP_PROOF_REQUIRED','SUBSCRIPTION_EXPIRED','SELF_PROTECTION','LAST_OWNER','CUSTOMER_PRINCIPAL_ROLE_FIXED']);
 const CONFLICT_CODES=new Set(['CALL_CONFLICT','CALL_BUSY','INSUFFICIENT_REWARDS','PASSWORD_RESET_PENDING','COMPANY_NAME_TAKEN','DEVICE_NOT_BOUND','JOIN_APPROVAL_REQUIRED','DEVICE_LIMIT_REACHED','STORAGE_LIMIT_REACHED','CHAT_STORAGE_LIMIT_REACHED','USER_LIMIT_REACHED','PLAN_NAME_EXISTS','VOICE_MINUTES_EXHAUSTED','VIDEO_MINUTES_EXHAUSTED','CONFLICT','IDENTITY_CONFLICT','IDEMPOTENCY_MISMATCH','BATCH_SESSION_CHANGED','DUPLICATE_INVOICE_NUMBER','DUPLICATE_RECORD','USERNAME_TAKEN','ALREADY_CONFIGURED','MEDIA_REVISION_MISMATCH','MEDIA_NOT_UPLOADED','SUBSCRIPTION_BOUND_TO_OTHER_IDENTITY','PUSH_SUBSCRIPTION_REQUIRED']);
 const MODULE_RPCS=new Set(['wow_book_alerts_service','wow_books_service','wow_worker_rewards','wow_worker_devices','wow_mark_invoice','wow_customer_automation','wow_device_pairing','wow_company_join','wow_order_sms','wow_statement_service','wow_gallery_service','wow_chat_service','wow_chat_parts_service','wow_chat_proforma_service','wow_chat_presence_service','wow_voice_service','wow_files_service','wow_finance_service','wow_operations_service','wow_assistant_service','wow_communications_service','wow_public_share_service']);
@@ -43,6 +44,11 @@ export function createRestDependencies({url,serviceKey,fetch:fetcher=globalThis.
           throw failure(invalid?'INVALID_PASSWORD':unauthorized?'AUTH_REQUIRED':response.status===429?'RATE_LIMITED':'SERVICE_UNAVAILABLE',
             invalid?422:unauthorized?401:response.status===429?429:503,{providerRejected:true});
         }
+        if(kind==='auth-refresh'&&[400,401,403,422].includes(response.status)){
+          // Distinguish credential rejection from gateway/configuration errors.
+          const code=data?.code||data?.error_code;
+          throw REJECTED_REFRESH.has(code)?failure('AUTH_REQUIRED',401):failure('SERVICE_UNAVAILABLE',503);
+        }
         if(kind==='auth'&&[400,401,403].includes(response.status))throw failure('AUTH_REQUIRED',401);
         if(response.status===429)throw failure('RATE_LIMITED',429,{retryAfter:60});
         if(kind==='auth-admin'&&response.status===422)throw failure('INVALID_PASSWORD',422);
@@ -57,7 +63,7 @@ export function createRestDependencies({url,serviceKey,fetch:fetcher=globalThis.
   const auth={
     async getUser(token){const data=await call('/auth/v1/user',{method:'GET',token,kind:'auth'});return data.user||data;},
     signIn:(email,password)=>call('/auth/v1/token?grant_type=password',{body:{email,password},kind:'auth'}),
-    refresh:refreshToken=>call('/auth/v1/token?grant_type=refresh_token',{body:{refresh_token:refreshToken},kind:'auth'}),
+    refresh:refreshToken=>call('/auth/v1/token?grant_type=refresh_token',{body:{refresh_token:refreshToken},kind:'auth-refresh'}),
     ownerRecoveryMail:(email,redirect)=>call('/auth/v1/recover?redirect_to='+encodeURIComponent(redirect),{body:{email},kind:'auth'}),
     verifyOwnerRecovery:token=>call('/auth/v1/verify',{body:{token_hash:token,type:'recovery'},kind:'auth'}),
     updateOwnPassword:(token,password)=>call('/auth/v1/user',{method:'PUT',body:{password},token,kind:'auth-password'}),

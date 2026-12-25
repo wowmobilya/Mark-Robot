@@ -122,8 +122,13 @@
     button.type = 'button'; button.dataset.wfAppPermissions = '';
     button.classList.add('wf-permissions-trigger'); button.setAttribute('aria-controls','wfAppPermissions'); button.setAttribute('aria-haspopup','dialog');
     const label = ui.element('span','',word('title',ui.language(options.language?.())));
-    mounted.set(button,{label,language:options.language}); button.replaceChildren(ui.icon('settings'),label);
-    button.addEventListener('click',event => open(button,event));
+    const icon=ui.icon('settings');
+    const glyph=options.navigation?ui.element('span','nav-icon'):icon;
+    if(options.navigation)glyph.append(icon);
+    mounted.set(button,{label,language:options.language});button.replaceChildren(glyph,label);
+    button.addEventListener('click',event=>{
+      if(!options.allowed||options.allowed())open(button,event);
+    });
   }
   function refreshButtons() {
     for (const button of document.querySelectorAll('[data-wf-app-permissions]')) {
@@ -150,20 +155,49 @@
     item.state.textContent = view.t(state);
     item.state.dataset.state = state;
   }
+  const managementPort=()=>window.top===window&&window.WFAndroidEdition?.management===true&&
+    navigator.userAgent.includes('WowManagementAndroid/1')&&window.WowManagementPermissionStatus;
+  function watchManagement(view,port) {
+    let sequence=0;
+    function read(){
+      if(active!==view||document.hidden)return;
+      try{port.postMessage(String(++sequence));}catch{}
+    }
+    const reply=event=>{
+      if(active!==view)return;
+      let result;
+      try{result=JSON.parse(event.data);}catch{return;}
+      if(result.id!==String(sequence))return;
+      for(const key of ['camera','microphone','notifications','location'])
+        view.states[key]=typeof result[key]==='boolean'?(result[key]?'granted':'denied'):'unknown';
+      paint(view);
+    };
+    port.onmessage=reply;
+    window.addEventListener('focus',read);
+    document.addEventListener('visibilitychange',read);
+    view.cleanups.push(()=>{
+      if(port.onmessage===reply)port.onmessage=null;
+      window.removeEventListener('focus',read);
+      document.removeEventListener('visibilitychange',read);
+    });
+    read();
+  }
   function paint(view) {
     if (active !== view) return;
     const {t,rows,states} = view;
     for (const kind of ['camera','microphone']) {
       const item = rows[kind];
       if (!item) continue;
-      setState(view,kind,mediaAvailable() ? states[kind] || 'unknown' : 'unsupported');
+      setState(view,kind,view.management||mediaAvailable() ? states[kind] || 'unknown' : 'unsupported');
       item.action.hidden = !mediaAvailable(); item.action.disabled = pending.has(kind);
       item.feedback.textContent = pending.has(kind) ? t('waiting') : view.feedback[kind] ? t(view.feedback[kind]) : states[kind] === 'denied' ? t('settings') : '';
     }
     const apple = ['iphone','ipad'].includes(ui.device(navigator));
     const home = navigator.standalone === true || window.matchMedia?.('(display-mode: standalone)').matches;
     const permission = window.Notification?.permission;
-    setState(view,'notifications',({granted:'granted',denied:'denied',default:'prompt'})[permission] || 'unsupported');
+    setState(view,'notifications',view.management?states.notifications||'unknown':
+      ({granted:'granted',denied:'denied',default:'prompt'})[permission] || 'unsupported');
+    if(view.management&&rows['personal-location'])setState(view,'personal-location',states.location||'unknown');
     const account = signedIn(), push = account ? window.WFPush?.getSnapshot?.() : null;
     const eligible = account && push && push.status !== 'account' && window.WFAccountAccess?.can?.('@route:notifications') === true;
     const notification = rows.notifications;
@@ -216,7 +250,7 @@
   }
   function show(trigger,initial = false) {
     const lang = ui.language(mounted.get(trigger)?.language?.()), t = key => word(key,lang);
-    const view = {t,states:{},rows:{},feedback:{},cleanups:[]};
+    const view = {t,states:{},rows:{},feedback:{},cleanups:[],management:managementPort()};
     active = view;
     const dialog = ui.dialog(trigger,'wfAppPermissions',lang,t('close'),() => {
       active = null;
@@ -257,7 +291,8 @@
       }
       openTool(files,'files','fileTools');
       const location=row(view,'personal-location','location','myLocation','locPersonal');
-      location.state.hidden=true;
+      location.state.hidden=!view.management;
+      view.rows['personal-location']=location;
       openTool(location,'location','findMe');
       if(window.MarkDeviceFiles?.postMessage){
         const settings=ui.element('button','wf-permission-action',t('deviceSettings'));settings.type='button';
@@ -275,7 +310,8 @@
     const unsubscribe = window.WFPush?.subscribe?.(refresh);
     if (typeof unsubscribe === 'function') view.cleanups.push(unsubscribe);
     paint(view);
-    for (const kind of kinds) void watchPermission(view,kind,kind);
+    if(view.management)watchManagement(view,view.management);
+    else for (const kind of kinds) void watchPermission(view,kind,kind);
     return true;
   }
   // The installed web app may explain the controls at startup. Device permission

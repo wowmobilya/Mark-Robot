@@ -6703,7 +6703,7 @@ button,.btn,.icon-btn,.nav-item,.tab-btn,.tg-opt,.pay-method-card{touch-action:m
 <script src="modules/platform/cloud/wow-cloud-config.js?v=2" defer></script><script src="company-install.js?v=619" defer></script>
 <script src="modules/platform/cloud/installation.js?v=818" defer></script><script src="modules/platform/offline/store.js?v=793" defer></script>
 <script src="modules/platform/offline/grant.js?v=779" defer></script>
-<script src="modules/platform/cloud/wow-cloud-client.js?v=820" defer></script>
+<script src="modules/platform/cloud/wow-cloud-client.js?v=844" defer></script>
 <script src="modules/platform/cloud/wow-cloud-sync.js?v=842" defer></script>
 <link rel="stylesheet" href="wow-dialog.css?v=774">
 <script src="wow-dialog.js?v=631" defer></script>
@@ -6711,7 +6711,7 @@ button,.btn,.icon-btn,.nav-item,.tab-btn,.tg-opt,.pay-method-card{touch-action:m
 <script src="company-join.js?v=818" defer></script>
 <script src="subscription-entry.js?v=760" defer></script>
 <script src="modules/account-recovery/dialog.js?v=840" defer></script>
-<script src="accounts-access.js?v=840" defer></script>
+<script src="accounts-access.js?v=844" defer></script>
 <script src="cart-page.js?v=829" defer></script>
 <script src="mark-section-icons.js?v=751" defer></script>
 <script src="modules/finance/piecework-scan.js?v=768" defer></script>
@@ -6733,11 +6733,11 @@ body:has(#page-cad.active) #mainContent{margin:0!important;padding:0!important;m
 #page-cad.active .wf-ops-body{padding:0}
 </style><template id="cad-runtime-scripts"><link rel="stylesheet" href="cad-workspace.css?v=614"><link rel="stylesheet" href="cad-photo-ui.css?v=441"><link rel="stylesheet" href="cad-vector-ui.css?v=326"><script src="cad-core.js?v=610" defer></script><script src="cad-recipe-core.js?v=271" defer></script><script src="cad-copy.js?v=591" defer></script><script src="cad-workspace.js?v=813" defer></script><script src="cad-cloud.js?v=272" defer></script></template><script src="cad-entry.js?v=813" defer></script><script src="mark-designer-entry.js?v=709" defer></script><script src="modules/cad/smart-studio-entry.js?v=709" defer></script>
 <script src="vendor/motion-15.0.2/dom-mini.js" defer></script><script src="ui-navigation-motion.js?v=840" defer></script>
-<script src="modules/business-apps/routes.js?v=841" defer></script>
+<script src="modules/business-apps/routes.js?v=844" defer></script>
 <script src="vendor/compute-scroll-into-view-4.0.0/compute.js?v=840" defer></script>
-<script src="ui-navigation.js?v=843" defer></script>
+<script src="ui-navigation.js?v=844" defer></script>
 <script src="bottomnav-fit.js?v=840" defer></script>
-<script src="context-nav.js?v=842" defer></script>
+<script src="context-nav.js?v=844" defer></script>
 <link rel="stylesheet" href="bottomnav-fit.css?v=786">
      <script src="ui-logo.js?v=4" defer></script>
 <script src="ui-settings.js?v=2" defer></script>
@@ -6752,8 +6752,8 @@ body:has(#page-cad.active) #mainContent{margin:0!important;padding:0!important;m
 <link rel="stylesheet" href="app-permissions.css?v=822">
 <link rel="stylesheet" href="location-share.css?v=391">
 <script src="device-dialog.js?v=268" defer></script>
-<script src="install-guide.js?v=822" defer></script>
-<script src="app-permissions.js?v=788" defer></script>
+<script src="install-guide.js?v=844" defer></script>
+<script src="app-permissions.js?v=844" defer></script>
 <script src="modules/platform/permission-welcome.js?v=703" defer></script>
 <link rel="stylesheet" href="wow-language.css?v=722">
 <script src="wow-language.js?v=722" defer></script>
@@ -6838,7 +6838,7 @@ if(window.WFAndroidEdition?.management){
 <script src="review-center.js?v=760" defer></script>
 <script src="global-search.js?v=840" defer></script>
 <script src="business-workspace.js?v=840" defer></script>
-<script src="topbar-dock.js?v=721" defer></script>
+<script src="topbar-dock.js?v=844" defer></script>
 <script src="arabic-report-speech.js?v=827" defer></script>
 <script src="turkish-report-speech.js?v=1" defer></script>
 <script src="robot-report.js?v=798" defer></script>
@@ -6991,9 +6991,9 @@ if(window.WFAndroidEdition?.management){
 <script src="barcode-workspace.js?v=833" defer></script>
 <script src="touch-keyboard.js?v=832" defer></script>
 <script src="developer-profile.js?v=764" defer></script>
-<script src="app-updates.js?v=843" defer data-release="843"></script>
+<script src="app-updates.js?v=844" defer data-release="844"></script>
 <link rel="stylesheet" href="release-notes.css?v=521">
-<script src="release-notes-browser.js?v=843" defer data-surface="main" data-release="843"></script>
+<script src="release-notes-browser.js?v=844" defer data-surface="main" data-release="844"></script>
 <link rel="stylesheet" href="currency-calculator.css?v=656">
 <link rel="stylesheet" href="business-ui.css?v=1">
 <link rel="stylesheet" href="smart-select.css?v=774">
@@ -7414,6 +7414,7 @@ if(window.WFAndroidEdition?.management){
   <div class="wf-nav-group wf-nav-settings" data-wf-section="settings" role="group" aria-labelledby="wf-nav-settings">
     <div class="side-sec" id="wf-nav-settings" data-i18n="settings">الإعدادات</div>
     <button class="nav-item" data-page="settings" onclick="openSettingsPage()"><span class="nav-icon">⚙️</span><span data-i18n="settings">الإعدادات</span></button>
+    <button type="button" class="nav-item" id="wfSidebarAppPermissions" data-wf-permission="@personal:device" data-wf-nav-unavailable="true" aria-haspopup="dialog" hidden>أذونات التطبيق</button>
     <button type="button" class="nav-item" id="wfSidebarDeviceSettings" data-wf-permission="@personal:device" data-wf-nav-unavailable="true" aria-haspopup="dialog" hidden><span class="nav-icon" aria-hidden="true"></span><span>الجهاز والخصوصية</span></button>
     <button type="button" class="nav-item" data-wf-permission="settings.view" data-settings-shortcut="support"><span class="nav-icon" aria-hidden="true">💬</span><span>الشكاوى والردود</span></button>
     <button type="button" class="nav-item" id="wfSidebarReleaseNotes" aria-haspopup="dialog"><span class="nav-icon" aria-hidden="true">📜</span><span>ما الجديد</span></button>

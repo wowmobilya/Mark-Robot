@@ -35,12 +35,24 @@ async function check(browser,app,scenario){
       if(!owner)localStorage.setItem('wf_wow_employee_home_v1:'+endpoint,workspaceId);
       localStorage.setItem(key,JSON.stringify(row));
       window.attempts=0;
+      if(scenario==='storage'){
+        const get=Storage.prototype.getItem;
+        window.blockedStorage=true;
+        Storage.prototype.getItem=function(name){
+          if(name===key&&window.blockedStorage)throw new DOMException('Temporarily unavailable','SecurityError');
+          return get.call(this,name);
+        };
+      }
       window.unexpected=false;
       window.fetch=async (url,opts)=>{
         const payload=JSON.parse(opts.body);
         if(url!==endpoint||payload.action!=='auth.refresh'||payload.installationProof!==proof||payload.refreshToken!==refreshToken)
           window.unexpected=true;
         const n=++window.attempts;
+        if(n===1&&scenario==='storage')return new Response(JSON.stringify({ok:true,workspaceId,
+          identity:{configured:true,revision:1,currentAccount:account,accounts:[account],audit:[]},
+          session:{access_token:'fixture-access',refresh_token:'fixture-rotated',expires_at:Math.floor(now/1000)+3600}}));
+        if(n===1&&scenario==='gateway')return new Response('<h1>Gateway unavailable</h1>',{status:401});
         if(n===1)throw new TypeError('offline');
         if(n===2){
           await new Promise(resolve=>{window.finishOldRequest=resolve;});
@@ -59,7 +71,18 @@ async function check(browser,app,scenario){
     },{owner,workspaceId,account,app,key,endpoint,scenario});
     await page.addScriptTag({path:path.join(scripts,'wow-cloud-client.js')});
     await page.evaluate(async()=>{await WFCloud.ready;});
-    assert.equal(await page.evaluate(()=>WFCloud.getSnapshot().lastError),'NETWORK');
+    const expected=scenario==='storage'?'SESSION_STORAGE_UNAVAILABLE':scenario==='gateway'?'SERVICE_UNAVAILABLE':'NETWORK';
+    assert.equal(await page.evaluate(()=>WFCloud.getSnapshot().lastError),expected);
+    if(scenario==='storage'){
+      assert.equal(await page.evaluate(()=>attempts),0);
+      await page.evaluate(()=>{blockedStorage=false;dispatchEvent(new Event('pageshow'));});
+      await page.waitForFunction(()=>WFCloud.getSnapshot().authenticated);
+      assert.equal(await page.evaluate(()=>attempts),1);
+      assert.equal(await page.evaluate(key=>JSON.parse(localStorage.getItem(key)).refreshToken.startsWith('wow-sealed-v1:'),key),true);
+      assert.deepEqual(errors,[]);
+      return;
+    }
+    assert.equal(await page.evaluate(key=>!!localStorage.getItem(key),key),true);
     await page.evaluate(()=>dispatchEvent(new Event('pageshow')));
     await page.waitForFunction(()=>!!window.finishOldRequest);
     await page.evaluate(async({scenario,key,owner})=>{
@@ -78,7 +101,7 @@ async function check(browser,app,scenario){
     },{scenario,key,owner});
     const stop=['revoked','logout','replaced'].includes(scenario);
     if(!stop)await page.waitForFunction(()=>window.attempts>=3);
-    if(scenario==='resume')await page.waitForFunction(()=>WFCloud.getSnapshot().authenticated);
+    if(scenario==='resume'||scenario==='gateway')await page.waitForFunction(()=>WFCloud.getSnapshot().authenticated);
     if(scenario==='revoked')await page.waitForFunction(()=>WFCloud.getSnapshot().lastError==='SESSION_REVOKED');
     await page.waitForTimeout(120);
     const observed=await page.evaluate(key=>{
@@ -91,8 +114,8 @@ async function check(browser,app,scenario){
     assert.equal(observed.unexpected,false);
     assert.equal(observed.retained,!stop||scenario==='replaced');
     if(scenario==='replaced')assert.ok(await page.evaluate(key=>localStorage.getItem(key)===window.replacement,key));
-    assert.equal(observed.authenticated,scenario==='resume');
-    if(scenario==='resume'){
+    assert.equal(observed.authenticated,scenario==='resume'||scenario==='gateway');
+    if(scenario==='resume'||scenario==='gateway'){
       assert.equal(observed.sealed,true);
       assert.equal(observed.userId,userId);
       assert.equal(observed.role,account.role);
@@ -106,6 +129,8 @@ for(const engine of [chromium,webkit])test(engine.name()+' reconnect during an o
   try{
     for(const app of ['accounting','management','showroom','chat']){
       const cases=['accounting','management'].includes(app)?['resume','unavailable','revoked','logout','replaced']:['resume'];
+      if(app==='management')cases.push('storage');
+      cases.push('gateway');
       for(const scenario of cases)await t.test(app+' '+scenario,()=>check(browser,app,scenario));
     }
   }finally{await browser.close();}
