@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markaccounting",
-  "versionName": "1.0.161",
-  "versionCode": 162,
-  "sha256": "262c93826536332f5c9a4bea8842f13635522de44a5bb5d1e8bb817bbfe45c09",
-  "size": 99787156,
-  "url": "/business-updates/releases/mark-accounting-162.apk",
+  "versionName": "1.0.162",
+  "versionCode": 163,
+  "sha256": "d86ee209164e7e45a84cbe77f4f9c56d1057df91b2b7b5b7f0a043aec7ad9501",
+  "size": 99788748,
+  "url": "/business-updates/releases/mark-accounting-163.apk",
   "channel": "test",
   "notes": {
-    "en": "Accounting refreshes automatically more often while open and connected. When a locally created record is removed before its first send, its pending creation and unsent attachments stay out of the upload queue. Invoice navigation shows current active and archive counts and clears outdated previews to prevent downloading the wrong invoice.",
-    "ar": "تُحدّث المحاسبة البيانات تلقائياً بوتيرة أسرع أثناء فتحها واتصالها. عند إزالة سجل منشأ محلياً قبل إرساله الأول، تبقى عملية إنشائه ومرفقاته غير المرسلة خارج طابور الرفع. يعرض التنقل بين الفواتير العدد الحالي للفواتير النشطة والمؤرشفة ويزيل المعاينات القديمة لمنع تنزيل فاتورة أخرى.",
-    "tr": "Muhasebe açık ve bağlantı varken otomatik yenileme daha sık çalışır. Yerelde oluşturulan bir kayıt ilk gönderiminden önce kaldırıldığında, oluşturma işlemi ve gönderilmemiş ekler yükleme kuyruğuna alınmaz. Fatura gezintisi güncel etkin ve arşivlenmiş fatura sayılarını gösterir, yanlış faturayı indirmeyi önlemek için eski önizlemeleri temizler.",
-    "fr": "La Comptabilité se rafraîchit automatiquement plus souvent lorsqu’elle est ouverte et connectée. Si une fiche créée localement est retirée avant son premier envoi, sa création en attente et ses pièces jointes non envoyées restent hors de la file d’envoi. La navigation affiche le nombre actuel de factures actives et archivées et efface les anciens aperçus pour éviter le téléchargement d’une autre facture.",
-    "ru": "Бухгалтерия обновляется автоматически чаще, пока приложение открыто и подключено к сети. Если локальная запись удалена до первой отправки, операция создания и неотправленные вложения не попадают в очередь загрузки. Навигация показывает текущее число активных и архивных счетов и очищает устаревшие предпросмотры, чтобы не скачать другой счёт."
+    "en": "Accounting refreshes automatically every six seconds while open and connected, including for authorized locally linked accounts. Eligible independent customer records and their optional logos can resume synchronizing after receipt and permission checks. The open payment history updates after confirmed changes and preserves drafts in progress. Settings shows the options available to the current account.",
+    "ar": "تُحدّث المحاسبة البيانات كل ست ثوانٍ أثناء فتحها واتصالها، بما يشمل الحسابات المرتبطة محلياً التي تملك الصلاحية. تستأنف مزامنة سجلات العملاء المستقلة المؤهلة وشعاراتها الاختيارية بعد فحص الإقرار والصلاحيات. يتحدّث سجل الدفعات المفتوح عند تأكيد التغييرات وتبقى المسودات قيد التحرير. تعرض الإعدادات الخيارات المتاحة للحساب الحالي.",
+    "tr": "Muhasebe açık ve bağlantı varken, yetkili yerel bağlantılı hesaplar dahil her altı saniyede bir otomatik yenilenir. Uygun bağımsız müşteri kayıtları ve isteğe bağlı logoları, kayıt makbuzu ve izin denetimlerinden sonra yeniden eşitlenebilir. Açık ödeme geçmişi onaylanmış değişikliklerle güncellenir ve düzenlenen taslaklar korunur. Ayarlar mevcut hesabın kullanabildiği seçenekleri gösterir.",
+    "fr": "La Comptabilité s’actualise automatiquement toutes les six secondes lorsqu’elle est ouverte et connectée, y compris pour les comptes liés localement qui y sont autorisés. Les fiches clients indépendantes admissibles et leurs logos facultatifs peuvent reprendre la synchronisation après vérification du reçu et des droits. L’historique des paiements ouvert se met à jour après confirmation des modifications et préserve les brouillons en cours. Les réglages affichent les options disponibles pour le compte actuel.",
+    "ru": "Бухгалтерия обновляется автоматически каждые шесть секунд, пока она открыта и подключена к сети, в том числе для авторизованных локально связанных аккаунтов. Подходящие независимые записи клиентов и их необязательные логотипы продолжают синхронизацию после проверки квитанции и прав. Открытая история платежей обновляется после подтверждения изменений и сохраняет редактируемые черновики. В настройках показаны параметры, доступные текущему аккаунту."
   }
 }
