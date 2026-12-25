@@ -1,15 +1,15 @@
 {
   "packageName": "tr.com.wowfurniture.wowmanagement",
-  "versionCode": 63,
-  "versionName": "1.0.62",
-  "sha256": "babf9adb74a1cb7850a48a391342563282f9c1bdfa165d1e279bfb496e856bf2",
-  "size": 23332417,
+  "versionCode": 64,
+  "versionName": "1.0.63",
+  "sha256": "bdc1a2df86e3064e6b3b7463ba10cc72ab55d6d00a216fb2cc7b4dca89812265",
+  "size": 23328321,
   "notes": {
-    "en": "Recovery retries a temporarily inaccessible saved session. The sidebar shows device permissions and gives access to Android settings.",
-    "ar": "تُعاد محاولة قراءة الجلسة المحفوظة عندما يتعذر الوصول إليها مؤقتاً. تعرض القائمة الجانبية حالة أذونات الجهاز وتتيح فتح إعدادات أندرويد.",
-    "tr": "Geçici olarak okunamayan oturum yeniden denenir. Yan menü cihaz izinlerinin durumunu gösterir ve Android ayarlarını açar.",
-    "fr": "Une session enregistrée temporairement inaccessible peut être relue. Le menu latéral affiche les autorisations de l’appareil et permet d’ouvrir les réglages Android.",
-    "ru": "Временно недоступный сохранённый сеанс можно прочитать снова. Боковое меню показывает разрешения устройства и открывает настройки Android."
+    "en": "Company Apps distinguishes confirmed installs, available updates, newer on-device versions, and incomplete checks. The screen stays on while the app is in the foreground.",
+    "ar": "تميّز لوحة تطبيقات الشركة التثبيت المؤكد والتحديث المتاح والنسخة المحلية الأحدث وتعذّر الفحص. تبقى الشاشة مضاءة ما دام التطبيق في المقدمة.",
+    "tr": "Şirket Uygulamaları; onaylanan yüklemeleri, güncellemeleri, daha yeni cihaz sürümlerini ve tamamlanamayan denetimleri ayırır. Uygulama ön plandayken ekran açık kalır.",
+    "fr": "Applications de l’entreprise distingue les installations confirmées, les mises à jour, les versions locales plus récentes et les vérifications incomplètes. L’écran reste allumé au premier plan.",
+    "ru": "Раздел приложений компании различает подтверждённые установки, доступные обновления, более новые локальные версии и незавершённые проверки. Экран остаётся включённым на переднем плане."
   },
-  "url": "https://markrobot.wowfurniture.com.tr/wow-management-updates/releases/wow-management-63.apk"
+  "url": "https://markrobot.wowfurniture.com.tr/wow-management-updates/releases/wow-management-64.apk"
 }

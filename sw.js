@@ -1,11 +1,11 @@
 importScripts('./install-identity.js?v=822');
 importScripts('./modules/platform/push/wow-push-sw.js?v=837');
-const CACHE_NAME = 'wow-furniture-v844-cloud';
+const CACHE_NAME = 'wow-furniture-v845-cloud';
 const urlsToCache = [
   './chat/brand.css?v=822',
-  './app-updates.js?v=844',
-  './release-notes-browser.js?v=844',
-  './install-guide.js?v=844',
+  './app-updates.js?v=845',
+  './release-notes-browser.js?v=845',
+  './install-guide.js?v=845',
   './management/dashboard.js?v=840',
   './modules/chat/video-effects.js?v=818',
   './modules/chat/realtime-channel.js?v=813',
@@ -36,7 +36,7 @@ const urlsToCache = [
   './context-nav.js?v=844', './modules/business-apps/navigation.css?v=843',
   './management/status-settings.js?v=821',
   './management/reward-rules.js?v=821',
-  './chat/team-card.css?v=820', './modules/communications/customer-automation.js?v=738', './modules/communications/customer-automation.css?v=738', './modules/finance/piecework-scan.js?v=768', './modules/finance/production-sync.js?v=772', './modules/finance/team-ledger.js?v=772', './modules/finance/company-books.js?v=821', './modules/finance/company-books.css?v=820', './modules/finance/company-books-offline.js?v=779', './modules/finance/company-switch.js?v=779', './modules/finance/company-switch.css?v=776', './modules/finance/cnc-reader.css?v=775', './modules/finance/cnc-dxf.js?v=775', './modules/finance/cnc-reader.js?v=775', './modules/finance/piecework-worker.js?v=820', './modules/business-apps/robot.css?v=775', './modules/business-apps/furniture-fairs.css?v=820', './modules/business-apps/furniture-fairs.js?v=821', './assets/noto-animated-emoji/thumbs-up.webp', './assets/noto-animated-emoji/red-heart.webp', './assets/noto-animated-emoji/tears-of-joy.webp', './assets/noto-animated-emoji/party-popper.webp', './modules/business-apps/robot.js?v=821', './modules/business-apps/robot-catalog.js?v=821', './subscription-workspace.js?v=822', './modules/finance/piecework-scan.css?v=768', './modules/finance/team-ledger.css?v=820', './modules/finance/piecework-worker.css?v=820',
+  './chat/team-card.css?v=820', './modules/communications/customer-automation.js?v=738', './modules/communications/customer-automation.css?v=738', './modules/finance/piecework-scan.js?v=768', './modules/finance/production-sync.js?v=772', './modules/finance/team-ledger.js?v=772', './modules/finance/company-books.js?v=821', './modules/finance/company-books.css?v=820', './modules/finance/company-books-offline.js?v=779', './modules/finance/company-switch.js?v=779', './modules/finance/company-switch.css?v=776', './modules/finance/cnc-reader.css?v=775', './modules/finance/cnc-dxf.js?v=775', './modules/finance/cnc-reader.js?v=775', './modules/finance/piecework-worker.js?v=820', './modules/business-apps/robot.css?v=775', './modules/business-apps/furniture-fairs.css?v=820', './modules/business-apps/furniture-fairs.js?v=821', './assets/noto-animated-emoji/thumbs-up.webp', './assets/noto-animated-emoji/red-heart.webp', './assets/noto-animated-emoji/tears-of-joy.webp', './assets/noto-animated-emoji/party-popper.webp', './modules/business-apps/robot.js?v=821', './modules/business-apps/robot-catalog.js?v=821', './subscription-workspace.js?v=845', './modules/finance/piecework-scan.css?v=768', './modules/finance/team-ledger.css?v=820', './modules/finance/piecework-worker.css?v=820',
   './modules/chat/status-transport.js?v=728', './modules/chat/status.js?v=820',  './modules/chat/status.css?v=822',
   './worker-rewards.js?v=822', './worker-rewards.css?v=822', './modules/chat/settings.js?v=821',
   './modules/chat/workspace.js?v=822',
@@ -563,9 +563,10 @@ const urlsToCache = [
   './barcode-workspace.css?v=2',
   './wow-dialog.css?v=774', './wow-dialog.css?v=768',
   './platform/index.html',
+  './platform/admin-screen.js?v=845',
   './app-permissions.js?v=788',
   './release-notes-browser.js?v=813',
-  './release-notes-browser.js?v=844',
+  './release-notes-browser.js?v=845',
   './chat/brand.css?v=788',
   './app-permissions.css?v=788',
   './install-identity.js?v=282',

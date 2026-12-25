@@ -1,14 +1,14 @@
 {
   "packageName": "tr.com.wowfurniture.markrobot",
-  "versionCode": 56,
-  "versionName": "0.6.50",
-  "sha256": "ff3186d5084d04d357243600a66b0c05183e48f902e008ac9cf055c0e22e16a9",
-  "size": 3694793,
+  "versionCode": 57,
+  "versionName": "0.6.51",
+  "sha256": "ab1fbe6d060dbfff34147e571ea00ff3906fc2c95abd5812586463bd90c8cea0",
+  "size": 3715273,
   "notes": {
-    "ar": "أثناء تنزيل التحديث، اضغط «تصغير» أو زر الرجوع لتواصل عملك. اضغط الشريط العلوي لمتابعة التنزيل أو التحقق من الملف أو الانتقال للتثبيت. عند العودة إلى التطبيق تظهر الحالة الحالية، وأنت تختار وقت التثبيت.",
-    "en": "Tap Minimize or Back during an update to keep working. Tap the bar at the top to see download progress, verification or installation options. Returning to the app shows the current state. You choose when to install.",
-    "tr": "Güncellemeyi indirirken Küçült veya Geri düğmesine dokunarak çalışmaya devam edin. İndirme, doğrulama ve kurulum seçenekleri için üst çubuğa dokunun. Uygulamaya döndüğünüzde güncel durum görünür. Kurulumu siz başlatırsınız.",
-    "fr": "Pendant le téléchargement, appuyez sur Réduire ou Retour pour continuer à travailler. Touchez la barre en haut pour suivre le téléchargement, la vérification ou lancer l’installation. L’état est actualisé à votre retour. Vous choisissez quand installer.",
-    "ru": "Во время загрузки обновления нажмите «Свернуть» или «Назад» и продолжайте работу. Нажмите на верхнюю панель, чтобы увидеть ход загрузки, проверку файла или перейти к установке. При возврате отображается текущее состояние. Вы сами решаете, когда установить обновление."
+    "en": "The screen stays on while Mark Robot is in the foreground. Leaving the app restores the system screen timeout.",
+    "ar": "تبقى الشاشة مضاءة ما دام مارك روبوت في المقدمة. تعود مهلة الشاشة المعتادة عند مغادرة التطبيق.",
+    "tr": "Mark Robot ön plandayken ekran açık kalır. Uygulamadan ayrıldığınızda sistemin ekran zaman aşımı yeniden geçerli olur.",
+    "fr": "L’écran reste allumé quand Mark Robot est au premier plan. En quittant l’application, le délai système revient.",
+    "ru": "Экран остаётся включённым, пока Марк Робот на переднем плане. При выходе снова действует системный тайм-аут."
   }
 }

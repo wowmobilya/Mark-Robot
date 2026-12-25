@@ -72,6 +72,7 @@ class MainActivity : FlutterActivity() {
 
     override fun onResume() {
         super.onResume()
+        window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         business?.resume()
         WowTeamLink.offer(this) { business?.teamApproved() }
     }
@@ -82,6 +83,7 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun onPause() {
+        window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         WowTeamLink.pause(this)
         business?.pause()
         super.onPause()

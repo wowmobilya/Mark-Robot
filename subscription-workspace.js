@@ -74,6 +74,10 @@
     downloadApp:['تنزيل','Download','İndir','Télécharger','Скачать'],
     openApp:['فتح','Open','Aç','Ouvrir','Открыть'],
     newer:['تحديث متاح','Update available','Güncelleme var','Mise à jour disponible','Доступно обновление'],
+    localNewer:['نسخة الجهاز أحدث','Device version is newer','Cihaz sürümü daha yeni','Version locale plus récente','Версия на устройстве новее'],
+    installedNow:['تم التثبيت','Installed successfully','Yükleme tamamlandı','Installation réussie','Установлено успешно'],
+    updatedNow:['تم التحديث','Updated successfully','Güncelleme tamamlandı','Mise à jour réussie','Обновлено успешно'],
+    availableVersion:['المتاح','Available','Mevcut','Disponible','Доступно'],
     latest:['محدّث','Up to date','Güncel','À jour','Обновлено'],
     noVersion:['تعذّر فحص التحديث','Update check unavailable','Güncelleme denetlenemedi','Vérification impossible','Не удалось проверить обновление'],
     transferCheck:['جارٍ الفحص','Checking','Denetleniyor','Vérification','Проверка'],
@@ -707,11 +711,24 @@
       logo.width=94;logo.height=44;
       total.setAttribute('role','status');total.setAttribute('aria-atomic','true');
       progress.hidden=true;progress.setAttribute('aria-hidden','true');
-      total.append(node('strong','',t('thisPhone')),count,progress);
+      const checked=node('small','wf-phone-version');checked.hidden=true;
+      total.append(node('strong','',t('thisPhone')),count,progress,checked);
       const check=button('checkApps','refresh',e=>{if(e.isTrusted)refreshPhone();},true);
       note.setAttribute('role','status');count.dir='ltr';
       summary.append(logo,total,check);panel.append(summary);
-      let responseTimer,pending='',attempts=0,versionCheck;
+      let responseTimer,pending='',attempts=0,versionCheck,refreshQueued=false;
+      const reportedChanges=new Set(),updateStates=new Map();
+      function summaryVersions(){
+        const states=[...updateStates.values()];
+        const latest=states.filter(state=>state==='latest').length;
+        const remaining=states.filter(state=>state==='newer').length;
+        const unavailable=states.filter(state=>state==='noVersion').length;
+        checked.hidden=!states.length;
+        checked.textContent=[
+          latest&&t('latest')+' '+latest,remaining&&t('newer')+' '+remaining,
+          unavailable&&t('noVersion')+' '+unavailable
+        ].filter(Boolean).join(' · ');
+      }
       const feeds={
         chat:['/wow-chat-updates/current.json','wowchat'],
         accounting:['/business-updates/accounting.json','markaccounting'],
@@ -847,6 +864,7 @@
       const ownState=node('small','wf-phone-version');ownState.hidden=true;
       panel.append(ownState);
       function cancelVersions(){
+        updateStates.clear();summaryVersions();
         clearTimeout(watch);watch=0;offers.clear();lastSnapshot=null;hint.hidden=true;
         releaseSnapshot?.();announcer.textContent='';
         versionCheck?.abort();versionCheck=null;
@@ -869,7 +887,14 @@
               !/^[0-9a-f]{64}$/i.test(info.sha256))throw Error();
           if(!validScan())return;
           const newer=info.versionCode>code;
-          if(item)label.textContent=newer?t('installed'):info.versionCode===code?t('latest')+' · '+info.versionName:t('installed');
+          const state=newer?'newer':info.versionCode===code?'latest':'localNewer';
+          updateStates.set(id,state);summaryVersions();
+          const installed=item?.localName||null;
+          if(item){
+            if(!item.changed)label.textContent=t(state);
+            else if(state!=='latest')label.textContent=t(item.changed)+' · '+t(state);
+            item.detail.textContent=(installed?t('installed')+' '+installed+' · ':'')+t('availableVersion')+' '+info.versionName;
+          }
           if(!newer)return;
           if(snapshot){
             await snapshot;
@@ -892,7 +917,9 @@
           }
         }catch{
           if(!validScan())return;
-          label.textContent=(item?'':current+' · ')+t('noVersion');label.hidden=false;
+          updateStates.set(id,'noVersion');summaryVersions();
+          label.textContent=(item?.changed?t(item.changed)+' · ':item?'':current+' · ')+t('noVersion');
+          label.hidden=false;
         }
       }
       function checkVersions(data){
@@ -927,6 +954,7 @@
         clearTimeout(responseTimer);pending='';check.disabled=false;
         for(const entry of rows.values())entry.action.disabled=!entry.command;
         note.textContent=message;note.hidden=!message;
+        if(refreshQueued){refreshQueued=false;queueMicrotask(()=>refreshPhone?.());}
       }
       function send(command){
         if(!active()||pending)return;
@@ -940,14 +968,15 @@
       }
       for(const id of ['chat','accounting','showroom']){
         const row=node('div','wf-phone-row'),img=node('img'),info=node('div'),state=node('small','', '…');
-        row.dataset.phoneApp=id;img.alt='';img.src=logos[id];info.append(node('strong','',t(id)),state);
+        const detail=node('small','wf-phone-version');
+        row.dataset.phoneApp=id;img.alt='';img.src=logos[id];info.append(node('strong','',t(id)),state,detail);
         const action=node('button','wf-sub-button');action.type='button';action.hidden=true;
         action.onclick=event=>{
           const command=rows.get(id).command;
           if(event.isTrusted&&command&&!action.disabled)send(command+':'+id);
         };
         const update=updateButton(id);
-        row.append(img,info,action);panel.append(row);rows.set(id,{row,state,action,update,command:''});
+        row.append(img,info,action);panel.append(row);rows.set(id,{row,state,action,update,detail,command:'',localName:null,changed:null});
       }
       panel.append(note);body.append(panel);
       const receive=event=>{
@@ -980,11 +1009,25 @@
         if(pending!=='status'||!applications.every(id=>['installed','missing','untrusted'].includes(data.apps?.[id])))return;
         parallel=data.parallelUpdates===1&&root.WFAndroidEdition?.management===true;
         let installed=0,missing=0;
+        const changes=[];
         for(const [id,entry] of rows){
           const status=data.apps[id],ready=status==='installed';
+          const code=data.versions?.[id],version=data.names?.[id],change=data.changes?.[id];
+          entry.localName=ready&&/^\d{1,4}\.\d{1,4}\.\d{1,4}$/.test(version)?version:
+            ready&&Number.isSafeInteger(code)&&code>0?String(code):null;
+          if(entry.localName)entry.detail.textContent=t('installed')+' '+entry.localName;else entry.detail.textContent='';
+          if(!ready)entry.changed=null;
+          if(ready&&Number.isSafeInteger(code)&&(change==='updated'||change==='installed')){
+            const key=id+':'+code;
+            if(!reportedChanges.has(key)){
+              reportedChanges.add(key);
+              entry.changed=change==='updated'?'updatedNow':'installedNow';
+              changes.push(t(id)+' · '+t(entry.changed));
+            }
+          }
           if(ready)installed++;if(status==='missing')missing++;
           const name=t(ready?'openApp':'downloadApp');
-          entry.row.dataset.status=status;entry.state.textContent=t(status==='missing'?'phoneMissing':status);
+          entry.row.dataset.status=status;entry.state.textContent=t(entry.changed||(status==='missing'?'phoneMissing':status));
           entry.command=ready?'open':status==='missing'?'download':'';
           entry.action.hidden=!entry.command;
           entry.action.setAttribute('aria-label',name+' · '+t(id));
@@ -994,14 +1037,18 @@
         progress.max=rows.size;progress.value=installed;progress.hidden=false;
         finish(missing?t('setupHelp'):'');
         checkVersions(data);
+        if(changes.length){note.textContent=changes.join(' · ');note.hidden=false;}
       };
       port.onmessage=receive;
       refreshPhone=()=>{
         if(!active())return;
+        if(pending){refreshQueued=true;return;}
         cancelVersions();
-        for(const item of rows.values())if(item.command==='open')item.state.textContent=t('installed');
-        clearTimeout(responseTimer);pending='';attempts=0;send('status');
+        attempts=0;send('status');
       };
+      root.addEventListener('wf-company-packages-changed',()=>{
+        void Promise.resolve(root.WFAccountAccess.whenRevalidated?.()).then(()=>refreshPhone?.());
+      },{signal:stop.signal});
       stop.signal.addEventListener('abort',()=>{
         cancelVersions();clearTimeout(responseTimer);if(port.onmessage===receive)port.onmessage=null;
       },{once:true});

@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markshowroom",
-  "versionName": "1.0.101",
-  "versionCode": 102,
-  "sha256": "8c3ebfc700c80a8b68c14023696cef901e5148ae725b1c76d0d664b22b5bece3",
-  "size": 99414688,
-  "url": "/business-updates/releases/mark-showroom-102.apk",
+  "versionName": "1.0.102",
+  "versionCode": 103,
+  "sha256": "c1f2ab4d5b2bb9eb7036db80dc43133c096a88bf2f97c15cf2d837b0c18f0966",
+  "size": 99409980,
+  "url": "/business-updates/releases/mark-showroom-103.apk",
   "channel": "test",
   "notes": {
-    "en": "Saved sign-in recovery retries temporary connection errors. Open device permissions from the sidebar and return to the same workspace.",
-    "ar": "تُعاد محاولة استعادة الدخول المحفوظ بعد أعطال الاتصال المؤقتة. يمكن فتح أذونات الجهاز من القائمة الجانبية والعودة إلى مساحة العمل نفسها.",
-    "tr": "Geçici bağlantı hatalarından sonra kaydedilen oturum yeniden denenir. Yan menüden cihaz izinlerini açıp aynı çalışma alanına dönün.",
-    "fr": "La récupération de la connexion enregistrée peut reprendre après un incident réseau temporaire. Ouvrez les autorisations depuis le menu latéral et retrouvez le même espace de travail.",
-    "ru": "Восстановление сохранённого входа можно повторить после временного сбоя связи. Откройте разрешения устройства в боковом меню и вернитесь в ту же рабочую область."
+    "en": "The screen stays on while WOW Showroom is in the foreground. Leaving the app restores the system screen timeout.",
+    "ar": "تبقى الشاشة مضاءة ما دام واو للمعرض في المقدمة. تعود مهلة الشاشة المعتادة عند مغادرة التطبيق.",
+    "tr": "WOW Showroom ön plandayken ekran açık kalır. Uygulamadan ayrıldığınızda sistemin ekran zaman aşımı yeniden geçerli olur.",
+    "fr": "L’écran reste allumé quand WOW Showroom est au premier plan. En quittant l’application, le délai système revient.",
+    "ru": "Экран остаётся включённым, пока WOW Шоурум на переднем плане. При выходе снова действует системный тайм-аут."
   }
 }

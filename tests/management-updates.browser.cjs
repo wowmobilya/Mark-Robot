@@ -44,13 +44,19 @@ for (const [engine,lang] of [[chromium,'ar'],[webkit,'ar'],[chromium,'fr'],[webk
   await page.addInitScript(lang=>{localStorage.setItem('wf_lang',lang);localStorage.setItem('wf_theme',lang==='ar'?'dark':'light');},lang);
   await page.addInitScript(()=>{
     window.phoneCalls=[];window.jobs={};window.generic=[];
+    window.nativeVersions={chat:1,accounting:1,showroom:1,management:1};
+    window.nativeApps={chat:'installed',accounting:'installed',showroom:'installed'};
+    window.nativeChanges={};
     window.WowAppUpdatesPort={postMessage:msg=>generic.push(msg)};
     window.WowManagementAppsPort={postMessage(message){
       phoneCalls.push(message);
       const [action,app]=message.split(':');
       const send=data=>queueMicrotask(()=>this.onmessage?.({data:JSON.stringify(data)}));
-      if(action==='status')return send({action,parallelUpdates:1,apps:{chat:'installed',accounting:'installed',showroom:'installed'},
-        versions:{chat:1,accounting:1,showroom:1,management:1}});
+      if(action==='status'){
+        const changes=nativeChanges;nativeChanges={};
+        return send({action,parallelUpdates:1,apps:nativeApps,versions:nativeVersions,
+          names:Object.fromEntries(Object.entries(nativeVersions).map(([app,code])=>[app,'1.0.'+code])),changes});
+      }
       if(action==='update')jobs[app]={state:'loading',percent:28,version:2,hash:'f'.repeat(64)};
       if(action==='install'){
         jobs[app].state='confirming';
@@ -131,6 +137,22 @@ for (const [engine,lang] of [[chromium,'ar'],[webkit,'ar'],[chromium,'fr'],[webk
     ['install:accounting:2:'+'f'.repeat(64),'install:management:2:'+'f'.repeat(64)]);
   assert.deepEqual(await page.evaluate(()=>generic),[]);
   assert.deepEqual(await updates(),['chat','accounting','chat','management','showroom']);
+  await page.evaluate(()=>{
+    nativeVersions.accounting=2;
+    nativeVersions.showroom=3;
+    nativeChanges={accounting:'updated',showroom:'installed'};
+    dispatchEvent(new Event('wf-company-packages-changed'));
+  });
+  const accounting=panel.locator('[data-phone-app=accounting]'),showroom=panel.locator('[data-phone-app=showroom]');
+  await assert.doesNotReject(()=>accounting.getByText('1.0.2',{exact:false}).first().waitFor());
+  await page.waitForFunction(()=>!document.querySelector('[data-phone-app=accounting] .wf-phone-upgrade'));
+  if(lang==='ar'){
+    await showroom.getByText(/تم التثبيت.+نسخة الجهاز أحدث/).waitFor();
+    assert.match(await accounting.textContent(),/تم التحديث/);
+    assert.match(await showroom.textContent(),/تم التثبيت.+نسخة الجهاز أحدث/s);
+    assert.match(await panel.locator('.wf-phone-total small').textContent(),/محدّث 1/);
+  }
+  assert.equal(await page.evaluate(()=>phoneCalls.some(x=>x.startsWith('open:'))),false);
   await page.locator('#wfSubscriptionDialog .wf-sub-head [data-command=back]').tap();
   await page.waitForFunction(()=>!window.WowManagementAppsPort.onmessage);
   const n=await page.evaluate(()=>phoneCalls.length);await page.waitForTimeout(760);

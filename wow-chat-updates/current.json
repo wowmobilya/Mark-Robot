@@ -1,14 +1,14 @@
 {
   "packageName": "tr.com.wowfurniture.wowchat",
-  "versionCode": 94,
-  "versionName": "1.0.93",
+  "versionCode": 95,
+  "versionName": "1.0.94",
   "size": 78111384,
-  "sha256": "a1bbdc313183d63ac61e60fc7ac1e1e3a0a14e5d57e3381b6c3a7c6c2b3de98e",
+  "sha256": "366e038afe8d738de1bee14c9f5f8dc7af66f88abb24adcca6f63ef89db49dfd",
   "notes": {
-    "en": "Temporary connection errors during session renewal keep the protected sign-in available. Notification and media permissions remain accessible in Chat settings.",
-    "ar": "تبقى جلسة الدخول المحمية قابلة للاستعادة بعد أخطاء الاتصال المؤقتة أثناء التجديد. أذونات الإشعارات والوسائط متاحة في إعدادات الشات.",
-    "tr": "Oturum yenileme sırasında geçici bağlantı hatalarında korunan giriş yeniden kullanılabilir. Bildirim ve medya izinleri Sohbet ayarlarındadır.",
-    "fr": "La connexion protégée reste récupérable après une erreur réseau temporaire pendant le renouvellement. Les autorisations de notifications et de médias figurent dans les réglages du chat.",
-    "ru": "Защищённый вход остаётся доступен после временных ошибок при обновлении сеанса. Разрешения уведомлений и мультимедиа доступны в настройках чата."
+    "en": "The screen stays on while WOW CHAT is in the foreground. Leaving the app restores the system screen timeout.",
+    "ar": "تبقى الشاشة مضاءة ما دام واو شات في المقدمة. تعود مهلة الشاشة المعتادة عند مغادرة التطبيق.",
+    "tr": "WOW CHAT ön plandayken ekran açık kalır. Uygulamadan ayrıldığınızda sistemin ekran zaman aşımı yeniden geçerli olur.",
+    "fr": "L’écran reste allumé quand WOW CHAT est au premier plan. En quittant l’application, le délai système revient.",
+    "ru": "Экран остаётся включённым, пока WOW ЧАТ на переднем плане. При выходе снова действует системный тайм-аут."
   }
 }

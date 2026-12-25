@@ -1,14 +1,14 @@
 {
   "packageName": "tr.com.wowfurniture.markrobot.admin",
-  "versionCode": 37,
-  "versionName": "1.0.36",
-  "sha256": "cf221303962f336146112c24efcc86cf36d54c679fdaaf0fabb6076db171dd1a",
+  "versionCode": 38,
+  "versionName": "1.0.37",
+  "sha256": "e3c0533daea0af2a3e0cc2000b6e5b7065e17364bc0cff042f8e2fcb7848b068",
   "size": 1632248,
   "releaseNotes": {
-    "ar": "عند تعذر فتح لوحة الإدارة يتحرر عارض الصفحة وتبقى إعادة المحاولة متاحة. يتوقف طلب فحص الإصدار عند إغلاق الشاشة دون قطع تنزيل بدأته.",
-    "en": "A failed dashboard releases its viewer and keeps Retry available. Closing the screen cancels its version check without interrupting your download.",
-    "tr": "Panel açılamazsa görüntüleyici kapatılır ve yeniden deneyebilirsiniz. Ekranı kapatmak indirmeyi kesmeden sürüm kontrolünü durdurur.",
-    "fr": "Si le tableau ne se charge pas, la vue se ferme et vous pouvez réessayer. Fermer cet écran arrête la vérification de version et préserve le téléchargement.",
-    "ru": "При ошибке открытия панели окно просмотра освобождается, можно повторить попытку. Закрытие экрана отменяет проверку версии без прерывания загрузки."
+    "en": "The screen stays on when Mark Admin is visible. The system timeout applies again when you leave.",
+    "ar": "تبقى الشاشة مضاءة عندما تكون إدارة مارك ظاهرة. تعود مهلة الشاشة المعتادة عند المغادرة.",
+    "tr": "Mark Yönetimi görünürken ekran açık kalır. Ayrıldığınızda sistemin ekran zaman aşımı yeniden geçerli olur.",
+    "fr": "L’écran reste allumé lorsque l’administration Mark est visible. Le délai système revient à votre départ.",
+    "ru": "Экран остаётся включённым, пока открыто приложение «Администрирование Марк». При выходе снова действует системный тайм-аут."
   }
 }
