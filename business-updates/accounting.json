@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markaccounting",
-  "versionName": "1.0.162",
-  "versionCode": 163,
-  "sha256": "d86ee209164e7e45a84cbe77f4f9c56d1057df91b2b7b5b7f0a043aec7ad9501",
-  "size": 99788748,
-  "url": "/business-updates/releases/mark-accounting-163.apk",
+  "versionName": "1.0.163",
+  "versionCode": 164,
+  "sha256": "50f80ff6e937375b6453e6338620e2d308152b3e138fed70ad731b4d4a0a391d",
+  "size": 99789616,
+  "url": "/business-updates/releases/mark-accounting-164.apk",
   "channel": "test",
   "notes": {
-    "en": "Accounting refreshes automatically every six seconds while open and connected, including for authorized locally linked accounts. Eligible independent customer records and their optional logos can resume synchronizing after receipt and permission checks. The open payment history updates after confirmed changes and preserves drafts in progress. Settings shows the options available to the current account.",
-    "ar": "تُحدّث المحاسبة البيانات كل ست ثوانٍ أثناء فتحها واتصالها، بما يشمل الحسابات المرتبطة محلياً التي تملك الصلاحية. تستأنف مزامنة سجلات العملاء المستقلة المؤهلة وشعاراتها الاختيارية بعد فحص الإقرار والصلاحيات. يتحدّث سجل الدفعات المفتوح عند تأكيد التغييرات وتبقى المسودات قيد التحرير. تعرض الإعدادات الخيارات المتاحة للحساب الحالي.",
-    "tr": "Muhasebe açık ve bağlantı varken, yetkili yerel bağlantılı hesaplar dahil her altı saniyede bir otomatik yenilenir. Uygun bağımsız müşteri kayıtları ve isteğe bağlı logoları, kayıt makbuzu ve izin denetimlerinden sonra yeniden eşitlenebilir. Açık ödeme geçmişi onaylanmış değişikliklerle güncellenir ve düzenlenen taslaklar korunur. Ayarlar mevcut hesabın kullanabildiği seçenekleri gösterir.",
-    "fr": "La Comptabilité s’actualise automatiquement toutes les six secondes lorsqu’elle est ouverte et connectée, y compris pour les comptes liés localement qui y sont autorisés. Les fiches clients indépendantes admissibles et leurs logos facultatifs peuvent reprendre la synchronisation après vérification du reçu et des droits. L’historique des paiements ouvert se met à jour après confirmation des modifications et préserve les brouillons en cours. Les réglages affichent les options disponibles pour le compte actuel.",
-    "ru": "Бухгалтерия обновляется автоматически каждые шесть секунд, пока она открыта и подключена к сети, в том числе для авторизованных локально связанных аккаунтов. Подходящие независимые записи клиентов и их необязательные логотипы продолжают синхронизацию после проверки квитанции и прав. Открытая история платежей обновляется после подтверждения изменений и сохраняет редактируемые черновики. В настройках показаны параметры, доступные текущему аккаунту."
+    "en": "This Accounting update protects invoice drafts during navigation. When leaving an invoice with unsaved changes, you can stay and keep editing or confirm that you want to discard the draft. The bottom shortcuts now adapt to enlarged labels, keeping the Arabic buttons readable on narrow screens. After adding an employee, the app returns to Payroll without jumping to Home.",
+    "ar": "يحمي تحديث المحاسبة هذا مسودات الفواتير أثناء التنقل. عند مغادرة فاتورة فيها تعديلات غير محفوظة يمكنك البقاء ومواصلة التحرير أو تأكيد التخلي عن المسودة. ويتكيّف شريط الاختصارات السفلي مع تكبير النص لتبقى أسماء الأزرار العربية واضحة على الشاشات الضيقة. وبعد إضافة موظف يرجع التطبيق إلى الرواتب ويبقى فيها دون القفز إلى الرئيسية.",
+    "tr": "Bu Muhasebe güncellemesi, gezinirken fatura taslaklarını korur. Kaydedilmemiş değişiklikleri olan bir faturadan ayrılırken düzenlemeye devam edebilir veya taslağı atmayı onaylayabilirsiniz. Alt kısayollar büyütülen etiketlere uyum sağlar ve dar ekranlarda Arapça düğme adları okunabilir kalır. Çalışan eklendikten sonra uygulama ana sayfaya geçmeden Bordro ekranına döner.",
+    "fr": "Cette mise à jour de la Comptabilité protège les brouillons de facture pendant la navigation. En quittant une facture comportant des modifications non enregistrées, vous pouvez continuer à la modifier ou confirmer l’abandon du brouillon. Les raccourcis du bas s’adaptent aux textes agrandis, ce qui garde les libellés arabes lisibles sur les écrans étroits. Après l’ajout d’un employé, l’application revient à la paie sans passer par l’accueil.",
+    "ru": "Это обновление Бухгалтерии защищает черновики счетов при переходах. При выходе из счета с несохранёнными изменениями можно продолжить редактирование или подтвердить отказ от черновика. Нижняя панель подстраивается под увеличенный текст, сохраняя читаемость арабских подписей на узких экранах. После добавления сотрудника приложение возвращается в раздел зарплаты без перехода на главный экран."
   }
 }
