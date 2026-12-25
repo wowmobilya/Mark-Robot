@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markaccounting",
-  "versionName": "1.0.153",
-  "versionCode": 154,
-  "sha256": "7a4cddc6a52aaad5e3de2209ea9bcf4716afa5c68cf03fcc71c6cc6a2e277f6e",
-  "size": 99782724,
-  "url": "/business-updates/releases/mark-accounting-154.apk",
+  "versionName": "1.0.160",
+  "versionCode": 161,
+  "sha256": "b195084c90759e778f0e5edb40d2ac605a9050dd2dd97bd8b8f99d17c7cae83c",
+  "size": 99783440,
+  "url": "/business-updates/releases/mark-accounting-161.apk",
   "channel": "test",
   "notes": {
-    "en": "Accounting settings are grouped so you can find an option and see its current value at a glance. Language and appearance show their current values. Direction-aware arrows mark screens that open. The existing account deletion action remains at the bottom of account details, behind confirmation and its original permissions. Future sync attempts record whether a batch reached dispatch before it was held for review. Back prepares only the visible section. An eligible invoice blocked by an attachment can resume once with its original identifier after the service verifies that it was not saved.",
-    "ar": "إعدادات المحاسبة مرتبة حسب الموضوع وتعرض القيمة الحالية بجوار الخيار. تظهر اللغة والمظهر الحاليان بجوار الخيار. الأسهم تتبع اتجاه القراءة وتدل على الشاشات القابلة للفتح. بقي إجراء حذف الحساب في أسفل بيانات الحساب مع التأكيد والصلاحيات القائمة. تسجّل المحاولات الجديدة ما إذا وصلت العملية إلى مرحلة الإرسال قبل إيقافها للمراجعة. يقتصر تجهيز الرجوع على القسم الظاهر. يمكن استئناف فاتورة مؤهلة أوقفها مرفق، بمعرّفها الأصلي وبعد تحقق الخادم من غياب إقرار حفظها.",
-    "tr": "Muhasebe ayarları konulara göre gruplandırıldı. Geçerli değer seçeneğin yanında görünür. Dil ve görünümün geçerli değerleri gösterilir. Ekran açan satırlardaki oklar yazı yönünü izler. Var olan hesap silme işlemi onayla ve önceki izinlerle hesap bilgilerinin sonunda kalır. Yeni eşitleme denemeleri, beklemeye alınan işlemin gönderim aşamasına ulaşıp ulaşmadığını kaydeder. Geri dönüşte yalnızca görünen bölüm hazırlanır. Bir ek yüzünden bekleyen uygun fatura, sunucu kaydın bulunmadığını doğrularsa özgün kimliğiyle bir kez devam eder.",
-    "fr": "Les réglages de la Comptabilité sont regroupés par thème et affichent la valeur actuelle à côté de l’option. La langue et l’apparence affichent leur valeur actuelle. Les flèches suivent le sens de lecture et signalent les écrans qui s’ouvrent. La suppression de compte existante reste au bas de sa fiche, avec confirmation et selon les droits en vigueur. Les prochaines tentatives de synchronisation indiqueront si l’envoi avait été engagé avant la mise en attente. Le retour prépare uniquement la section visible. Une facture admissible bloquée par une pièce jointe peut reprendre une fois avec son identifiant initial après vérification par le serveur de l’absence d’enregistrement.",
-    "ru": "Настройки Бухгалтерии сгруппированы по темам. Текущее значение видно рядом с параметром. Отображаются текущие язык и оформление. Стрелки учитывают направление текста и отмечают переходы на другие экраны. Существующее удаление аккаунта доступно внизу сведений об аккаунте с прежними правами и подтверждением. Новые попытки синхронизации фиксируют, дошла ли операция до этапа отправки до приостановки для проверки. При возврате подготавливается только видимый раздел. Если подходящий счёт остановлен из-за вложения, его можно один раз продолжить с исходным идентификатором после проверки отсутствия сохранённой записи."
+    "en": "Eligible independent products can finish synchronizing while a linked accounting operation awaits review. Accounting checks the original receipt and product and attachment dependencies before sending an eligible batch with its original identifier. Pending invoices, payments and cashbox movements keep their original data and cannot bypass their accounting checks.",
+    "ar": "تستأنف مزامنة المنتجات المستقلة المؤهلة عند توقف عملية مرتبطة تحتاج مراجعة. يتحقق التطبيق من إقرار الحفظ الأصلي ومن تبعيات المنتج ومرفقاته قبل إرسال المجموعة المؤهلة بمعرّفها الأصلي. تبقى الفواتير والدفعات وحركات الصندوق المعلقة محفوظة وتخضع لفحوص المحاسبة.",
+    "tr": "İnceleme bekleyen bağlantılı bir muhasebe işlemi varken uygun bağımsız ürünlerin eşitlemesi tamamlanabilir. Uygulama, uygun bir grubu özgün kimliğiyle göndermeden önce kaydın makbuzunu, ürün ve ek bağımlılıklarını kontrol eder. Bekleyen faturalar, ödemeler ve kasa hareketleri özgün verilerini korur ve muhasebe kontrollerinden geçer.",
+    "fr": "Les produits indépendants admissibles peuvent finir de se synchroniser pendant qu’une opération comptable liée reste en cours d’examen. Avant d’envoyer un lot admissible avec son identifiant d’origine, la Comptabilité vérifie le reçu initial et les dépendances des produits et pièces jointes. Les factures, paiements et mouvements de caisse en attente conservent leurs données et restent soumis aux contrôles comptables.",
+    "ru": "Независимые товары могут завершить синхронизацию, пока связанная бухгалтерская операция ожидает проверки. Перед отправкой подходящего пакета с исходным идентификатором Бухгалтерия проверяет исходную квитанцию и зависимости товаров и вложений. Ожидающие счета, платежи и кассовые операции сохраняют исходные данные и проходят бухгалтерские проверки."
   }
 }
