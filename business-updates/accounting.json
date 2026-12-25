@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markaccounting",
-  "versionName": "1.0.169",
-  "versionCode": 170,
-  "sha256": "0eb013c9e6b0358b4c86602f2be0f85f214faf48d6b1bb0b4d3223160f0fb314",
-  "size": 99804892,
-  "url": "/business-updates/releases/mark-accounting-170.apk",
+  "versionName": "1.0.170",
+  "versionCode": 171,
+  "sha256": "aa821d2ef109672933cdbf84aae85ad2b6ed24b3b2225c7e0501d0ae5e84f821",
+  "size": 100295364,
+  "url": "/business-updates/releases/mark-accounting-171.apk",
   "channel": "test",
   "notes": {
-    "ar": "البحث أسرع، ويعرض ملف الحساب للمالك والمدير الفواتير التي تحتاج إلى مراجعة الدفعات. تبقى المسودة مفتوحة إذا كان رقم الفاتورة مستخدمًا على الجهاز أو تجاوز الخصم المجموع قبل الضريبة. يتحقق التطبيق من الأسعار والعربون والدفعات ويجمع المبالغ المستوردة بدقة.",
-    "en": "Search opens faster. Owners and managers can see invoices that need payment review in their profile. The draft stays open if the invoice number is already on this device or the discount exceeds the subtotal. Improved price, deposit and payment checks and corrected totals for imported amounts.",
-    "tr": "Arama hızlandı. Sahip ve yöneticiler, ödeme kontrolü gereken faturaları profillerinde görebilir. Fatura numarası cihazda kullanılmışsa veya indirim ara toplamı aşarsa taslak açık kalır. Fiyat, kapora ve ödeme kontrolleri iyileştirildi. İçe aktarılan tutarların toplamı düzeltildi.",
-    "fr": "La recherche est plus rapide. Le propriétaire et les gestionnaires voient dans leur profil les factures dont le paiement est à vérifier. Le brouillon reste ouvert si le numéro existe sur cet appareil ou si la remise dépasse le sous-total. Les prix, acomptes et paiements sont mieux contrôlés et le cumul des montants importés a été corrigé.",
-    "ru": "Поиск стал быстрее. Владелец и руководители видят в профиле счета, по которым нужно проверить платежи. Черновик остаётся открытым, если номер уже есть на устройстве или скидка больше суммы до налога. Улучшена проверка цен, авансов и платежей. Исправлено суммирование импортированных сумм."
+    "ar": "تجدّد شكل البطاقات والتنقل، ويمكنك تبديل الوضع الليلي من الرئيسية وتخصيص ترتيب العرض. يمكنك تسمية الصناديق وترتيبها والبحث في الحركات حسب اليوم. يحتفظ المنتج بالباركود عند تعديله، ويمنع التطبيق حذف عميل له فواتير أو دفعات مرتبطة.",
+    "en": "Updated cards and navigation, a home screen theme switch and more control over the layout. Name and order your cashboxes, then search movements by day. Editing a product keeps its barcode. Customers with linked invoices or payments are protected against deletion.",
+    "tr": "Kartlar ve gezinme yenilendi. Ana ekrandan temayı değiştirebilir ve düzeni özelleştirebilirsiniz. Kasaları adlandırın ve sıralayın, hareketleri güne göre arayın. Ürün düzenlenirken barkod korunur. Fatura veya ödemesi olan müşteriler silinemez.",
+    "fr": "Cartes et navigation actualisées. Changez de thème et personnalisez la disposition depuis l’accueil. Nommez et classez vos caisses et recherchez les mouvements par jour. Le code-barres est conservé lors des modifications. Un client lié à des factures ou paiements ne peut plus être supprimé.",
+    "ru": "Обновлены карточки и навигация. На главном экране можно менять тему и настраивать расположение элементов. Задавайте названия и порядок касс, ищите операции по дням. Штрихкод сохраняется при изменении товара. Клиента со счетами или платежами нельзя удалить."
   }
 }
