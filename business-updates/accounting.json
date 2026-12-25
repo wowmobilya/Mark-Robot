@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markaccounting",
-  "versionName": "1.0.166",
-  "versionCode": 167,
-  "sha256": "4382959e0ec0a380f5f8ae0d5d113ab7e963b416097832d431644e95f1e3fc38",
-  "size": 99798524,
-  "url": "/business-updates/releases/mark-accounting-167.apk",
+  "versionName": "1.0.169",
+  "versionCode": 170,
+  "sha256": "0eb013c9e6b0358b4c86602f2be0f85f214faf48d6b1bb0b4d3223160f0fb314",
+  "size": 99804892,
+  "url": "/business-updates/releases/mark-accounting-170.apk",
   "channel": "test",
   "notes": {
-    "ar": "عند تأكيد تعارض في السداد، تُستبعد الدفعة المرفوضة من إجمالي المدفوع على الفاتورة. تُحفظ الدفعة للمراجعة ويُمنع حذف الفاتورة أو تعديلها أثناء المراجعة. تبقى مسودتك عند وصول دفعة من جهاز آخر.",
-    "en": "When a payment conflict is confirmed, the rejected payment is excluded from the invoice’s paid total. The payment stays available for review. Invoice edits and deletion are paused during review. A payment from another device preserves your draft.",
-    "tr": "Ödeme çakışması doğrulandığında reddedilen ödeme faturanın ödenen tutarına dahil edilmez. Ödeme inceleme için saklanır. İnceleme sırasında fatura düzenleme ve silme durdurulur. Başka bir cihazdan ödeme geldiğinde taslağınız korunur.",
-    "fr": "En cas de conflit de paiement confirmé, le paiement refusé est exclu du total payé sur la facture. Le paiement reste disponible pour vérification. La modification et la suppression de la facture sont suspendues pendant ce contrôle. Un paiement reçu d’un autre appareil préserve votre brouillon.",
-    "ru": "При подтверждённом конфликте отклонённый платёж не учитывается в оплаченной сумме счёта. Платёж сохранён для проверки. До её завершения счёт нельзя изменить или удалить. При получении платежа с другого устройства черновик сохраняется."
+    "ar": "البحث أسرع، ويعرض ملف الحساب للمالك والمدير الفواتير التي تحتاج إلى مراجعة الدفعات. تبقى المسودة مفتوحة إذا كان رقم الفاتورة مستخدمًا على الجهاز أو تجاوز الخصم المجموع قبل الضريبة. يتحقق التطبيق من الأسعار والعربون والدفعات ويجمع المبالغ المستوردة بدقة.",
+    "en": "Search opens faster. Owners and managers can see invoices that need payment review in their profile. The draft stays open if the invoice number is already on this device or the discount exceeds the subtotal. Improved price, deposit and payment checks and corrected totals for imported amounts.",
+    "tr": "Arama hızlandı. Sahip ve yöneticiler, ödeme kontrolü gereken faturaları profillerinde görebilir. Fatura numarası cihazda kullanılmışsa veya indirim ara toplamı aşarsa taslak açık kalır. Fiyat, kapora ve ödeme kontrolleri iyileştirildi. İçe aktarılan tutarların toplamı düzeltildi.",
+    "fr": "La recherche est plus rapide. Le propriétaire et les gestionnaires voient dans leur profil les factures dont le paiement est à vérifier. Le brouillon reste ouvert si le numéro existe sur cet appareil ou si la remise dépasse le sous-total. Les prix, acomptes et paiements sont mieux contrôlés et le cumul des montants importés a été corrigé.",
+    "ru": "Поиск стал быстрее. Владелец и руководители видят в профиле счета, по которым нужно проверить платежи. Черновик остаётся открытым, если номер уже есть на устройстве или скидка больше суммы до налога. Улучшена проверка цен, авансов и платежей. Исправлено суммирование импортированных сумм."
   }
 }
