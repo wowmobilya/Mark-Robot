@@ -1,15 +1,15 @@
 {
   "packageName": "tr.com.wowfurniture.wowmanagement",
-  "versionCode": 66,
-  "versionName": "1.0.65",
-  "sha256": "d7f5145c8a6f406554142fd390546a62f8ea3a27a3f869611789b0970f4454a1",
-  "size": 23443009,
+  "versionCode": 67,
+  "versionName": "1.0.66",
+  "sha256": "cd24b77e104e831b2cebb9b3dc6a5ee02ac7903a599073a58b87f85788168a77",
+  "size": 23496257,
   "notes": {
-    "ar": "اضغط على اسم موظف لعرض عملياته ووقت اعتمادها بالثواني. تابع دفعات الأسبوع وابحث برقم الفاتورة أو العملة أو الفترة. راجع تغييرات الصلاحيات قبل الحفظ. يستمر فحص ملف التثبيت في الخلفية.",
-    "en": "Tap a teammate to see operations and server times to the second. Review weekly payments and filter by invoice, currency or date. Check permission changes before saving. Installer verification runs in the background.",
-    "tr": "Çalışanın adına dokunup işlemleri ve sunucu saatini saniyesiyle görün. Haftalık ödemeleri inceleyin, fatura, para birimi veya tarihle süzün. Yetkileri kaydetmeden kontrol edin. Kurulum dosyası arka planda doğrulanır.",
-    "fr": "Touchez un nom pour voir les opérations à la seconde près. Consultez les paiements de la semaine et filtrez par facture, devise ou date. Vérifiez les droits avant validation. Le fichier d’installation est contrôlé en arrière-plan.",
-    "ru": "Нажмите на имя сотрудника, чтобы увидеть операции и время с точностью до секунды. Ищите платежи за неделю по счёту, валюте или дате. Проверьте права до сохранения. Проверка установочного файла идёт в фоне."
+    "ar": "اعرف مين نفّذ الحركة وإيمتى. تظهر القيمة مع عملتها عند توفّرهما. يفهم واو ربوت أسئلة باللهجة الشامية وأمر «سكوت» أثناء الاستماع، ويستخدم صوت الجهاز المثبّت إذا تعذّر بدء صوت الرد. تتطلب الإدارة اتصالًا للتحقق من الجلسة.",
+    "en": "See who acted and when, with the amount and currency when available. WOW Robot understands Levantine Arabic, pauses on request while listening and can use an installed voice if playback cannot start. Management requires a verified connection.",
+    "tr": "İşlemi kimin ne zaman yaptığını, varsa tutarı ve para birimini görün. WOW Robot Levanten Arapçasını anlar, dinlerken komutla duraklar ve ses başlatılamazsa yüklü sesi kullanabilir. Yönetim için doğrulanmış bağlantı gerekir.",
+    "fr": "Consultez l’auteur, l’heure et, si disponibles, le montant et la devise. WOW Robot comprend l’arabe levantin, fait une pause sur demande pendant l’écoute et peut utiliser la voix installée en cas d’échec audio. La gestion nécessite une connexion vérifiée.",
+    "ru": "Видны исполнитель, время, а при наличии сумма и валюта. WOW Robot понимает левантийский арабский, делает паузу по команде во время прослушивания и может использовать установленный голос при сбое запуска звука. Требуется подтверждённое подключение."
   },
-  "url": "https://markrobot.wowfurniture.com.tr/wow-management-updates/releases/wow-management-66.apk"
+  "url": "https://markrobot.wowfurniture.com.tr/wow-management-updates/releases/wow-management-67.apk"
 }
