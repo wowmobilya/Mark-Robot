@@ -1,15 +1,15 @@
 {
   "packageName": "tr.com.wowfurniture.wowmanagement",
-  "versionCode": 64,
-  "versionName": "1.0.63",
-  "sha256": "bdc1a2df86e3064e6b3b7463ba10cc72ab55d6d00a216fb2cc7b4dca89812265",
-  "size": 23328321,
+  "versionCode": 65,
+  "versionName": "1.0.64",
+  "sha256": "5bd2d61cdbda1a329a833befe607bd1645eefaf31fc6eaed9f086213118b4560",
+  "size": 23397953,
   "notes": {
-    "en": "Company Apps distinguishes confirmed installs, available updates, newer on-device versions, and incomplete checks. The screen stays on while the app is in the foreground.",
-    "ar": "تميّز لوحة تطبيقات الشركة التثبيت المؤكد والتحديث المتاح والنسخة المحلية الأحدث وتعذّر الفحص. تبقى الشاشة مضاءة ما دام التطبيق في المقدمة.",
-    "tr": "Şirket Uygulamaları; onaylanan yüklemeleri, güncellemeleri, daha yeni cihaz sürümlerini ve tamamlanamayan denetimleri ayırır. Uygulama ön plandayken ekran açık kalır.",
-    "fr": "Applications de l’entreprise distingue les installations confirmées, les mises à jour, les versions locales plus récentes et les vérifications incomplètes. L’écran reste allumé au premier plan.",
-    "ru": "Раздел приложений компании различает подтверждённые установки, доступные обновления, более новые локальные версии и незавершённые проверки. Экран остаётся включённым на переднем плане."
+    "ar": "اسأل واو ربوت من أعلى الرئيسية، وراجع كل دفعة بمبلغها وعملتها ورقم الفاتورة. يعرض سجل النشاط للمالك من نفّذ العملية ووقت حفظها على الخادم. راجع عدد الصلاحيات الممنوحة والمسحوبة قبل الحفظ.",
+    "en": "Open WOW Robot at the top of Home and review payments by amount, currency and invoice. Owners can see who made changes and when the server recorded them. Preview grants and revocations before saving.",
+    "tr": "Ana ekranın üstünden WOW Robot’a ulaşın. Ödemeleri tutar, para birimi ve faturayla görün. Şirket sahibi işlemi kimin yaptığını ve sunucu kayıt saatini görebilir. İzin değişikliklerini kaydetmeden inceleyin.",
+    "fr": "Ouvrez WOW Robot en haut de l’accueil. Consultez le montant, la devise et la facture de chaque paiement. Le propriétaire voit l’auteur et l’heure d’enregistrement sur le serveur. Vérifiez les droits ajoutés et retirés avant de valider.",
+    "ru": "Открывайте WOW Robot вверху главной страницы. Для платежей указаны сумма, валюта и счёт. Владелец видит исполнителя и время записи на сервере. Проверяйте выдачу и отзыв прав до сохранения."
   },
-  "url": "https://markrobot.wowfurniture.com.tr/wow-management-updates/releases/wow-management-64.apk"
+  "url": "https://markrobot.wowfurniture.com.tr/wow-management-updates/releases/wow-management-65.apk"
 }
