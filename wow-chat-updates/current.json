@@ -1,14 +1,14 @@
 {
   "packageName": "tr.com.wowfurniture.wowchat",
-  "versionCode": 96,
-  "versionName": "1.0.95",
-  "size": 78140056,
-  "sha256": "92a4b978984f2c11bd41054e165e32dd9bdd8038bcb6fd0845d4c0098a77e5a8",
+  "versionCode": 97,
+  "versionName": "1.0.96",
+  "size": 78156440,
+  "sha256": "1bc0031f7538b6040918cf841d0645ef943186357bf0791cbc698a1e0399f54c",
   "notes": {
-    "ar": "عند توفر الأذونات، يمكنك الرد دون فتح المحادثات. تعمل الكاميرا عند قبول طلب الفيديو والتطبيق ظاهر. استخدم إشارات القياس واللون أثناء المكالمة. يظهر مكان حفظ الملف واسمه عندما يتيحه الهاتف.",
-    "en": "With permissions granted, answer without opening chats. The camera starts on video approval while the app is visible. Use measurement and colour signals on calls. See the saved folder and file name when provided by the phone.",
-    "tr": "İzinler verildiğinde sohbetleri açmadan yanıtlayın. Uygulama görünürken video onaylanınca kamera açılır. Aramada ölçü ve renk işaretleri gönderin. Telefon destekliyorsa kayıt klasörü ve dosya adı görünür.",
-    "fr": "Avec les autorisations requises, décrochez sans ouvrir les discussions. La caméra démarre après accord si l’application est visible. Signalez une mesure ou une couleur en appel. Le dossier et le nom du fichier apparaissent si le téléphone les fournit.",
-    "ru": "При наличии разрешений отвечайте без открытия чатов. Камера включается после согласия на видео, если приложение открыто. Напомните о размере или цвете во время звонка. Путь и имя файла видны, если телефон их передаёт."
+    "ar": "يعرض زر مكبّر الصوت الحالة التي يؤكدها الهاتف. إذا تأخر التبديل يعيد التطبيق التحقق، ويوضّح متى يكون المكبّر هو المخرج الوحيد. عند الرد من شاشة القفل يتابع التطبيق مخرج الصوت أثناء المكالمة. توحّدت ألوان الرد والصوت والفيديو، وصار طلب تشغيل الكاميرا أوضح.",
+    "en": "The speaker button follows the output confirmed by Android. The app rechecks delayed changes, explains when the speaker is the only output and keeps checking after a lock-screen answer. Incoming, audio and video calls now use the same palette, with a clearer camera request.",
+    "tr": "Hoparlör düğmesi Android’in doğruladığı çıkışı gösterir. Geciken geçişler yeniden kontrol edilir. Tek çıkış hoparlörse bilgi verilir. Kilit ekranından yanıtladıktan sonra ses çıkışı izlenir. Gelen aramalar, sesli ve görüntülü görüşmeler artık aynı renkleri kullanıyor. Kamera isteği daha belirgin.",
+    "fr": "Le bouton indique la sortie confirmée par Android. Une bascule lente est revérifiée. Vous êtes averti si le haut-parleur est la seule sortie. Le suivi continue après une réponse sur écran verrouillé. Les appels entrants, audio et vidéo partagent les mêmes couleurs. La demande de caméra est plus lisible.",
+    "ru": "Кнопка показывает выход, подтверждённый Android. При задержке приложение проверяет его снова и сообщает, если доступен только динамик. Проверка продолжается после ответа с экрана блокировки. Единая палитра для входящих, аудио- и видеозвонков. Запрос на включение камеры стал заметнее."
   }
 }
