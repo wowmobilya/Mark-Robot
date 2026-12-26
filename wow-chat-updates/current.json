@@ -1,14 +1,14 @@
 {
   "packageName": "tr.com.wowfurniture.wowchat",
-  "versionCode": 95,
-  "versionName": "1.0.94",
-  "size": 78111384,
-  "sha256": "366e038afe8d738de1bee14c9f5f8dc7af66f88abb24adcca6f63ef89db49dfd",
+  "versionCode": 96,
+  "versionName": "1.0.95",
+  "size": 78140056,
+  "sha256": "92a4b978984f2c11bd41054e165e32dd9bdd8038bcb6fd0845d4c0098a77e5a8",
   "notes": {
-    "en": "The screen stays on while WOW CHAT is in the foreground. Leaving the app restores the system screen timeout.",
-    "ar": "تبقى الشاشة مضاءة ما دام واو شات في المقدمة. تعود مهلة الشاشة المعتادة عند مغادرة التطبيق.",
-    "tr": "WOW CHAT ön plandayken ekran açık kalır. Uygulamadan ayrıldığınızda sistemin ekran zaman aşımı yeniden geçerli olur.",
-    "fr": "L’écran reste allumé quand WOW CHAT est au premier plan. En quittant l’application, le délai système revient.",
-    "ru": "Экран остаётся включённым, пока WOW ЧАТ на переднем плане. При выходе снова действует системный тайм-аут."
+    "ar": "عند توفر الأذونات، يمكنك الرد دون فتح المحادثات. تعمل الكاميرا عند قبول طلب الفيديو والتطبيق ظاهر. استخدم إشارات القياس واللون أثناء المكالمة. يظهر مكان حفظ الملف واسمه عندما يتيحه الهاتف.",
+    "en": "With permissions granted, answer without opening chats. The camera starts on video approval while the app is visible. Use measurement and colour signals on calls. See the saved folder and file name when provided by the phone.",
+    "tr": "İzinler verildiğinde sohbetleri açmadan yanıtlayın. Uygulama görünürken video onaylanınca kamera açılır. Aramada ölçü ve renk işaretleri gönderin. Telefon destekliyorsa kayıt klasörü ve dosya adı görünür.",
+    "fr": "Avec les autorisations requises, décrochez sans ouvrir les discussions. La caméra démarre après accord si l’application est visible. Signalez une mesure ou une couleur en appel. Le dossier et le nom du fichier apparaissent si le téléphone les fournit.",
+    "ru": "При наличии разрешений отвечайте без открытия чатов. Камера включается после согласия на видео, если приложение открыто. Напомните о размере или цвете во время звонка. Путь и имя файла видны, если телефон их передаёт."
   }
 }
