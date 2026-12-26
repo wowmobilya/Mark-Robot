@@ -1,15 +1,15 @@
 {
   "packageName": "tr.com.wowfurniture.wowmanagement",
-  "versionCode": 65,
-  "versionName": "1.0.64",
-  "sha256": "5bd2d61cdbda1a329a833befe607bd1645eefaf31fc6eaed9f086213118b4560",
-  "size": 23397953,
+  "versionCode": 66,
+  "versionName": "1.0.65",
+  "sha256": "d7f5145c8a6f406554142fd390546a62f8ea3a27a3f869611789b0970f4454a1",
+  "size": 23443009,
   "notes": {
-    "ar": "اسأل واو ربوت من أعلى الرئيسية، وراجع كل دفعة بمبلغها وعملتها ورقم الفاتورة. يعرض سجل النشاط للمالك من نفّذ العملية ووقت حفظها على الخادم. راجع عدد الصلاحيات الممنوحة والمسحوبة قبل الحفظ.",
-    "en": "Open WOW Robot at the top of Home and review payments by amount, currency and invoice. Owners can see who made changes and when the server recorded them. Preview grants and revocations before saving.",
-    "tr": "Ana ekranın üstünden WOW Robot’a ulaşın. Ödemeleri tutar, para birimi ve faturayla görün. Şirket sahibi işlemi kimin yaptığını ve sunucu kayıt saatini görebilir. İzin değişikliklerini kaydetmeden inceleyin.",
-    "fr": "Ouvrez WOW Robot en haut de l’accueil. Consultez le montant, la devise et la facture de chaque paiement. Le propriétaire voit l’auteur et l’heure d’enregistrement sur le serveur. Vérifiez les droits ajoutés et retirés avant de valider.",
-    "ru": "Открывайте WOW Robot вверху главной страницы. Для платежей указаны сумма, валюта и счёт. Владелец видит исполнителя и время записи на сервере. Проверяйте выдачу и отзыв прав до сохранения."
+    "ar": "اضغط على اسم موظف لعرض عملياته ووقت اعتمادها بالثواني. تابع دفعات الأسبوع وابحث برقم الفاتورة أو العملة أو الفترة. راجع تغييرات الصلاحيات قبل الحفظ. يستمر فحص ملف التثبيت في الخلفية.",
+    "en": "Tap a teammate to see operations and server times to the second. Review weekly payments and filter by invoice, currency or date. Check permission changes before saving. Installer verification runs in the background.",
+    "tr": "Çalışanın adına dokunup işlemleri ve sunucu saatini saniyesiyle görün. Haftalık ödemeleri inceleyin, fatura, para birimi veya tarihle süzün. Yetkileri kaydetmeden kontrol edin. Kurulum dosyası arka planda doğrulanır.",
+    "fr": "Touchez un nom pour voir les opérations à la seconde près. Consultez les paiements de la semaine et filtrez par facture, devise ou date. Vérifiez les droits avant validation. Le fichier d’installation est contrôlé en arrière-plan.",
+    "ru": "Нажмите на имя сотрудника, чтобы увидеть операции и время с точностью до секунды. Ищите платежи за неделю по счёту, валюте или дате. Проверьте права до сохранения. Проверка установочного файла идёт в фоне."
   },
-  "url": "https://markrobot.wowfurniture.com.tr/wow-management-updates/releases/wow-management-65.apk"
+  "url": "https://markrobot.wowfurniture.com.tr/wow-management-updates/releases/wow-management-66.apk"
 }
