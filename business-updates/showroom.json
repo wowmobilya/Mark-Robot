@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markshowroom",
-  "versionName": "1.0.102",
-  "versionCode": 103,
-  "sha256": "c1f2ab4d5b2bb9eb7036db80dc43133c096a88bf2f97c15cf2d837b0c18f0966",
-  "size": 99409980,
-  "url": "/business-updates/releases/mark-showroom-103.apk",
+  "versionName": "1.0.103",
+  "versionCode": 104,
+  "sha256": "51a8afa1b5277be2d251a20d8b3aebd7c8ece9c5537c8cf416afa37b7ad08039",
+  "size": 99417652,
+  "url": "/business-updates/releases/mark-showroom-104.apk",
   "channel": "test",
   "notes": {
-    "en": "The screen stays on while WOW Showroom is in the foreground. Leaving the app restores the system screen timeout.",
-    "ar": "تبقى الشاشة مضاءة ما دام واو للمعرض في المقدمة. تعود مهلة الشاشة المعتادة عند مغادرة التطبيق.",
-    "tr": "WOW Showroom ön plandayken ekran açık kalır. Uygulamadan ayrıldığınızda sistemin ekran zaman aşımı yeniden geçerli olur.",
-    "fr": "L’écran reste allumé quand WOW Showroom est au premier plan. En quittant l’application, le délai système revient.",
-    "ru": "Экран остаётся включённым, пока WOW Шоурум на переднем плане. При выходе снова действует системный тайм-аут."
+    "ar": "استخدم زر القائمة بجانب «تصفية» للتبديل بين الصور الكبيرة والقائمة المختصرة. يتذكّر المعرض اختيارك على هذا الجهاز. راجع فئة السعر والكمية والإجمالي قبل إضافة المنتج إلى السلة.",
+    "en": "Use the list button next to Filter to switch between large photos and a compact list. This device remembers your choice. Check the price tier, quantity and total before adding an item to the cart.",
+    "tr": "Büyük fotoğraflar ve kompakt liste arasında geçiş yapmak için filtre yanındaki liste düğmesine dokunun. Seçiminiz bu cihazda hatırlanır. Sepete eklemeden önce fiyat grubunu, miktarı ve toplamı kontrol edin.",
+    "fr": "Le bouton de liste à côté du filtre permet de passer des grandes photos à la liste compacte. Ce choix est conservé sur cet appareil. Vérifiez le tarif, la quantité et le total avant l’ajout au panier.",
+    "ru": "Кнопка списка рядом с фильтром переключает крупные фото и компактный список. Устройство запоминает выбор. Перед добавлением в корзину проверьте категорию цены, количество и сумму."
   }
 }
