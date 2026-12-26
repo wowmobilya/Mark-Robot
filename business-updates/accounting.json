@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markaccounting",
-  "versionName": "1.0.170",
-  "versionCode": 171,
-  "sha256": "aa821d2ef109672933cdbf84aae85ad2b6ed24b3b2225c7e0501d0ae5e84f821",
-  "size": 100295364,
-  "url": "/business-updates/releases/mark-accounting-171.apk",
+  "versionName": "1.0.171",
+  "versionCode": 172,
+  "sha256": "1aa3f1c1538137712bd96b2b16574afa0cd68833e90fa66f818424c9352af801",
+  "size": 100902085,
+  "url": "/business-updates/releases/mark-accounting-172.apk",
   "channel": "test",
   "notes": {
-    "ar": "تجدّد شكل البطاقات والتنقل، ويمكنك تبديل الوضع الليلي من الرئيسية وتخصيص ترتيب العرض. يمكنك تسمية الصناديق وترتيبها والبحث في الحركات حسب اليوم. يحتفظ المنتج بالباركود عند تعديله، ويمنع التطبيق حذف عميل له فواتير أو دفعات مرتبطة.",
-    "en": "Updated cards and navigation, a home screen theme switch and more control over the layout. Name and order your cashboxes, then search movements by day. Editing a product keeps its barcode. Customers with linked invoices or payments are protected against deletion.",
-    "tr": "Kartlar ve gezinme yenilendi. Ana ekrandan temayı değiştirebilir ve düzeni özelleştirebilirsiniz. Kasaları adlandırın ve sıralayın, hareketleri güne göre arayın. Ürün düzenlenirken barkod korunur. Fatura veya ödemesi olan müşteriler silinemez.",
-    "fr": "Cartes et navigation actualisées. Changez de thème et personnalisez la disposition depuis l’accueil. Nommez et classez vos caisses et recherchez les mouvements par jour. Le code-barres est conservé lors des modifications. Un client lié à des factures ou paiements ne peut plus être supprimé.",
-    "ru": "Обновлены карточки и навигация. На главном экране можно менять тему и настраивать расположение элементов. Задавайте названия и порядок касс, ищите операции по дням. Штрихкод сохраняется при изменении товара. Клиента со счетами или платежами нельзя удалить."
+    "ar": "نفس برنامجك، بشكل أحدث وأسرع وأسهل. الرئيسية وأسعار الصرف والأرشيف والإعدادات وصفحة المنتج بشكل جديد. دخول وفتح بصفحة هادئة بيضاء نهارًا وداكنة ليلًا. باركود للفواتير والمنتجات والطرود مع قياسات ورق أكثر. قفل التطبيق وتنبيهات تفعّلها من الإعدادات. رجوع وتنقل أسلس، والشاشة تبقى مضاءة أثناء العمل. حساباتك وفواتيرك كما هي.",
+    "en": "The same program, with a newer look, faster and easier. New home, exchange rates, archive, settings and product page. A calm sign-in and opening, white by day and dark at night. Barcodes for invoices, products and packages, with more paper sizes. App lock and reminders you turn on in Settings. Smoother back and navigation, and the screen stays on while you work. Your accounts and invoices stay as they are.",
+    "tr": "Aynı program; daha yeni görünüm, daha hızlı ve kolay. Ana sayfa, döviz kurları, arşiv, ayarlar ve ürün sayfası yenilendi. Gündüz beyaz, gece koyu, sakin giriş ve açılış. Fatura, ürün ve paketler için barkod; daha çok kâğıt ölçüsü. Ayarlardan açılan uygulama kilidi ve hatırlatmalar. Daha akıcı geri dönüş ve geçişler; çalışırken ekran açık kalır. Hesaplarınız ve faturalarınız değişmez.",
+    "fr": "Le même programme, plus moderne, plus rapide et plus simple. Accueil, taux de change, archives, réglages et fiche produit renouvelés. Connexion et ouverture sobres, blanches le jour et sombres la nuit. Codes-barres pour factures, produits et colis, avec plus de formats de papier. Verrouillage et rappels à activer dans les réglages. Retour et navigation plus fluides ; l’écran reste allumé pendant le travail. Vos comptes et factures restent inchangés.",
+    "ru": "Та же программа: новее на вид, быстрее и проще. Обновлены главная, курсы валют, архив, настройки и карточка товара. Спокойный вход и запуск: белый днём, тёмный ночью. Штрихкоды для счетов, товаров и упаковок, больше размеров бумаги. Блокировка приложения и напоминания включаются в настройках. Плавнее возврат и переходы; экран не гаснет во время работы. Ваши счета и документы не меняются."
   }
 }
