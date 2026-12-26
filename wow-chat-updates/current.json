@@ -1,14 +1,14 @@
 {
   "packageName": "tr.com.wowfurniture.wowchat",
-  "versionCode": 98,
-  "versionName": "1.0.97",
-  "size": 78176920,
-  "sha256": "4d51413e0c3b0a4121e4f3f1e2fd3866597e40481bb82dcc71662dc84587bbe6",
+  "versionCode": 99,
+  "versionName": "1.0.98",
+  "size": 78193304,
+  "sha256": "2b7517a8c35bd5837d86433e7914df81a5c41c196ff7e02b8b0ad6521bedd7e2",
   "notes": {
-    "ar": "تحاول كاميرا المحادثة إزالة التقريب المسبق إذا سمح الجهاز. في المجموعة اضغط زر الفريق أو اكتب / لفتح مسودة تسليم وردية أو فحص جودة أو طلب خامات أو بلاغ توقّف. راجعها وأرسلها بنفسك.",
-    "en": "The chat camera resets preset zoom when supported. In a group, tap the team button or type / to draft a shift handover, quality check, material request or work stoppage report. Review it and send it yourself.",
-    "tr": "Sohbet kamerası desteklenen cihazlarda önceden ayarlı yakınlaştırmayı sıfırlar. Grupta ekip düğmesine dokunun veya / yazın. Vardiya devri, kalite kontrolü, malzeme talebi veya iş durması için taslak hazırlayın. Kontrol edip kendiniz gönderin.",
-    "fr": "La caméra réinitialise le zoom si l’appareil le permet. Dans un groupe, touchez le bouton d’équipe ou tapez / pour préparer une relève, un contrôle qualité, une demande de matériel ou un signalement d’arrêt. Relisez puis envoyez vous-même.",
-    "ru": "Камера чата сбрасывает увеличение, если устройство это поддерживает. В группе нажмите кнопку команды или введите /, чтобы подготовить передачу смены, проверку качества, заявку на материалы или сообщение о простое. Проверьте черновик и отправьте его сами."
+    "ar": "علامة على الحالات الجديدة وفلتر لعرضها. تبقى القائمة في مكانها عند التحديث. يبيّن ملفك النقاط الناقصة والطلب المعلّق. بدون نت يمكنك مراجعة دليل النقاط وآخر ترتيب متاح في الجلسة. عرض الرصيد وطلب الصرف يتطلبان الاتصال.",
+    "en": "A dot marks new statuses. Filter unread updates without losing your place during refresh. Your profile shows points needed and pending requests. Offline, see the rewards guide and the last available standings in this session. Balance and payout requests require a connection.",
+    "tr": "Yeni durumlar bir noktayla işaretlenir. Okunmayanları süzün. Yenilemede yeriniz korunur. Profiliniz eksik puanı ve bekleyen talebi gösterir. Çevrimdışıyken ödül rehberi ve oturumdaki son sıralama görünür. Bakiye ve ödeme talepleri için internet gerekir.",
+    "fr": "Un point signale les nouveaux statuts. Filtrez les non vus et gardez votre place à l’actualisation. Le profil précise les points manquants et les demandes en attente. Hors ligne, consultez le barème et le dernier classement disponible dans la session. Le solde et les demandes de versement nécessitent une connexion.",
+    "ru": "Точка отмечает новые статусы. Есть фильтр непросмотренных, а при обновлении сохраняется место в списке. В профиле видны недостающие баллы и заявка на рассмотрении. Без сети доступны таблица наград и последний рейтинг сеанса. Баланс и выплаты требуют подключения."
   }
 }
