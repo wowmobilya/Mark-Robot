@@ -1,15 +1,15 @@
 {
   "packageName": "tr.com.wowfurniture.wowmanagement",
-  "versionCode": 68,
-  "versionName": "1.0.67",
-  "sha256": "6c7e4dd24d68c132aa2502e2ee0770e72aa8b2524d707ae956e2be3b28ef26b2",
-  "size": 23500353,
+  "versionCode": 69,
+  "versionName": "1.0.68",
+  "sha256": "6f8f33023410eb2b13da7cc56d634dc11f9c22aad9921549b8d8b6696d45121f",
+  "size": 31266369,
   "notes": {
-    "ar": "تنقّل أسرع بين الرئيسية وسجل النشاط والدفعات. ارجع إلى موضعك في الرئيسية بعد مراجعة تفاصيل الدفعات أو الفريق.",
-    "en": "Move between the dashboard, activity and payments with fewer delays. Return to your place on the dashboard after reviewing payment or team details.",
-    "tr": "Ana ekran, etkinlik ve ödemeler arasında daha hızlı geçiş. Ödeme veya ekip bilgilerini inceledikten sonra ana ekranda kaldığınız yere dönün.",
-    "fr": "Navigation plus rapide entre l’accueil, l’activité et les paiements. Retrouvez votre position sur l’accueil après avoir consulté les paiements ou l’équipe.",
-    "ru": "Быстрее переходите между главной, журналом и платежами. После просмотра платежей или команды вы вернётесь на прежнее место на главной."
+    "ar": "صفحة رئيسية جديدة تبدأ بما يحتاج نظرك اليوم. مبيعات اليوم والمقبوض وما لك عند العملاء، ثم قائمة ما يحتاج نظرك: فواتير متأخرة وتسليمات اليوم ومهام الفريق. تقرير للشركة عن اليوم أو الأسبوع أو الشهر ترسله PDF أو Excel. هدف شهري يبيّن كم بقي وكم يلزم كل يوم. ماذا فعل فريقك اليوم، ومهمة جديدة بضغطة. بحث واحد يجد العميل والفاتورة والمنتج والشخص. ألوان التطبيق صارت من برونز وجه روبوته، نهارًا وليلًا. المحاسبة والمبيعات تفتحان داخل الإدارة بشكلهما الجديد. حساباتك وصلاحياتك وفواتيرك كما هي.",
+    "en": "A new home that opens with what needs your attention today. Today’s sales, money received and what customers owe, followed by a list of what to look at: late invoices, today’s deliveries and team tasks. A company report for the day, week or month that you can send as PDF or Excel. A monthly goal that shows how much is left and what each day needs. What your team did today, with a task in one tap. One search for a customer, an invoice, a product or a person. The app now wears the rose bronze of its own robot, by day and by night. Accounting and Sales open inside Management with their new look. Your accounts, permissions and invoices stay as they are.",
+    "tr": "Bugün ilginizi bekleyenlerle açılan yeni bir ana sayfa. Bugünkü satışlar, tahsil edilen tutar ve müşterilerden alacağınız; ardından bakmanız gerekenler: geciken faturalar, bugünkü teslimatlar ve ekip görevleri. Gün, hafta veya ay için PDF ya da Excel olarak gönderebileceğiniz şirket raporu. Ne kadar kaldığını ve her gün ne gerektiğini gösteren aylık hedef. Ekibinizin bugün yaptıkları ve tek dokunuşla yeni görev. Müşteri, fatura, ürün ve kişi için tek arama. Uygulama artık gece gündüz kendi robotunun bronz renklerini taşıyor. Muhasebe ve Satış yeni görünümleriyle Yönetim içinde açılır. Hesaplarınız, yetkileriniz ve faturalarınız aynı kalır.",
+    "fr": "Un nouvel accueil qui s’ouvre sur ce qui demande votre attention aujourd’hui. Les ventes du jour, l’argent reçu et ce que doivent les clients, puis la liste de ce qu’il faut regarder : factures en retard, livraisons du jour et tâches de l’équipe. Un rapport de l’entreprise pour le jour, la semaine ou le mois, à envoyer en PDF ou Excel. Un objectif mensuel qui indique ce qu’il reste et ce qu’il faut chaque jour. Ce que l’équipe a fait aujourd’hui, avec une tâche en un geste. Une seule recherche pour un client, une facture, un produit ou une personne. L’application porte désormais le bronze rosé de son robot, de jour comme de nuit. Comptabilité et Ventes s’ouvrent dans Gestion avec leur nouvelle présentation. Vos comptes, droits et factures ne changent pas.",
+    "ru": "Новая главная начинается с того, что сегодня требует вашего внимания. Продажи за день, полученные деньги и долги клиентов, а затем список того, на что стоит взглянуть: просроченные счета, сегодняшние доставки и задачи команды. Отчёт по компании за день, неделю или месяц, который можно отправить в PDF или Excel. Цель на месяц: сколько осталось и сколько нужно каждый день. Что команда сделала сегодня и новая задача в одно касание. Один поиск для клиента, счёта, товара или сотрудника. Приложение теперь в розовой бронзе своего робота, днём и ночью. Бухгалтерия и Продажи открываются внутри Управления в новом виде. Ваши аккаунты, права и счета не меняются."
   },
-  "url": "https://markrobot.wowfurniture.com.tr/wow-management-updates/releases/wow-management-68.apk"
+  "url": "https://markrobot.wowfurniture.com.tr/wow-management-updates/releases/wow-management-69.apk"
 }

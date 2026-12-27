@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markshowroom",
-  "versionName": "1.0.104",
-  "versionCode": 105,
-  "sha256": "968176815564dea57904f05e4b4d433b327a21eb15938f7ed0f1b2cccdd07a94",
-  "size": 99419756,
-  "url": "/business-updates/releases/mark-showroom-105.apk",
+  "versionName": "1.0.105",
+  "versionCode": 106,
+  "sha256": "df65601bb94b173c223bd477f265b1a49a5910eaf974c98997de876efeea1d81",
+  "size": 104073418,
+  "url": "/business-updates/releases/mark-showroom-106.apk",
   "channel": "test",
   "notes": {
-    "ar": "تصفّح المنتجات وارجع من السلة بسلاسة أكبر. احتفظ بموضعك عند مراجعة منتج أو السلة. أدوات الكتالوج تتكيّف مع الشاشات الصغيرة.",
-    "en": "Browse products and return from the cart more smoothly. Keep your place in the catalog while checking an item or the cart. The catalog controls adapt to smaller screens.",
-    "tr": "Ürünlere göz atıp sepetten daha kolay dönün. Bir ürünü veya sepeti incelerken katalogdaki yerinizi koruyun. Kontroller küçük ekranlara uyum sağlar.",
-    "fr": "Parcourez les produits et revenez du panier plus facilement. Retrouvez votre place après avoir consulté un produit ou le panier. Les commandes s’adaptent aux petits écrans.",
-    "ru": "Просматривайте товары и быстрее возвращайтесь из корзины. Место в каталоге сохраняется при просмотре товара и корзины. Панель управления адаптируется к небольшим экранам."
+    "ar": "المبيعات صارت بشكل المحاسبة وحركتها. صفحة رئيسية جديدة فيها مبيعات اليوم والتسليمات القريبة، وشريط سفلي يضع السلة والفواتير قريبة من إصبعك. بحث واحد يجد العميل والمنتج والفاتورة. فاتورة أوضح ترسلها PDF أو صورة، وكشف حساب مع شرحه. دخول أبسط، والأذونات تُطلب عند الحاجة فقط. خط أكبر من الإعدادات لمن يريده. صلاحياتك وطلباتك وفواتيرك كما هي.",
+    "en": "Sales now looks and moves like Accounting. A new home with today’s sales and the next deliveries, and a bottom bar with the cart and invoices within reach. One search for a customer, a product or an invoice. Clearer invoices that you can send as PDF or as a picture, and a statement that explains itself. A simpler sign-in, with permissions asked only when they are needed. Larger text can be chosen in Settings. Your permissions, orders and invoices stay as they are.",
+    "tr": "Satış artık Muhasebe gibi görünüyor ve çalışıyor. Bugünkü satışları ve yaklaşan teslimatları gösteren yeni ana sayfa; sepeti ve faturaları elinizin altında tutan alt çubuk. Müşteri, ürün ve fatura için tek arama. PDF ya da resim olarak gönderebileceğiniz daha anlaşılır faturalar ve kendini açıklayan hesap özeti. Daha sade giriş; izinler yalnızca gerektiğinde istenir. Ayarlar’dan daha büyük yazı seçilebilir. Yetkileriniz, siparişleriniz ve faturalarınız aynı kalır.",
+    "fr": "Ventes a désormais l’apparence et les gestes de Comptabilité. Un nouvel accueil avec les ventes du jour et les prochaines livraisons, et une barre inférieure qui garde le panier et les factures à portée de main. Une seule recherche pour un client, un produit ou une facture. Des factures plus claires à envoyer en PDF ou en image, et un relevé qui s’explique. Une connexion plus simple, avec des autorisations demandées seulement au besoin. Un texte plus grand est proposé dans les Paramètres. Vos droits, commandes et factures ne changent pas.",
+    "ru": "Продажи теперь выглядят и работают как Бухгалтерия. Новая главная с продажами за день и ближайшими доставками, а внизу под рукой корзина и счета. Один поиск для клиента, товара или счёта. Более понятные счета, которые можно отправить в PDF или картинкой, и выписка с пояснениями. Вход проще, а разрешения запрашиваются только при необходимости. В Настройках можно выбрать крупный текст. Ваши права, заказы и счета не меняются."
   }
 }
