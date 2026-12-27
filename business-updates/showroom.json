@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markshowroom",
-  "versionName": "1.0.103",
-  "versionCode": 104,
-  "sha256": "51a8afa1b5277be2d251a20d8b3aebd7c8ece9c5537c8cf416afa37b7ad08039",
-  "size": 99417652,
-  "url": "/business-updates/releases/mark-showroom-104.apk",
+  "versionName": "1.0.104",
+  "versionCode": 105,
+  "sha256": "968176815564dea57904f05e4b4d433b327a21eb15938f7ed0f1b2cccdd07a94",
+  "size": 99419756,
+  "url": "/business-updates/releases/mark-showroom-105.apk",
   "channel": "test",
   "notes": {
-    "ar": "استخدم زر القائمة بجانب «تصفية» للتبديل بين الصور الكبيرة والقائمة المختصرة. يتذكّر المعرض اختيارك على هذا الجهاز. راجع فئة السعر والكمية والإجمالي قبل إضافة المنتج إلى السلة.",
-    "en": "Use the list button next to Filter to switch between large photos and a compact list. This device remembers your choice. Check the price tier, quantity and total before adding an item to the cart.",
-    "tr": "Büyük fotoğraflar ve kompakt liste arasında geçiş yapmak için filtre yanındaki liste düğmesine dokunun. Seçiminiz bu cihazda hatırlanır. Sepete eklemeden önce fiyat grubunu, miktarı ve toplamı kontrol edin.",
-    "fr": "Le bouton de liste à côté du filtre permet de passer des grandes photos à la liste compacte. Ce choix est conservé sur cet appareil. Vérifiez le tarif, la quantité et le total avant l’ajout au panier.",
-    "ru": "Кнопка списка рядом с фильтром переключает крупные фото и компактный список. Устройство запоминает выбор. Перед добавлением в корзину проверьте категорию цены, количество и сумму."
+    "ar": "تصفّح المنتجات وارجع من السلة بسلاسة أكبر. احتفظ بموضعك عند مراجعة منتج أو السلة. أدوات الكتالوج تتكيّف مع الشاشات الصغيرة.",
+    "en": "Browse products and return from the cart more smoothly. Keep your place in the catalog while checking an item or the cart. The catalog controls adapt to smaller screens.",
+    "tr": "Ürünlere göz atıp sepetten daha kolay dönün. Bir ürünü veya sepeti incelerken katalogdaki yerinizi koruyun. Kontroller küçük ekranlara uyum sağlar.",
+    "fr": "Parcourez les produits et revenez du panier plus facilement. Retrouvez votre place après avoir consulté un produit ou le panier. Les commandes s’adaptent aux petits écrans.",
+    "ru": "Просматривайте товары и быстрее возвращайтесь из корзины. Место в каталоге сохраняется при просмотре товара и корзины. Панель управления адаптируется к небольшим экранам."
   }
 }

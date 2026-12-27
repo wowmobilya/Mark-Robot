@@ -1,14 +1,14 @@
 {
   "packageName": "tr.com.wowfurniture.wowchat",
-  "versionCode": 99,
-  "versionName": "1.0.98",
-  "size": 78193304,
-  "sha256": "2b7517a8c35bd5837d86433e7914df81a5c41c196ff7e02b8b0ad6521bedd7e2",
+  "versionCode": 100,
+  "versionName": "1.0.99",
+  "size": 78205592,
+  "sha256": "e28b0a07997cb80f477ba4c0d947a9e433da3143d144f4bf3a1a00b0ad5c66ab",
   "notes": {
-    "ar": "علامة على الحالات الجديدة وفلتر لعرضها. تبقى القائمة في مكانها عند التحديث. يبيّن ملفك النقاط الناقصة والطلب المعلّق. بدون نت يمكنك مراجعة دليل النقاط وآخر ترتيب متاح في الجلسة. عرض الرصيد وطلب الصرف يتطلبان الاتصال.",
-    "en": "A dot marks new statuses. Filter unread updates without losing your place during refresh. Your profile shows points needed and pending requests. Offline, see the rewards guide and the last available standings in this session. Balance and payout requests require a connection.",
-    "tr": "Yeni durumlar bir noktayla işaretlenir. Okunmayanları süzün. Yenilemede yeriniz korunur. Profiliniz eksik puanı ve bekleyen talebi gösterir. Çevrimdışıyken ödül rehberi ve oturumdaki son sıralama görünür. Bakiye ve ödeme talepleri için internet gerekir.",
-    "fr": "Un point signale les nouveaux statuts. Filtrez les non vus et gardez votre place à l’actualisation. Le profil précise les points manquants et les demandes en attente. Hors ligne, consultez le barème et le dernier classement disponible dans la session. Le solde et les demandes de versement nécessitent une connexion.",
-    "ru": "Точка отмечает новые статусы. Есть фильтр непросмотренных, а при обновлении сохраняется место в списке. В профиле видны недостающие баллы и заявка на рассмотрении. Без сети доступны таблица наград и последний рейтинг сеанса. Баланс и выплаты требуют подключения."
+    "ar": "انتقل بسلاسة أكبر بين المحادثات والحالة والمكالمات. قائمة المحادثات وفلاترها تستجيب عند التنقّل السريع، مع مراعاة إعداد تقليل الحركة.",
+    "en": "Switch between conversations, status and calls more smoothly. The chat list and its filters stay responsive during fast navigation. Reduced motion settings are respected.",
+    "tr": "Sohbetler, durum ve aramalar arasında daha akıcı geçiş. Hızlı gezinirken sohbet listesi ve filtreler yanıt verir. Hareketi azaltma ayarlarına uyulur.",
+    "fr": "Passez plus facilement des discussions aux statuts et aux appels. La liste des discussions et les filtres restent réactifs. Le réglage de réduction des animations est respecté.",
+    "ru": "Плавнее переключайтесь между чатами, статусами и звонками. Список чатов и фильтры отзывчивее при быстрых переходах. Учитывается настройка уменьшения движения."
   }
 }
