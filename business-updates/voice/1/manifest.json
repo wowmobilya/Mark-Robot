@@ -1,0 +1,130 @@
+{
+ "version": "1",
+ "languages": [
+  "ar",
+  "tr",
+  "en",
+  "fr",
+  "ru"
+ ],
+ "bytes": 374720608,
+ "sha256": "2d01834e71059b5e42d2df41b36a365f2a4f5e75833d4bac99855b51595e08bf",
+ "licence": "OpenMDW-1.1, see LICENSE.txt and NOTICE.txt",
+ "parts": [
+  {
+   "name": "voice-1-00.bin",
+   "bytes": 16777216,
+   "sha256": "63b7c5d509c8b06735dc245d97a72cb0ea80db49844e420347fb270bf0d30aa6"
+  },
+  {
+   "name": "voice-1-01.bin",
+   "bytes": 16777216,
+   "sha256": "ea019e8433a4225288e6a321c42d4683fbfaf12939208c240abd06f8afd61c40"
+  },
+  {
+   "name": "voice-1-02.bin",
+   "bytes": 16777216,
+   "sha256": "679c181bd08d0a6d7c308819281644528e753378d04df13da906c9def1863999"
+  },
+  {
+   "name": "voice-1-03.bin",
+   "bytes": 16777216,
+   "sha256": "a245851659b10370978b5ccdb0f68abe9dddef39b5f7a4b09d55c978437e8042"
+  },
+  {
+   "name": "voice-1-04.bin",
+   "bytes": 16777216,
+   "sha256": "fd6dca4e5aba95d18e1773ae68fe2314405cb8fca69aa54edc92eae5da8ddbe9"
+  },
+  {
+   "name": "voice-1-05.bin",
+   "bytes": 16777216,
+   "sha256": "902b6a0cb715d4711c039a83265bc40604a1e9b06b6b433b9a3ae4450650ed45"
+  },
+  {
+   "name": "voice-1-06.bin",
+   "bytes": 16777216,
+   "sha256": "03a32f93312ca903fe9fca463d6ea3a822b3c4237fd9b1b14f8a23e41fca4798"
+  },
+  {
+   "name": "voice-1-07.bin",
+   "bytes": 16777216,
+   "sha256": "d82cdc5c5f0527ee9c7cdde62bb393a42db06ed333a86a32abbccfd73635cd2d"
+  },
+  {
+   "name": "voice-1-08.bin",
+   "bytes": 16777216,
+   "sha256": "c06a163728b5f5a09065b7dc0b028de638c5fbe6e71b029a2a803e61b3f97dd0"
+  },
+  {
+   "name": "voice-1-09.bin",
+   "bytes": 16777216,
+   "sha256": "6f79295818dd72c9fa140439f4059a50e7d403562c0c0ef425595c76574dd2fe"
+  },
+  {
+   "name": "voice-1-10.bin",
+   "bytes": 16777216,
+   "sha256": "5e4f1d7de6a43713676772cb926f30190b48126bc99e8a4a7e23e43aaa2389eb"
+  },
+  {
+   "name": "voice-1-11.bin",
+   "bytes": 16777216,
+   "sha256": "6d499684447a6ec3469e4f259b24ba28ac4c7b1fb1840b9e99397c0b2e1c9152"
+  },
+  {
+   "name": "voice-1-12.bin",
+   "bytes": 16777216,
+   "sha256": "30605182aa8b50fdd9b0abe1604443dcf23c5e28a2307280b09037053fa3526b"
+  },
+  {
+   "name": "voice-1-13.bin",
+   "bytes": 16777216,
+   "sha256": "c96617111348f9853d5bca873f6ceddbb41cb4b75211e2bbfb9c421a908c36ef"
+  },
+  {
+   "name": "voice-1-14.bin",
+   "bytes": 16777216,
+   "sha256": "cb84352e492ffcaddc0219adc6c0b71ed00801107785d87afa9215d6ca94f160"
+  },
+  {
+   "name": "voice-1-15.bin",
+   "bytes": 16777216,
+   "sha256": "0ab7edb61eba7495ffc8ecb0035b15e5e85670d04a864f3daed818c6f81500e7"
+  },
+  {
+   "name": "voice-1-16.bin",
+   "bytes": 16777216,
+   "sha256": "e212526b4d4631180c1ce0f13daf7637b973e77fbe8717b0cc5651b487ef931c"
+  },
+  {
+   "name": "voice-1-17.bin",
+   "bytes": 16777216,
+   "sha256": "adde2d43ccb56cd2bd42bcf6c29bd806dabf7b41df54bf49933cb43f21898bbc"
+  },
+  {
+   "name": "voice-1-18.bin",
+   "bytes": 16777216,
+   "sha256": "b1b561a4e57c6f2cba8087558dc7e7bd6967985869e9759f784635b1355ae3ac"
+  },
+  {
+   "name": "voice-1-19.bin",
+   "bytes": 16777216,
+   "sha256": "92850e2f9300084e8b29d5de29d0b86a844c4ce8bd9c737dcaeee7a4e9bd4b4a"
+  },
+  {
+   "name": "voice-1-20.bin",
+   "bytes": 16777216,
+   "sha256": "7092f93d4f770a700e3da9c57c222664de02a7dfd950a2088965cb21309af4ce"
+  },
+  {
+   "name": "voice-1-21.bin",
+   "bytes": 16777216,
+   "sha256": "34984f6b50bf84644655727d1450023533f8c735536e07b57ae8534987939b8d"
+  },
+  {
+   "name": "voice-1-22.bin",
+   "bytes": 5621856,
+   "sha256": "46a59d0cd2ddc47f30301287e9ecc5002ec92acfb594cbc0dec0ca9314aaa407"
+  }
+ ]
+}
