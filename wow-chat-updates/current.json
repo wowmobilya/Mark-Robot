@@ -1,14 +1,14 @@
 {
   "packageName": "tr.com.wowfurniture.wowchat",
-  "versionCode": 100,
-  "versionName": "1.0.99",
-  "size": 78205592,
-  "sha256": "e28b0a07997cb80f477ba4c0d947a9e433da3143d144f4bf3a1a00b0ad5c66ab",
+  "versionCode": 101,
+  "versionName": "1.0.100",
+  "size": 78037684,
+  "sha256": "cf3e0b01faa5e48d98f474bb404e8df3770d730bd3e684d679fe8f6109ac56f9",
   "notes": {
-    "ar": "انتقل بسلاسة أكبر بين المحادثات والحالة والمكالمات. قائمة المحادثات وفلاترها تستجيب عند التنقّل السريع، مع مراعاة إعداد تقليل الحركة.",
-    "en": "Switch between conversations, status and calls more smoothly. The chat list and its filters stay responsive during fast navigation. Reduced motion settings are respected.",
-    "tr": "Sohbetler, durum ve aramalar arasında daha akıcı geçiş. Hızlı gezinirken sohbet listesi ve filtreler yanıt verir. Hareketi azaltma ayarlarına uyulur.",
-    "fr": "Passez plus facilement des discussions aux statuts et aux appels. La liste des discussions et les filtres restent réactifs. Le réglage de réduction des animations est respecté.",
-    "ru": "Плавнее переключайтесь между чатами, статусами и звонками. Список чатов и фильтры отзывчивее при быстрых переходах. Учитывается настройка уменьшения движения."
+    "ar": "واو شات جديد من الأساس، بلون وجهه النحاسي. تنقّل بإصبعك بين الدردشة والحالات والمكالمات والجوائز بلا انتظار. وضع ليلي أوضح. شاشات جديدة للاتصال صوتًا وفيديو، وسجل يجمع مكالمات كل شخص معًا. كاميرا أفضل، وصور وفيديو أسهل في الإرسال والعرض. 132 ملصقًا متحركًا من شخصية التطبيق نفسه، بعضها لشغل المعرض والورشة. شكل وحركة جديدان للحالات والجوائز. أرسل عرض سعر أو فاتورة أو مهمة لزميلك من داخل المحادثة. مكان واحد للإشعارات مع رد سريع، وإعدادات مرتبة في مجموعات واضحة مع بحث. ما فتحته من محادثات وحالات ومكالمات يبقى مقروءًا بلا إنترنت، والرسائل تنتظر عودة الاتصال. حسابك وصلاحياتك ومحادثاتك كما هي.",
+    "en": "WOW Chat is new from the ground up, in the copper of its own face. Slide between chats, statuses, calls and rewards without waiting. A clearer night mode. New call screens, and a call list grouped by person. A better camera; photos and videos are easier to send. 132 moving stickers of the app’s own character. New statuses and rewards. Send a quotation, an invoice or a task from inside a chat. Notifications in one place with a quick reply, and clear settings with a search. What you opened stays readable without internet, and messages wait. Your account, permissions and chats stay as they are.",
+    "tr": "WOW Chat baştan yenilendi, kendi yüzünün bakır rengiyle. Sohbetler, durumlar, aramalar ve ödüller arasında beklemeden geçin. Daha net bir gece modu. Yeni arama ekranları ve kişiye göre toplanan arama listesi. Daha iyi kamera; fotoğraf ve videolar daha kolay gönderilir. Uygulamanın karakteriyle 132 hareketli çıkartma. Yenilenen durumlar ve ödüller. Sohbetin içinden teklif, fatura veya görev gönderin. Hızlı yanıtla tek yerde bildirimler; aranabilir, düzenli ayarlar. Açtıklarınız internetsiz de okunur, mesajlar bağlantıyı bekler. Hesabınız, yetkileriniz ve sohbetleriniz aynı kalır.",
+    "fr": "WOW Chat repart de zéro, dans le cuivre de son propre visage. Passez du doigt entre discussions, statuts, appels et récompenses. Un mode nuit plus net. De nouveaux écrans d’appel et une liste groupée par personne. Un meilleur appareil photo ; photos et vidéos plus faciles à envoyer. 132 autocollants animés du personnage de l’application. Statuts et récompenses renouvelés. Devis, facture ou tâche depuis la discussion. Notifications au même endroit avec réponse rapide, réglages avec recherche. Ce qui a été ouvert reste lisible sans internet. Compte, droits et discussions ne changent pas.",
+    "ru": "WOW Chat создан заново, в медном цвете собственного лица. Листайте чаты, статусы, звонки и награды без ожидания. Более чёткий ночной режим. Новые экраны звонков, список собран по людям. Камера лучше, фото и видео проще отправлять и смотреть. 132 живых стикера с персонажем приложения. Обновлённые статусы и награды. Предложение, счёт или задача прямо из чата. Уведомления в одном месте с быстрым ответом, понятные настройки с поиском. Открытое раньше читается без интернета, сообщения дождутся связи. Аккаунт, права и переписка не меняются."
   }
 }
