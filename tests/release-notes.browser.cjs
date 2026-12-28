@@ -138,11 +138,12 @@ test('unlocked local workspaces and restricted roles receive notes while account
   }finally{await browser.close();}
 });
 
-test('iPhone touch sign-in keeps personal settings and release notes reachable in the restricted sidebar',async()=>{
+for(const upgrading of [true,false])test('iPhone touch sign-in keeps personal settings and release notes reachable in the restricted sidebar on '+(upgrading?'upgrade':'first use'),async()=>{
   const browser=await launch(),origin='https://signed-in-notes.test/';
   try{
     const {defaultBrowserType,...phone}=devices['iPhone 13'];
     const page=await browser.newPage({...phone,serviceWorkers:'block'});
+    if(upgrading)await page.addInitScript(k=>localStorage.setItem(k,'1'),seenKey('main','845'));
     // Permission detection can finish before typing starts on a fresh phone.
     // Use the same optional deferral a user would tap, without granting permissions.
     const welcome=page.locator('#wfPermissionWelcome[open]');
@@ -182,8 +183,13 @@ test('iPhone touch sign-in keeps personal settings and release notes reachable i
     assert.equal(await page.evaluate(()=>WFAppUpdates.getSafety().dirty),true,'unrelated drafts stay protected across sign-in');
     await page.evaluate(()=>document.getElementById('fixture-unsaved-business-form').remove());
     assert.equal(await page.evaluate(()=>WFAppUpdates.getSafety().dirty),false,'the hidden completed login must leave the updater clean');
-    await page.locator(dlg).waitFor({timeout:12000});
-    await page.locator('.wf-release-done').tap();
+    if(upgrading){
+      await page.locator(dlg).waitFor({timeout:12000});
+      await page.locator('.wf-release-done').tap();
+    }else{
+      await page.waitForTimeout(6500);
+      assert.equal(await page.locator(dlg).count(),0,'no automatic greeting on a clean installation');
+    }
     await page.locator('#page-invoices .wf-section-menu').tap();
     const sidebar=page.locator('#sidebar.open');
     const settingsGroup=sidebar.locator('[data-wf-section=settings]');

@@ -571,6 +571,7 @@
     ]
   };
   const releases={
+    '876':{"issuedAt":"2026-12-28T02:22:36.632Z","main":{"intro":["Search settings, navigate your dashboard and check updates here.","ابحث في الإعدادات، تنقّل في الرئيسية وتحقّق من التحديث من هنا.","Ayarlarda arayın, ana ekranda gezinin ve güncellemeleri buradan denetleyin.","Recherchez un réglage, parcourez l’accueil et vérifiez les mises à jour ici.","Ищите настройки, просматривайте главную и проверяйте обновления здесь."],"entries":[["Start here","قبل أن تبدأ","Başlamadan önce","Avant de commencer","С чего начать"],["Open a heading to read its details. Return here from What’s new in the menu or About in Settings.","اضغط على عنوان لقراءة التفاصيل. للعودة هنا، اختر «ما الجديد» من القائمة أو من «عن البرنامج» في الإعدادات.","Ayrıntılar için bir başlığı açın. Menüdeki Yenilikler veya Ayarlar’daki Hakkında bölümünden geri dönebilirsiniz.","Ouvrez un titre pour lire les détails. Revenez ici par les nouveautés du menu ou la rubrique À propos des paramètres.","Откройте заголовок, чтобы узнать подробности. Вернитесь сюда через пункт «Что нового» в меню или «О программе» в настройках."],["Home shortcuts","اختصارات الرئيسية","Ana ekran kısayolları","Raccourcis de l’accueil","Быстрые действия"],["The tools available to your account use shorter cards that wrap to fit the screen.","بطاقات الأدوات المتاحة لحسابك أقل ارتفاعًا، وتنتقل إلى سطر جديد عندما يضيق العرض.","Hesabınızın araçları daha kısa kartlarda görünür ve dar ekranda yeni satıra geçer.","Les outils de votre compte occupent des cartes plus compactes qui passent à la ligne selon la largeur.","Доступные вам инструменты размещаются на более компактных карточках и переносятся на новую строку."],["Figures at a glance","أرقام الرئيسية","Ana ekran göstergeleri","Chiffres clés","Показатели на главной"],["On wider panels, statistics can sit beside their icons. Narrow panels keep the value above its label.","عندما تتّسع البطاقة، تظهر الأرقام بجانب الأيقونة. وفي العرض الضيّق يبقى الرقم فوق اسمه.","Geniş panellerde değerler simgelerin yanında, dar panellerde ise açıklamanın üstünde görünür.","Dans une zone large, les chiffres côtoient les icônes. Dans une zone étroite, le nombre reste au-dessus du libellé.","При достаточной ширине цифры помещаются рядом со значком. На узких панелях число остаётся над подписью."],["Settings search","البحث في الإعدادات","Ayarlarda arama","Recherche dans les paramètres","Поиск в настройках"],["Type part of a setting name or description. Try IBAN to find bank settings if available.","اكتب جزءًا من الاسم أو الوصف. جرّب كتابة IBAN للوصول إلى إعدادات البنك إذا كانت متاحة لك.","Adın veya açıklamanın bir bölümünü yazın. Yetkiniz varsa banka ayarları için IBAN yazmayı deneyin.","Saisissez une partie du nom ou de la description. Essayez IBAN pour trouver les réglages bancaires si vous y avez accès.","Введите часть названия или описания. Введите IBAN, чтобы найти доступные банковские настройки."],["More precise results","تضييق النتائج","Daha isabetli sonuçlar","Affiner les résultats","Уточнение поиска"],["Use several words to narrow the list. Arabic search ignores vowel marks and stretched letters.","اكتب أكثر من كلمة لتضييق النتائج. يعمل البحث العربي مع التشكيل والتطويل أو بدونهما.","Sonuçları daraltmak için birkaç kelime yazın. Arapça arama harekeleri ve uzatmaları yok sayar.","Tapez plusieurs mots pour affiner la liste. La recherche en arabe ignore les voyelles brèves et les allongements.","Введите несколько слов для уточнения списка. При поиске на арабском огласовки и удлинения букв не учитываются."],["Back to your results","الرجوع إلى النتائج","Sonuçlara dönüş","Retour aux résultats","Возврат к результатам"],["Close a setting to return to the same search. Leaving Settings clears the search.","أغلق الإعداد لتعود إلى نتائج البحث نفسها. عند مغادرة صفحة الإعدادات يُمسح البحث.","Bir ayarı kapattığınızda aynı sonuçlara dönersiniz. Ayarlar’dan ayrıldığınızda arama temizlenir.","Fermez un réglage pour retrouver vos résultats. Quitter les paramètres efface la recherche.","Закройте настройку, чтобы вернуться к результатам. При выходе из настроек поиск очищается."],["Keyboard controls","التحكم بلوحة المفاتيح","Klavye kontrolleri","Commandes au clavier","Клавиатура"],["Press Enter to focus the first available result. Press Escape in the search field to clear it.","اضغط Enter لتحديد أول نتيجة متاحة. داخل حقل البحث، اضغط Escape لمسح النص.","İlk kullanılabilir sonuca odaklanmak için Enter’a, aramayı silmek için alanda Escape’e basın.","Appuyez sur Entrée pour sélectionner le premier résultat disponible. Échap efface le champ de recherche.","Нажмите Enter, чтобы перейти к первому доступному результату. Escape очищает поле поиска."],["Touch controls","الأزرار واللمس","Dokunmatik düğmeler","Commandes tactiles","Сенсорное управление"],["Larger touch targets in Settings and the update panel leave more space for long labels.","مساحات الضغط أكبر في الإعدادات والتحديث، وللنصوص الطويلة مساحة للالتفاف دون قصّ.","Ayarlarda ve güncelleme panelinde daha büyük dokunma alanları uzun metinlere yer açar.","Dans les paramètres et le panneau de mise à jour, les boutons plus grands laissent de la place aux libellés longs.","В настройках и панели обновления увеличены области нажатия и место для длинных подписей."],["Light and dark","النهاري والليلي","Açık ve koyu tema","Thèmes clair et sombre","Светлая и тёмная темы"],["Cards follow your selected theme. The Mark face stays on a light background in both modes.","تتبع البطاقات المظهر الذي اخترته. يبقى وجه مارك على خلفية فاتحة لتوضيح ملامحه في الوضعين.","Kartlar seçilen temayı izler. Mark’ın yüzü iki temada da açık arka planda görünür.","Les cartes suivent votre thème. Le visage de Mark garde un fond clair dans les deux modes.","Карточки используют выбранную тему. Лицо Mark остаётся на светлом фоне в обоих режимах."],["Check for updates","التحقق من التحديث","Güncellemeleri denetle","Vérifier les mises à jour","Проверка обновлений"],["Use the update button below. If an update is offered, you choose when to proceed. Fixed a version mismatch in notification files saved for offline use.","اضغط زر التحقق في الأسفل. إذا ظهر تحديث، اختر متى تريد المتابعة. صحّحنا اختلاف نسخة ملف الإشعارات المحفوظ للاستخدام دون اتصال.","Aşağıdaki denetim düğmesini kullanın. Güncelleme sunulursa ne zaman devam edeceğinizi siz seçersiniz. Çevrimdışı kullanım için kaydedilen bildirim dosyalarındaki sürüm uyuşmazlığını düzelttik.","Utilisez le bouton de vérification ci-dessous. Si une mise à jour est proposée, choisissez quand continuer. Nous avons corrigé un écart de version dans les fichiers de notification enregistrés pour une utilisation hors ligne.","Нажмите кнопку проверки внизу. Если доступно обновление, выберите, когда продолжить. Исправили несовпадение версий файлов уведомлений, сохранённых для работы без интернета."]]},"admin":{"intro":["Private WOW Designer controls","إدارة واو ديزينر الخاصة","Özel WOW Designer yönetimi","Gestion privée de WOW Designer","Управление приватной версией WOW Designer"],"entries":[["Plans and devices","الباقات والأجهزة","Paketler ve cihazlar","Forfaits et appareils","Тарифы и устройства"],["Open WOW Designer beside the founder card in App Center to pause or enable plans and manage each device.","افتح واو ديزينر بجانب بطاقة المؤسس في مركز التطبيقات لإيقاف الباقة أو تفعيلها وإدارة كل جهاز.","Paketleri duraklatmak veya etkinleştirmek ve cihazları yönetmek için Uygulama Merkezi’nde kurucu kartının yanındaki WOW Designer’ı açın.","Ouvrez WOW Designer à côté de la carte du fondateur dans le centre des applications pour suspendre ou activer un forfait et gérer chaque appareil.","Откройте WOW Designer рядом с карточкой основателя в центре приложений, чтобы приостанавливать и включать тарифы и управлять устройствами."],["Private download","تنزيل خاص","Özel indirme","Téléchargement privé","Приватная загрузка"],["Copy a private one-hour download link. Create activation codes separately in local Mark Admin on the computer.","انسخ رابط تنزيل خاصًا صالحًا لساعة. أصدر كود التشغيل بشكل منفصل من إدارة مارك المحلية على الكمبيوتر.","Bir saatlik özel indirme bağlantısını kopyalayın. Etkinleştirme kodunu bilgisayardaki yerel Mark Yönetim’den ayrıca oluşturun.","Copiez un lien de téléchargement privé valable une heure. Créez le code séparément dans Mark Admin en local sur l’ordinateur.","Скопируйте приватную ссылку на загрузку сроком на час. Код активации создаётся отдельно в локальной панели Mark на компьютере."]]}},
     '545':{"issuedAt":"2026-12-09T07:28:59Z","main":{"intro":["A simpler wardrobe editor","مصمّم خزانة أسهل","Daha kolay gardırop tasarımı","Un dressing plus facile à configurer","Удобнее настраивать шкаф"],"entries":[["A simpler wardrobe editor","مصمّم خزانة أسهل","Daha kolay gardırop tasarımı","Un dressing plus facile à configurer","Удобнее настраивать шкаф"],["Use Previous and Next to move between the five design sections. Undo or redo changes to the current design. Related layout, finish, door, photo, and workshop controls now sit together with matching icons.","تنقّل بين أقسام التصميم الخمسة بزرّي السابق والتالي. تراجع عن تعديلات التصميم الحالي أو أعدها. جُمعت أدوات التوزيع والخامات والأبواب والصور والورشة مع أيقونات متناسقة.","Beş tasarım bölümü arasında Önceki ve Sonraki ile ilerleyin. Mevcut tasarım değişikliklerini geri alın veya yineleyin. Düzen, yüzey, kapak, fotoğraf ve atölye araçları uyumlu simgelerle gruplandı.","Passez d’une étape à l’autre avec Précédent et Suivant. Annulez ou rétablissez les modifications du projet en cours. Les commandes d’aménagement, de finitions, de portes, de photos et d’atelier sont regroupées avec des icônes cohérentes.","Переключайтесь между пятью разделами кнопками «Назад» и «Далее». Отменяйте и повторяйте правки текущего проекта. Настройки наполнения, отделки, дверей, фотографий и мастерской сгруппированы и снабжены значками."]]},"admin":{"intro":["A simpler wardrobe editor","مصمّم خزانة أسهل","Daha kolay gardırop tasarımı","Un dressing plus facile à configurer","Удобнее настраивать шкаф"],"entries":[["A simpler wardrobe editor","مصمّم خزانة أسهل","Daha kolay gardırop tasarımı","Un dressing plus facile à configurer","Удобнее настраивать шкаф"],["Use Previous and Next to move between the five design sections. Undo or redo changes to the current design. Related layout, finish, door, photo, and workshop controls now sit together with matching icons.","تنقّل بين أقسام التصميم الخمسة بزرّي السابق والتالي. تراجع عن تعديلات التصميم الحالي أو أعدها. جُمعت أدوات التوزيع والخامات والأبواب والصور والورشة مع أيقونات متناسقة.","Beş tasarım bölümü arasında Önceki ve Sonraki ile ilerleyin. Mevcut tasarım değişikliklerini geri alın veya yineleyin. Düzen, yüzey, kapak, fotoğraf ve atölye araçları uyumlu simgelerle gruplandı.","Passez d’une étape à l’autre avec Précédent et Suivant. Annulez ou rétablissez les modifications du projet en cours. Les commandes d’aménagement, de finitions, de portes, de photos et d’atelier sont regroupées avec des icônes cohérentes.","Переключайтесь между пятью разделами кнопками «Назад» и «Далее». Отменяйте и повторяйте правки текущего проекта. Настройки наполнения, отделки, дверей, фотографий и мастерской сгруппированы и снабжены значками."]]}},
     '546':{"issuedAt":"2026-12-09T07:55:29Z","main":{"intro":["Photorealistic wardrobe and CNC fittings","خزانة برندر واقعي وعتاد CNC","Fotoğraf gerçekliğinde gardırop ve CNC donanımı","Dressing photoréaliste et ferrures CNC","Фотореалистичный шкаф и фурнитура ЧПУ"],"entries":[["Photorealistic wardrobe and CNC fittings","خزانة برندر واقعي وعتاد CNC","Fotoğraf gerçekliğinde gardırop ve CNC donanımı","Dressing photoréaliste et ferrures CNC","Фотореалистичный шкаф и фурнитура ЧПУ"],["Choose a flush or recessed base and compare layouts and LED positions in rendered cards. Mix open bays, timber, aluminium, mirror and smoked glass. See supported drills and runners in 3D and export individual panel DXFs in the workshop ZIP.","اختر قاعدة مستقيمة أو كاصة راجعة، وقارن التوزيع والإنارة ببطاقات مرندرة. اجمع بين خانات مفتوحة وأبواب خشبية أو ألمنيوم أو مرآة أو زجاج دخاني. اعرض الثقوب وسكك الأدراج في 3D ونزّل ملفات DXF للألواح المثقوبة في حزمة الورشة.","Düz veya geri çekilmiş baza seçin. Düzen ve LED konumlarını render kartlarında karşılaştırın. Açık bölmeleri ahşap, alüminyum, ayna veya füme cam kapaklarla birleştirin. Delikleri ve rayları 3B görün ve panelleri DXF olarak indirin.","Choisissez un socle affleurant ou en retrait. Comparez les aménagements et les LED dans les aperçus rendus. Associez des niches ouvertes aux portes en bois, aluminium, miroir ou verre fumé. Affichez les perçages et coulisses en 3D et exportez les DXF de panneaux dans le ZIP atelier.","Выберите ровный или утопленный цоколь. Сравнивайте наполнение и подсветку на карточках с рендерами. Сочетайте открытые секции с дверями из дерева, алюминия, зеркала или дымчатого стекла. Просматривайте отверстия и направляющие в 3D и скачивайте DXF панелей."]]},"admin":{"intro":["Photorealistic wardrobe and CNC fittings","خزانة برندر واقعي وعتاد CNC","Fotoğraf gerçekliğinde gardırop ve CNC donanımı","Dressing photoréaliste et ferrures CNC","Фотореалистичный шкаф и фурнитура ЧПУ"],"entries":[["Photorealistic wardrobe and CNC fittings","خزانة برندر واقعي وعتاد CNC","Fotoğraf gerçekliğinde gardırop ve CNC donanımı","Dressing photoréaliste et ferrures CNC","Фотореалистичный шкаф и фурнитура ЧПУ"],["Choose a flush or recessed base and compare layouts and LED positions in rendered cards. Mix open bays, timber, aluminium, mirror and smoked glass. See supported drills and runners in 3D and export individual panel DXFs in the workshop ZIP.","اختر قاعدة مستقيمة أو كاصة راجعة، وقارن التوزيع والإنارة ببطاقات مرندرة. اجمع بين خانات مفتوحة وأبواب خشبية أو ألمنيوم أو مرآة أو زجاج دخاني. اعرض الثقوب وسكك الأدراج في 3D ونزّل ملفات DXF للألواح المثقوبة في حزمة الورشة.","Düz veya geri çekilmiş baza seçin. Düzen ve LED konumlarını render kartlarında karşılaştırın. Açık bölmeleri ahşap, alüminyum, ayna veya füme cam kapaklarla birleştirin. Delikleri ve rayları 3B görün ve panelleri DXF olarak indirin.","Choisissez un socle affleurant ou en retrait. Comparez les aménagements et les LED dans les aperçus rendus. Associez des niches ouvertes aux portes en bois, aluminium, miroir ou verre fumé. Affichez les perçages et coulisses en 3D et exportez les DXF de panneaux dans le ZIP atelier.","Выберите ровный или утопленный цоколь. Сравнивайте наполнение и подсветку на карточках с рендерами. Сочетайте открытые секции с дверями из дерева, алюминия, зеркала или дымчатого стекла. Просматривайте отверстия и направляющие в 3D и скачивайте DXF панелей."]]}},
     '547':{"issuedAt":"2026-12-09T08:21:48Z","main":{"intro":["Illustrated wardrobe choices and capacity report","بطاقات موضّحة وتقرير سعة الخزانة","Çizimli gardırop seçenekleri ve depolama raporu","Choix illustrés et rapport de rangement","Иллюстрированные варианты и отчёт о вместимости"],"entries":[["Illustrated wardrobe choices and capacity report","بطاقات موضّحة وتقرير سعة الخزانة","Çizimli gardırop seçenekleri ve depolama raporu","Choix illustrés et rapport de rangement","Иллюстрированные варианты и отчёт о вместимости"],["Read the layout, LED position, door and base from illustrated cards. Show a sized arrangement of clothes and boxes, switch to an empty view, or open a rendered capacity report and share it as a PDF. The recessed fascia follows tapered ends.","توضّح البطاقات المرسومة التوزيع وموضع الإنارة والباب والقاعدة. اعرض الملابس والصناديق ضمن الفراغ المتاح أو أعد الخزانة فارغة. افتح تقرير السعة بصورة من تصميمك ونزّله أو شاركه بصيغة PDF. تتبع الكاصة ميل الطرف.","Çizimli kartlarda düzeni, LED konumunu, kapağı ve bazayı görün. Alana sığan giysi ve kutuları gösterin veya boş görünüme dönün. Görselli depolama raporunu PDF olarak indirin veya paylaşın. Baza eğimli kenarı takip eder.","Les cartes illustrées montrent aménagements, éclairages, portes et socles. Affichez des vêtements et des boîtes dimensionnés ou revenez au dressing vide. Téléchargez ou partagez le rapport illustré en PDF. Le socle suit les extrémités inclinées.","Карточки показывают наполнение, подсветку, двери и цоколь. Примерьте одежду и коробки по доступному пространству или очистите вид. Скачайте или отправьте отчёт с рендером в PDF. Цоколь повторяет наклон фасада."]]},"admin":{"intro":["Illustrated wardrobe choices and capacity report","بطاقات موضّحة وتقرير سعة الخزانة","Çizimli gardırop seçenekleri ve depolama raporu","Choix illustrés et rapport de rangement","Иллюстрированные варианты и отчёт о вместимости"],"entries":[["Illustrated wardrobe choices and capacity report","بطاقات موضّحة وتقرير سعة الخزانة","Çizimli gardırop seçenekleri ve depolama raporu","Choix illustrés et rapport de rangement","Иллюстрированные варианты и отчёт о вместимости"],["Read the layout, LED position, door and base from illustrated cards. Show a sized arrangement of clothes and boxes, switch to an empty view, or open a rendered capacity report and share it as a PDF. The recessed fascia follows tapered ends.","توضّح البطاقات المرسومة التوزيع وموضع الإنارة والباب والقاعدة. اعرض الملابس والصناديق ضمن الفراغ المتاح أو أعد الخزانة فارغة. افتح تقرير السعة بصورة من تصميمك ونزّله أو شاركه بصيغة PDF. تتبع الكاصة ميل الطرف.","Çizimli kartlarda düzeni, LED konumunu, kapağı ve bazayı görün. Alana sığan giysi ve kutuları gösterin veya boş görünüme dönün. Görselli depolama raporunu PDF olarak indirin veya paylaşın. Baza eğimli kenarı takip eder.","Les cartes illustrées montrent aménagements, éclairages, portes et socles. Affichez des vêtements et des boîtes dimensionnés ou revenez au dressing vide. Téléchargez ou partagez le rapport illustré en PDF. Le socle suit les extrémités inclinées.","Карточки показывают наполнение, подсветку, двери и цоколь. Примерьте одежду и коробки по доступному пространству или очистите вид. Скачайте или отправьте отчёт с рендером в PDF. Цоколь повторяет наклон фасада."]]}},
@@ -2549,9 +2550,15 @@
   const main=surface==='main',chat=main&&root.WFMarkChatApp===true;
   const business=main&&['showroom','accounting'].includes(root.WFBusinessApp)?root.WFBusinessApp:'';
   if(!notesFor(shellRelease,surface,'en')||typeof root.HTMLDialogElement!=='function')return;
-  const release=releaseForApp(shellRelease,chat?'chat':business);
+  const release=releaseForApp(shellRelease,chat?'chat':business||(main&&root.WFAndroidEdition?.management?'management':''));
   if(business)script.dataset.appRelease=release;
+  // The default tr.com.wowfurniture.markrobot WebView advertises WowFullAndroid/1.
+  const markShell=main&&!chat&&!business&&doc.documentElement.matches?.('html[data-mark-app="mark"]:is(:not([data-wow-edition]),[data-wow-edition="full"]):not([data-wf-chat-app])');
   const keyForAccount=()=>{
+    if(markShell){
+      const current=root.WFAccountAccess?.service?.getSnapshot?.();
+      return seenKey(surface,release)+'.'+JSON.stringify([current?.workspaceId||'',current?.currentAccount?.id||'']);
+    }
     if(!chat&&!business)return seenKey(surface,release);
     const snap=root.WFAccountAccess?.service?.getSnapshot?.();
     return seenKey(business||'chat',release)+'.'+JSON.stringify([snap?.workspaceId||'',snap?.currentAccount?.id||'']);
@@ -2578,7 +2585,22 @@
   }
   const dirtyForms=new Set();
   let locallySeen=false,timer=0,dialog=null,launcher=null,priorFocus=null,autoOpened=false,paused=false,lastInput=Date.now();
+  const acknowledged=new Set();
+  let quietSince=0;
+  const initialMarkInstall=(()=>{
+    if(!markShell)return false;
+    try{
+      const marker='wf.mark.notes.first.v1',storage=root.localStorage;
+      if(storage.getItem(marker)===null){
+        const known=['rf_home_tidy_v1','wf_dashboard_daily_baseline','wf_local_account_session_v2',seenKey('main','845')].some(name=>Object.hasOwn(storage,name));
+        storage.setItem(marker,known?'0':String(release));
+      }
+      return storage.getItem(marker)===String(release);
+    }catch{return false;}
+  })();
+  const visibleCall=()=>[...doc.querySelectorAll('.wf-calling-active')].some(visible);
   function seen(){
+    if(markShell&&acknowledged.has(key))return true;
     if(locallySeen)return true;
     for(const store of ['localStorage','sessionStorage'])try{if(root[store].getItem(key)==='1')return true;}catch{}
     return false;
@@ -2608,6 +2630,7 @@
     return firstReleases.get(scope)===release;
   }
   function acknowledge(){
+    if(markShell)acknowledged.add(key);
     locallySeen=true;
     for(const store of ['localStorage','sessionStorage'])try{root[store].setItem(key,'1');break;}catch{}
   }
@@ -2630,6 +2653,15 @@
     if(doc.activeElement?.matches('input,textarea,select,[contenteditable="true"]'))return true;
     if(main){
       const safety=root.WFAppUpdates?.getSafety?.();
+      if(markShell){
+        const html=doc.documentElement;
+        if('wfStartup' in html.dataset||html.hasAttribute('data-mark-native-update-open')||root.WFLock?.locked?.()||root.WFTutor?.running)return true;
+        if(doc.getElementById('wfGreetingRobot')?.dataset.voiceActive==='true'||(root.WFIsland?.open&&Date.now()-lastInput<14000))return true;
+        // A hidden cart or background list can stay dirty while Home is quiet.
+        // This read-only dialog never auto-installs or discards a draft.
+        if(!safety||!safety.visible||safety.speech||safety.camera||safety.downloading)return true;
+        return [...doc.querySelectorAll('#wfAppUpdate,dialog[open],[aria-modal=true],.modal-ov.open,.deliver-modal-ov.open,#sidebar.open,.wf-calling-active')].some(visible);
+      }
       if(business&&(doc.documentElement.hasAttribute('data-mark-native-update-open')||doc.getElementById('wfAppUpdate')?.hidden===false))return true;
       if(chat&&(!safety?.chatInboxIdle||doc.documentElement.hasAttribute('data-mark-native-update-open')||
         doc.getElementById('wfAppUpdate')?.hidden===false))return true;
@@ -2661,6 +2693,55 @@
     const label=text().title;if(launcher.textContent!==label)launcher.textContent=label;
     launcher.hidden=!authenticated();
   }
+  // Routes use existing, authorized Mark navigation. This map applies only to the
+  // ten chapters explicitly registered on this release's main script tag.
+  const markGuide=markShell&&String(release)===script.dataset.markNews;
+  const markChapters=markGuide?[
+    ['release-notes'],['dashboard','dashboard'],['reports','dashboard'],['global-search','settings'],
+    ['search','settings'],['settings','settings'],['keyboard'],['touch'],['appearance','settings'],['update']
+  ]:[];
+  function markChapter(row,index,language){
+    const [symbol,route]=markChapters[index];
+    if(!row.hasAttribute('data-mark-topic')){
+      row.dataset.markTopic=symbol;row.setAttribute('name','mark-news');
+      const art=el('span','mk-news-art');
+      art.setAttribute('aria-hidden','true');
+      const extras={
+        'release-notes':'M12 3 4 6v6q0 5 8 9 8-4 8-9V6L12 3ZM8.5 12l2.5 2.5 4.5-5',
+        search:'M4 5h16l-6 7v6l-4 2v-8Z',
+        keyboard:'M3 5h18v14H3V5ZM6 9h1m4 0h1m4 0h1M6 12h1m4 0h1m4 0h1M8 15h8',
+        touch:'M9 9a4 4 0 1 1 7 0M11 14V7a1.5 1.5 0 0 1 3 0v5l4 1q3 1 2 4l-1 4H10l-5-6q-1-3 2-2l4 3',
+        appearance:'M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18Zm0 0v18m3-14v10m3-7v4',
+        update:'M4 10a8 8 0 1 1 2 8M4 4v6h6m2-2v8m-3-3 3 3 3-3'
+      };
+      const icon=root.WFMarkSectionIcons?.svg?.(symbol)||(extras[symbol]?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="'+extras[symbol]+'"/></svg>':'');
+      if(icon)art.innerHTML=icon;
+      else art.textContent=String(index+1).padStart(2,'0');
+      row.querySelector('summary').prepend(art);
+    }
+    if(!route)return;
+    const may=()=>!doc.querySelector('#wfSettingsDialog[open]')&&authenticated()&&!!doc.getElementById('page-'+route)&&root.WFAccountAccess?.canRoute?.(route)===true&&
+      typeof (route==='settings'?root.openSettingsPage:root.showPage)==='function'&&!doc.documentElement.hasAttribute('data-mark-native-update-open')&&!visibleCall();
+    let go=row.querySelector('.mk-news-go');
+    if(!may()){go?.remove();return;}
+    if(!go){
+      go=el('button','mk-news-go');go.type='button';
+      go.onclick=()=>{
+        if(!dialog?.contains(go)||!may())return;
+        close(true);
+        if(doc.getElementById('sidebar')?.classList.contains('open'))root.toggleSidebar?.();
+        if(!may())return;
+        if(route==='settings')root.openSettingsPage();
+        else root.showPage(route);
+      };
+      row.append(go);
+    }
+    const labels=route==='settings'?
+      {ar:'فتح الإعدادات',en:'Open settings',tr:'Ayarları aç',fr:'Ouvrir les paramètres',ru:'Открыть настройки'}:
+      {ar:'فتح الرئيسية',en:'Open home',tr:'Ana sayfayı aç',fr:'Ouvrir l’accueil',ru:'На главную'};
+    go.textContent=labels[language]||labels.en;
+  }
+
   function paint(){
     if(!dialog)return;
     const copy=text();dialog.lang=copy.language;dialog.dir=copy.language==='ar'?'rtl':'ltr';
@@ -2694,6 +2775,7 @@
         detail.append(summary,body);row.append(detail);list.append(row);
       }
       // Translate the existing controls so focus and disclosure state survive.
+      if(markGuide&&copy.items.length===markChapters.length)markChapter(detail,index,copy.language);
       detail.querySelector('h3').textContent=item.title;
       detail.querySelector('p').firstChild.data=item.body;
     }
@@ -2719,16 +2801,36 @@
   }
   function open(automatic,opener){
     if(dialog||!authenticated()||automatic&&(seen()||blocked()))return;
+    if(markShell&&(doc.documentElement.hasAttribute('data-mark-native-update-open')||visibleCall()||root.WFLock?.locked?.()))return;
     priorFocus=opener||doc.activeElement;autoOpened=automatic;
     dialog=el('dialog','wf-release-notes');dialog.setAttribute('aria-labelledby','wf-release-title');
     const header=el('header'),version=el('span','wf-release-version'),title=el('h2'),list=el('ul'),footer=el('footer'),done=el('button','wf-release-done');
     title.id='wf-release-title';title.tabIndex=-1;list.tabIndex=0;list.setAttribute('role','list');done.type='button';done.addEventListener('click',()=>close(true));
     const author=el('div','wf-release-author'),portrait=el('img','wf-release-portrait'),intro=el('p','wf-release-intro');
     portrait.src=markPortrait;portrait.alt='';portrait.width=80;portrait.height=80;
-    if((chat||business)&&root.WFAppUpdates?.checkFromUser){
+    if((markShell||chat||business)&&root.WFAppUpdates?.checkFromUser){
       const check=el('button','wf-release-check');
       check.type='button';check.setAttribute('aria-live','polite');
-      check.addEventListener('click',async()=>{
+      check.addEventListener('click',async event=>{
+        if(markShell){
+          const target=dialog,updates=root.WFAppUpdates;
+          if(!target?.open||check.disabled||!authenticated()||doc.documentElement.hasAttribute('data-mark-native-update-open')||visibleCall())return;
+          if(updates.status().available){close(true);updates.reveal();return;}
+          // Android retains its own gesture, account, active call and draft safety checks.
+          if(root.WowAppUpdatesPort?.postMessage&&event.isTrusted){
+            close(true);
+            root.WowAppUpdatesPort.postMessage('check');
+            return;
+          }
+          check.disabled=true;check.textContent=checks[text().language][1];
+          let ok=false;
+          try{ok=await updates.checkFromUser()}catch{}
+          if(target!==dialog||!check.isConnected||!authenticated())return;
+          if(updates.status().available){close(true);updates.reveal();return;}
+          check.disabled=false;check.textContent=checks[text().language][ok?2:3];
+          root.setTimeout(()=>{if(target===dialog&&!check.disabled)paint();},3000);
+          return;
+        }
         if(business&&/\bAndroidBusiness\/1\b/.test(root.navigator?.userAgent||'')&&root.flutter_inappwebview?.callHandler){
           close(true);
           const updates=root.WFAppUpdates;
@@ -2759,11 +2861,11 @@
     dialog.addEventListener('cancel',event=>{event.preventDefault();close(true);});
     dialog.addEventListener('close',event=>{if(event.target===dialog)close(true);});
     doc.body.append(dialog);paint();dialog.showModal();
-    if(chat||business){
+    if(markShell||chat||business){
       root.WFNavigationMotion?.reveal?.(dialog);
       // A call or native installer takes priority. Resume unread notes later.
       interrupt=new MutationObserver(()=>{
-        if(doc.querySelector('.wf-calling-active')||doc.documentElement.hasAttribute('data-mark-native-update-open'))close(false);
+        if((markShell?visibleCall():doc.querySelector('.wf-calling-active'))||doc.documentElement.hasAttribute('data-mark-native-update-open'))close(false);
       });
       interrupt.observe(doc.documentElement,{attributes:true,attributeFilter:['data-mark-native-update-open']});
       const page=doc.getElementById('page-chat');
@@ -2773,13 +2875,29 @@
   }
   function schedule(){
     clearTimeout(timer);timer=0;
-    if(paused||doc.visibilityState==='hidden')return;
+    if(paused||doc.visibilityState==='hidden'){quietSince=0;return;}
     attach();
-    if((business||chat)&&key!==keyForAccount()){
+    if((business||chat||markShell)&&key!==keyForAccount()){
+      if(markShell){quietSince=0;lastInput=Date.now()}
       key=keyForAccount();locallySeen=false;
       if(dialog){close(false);return;}
     }
-    if(dialog){if(!authenticated())close(false);return;}
+    if(dialog){if(!authenticated()||markShell&&root.WFLock?.locked?.())close(false);return;}
+    if(markShell){
+      if(seen()||initialMarkInstall||!authenticated()||!home()){quietSince=0;return;}
+      const look=()=>{
+        timer=0;
+        if(paused||doc.hidden||seen()||dialog)return;
+        if(key!==keyForAccount()||!authenticated()||!home()){schedule();return;}
+        const now=Date.now();
+        if(now-lastInput<2600||blocked())quietSince=0;
+        else if(!quietSince)quietSince=now;
+        else if(now-quietSince>=1900){open(true);if(dialog)return;}
+        timer=root.setTimeout(look,quietSince?650:1400);
+      };
+      timer=root.setTimeout(look,Math.max(500,2600-(Date.now()-lastInput)));
+      return;
+    }
     if(business||!main||seen()||!authenticated()||firstChatRelease())return;
     timer=root.setTimeout(()=>{
       if(paused)return;
@@ -2793,7 +2911,8 @@
   });
   const sidebarShortcut=main&&doc.getElementById('wfSidebarReleaseNotes');
   if(sidebarShortcut)sidebarShortcut.onclick=event=>open(false,event.currentTarget);
-  function interaction(){lastInput=Date.now();}
+  function interaction(){lastInput=Date.now();quietSince=0;}
+  if(markShell){doc.addEventListener('touchmove',interaction,{passive:true,capture:true});root.addEventListener('wf-lock-change',schedule);}
   for(const event of ['pointerdown','keydown','wheel'])doc.addEventListener(event,interaction,{passive:true,capture:true});
   if(!main){
     doc.addEventListener('input',event=>{const form=event.target.closest?.('#content form');if(form)dirtyForms.add(form);},true);

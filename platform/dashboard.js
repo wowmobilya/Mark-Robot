@@ -135,6 +135,7 @@
     founderNotice(event.data);
   });
   function pauseSession(){
+    designerPanel?.close();
     releaseFounderContact();
     if(!token)return;tilawaHub?.close();sessionPaused=true;content.hidden=true;content.inert=true;headerActions.hidden=true;
     content.querySelectorAll('dialog.ac-dialog[open]').forEach(dialog=>dialog.close());
@@ -248,9 +249,10 @@
   }
   let sectionCenter=null,brandList=null,subscriptionClocks=null,remoteClock=null,companyProfilePanel=null;
   let companyTranslation=null;
+  let designerPanel=null;
   let manufacturingControl=null;
   let manufacturingLanguage=null,requestQueue=null;
-  function clear(){pendingContact=null;releaseFounderContact();tilawaHub?.dispose();tilawaHub=null;requestQueue?.dispose();requestQueue=null;sectionCenter?.dispose();sectionCenter=null;market?.dispose();market=null;marketHistory.clear();companyMonitor?.dispose();companyMonitor=null;smartHome?.dispose();smartHome=null;appDrafts.clear();sessionRequest?.abort();sessionRequest=null;clearTimeout(sessionExpiryTimer);sessionExpiry=0;sessionPaused=false;pendingContinuationId='';resuming=null;bearerContinuation=null;content.hidden=false;content.inert=false;content.style.removeProperty('display');headerActions.style.removeProperty('display');delete content.dataset.sessionState;manufacturingControl?.dispose();manufacturingControl=null;manufacturingLanguage=null;window.WFPlatformAudio?.setSpeechUser?.(null);companyTranslation?.dispose();companyTranslation=null;window.WFLocationShare?.close();window.WFPlatformAccountPassword?.close();loginExperience?.dispose();loginExperience=null;serverRobot?.dispose();serverRobot=null;hostingBilling?.dispose();hostingBilling=null;ownerAlerts?.dispose();ownerAlerts=null;remoteClock?.dispose();remoteClock=null;subscriptionClocks?.dispose();subscriptionClocks=null;companyProfilePanel?.close();companyProfilePanel=null;window.WFPlatformCompanyInspector?.close();window.WFPlatformShell?.reset();brandList?.dispose();brandList=null;authEpoch++;rememberedId='';showDestination=null;supportInbox?.dispose();supportInbox=null;supportAlerts={enabled:false,seen:new Set()};scanner?.dispose();scanner=null;failureIndex=null;generation++;clearTimeout(expiryTimer);token='';adminUserId='';verifiedName='';offset=0;setup=null;draft=null;content.replaceChildren();status.textContent='';}
+  function clear(){designerPanel?.dispose();designerPanel=null;pendingContact=null;releaseFounderContact();tilawaHub?.dispose();tilawaHub=null;requestQueue?.dispose();requestQueue=null;sectionCenter?.dispose();sectionCenter=null;market?.dispose();market=null;marketHistory.clear();companyMonitor?.dispose();companyMonitor=null;smartHome?.dispose();smartHome=null;appDrafts.clear();sessionRequest?.abort();sessionRequest=null;clearTimeout(sessionExpiryTimer);sessionExpiry=0;sessionPaused=false;pendingContinuationId='';resuming=null;bearerContinuation=null;content.hidden=false;content.inert=false;content.style.removeProperty('display');headerActions.style.removeProperty('display');delete content.dataset.sessionState;manufacturingControl?.dispose();manufacturingControl=null;manufacturingLanguage=null;window.WFPlatformAudio?.setSpeechUser?.(null);companyTranslation?.dispose();companyTranslation=null;window.WFLocationShare?.close();window.WFPlatformAccountPassword?.close();loginExperience?.dispose();loginExperience=null;serverRobot?.dispose();serverRobot=null;hostingBilling?.dispose();hostingBilling=null;ownerAlerts?.dispose();ownerAlerts=null;remoteClock?.dispose();remoteClock=null;subscriptionClocks?.dispose();subscriptionClocks=null;companyProfilePanel?.close();companyProfilePanel=null;window.WFPlatformCompanyInspector?.close();window.WFPlatformShell?.reset();brandList?.dispose();brandList=null;authEpoch++;rememberedId='';showDestination=null;supportInbox?.dispose();supportInbox=null;supportAlerts={enabled:false,seen:new Set()};scanner?.dispose();scanner=null;failureIndex=null;generation++;clearTimeout(expiryTimer);token='';adminUserId='';verifiedName='';offset=0;setup=null;draft=null;content.replaceChildren();status.textContent='';}
   const authWords={
     ar:['تحقق من اسم المستخدم وكلمة المرور.','محاولات كثيرة. انتظر قليلًا ثم أعد المحاولة.','تعذّر الاتصال بالخادم. تحقق من الشبكة ثم أعد المحاولة.','يحتاج هذا الحساب إلى صلاحية مؤسس المنصة لإدارة الشركات.','انتهت جلسة الدخول. سجّل الدخول مجددًا.','إلغاء','تعديل الاسم'],
     en:['Check your username and password.','Too many attempts. Wait a moment before trying again.','Could not reach the server. Check your network and try again.','This account needs platform founder access to manage companies.','Your session expired. Sign in again.','Cancel','Rename'],
@@ -281,7 +283,9 @@
     if(epoch!==authEpoch||actor!==adminUserId)throw failure(-1);
     if(!token||sessionPaused||sessionExpiry&&Date.now()>=sessionExpiry)throw failure(2);
     if(typeof canSend==='function'&&!canSend())throw failure(-1);
-    const endpoint=action==='guide.ask'?config.endpoint.replace(/\/wow-cloud\/?$/,'/mark-admin-guide'):action==='billingPush'?new URL('/rest/v1/rpc/wow_billing_push',config.endpoint).href:action==='billingWatch'?new URL('/rest/v1/rpc/wow_billing_watch',config.endpoint).href:action==='tilawaAdmin'?new URL('/rest/v1/rpc/tilawa_admin',config.endpoint).href
+    const designerAction=['designer.summary','designer.state','designer.device','designer.invite'].includes(action);
+    if(designerAction&&!/\/wow-cloud\/?$/.test(config.endpoint))throw failure(2);
+    const endpoint=designerAction?config.endpoint.replace(/\/wow-cloud\/?$/,'/mark-designer-updates/platform'):action==='guide.ask'?config.endpoint.replace(/\/wow-cloud\/?$/,'/mark-admin-guide'):action==='billingPush'?new URL('/rest/v1/rpc/wow_billing_push',config.endpoint).href:action==='billingWatch'?new URL('/rest/v1/rpc/wow_billing_watch',config.endpoint).href:action==='tilawaAdmin'?new URL('/rest/v1/rpc/tilawa_admin',config.endpoint).href
       :['subscriptionRequests.list','subscriptionRequests.review','subscriptionRequests.provision','memberApps.list','memberApps.set'].includes(action)
       ?config.endpoint.replace(/\/wow-cloud\/?$/,'/mark-subscriptions'):config.endpoint;
     const active=token,sent=bearerContinuation,reply=await platformFetch(endpoint,{method:'POST',cache:'no-store',credentials:'omit',redirect:'error',signal,headers:{'Content-Type':'application/json',apikey:config.publishableKey,Authorization:'Bearer '+active},body:JSON.stringify(action==='billingPush'?{p_device:params.device,p_enabled:params.enabled}:action==='billingWatch'?{}:{...params,action:['push.config','push.subscribe','push.unsubscribe'].includes(action)?action:'platform.'+action})});
@@ -1427,6 +1431,7 @@
     scanner?.dispose();scanner=null;remoteClock?.dispose();remoteClock=null;subscriptionClocks?.dispose();subscriptionClocks=null;
     companyProfilePanel?.close();companyProfilePanel=null;content.replaceChildren();failureIndex=null;status.textContent='';const nav=el('div'),menu=el('nav'),form=el('form');
     const labels=destinations[lang.value],settingsText=settingsWords[lang.value],homepage=homeWords[lang.value];
+    designerPanel?.dispose();designerPanel=null;
     const ids=['home','companies','plans','support','calls','settings'],titles=[homepage.heading,labels[0],labels[1],labels[2],labels[5],settingsText[0]],panels={},links={};
     const styleTitleIcon=(title,route)=>{
       const mask=window.WFMarkSectionIcons?.mask(route);
@@ -1673,6 +1678,7 @@
     showDestination=()=>{
       const launch=pendingTool;pendingTool=null;
       const id=pageFromUrl(),changed=id!==lastPage;
+      if(id!=='home')designerPanel?.close();
       if(manufacturingControl&&lastHash!==location.hash){
         if(!manufacturingControl.canLeave()){history.replaceState(history.state,'',lastHash||'#manufacturing');return;}
         manufacturingControl.dispose();manufacturingControl=null;
@@ -2191,6 +2197,8 @@
     subscriptionClocks=window.WFPlatformSubscriptionClocks?.mount({cards:clockCards,request,language:lang.value})||null;
     window.WFPlatformShell?.mount({state,companies,menu,links,preferences:preferred,home:panels.home,nav,companyRows,
       titles:{manufacturing:manufacturingTitle.textContent,'server-guide':guideTitle.textContent}});
+    designerPanel=window.WFPlatformApps?.mountDesigner?.({home:panels.home,request,lang:lang.value,
+      current:()=>ticket===generation&&epoch===authEpoch&&activeAccount===adminUserId&&!!token&&!sessionPaused});
     analytics=window.WFPlatformAnalytics?.mount({host:panels.home,state,request,language:lang.value,clocks:subscriptionClocks,
       current:()=>ticket===generation&&epoch===authEpoch&&activeAccount===adminUserId&&!!token&&!sessionPaused,
       billingNotice:()=>hostingBilling?.notice?.(),noticePreferences:()=>serverRobot?.noticePreferences?.()});

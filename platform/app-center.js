@@ -837,5 +837,195 @@
     refresh.onclick=()=>read();void read();motion(screen);
     return {refresh:()=>read(),close(){alive=false;people?.dispose();review?.close();screen.remove();}};
   }
-  window.WFPlatformApps=Object.freeze({mountHome,mount,validated,lexicon,roles:Object.freeze([...roles]),caption:lang=>lexicon(lang).t('apps'),entry});
+  // Private application control. No entries in the tenant app registry or public catalogue.
+  function mountDesigner({home,request,lang,current}){
+    const anchor=home.querySelector('.ac-launch .ac-founder');
+    if(!anchor||typeof current!=='function'||typeof request!=='function')return;
+    const {t}=lexicon(lang),i=locales.indexOf(lang);
+    const labels={
+      heading:['واو ديزينر','WOW Designer','WOW Designer','WOW Designer','WOW Designer'],
+      note:['لإصدار باقة أو كود تشغيل، افتح إدارة مارك المحلية على الكمبيوتر. رابط التنزيل الخاص صالح لساعة ولا يتضمن كود التشغيل.','Issue plans and activation codes in local Mark Admin on your computer. Private download links last one hour and do not include the activation code.','Paket ve etkinleştirme kodlarını bilgisayardaki yerel Mark Yönetim’den oluşturun. Bir saatlik özel indirme bağlantısı etkinleştirme kodunu içermez.','Créez les forfaits et codes d’activation dans Mark Admin en local sur votre ordinateur. Le lien privé, valable une heure, ne contient pas le code.','Создавайте тарифы и коды активации в локальной панели Mark на компьютере. Приватная ссылка действует час и не содержит код активации.'],
+      issue:['إنشاء رابط لساعة','Create 1-hour link','1 saatlik bağlantı oluştur','Créer un lien pour une heure','Создать ссылку на час'],
+      copy:['نسخ رابط التنزيل','Copy download link','İndirme bağlantısını kopyala','Copier le lien','Скопировать ссылку'],
+      copied:['نُسخ الرابط','Link copied','Bağlantı kopyalandı','Lien copié','Ссылка скопирована'],
+      manual:['انسخ الرابط المحدد يدويًا','Copy the selected link manually','Seçili bağlantıyı kopyalayın','Copiez le lien sélectionné','Скопируйте выделенную ссылку'],
+      until:['حتى','Until','Bitiş','Jusqu’au','До'],
+      plan:['باقة','Plan','Paket','Forfait','Тариф'],
+      days:['يوم','days','gün','jours','дн.'],
+      active:['نشطة','Active','Etkin','Actif','Активен'],
+      pending:['بانتظار التفعيل','Awaiting activation','Etkinleştirme bekleniyor','En attente d’activation','Ожидает активации'],
+      paused:['متوقفة','Paused','Duraklatıldı','En pause','Приостановлен'],
+      blocked:['محظورة','Blocked','Engellendi','Bloqué','Заблокирован'],
+      pause:['إيقاف مؤقت','Pause','Duraklat','Suspendre','Приостановить'],
+      resume:['تفعيل الباقة','Enable plan','Paketi etkinleştir','Activer le forfait','Включить тариф'],
+      block:['حظر','Block','Engelle','Bloquer','Заблокировать'],
+      unblock:['رفع الحظر','Unblock','Engeli kaldır','Débloquer','Разблокировать'],
+      device:['جهاز','Device','Cihaz','Appareil','Устройство'],
+      confirm:['تأكيد','Confirm','Onayla','Confirmer','Подтвердить'],
+      cancel:['إلغاء','Cancel','İptal','Annuler','Отмена'],
+      check:['يُطبّق القرار عند التحقق التالي على الجهاز.','Changes apply at the next device check.','Değişiklik sonraki cihaz kontrolünde uygulanır.','La modification prend effet à la prochaine vérification.','Изменения вступят в силу при следующей проверке устройства.'],
+      none:['لا توجد باقات بعد.','No plans yet.','Henüz paket yok.','Aucun forfait.','Тарифов пока нет.'],
+      wait:['جارٍ الاتصال بالخادم…','Contacting server…','Sunucuya bağlanılıyor…','Connexion au serveur…','Подключение к серверу…'],
+      done:['تم التحديث','Updated','Güncellendi','Mis à jour','Обновлено'],
+      failed:['تعذّر تأكيد الحالة. حدّث القائمة قبل إعادة المحاولة.','Could not confirm the status. Refresh before retrying.','Durum doğrulanamadı. Tekrar denemeden önce yenileyin.','État non confirmé. Actualisez avant de réessayer.','Статус не подтверждён. Обновите список перед повтором.'],
+      stale:['حدّث القائمة للتحقق من الحالة الحالية.','Refresh to check the latest status.','Son durumu kontrol etmek için yenileyin.','Actualisez pour vérifier l’état.','Обновите список для проверки статуса.'],
+      expiredLink:['انتهت صلاحية رابط التنزيل.','Download link expired.','İndirme bağlantısının süresi doldu.','Lien expiré.','Срок действия ссылки истёк.']
+    };
+    const word=key=>labels[key]?.[i]||labels[key]?.[1]||t(key);
+    const date=stamp=>new Date(stamp*1000).toLocaleString(lang+'-u-nu-latn',{dateStyle:'medium',timeStyle:'short'});
+    const now=()=>Math.floor(Date.now()/1000);
+    const root=el('div','ac-designer'),toggle=el('button','ac-designer-toggle');
+    const body=el('section','ac-designer-body'),refresh=el('button','ac-secondary',t('refresh'),'refresh');
+    const bar=el('div','ac-designer-bar'),title=el('strong'),notice=el('p','ac-notice'),list=el('div','ac-designer-list');
+    toggle.append(glyph('cad','apps'),el('span','',word('heading')),el('small','',t('protected')));
+    toggle.id='acDesignerToggle';body.id='acDesignerBody';
+    toggle.setAttribute('aria-controls',body.id);body.setAttribute('aria-labelledby',toggle.id);
+    notice.setAttribute('role','status');notice.setAttribute('aria-live','polite');
+    bar.append(title,refresh);body.append(bar,el('p','ac-note',word('note')),notice,list);
+    root.append(toggle,body);anchor.after(root);
+    let generation=0,busy=false,expiryTimer,staleTimer,invite,question;
+    function forget(){
+      clearTimeout(expiryTimer);
+      invite?.remove();invite=null;
+      question?.remove();question=null;
+    }
+    function erase(){
+      ++generation;busy=false;clearTimeout(staleTimer);forget();
+      list.replaceChildren();title.textContent='';notice.textContent='';refresh.disabled=false;
+      body.removeAttribute('aria-busy');
+    }
+    function close(){
+      erase();toggle.setAttribute('aria-expanded','false');body.hidden=true;
+    }
+    function live(){return current()&&root.isConnected&&!body.hidden&&!root.closest('[hidden],[inert]')}
+    function valid(data){
+      const r=data?.release,plans=data?.plans;
+      if(data?.ok!==true||!r||typeof r.version!=='string'||!integer(r.code)||!integer(r.size)||!Array.isArray(plans))return false;
+      const id=x=>typeof x==='string'&&!!x;
+      return new Set(plans.map(p=>p.id)).size===plans.length&&plans.every(p=>
+        id(p.id)&&!Object.hasOwn(p,'code')&&['active','paused','blocked'].includes(p.status)&&
+        [p.days,p.max,p.devices,p.until,p.start].every(integer)&&p.max>0&&p.days>0&&
+        Array.isArray(p.seats)&&new Set(p.seats.map(s=>s.key)).size===p.seats.length&&
+        p.seats.every(s=>id(s.key)&&typeof s.label==='string'&&typeof s.blocked==='boolean'));
+    }
+    function confirm(origin,label,send){
+      forget();
+      const area=question=el('div','ac-designer-confirm');
+      const yes=el('button','ac-secondary',word('confirm')),no=el('button','ac-secondary',word('cancel'));
+      const cancel=()=>{forget();origin.focus()};
+      area.append(el('strong','',label+'؟'),el('p','ac-note',word('check')),no,yes);
+      area.setAttribute('role','group');area.setAttribute('aria-label',label);
+      area.onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();cancel()}};
+      no.onclick=cancel;yes.onclick=()=>{if(area===question)send()};
+      origin.parentNode.after(area);no.focus();
+    }
+    function showInvite(raw,card,at){
+      const url=new URL(raw.url);
+      if(url.protocol!=='https:'||url.host!=='sldthbnigivpsqixccah.supabase.co'||url.username||url.password||
+         !integer(raw.until)||raw.until<=now()||raw.until>now()+3900)throw Error();
+      const box=invite=el('div','ac-designer-invite'),copy=el('button','ac-secondary',word('copy'));
+      const fresh=()=>generation===at&&box===invite&&live()&&now()<raw.until;
+      function expire(){
+        if(box!==invite)return;
+        if(box.contains(document.activeElement))refresh.focus({preventScroll:true});
+        forget();notice.textContent=word('expiredLink');
+      }
+      expiryTimer=setTimeout(expire,Math.max(1,raw.until*1000-Date.now()));
+      copy.onclick=async()=>{
+        if(!fresh())return expire();
+        try{
+          await navigator.clipboard.writeText(url.href);
+          if(fresh())notice.textContent=word('copied');
+        }catch{
+          if(!fresh())return;
+          const input=box.querySelector('input')||el('input');
+          input.dir='ltr';input.readOnly=true;input.value=url.href;input.autocomplete='off';
+          input.setAttribute('aria-label',word('copy'));box.append(input);input.focus();input.select();
+          notice.textContent=word('manual');
+        }
+      };
+      box.append(copy,el('small','',word('until')+' '+date(raw.until)));
+      card.querySelector('.ac-designer-actions').after(box);return copy;
+    }
+    function render(data,kind,params,at){
+      if(!valid(data))throw Error();
+      const cards=document.createDocumentFragment();
+      let focus;
+      for(const [index,p] of data.plans.entries()){
+        const card=el('div','ac-designer-plan'),actions=el('div','ac-designer-actions');
+        const name=word('plan')+' '+(data.plans.length-index),ended=p.start>0&&p.until<=now();
+        const status=ended?'expired':p.status==='active'&&!p.start?'pending':p.status;
+        const heading=el('strong','',name+' · '+p.days+' '+word('days')+' · '+word(status));
+        heading.tabIndex=-1;
+        card.append(heading,el('small','',t('devices')+' '+p.devices+' / '+p.max+(p.start?' · '+word('until')+' '+date(p.until):'')));
+        if(!ended){
+          const run=p.status==='active',state=el('button','ac-secondary',word(run?'pause':'resume'));
+          state.onclick=()=>confirm(state,name+' · '+state.textContent,()=>load('state',{id:p.id,status:run?'paused':'active'}));
+          actions.append(state);
+          if(run){
+            const issue=el('button','ac-secondary',word('issue'));
+            issue.onclick=()=>load('invite',{id:p.id});actions.append(issue);
+          }
+          card.append(actions);
+        }
+        for(const [index,seat] of p.seats.entries()){
+          const label=seat.label&&!seat.label.includes(seat.key)?seat.label:word('device')+' '+(index+1);
+          const row=el('div','ac-designer-seat'),button=el('button','ac-secondary',word(seat.blocked?'unblock':'block'));
+          row.append(el('bdi','',label));
+          button.setAttribute('aria-label',button.textContent+' · '+label);
+          button.onclick=()=>confirm(button,name+' · '+button.textContent+' · '+label,
+            ()=>load('device',{id:p.id,key:seat.key,blocked:!seat.blocked}));
+          if(!ended)row.append(button);
+          card.append(row);
+        }
+        if(params.id===p.id){
+          if(kind==='invite'&&(ended||p.status!=='active'))throw Error();
+          if(kind==='state'&&p.status!==params.status)throw Error();
+          if(kind==='device'&&!p.seats.some(s=>s.key===params.key&&s.blocked===params.blocked))throw Error();
+          focus=kind==='invite'?showInvite(data.invite,card,at):heading;
+        }
+        cards.append(card);
+      }
+      if(kind!=='summary'&&!focus)throw Error();
+      if(!data.plans.length)cards.append(el('p','ac-note',word('none')));
+      title.textContent='v'+data.release.version+' · '+(data.release.size/1000000).toFixed(1)+' MB';
+      list.replaceChildren(cards);
+      staleTimer=setTimeout(()=>{if(generation===at){erase();notice.textContent=word('stale')}},kind==='invite'?3600000:300000);
+      return focus;
+    }
+    async function load(kind,params={}){
+      if(busy||!live())return;
+      const previous=document.activeElement;
+      erase();busy=true;refresh.disabled=true;body.setAttribute('aria-busy','true');
+      const at=generation,validRequest=()=>generation===at&&live();
+      notice.textContent=word('wait');
+      try{
+        const result=await request('designer.'+kind,params,validRequest);
+        if(!validRequest())return;
+        const focus=render(result,kind,params,at);
+        notice.textContent=word('done');
+        if(focus&&(document.activeElement===document.body||document.activeElement===previous))focus.focus();
+      }catch{
+        if(!validRequest())return;
+        forget();list.replaceChildren();notice.textContent=word('failed');
+      }finally{
+        if(at===generation){
+          busy=false;refresh.disabled=false;body.removeAttribute('aria-busy');
+          if(!live())close();
+          else if(document.activeElement===document.body)refresh.focus({preventScroll:true});
+        }
+      }
+    }
+    close();
+    toggle.onclick=()=>{
+      if(!body.hidden)return close();
+      if(!current())return;
+      body.hidden=false;toggle.setAttribute('aria-expanded','true');motion(body);load('summary');
+    };
+    refresh.onclick=()=>load('summary');
+    window.addEventListener('pagehide',close);
+    return {close,dispose(){close();window.removeEventListener('pagehide',close);root.remove()}};
+  }
+
+  window.WFPlatformApps=Object.freeze({mountDesigner,mountHome,mount,validated,lexicon,roles:Object.freeze([...roles]),caption:lang=>lexicon(lang).t('apps'),entry});
 })();

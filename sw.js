@@ -1,10 +1,10 @@
 importScripts('./install-identity.js?v=822');
-importScripts('./modules/platform/push/wow-push-sw.js?v=837');
-const CACHE_NAME = 'wow-furniture-v845-cloud';
+importScripts('./modules/platform/push/wow-push-sw.js?v=876');
+const CACHE_NAME = 'wow-furniture-v876-cloud';
 const urlsToCache = [
   './chat/brand.css?v=822',
-  './app-updates.js?v=845',
-  './release-notes-browser.js?v=845',
+  './app-updates.js?v=876',
+  './release-notes-browser.js?v=876',
   './install-guide.js?v=845',
   './management/dashboard.js?v=840',
   './modules/chat/video-effects.js?v=818',
@@ -586,7 +586,7 @@ const urlsToCache = [
   './modules/platform/cloud/installation.js?v=1',
 
 
-  './platform/dashboard.js?v=800',
+  './platform/dashboard.js?v=876',
   './platform/assistant/guide-call.css?v=807',
   './platform/assistant/guide-help.js?v=804',
   './platform/assistant/guide-call.js?v=809',
@@ -630,12 +630,12 @@ const urlsToCache = [
   './platform/admin-emoji.js?v=630',
   './platform/admin-controls.js?v=651',
   './platform/app-catalog.js?v=2797543883729319',
-  './platform/app-center.js?v=693',
+  './platform/app-center.js?v=876',
   './home-layout.js?v=624',
   './platform/smart-home.js?v=689',
   './platform/market.js?v=642',
   './platform/company-monitor.js?v=644',
-  './platform/app-center.css?v=644',
+  './platform/app-center.css?v=876',
   './platform/smart-home.css?v=625',
   './platform/support-tools.css?v=625',
   './platform/company-monitor.css?v=644',
@@ -711,7 +711,7 @@ const urlsToCache = [
   './modules/platform/push/wow-push-settings.js?v=760',
   './modules/platform/push/wow-announcements.js?v=760',
   './modules/platform/push/wow-push-settings.css?v=2',
-  './modules/platform/push/wow-push-sw.js?v=837',
+  './modules/platform/push/wow-push-sw.js?v=876',
   './accounts-settings.css?v=820',
   './developer-portrait.jpg',
   './business-ui.css?v=1',

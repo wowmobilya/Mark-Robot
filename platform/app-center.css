@@ -349,3 +349,38 @@ html body #content .ac-workspace .ac-tools .ac-access-summary button.ac-access-f
     transform:scale(.84);animation:none
   }
 }
+
+/* Inherit the existing founder card, workspace palette, type and touch targets. */
+#content .ac-launch .ac-designer {display:grid;gap:.55rem;min-inline-size:0;width:100%;grid-column:1/-1}
+#content .ac-designer button.ac-designer-toggle {
+  inline-size:100%;padding:.55rem .65rem;border:1px solid var(--ac-line);border-radius:14px;
+  background:var(--ac-soft);color:var(--text);text-align:start;justify-content:flex-start;flex-wrap:wrap;
+}
+#content .ac-designer .ac-designer-toggle small {color:var(--ac-quiet);margin-inline-start:auto}
+#content .ac-designer .ac-designer-toggle::after {
+  content:"";width:.4rem;height:.4rem;border:solid currentColor;border-width:0 1.6px 1.6px 0;transform:rotate(45deg);margin-inline:.2rem;
+}
+#content .ac-designer .ac-designer-toggle[aria-expanded=true]::after {transform:rotate(-135deg)}
+#content .ac-designer :is(.ac-designer-body,.ac-designer-list,.ac-designer-plan) {
+  display:grid;min-width:0;grid-template-columns:minmax(0,1fr);gap:.55rem;overflow-wrap:anywhere;
+}
+#content .ac-designer .ac-designer-body[hidden] {display:none!important}
+#content .ac-designer .ac-designer-body {padding:.75rem;border:1px solid var(--ac-line);background:var(--card);border-radius:16px}
+#content .ac-designer .ac-designer-plan {padding-block-start:.7rem;border-block-start:1px solid var(--ac-line)}
+#content .ac-designer .ac-designer-plan small {color:var(--ac-quiet);font-variant-numeric:tabular-nums}
+#content .ac-designer :is(.ac-designer-bar,.ac-designer-seat,.ac-designer-actions,.ac-designer-confirm,.ac-designer-invite) {
+  display:flex;flex-wrap:wrap;gap:.45rem;align-items:center;justify-content:space-between;min-inline-size:0;
+}
+#content .ac-designer :is(.ac-designer-invite,.ac-designer-confirm) {
+  padding:.55rem;background:var(--ac-soft);border-radius:12px;
+}
+#content .ac-designer .ac-designer-seat bdi {flex:1 1 7rem;min-inline-size:0}
+#content .ac-designer .ac-designer-confirm :is(strong,p) {flex-basis:100%}
+#content .ac-designer .ac-designer-body button {
+  max-inline-size:100%;min-height:44px;padding:.55rem .75rem;color:var(--text);background:var(--card);
+  border-radius:12px;border:1px solid var(--ac-line);justify-content:center;
+}
+#content .ac-designer :is(.ac-designer-actions,.ac-designer-confirm) button {flex:1 1 auto}
+#content .ac-designer input {box-sizing:border-box;min-inline-size:0;width:100%;font-size:16px;min-height:44px}
+#content .ac-designer :is(button,input):focus-visible {outline:2px solid var(--ui-accent);outline-offset:2px}
+#content .ac-designer button:disabled {opacity:.65;cursor:wait}
