@@ -55,6 +55,31 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><title>WOW CHAT</title><meta name="apple-mobile-web-app-title" content="WOW CHAT"><meta name="theme-color" content="#f5f6f8">
 <link rel="manifest" href="/chat/manifest.webmanifest?v=822"><link rel="apple-touch-icon" href="/chat/icon-180.png?v=822">
+<script id="wow-phone-entry">
+/* iPhone and iPad open the same chat as Android. Its small worker brings the files once and keeps them for use without internet.
+   Whatever goes wrong here leads to the usual page. */
+(()=>{
+  const n=navigator,ua=n.userAgent||'',c=n.serviceWorker;
+  const phone=/\b(?:iPhone|iPad|iPod)\b/.test(ua)||n.platform==='MacIntel'&&n.maxTouchPoints>1;
+  if(!phone||!c||/MarkRobotAndroid/.test(ua)||/[?&#](?:token_hash|access_token|refresh_token|id_token|code|token|challenge|proof|wf-customer)=/i.test(location.search+location.hash))return;
+  let tried=9;try{tried=+sessionStorage.wowPhone||0;}catch{}
+  // This page although the worker is there: it wanted the usual page.
+  if(tried>1||c.controller?.scriptURL===location.origin+'/chat/sw.js')return;
+  const limit=(job,ms)=>Promise.race([job,new Promise((_,no)=>setTimeout(()=>no(Error('SLOW')),ms))]);
+  const word={ar:'نجهّز واو شات للمرة الأولى',en:'Getting WOW Chat ready for the first time',tr:'WOW Chat ilk kez hazırlanıyor',fr:'Première préparation de WOW Chat',ru:'Готовим WOW Chat к первому запуску'};
+  window.wowPhoneEntry=classic=>(async()=>{
+    const show=e=>{const d=e.data,s=document.getElementById('state');if(d?.type==='wf-shell-precache'&&s)s.textContent=(word[document.documentElement.lang]||word.en)+' · \u2068'+Math.round(d.checked/d.total*100)+'%\u2069';};
+    try{
+      c.addEventListener('message',show);c.startMessages?.();
+      const reg=await limit(c.register('/chat/sw.js',{scope:'/chat/',updateViaCache:'none'}),20000);
+      if(!reg.active)await limit(new Promise((ok,no)=>{const w=reg.installing||reg.waiting,look=()=>w.state==='activated'?ok():w.state==='redundant'?no(Error('INSTALL')):0;w.addEventListener('statechange',look);look();}),120000);
+      sessionStorage.wowPhone=tried+1;location.reload();
+      return await new Promise(()=>{});
+    }catch{return classic();}
+    finally{c.removeEventListener('message',show);}
+  })();
+})();
+</script>
 <script>
 // Use the installed shell if the service worker took control during launch.
 // Slow links may still be making progress well after ten seconds.
@@ -100,7 +125,7 @@ window.wowReadEntry=async link=>{
   finally{clearTimeout(idle);clearTimeout(deadline);link.recheck=null;}
 };
 window.wowEntryLink={offline:navigator.onLine===false};
-window.wowEntryRequest=window.wowReadEntry(window.wowEntryLink);
+window.wowEntryRequest=window.wowPhoneEntry?.(()=>window.wowReadEntry(window.wowEntryLink))||window.wowReadEntry(window.wowEntryLink);
 try {
   if (localStorage.getItem('wf_theme') === 'dark') {
     document.documentElement.dataset.theme = 'dark';
