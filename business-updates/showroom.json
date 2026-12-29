@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markshowroom",
-  "versionName": "1.0.105",
-  "versionCode": 106,
-  "sha256": "df65601bb94b173c223bd477f265b1a49a5910eaf974c98997de876efeea1d81",
-  "size": 104073418,
-  "url": "/business-updates/releases/mark-showroom-106.apk",
+  "versionName": "1.0.106",
+  "versionCode": 107,
+  "sha256": "5e532d45065bc268b4f415d42632adcbbfc18100df4f05c85b63416df0c7783e",
+  "size": 104259297,
+  "url": "/business-updates/releases/mark-showroom-107.apk",
   "channel": "test",
   "notes": {
-    "ar": "المبيعات صارت بشكل المحاسبة وحركتها. صفحة رئيسية جديدة فيها مبيعات اليوم والتسليمات القريبة، وشريط سفلي يضع السلة والفواتير قريبة من إصبعك. بحث واحد يجد العميل والمنتج والفاتورة. فاتورة أوضح ترسلها PDF أو صورة، وكشف حساب مع شرحه. دخول أبسط، والأذونات تُطلب عند الحاجة فقط. خط أكبر من الإعدادات لمن يريده. صلاحياتك وطلباتك وفواتيرك كما هي.",
-    "en": "Sales now looks and moves like Accounting. A new home with today’s sales and the next deliveries, and a bottom bar with the cart and invoices within reach. One search for a customer, a product or an invoice. Clearer invoices that you can send as PDF or as a picture, and a statement that explains itself. A simpler sign-in, with permissions asked only when they are needed. Larger text can be chosen in Settings. Your permissions, orders and invoices stay as they are.",
-    "tr": "Satış artık Muhasebe gibi görünüyor ve çalışıyor. Bugünkü satışları ve yaklaşan teslimatları gösteren yeni ana sayfa; sepeti ve faturaları elinizin altında tutan alt çubuk. Müşteri, ürün ve fatura için tek arama. PDF ya da resim olarak gönderebileceğiniz daha anlaşılır faturalar ve kendini açıklayan hesap özeti. Daha sade giriş; izinler yalnızca gerektiğinde istenir. Ayarlar’dan daha büyük yazı seçilebilir. Yetkileriniz, siparişleriniz ve faturalarınız aynı kalır.",
-    "fr": "Ventes a désormais l’apparence et les gestes de Comptabilité. Un nouvel accueil avec les ventes du jour et les prochaines livraisons, et une barre inférieure qui garde le panier et les factures à portée de main. Une seule recherche pour un client, un produit ou une facture. Des factures plus claires à envoyer en PDF ou en image, et un relevé qui s’explique. Une connexion plus simple, avec des autorisations demandées seulement au besoin. Un texte plus grand est proposé dans les Paramètres. Vos droits, commandes et factures ne changent pas.",
-    "ru": "Продажи теперь выглядят и работают как Бухгалтерия. Новая главная с продажами за день и ближайшими доставками, а внизу под рукой корзина и счета. Один поиск для клиента, товара или счёта. Более понятные счета, которые можно отправить в PDF или картинкой, и выписка с пояснениями. Вход проще, а разрешения запрашиваются только при необходимости. В Настройках можно выбрать крупный текст. Ваши права, заказы и счета не меняются."
+    "ar": "صفحة الجوائز جديدة: النقاط والمركز والجائزة القادمة بنظرة واحدة. صرف الرواتب مهيأ لمكافآت بالليرة التركية: عندما تفعّلها الشركة تُصرف من صندوق الليرة الرئيسي وتظهر منفصلة عن مكافآت الدولار. وحتى ذلك الحين تبقى المكافآت بالدولار. حسابك وصلاحياتك وفواتيرك ورواتبك وسجلاتك كما هي.",
+    "en": "The rewards page is new: points, place in the team and next prize at a glance. Payroll is prepared for rewards in Turkish lira: when the company switches them on, they are paid from the main lira cash box and shown apart from dollar rewards. Until then rewards stay in dollars. Your account, permissions, invoices, salaries and records do not change.",
+    "tr": "Ödüller sayfası yenilendi: puan, sıra ve sıradaki ödül tek bakışta. Maaş ödemesi TL ödüllerine hazır: şirket açtığında ana TL kasasından ödenir ve dolar ödüllerinden ayrı görünür. O zamana kadar ödüller dolar olarak kalır. Hesabınız, yetkileriniz, faturalarınız, maaşlarınız ve kayıtlarınız aynı kalır.",
+    "fr": "La page des primes est nouvelle : points, place et prochaine prime d’un coup d’œil. La paie est prête pour des primes en livres turques : une fois activées par l’entreprise, elles sont payées par la caisse principale en livres et affichées à part des primes en dollars. D’ici là, les primes restent en dollars. Votre compte, vos droits, vos factures, vos salaires et vos registres ne changent pas.",
+    "ru": "Страница наград новая: баллы, место и следующая награда сразу видны. Зарплата готова к наградам в турецких лирах: когда компания их включит, они выплачиваются из основной кассы в лирах и показаны отдельно от долларовых. До этого награды остаются в долларах. Аккаунт, права, счета, зарплаты и записи не меняются."
   }
 }
