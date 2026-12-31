@@ -312,8 +312,8 @@ FAMILIES = {"cabinet": [850, 400, 1100], "nightstand": [500, 400, 520], "dresser
 
 @functools.lru_cache(maxsize=1)
 def engine_rows():
-    jobs = [{"family": f, "size": s, "system": system} for f, s in FAMILIES.items() for system in ("minifix", "screws", "dowels", "miter45")]
-    jobs += [{"family": f, "size": FAMILIES[f], "system": system, "thickness": 30} for f in ("cabinet", "bed") for system in ("minifix", "miter45")]
+    jobs = [{"family": f, "size": s, "system": system} for f, s in FAMILIES.items() for system in ("minifix", "insert_m6", "screws", "dowels", "miter45")]
+    jobs += [{"family": f, "size": FAMILIES[f], "system": system, "thickness": 30} for f in ("cabinet", "bed") for system in ("minifix", "insert_m6", "miter45")]
     rows = browser(jobs+[{"spec": asymmetric()}])
     for row in rows:
         if "files" not in row:

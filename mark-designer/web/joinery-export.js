@@ -8,9 +8,11 @@
   const DRAWN_FACE={xy:"top",yz:"top",xz:"bottom"};
   const FACE_AR={xy:{top:"الوجه الأعلى",bottom:"الوجه الأسفل"},xz:{top:"الوجه الخلفي",bottom:"الوجه الأمامي"},yz:{top:"الوجه الأيمن",bottom:"الوجه الأيسر"}};
   const SIDE_AR={left:"اليسار",right:"اليمين",bottom:"الأسفل",top:"الأعلى",slanted:"حافة مائلة"};
-  const SYSTEMS=["minifix","screws","dowels","miter45","unspecified"];
+  const SYSTEMS=["minifix","insert_m6","screws","dowels","miter45","unspecified"];
   const LIMITS={joints:5000,bores:20000,miters:1000,hardware:200,warnings:20000};
-  const ROLE_AR={cam:"كامة","bolt-passage":"ممر البرغي","bolt-pilot":"تثبيت البرغي",dowel:"وتد","screw-clearance":"مرور البرغي","screw-pilot":"تثبيت البرغي","miter-dowel":"وتد زاوية 45"};
+  const ROLE_AR={cam:"كامة","bolt-passage":"ممر البرغي","bolt-pilot":"تثبيت البرغي",insert:"لبوس M6",dowel:"وتد","screw-clearance":"مرور البرغي","screw-pilot":"تثبيت البرغي","miter-dowel":"وتد زاوية 45"};
+  // Samet catalogue 2020, p. 116, "Mounting Steps" (workshop-skills.json, samfix-order).
+  const CAM_STEPS=["احفر الكامة وممر البرغي في لوح، وثقب التثبيت في اللوح الآخر.","ركّب اللبوس في ثقبه إن وُجد، ثم لف البرغي في مكانه.","ضع الكامة في ثقبها والسهم نحو البرغي.","أدخل رأس البرغي في الكامة حتى يلتصق اللوحان.","لف الكامة نحو علامة القفل. غطاؤها يُطلب منفصلاً."];
   const TOL=0.02;
   const NOTE="مواضع الحفر محسوبة من أبعاد القطع، وملفاتها في مجلد drilling. جرّب على قطعة تالفة قبل تشغيل الكمية.";
 
@@ -376,6 +378,7 @@
   function summary(checked){
     const plan=checked.plan,out=[],f=n=>fmt(n,2);
     if((plan.hardware||[]).length)out.push("<h2>إكسسوارات الوصل</h2>"+grid(["الرمز","القطعة","العدد","المصدر"],plan.hardware.map(h=>[h.sku,h.label,fmt(h.quantity),h.source])));
+    if(checked.parts.some(p=>p.bores.some(b=>b.bore.role==="cam")))out.push("<h2>ترتيب تركيب الكامات</h2><ol>"+CAM_STEPS.map(v=>"<li>"+esc(v)+"</li>").join("")+"</ol>");
     const miters=checked.parts.flatMap(p=>p.miters.map(m=>[p.part.id,SIDE_AR[side(m.e)],f(m.e.len),"45°",FACE_AR[p.part.plane][m.longFace],f(p.t)]));
     if(miters.length)out.push("<h2>قص 45 درجة</h2>"+grid(["القطعة","الحافة كما في الرسم أ","الطول (مم)","الزاوية","الوجه الطويل","تراجع الوجه القصير (مم)"],miters)+"<p>قص المحيط أولاً على المقاس المذكور، وهو يصل إلى الزاوية الخارجية، ثم اقطع الحافة بزاوية 45 درجة.</p>");
     if(plan.weight)out.push("<h2>الوزن قبل الحفر وبدون إكسسوارات</h2>"+grid(["القطعة","الوزن (كغ)"],[...plan.weight.parts.map(r=>[r.part,fmt(r.kg,2)]),["المجموع",fmt(plan.weight.total_kg,2)]])+"<p>الكثافة المستخدمة <bdi>"+esc(fmt(plan.weight.density_kg_m3))+" kg/m³</bdi> "+esc(plan.weight.density_source)+"</p>");

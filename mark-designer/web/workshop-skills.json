@@ -1,12 +1,17 @@
 {
  "schema": 1,
  "units": "mm",
- "note_ar": "قواعد مستخرجة من رسم الموديلات، لا من قياس قطعة منفذة.",
+ "note_ar": "قواعد من رسم موديلاتك، وقواعد من مصادر تركية معلنة لكل منها رابطها. ما يحسبه مارك فعلاً عليه applied_by.",
  "models": {
   "oval-console": "كونسول بيضوي قابل للفك بوصلات مخفية",
   "hc-140": "HC 140",
   "hc-150": "HC 150",
-  "arc-01": "MUATAZ ARC 01"
+  "arc-01": "MUATAZ ARC 01",
+  "samet-2020": "Samet, كتالوج 2020",
+  "starwood-guide": "Starwood, Levha Kullanım Kılavuzu",
+  "emek-band": "Emek Orman, Kenar Bandı Metraj Hesaplama",
+  "emek-sheet": "Emek Orman, Plaka İhtiyaç Hesaplama",
+  "mesan-bind": "Mesan BIND 108-21-04 / 108-21-05"
  },
  "skills": [
   {
@@ -163,7 +168,8 @@
     "oval-console",
     "hc-150"
    ],
-   "status": "repeated"
+   "status": "repeated",
+   "applied_by": "joinery-engine"
   },
   {
    "id": "mirror-glass",
@@ -295,6 +301,231 @@
    ],
    "status": "proposed",
    "varies_ar": "ملف ARC-01 نفسه يعتبرها مقترحة."
+  },
+  {
+   "id": "samfix-m6",
+   "category": "joinery",
+   "title_ar": "وصلة تنفك: كامة 15 وبرغي M6 ولبوس زمك 8×13",
+   "title_en": "Knock-down joint: 15 mm cam, M6 bolt and 8x13 zamak insert",
+   "values": {
+    "board_mm": 18,
+    "cam_bore_mm": [
+     15,
+     13.5
+    ],
+    "cam_to_edge_mm": 34,
+    "edge_bore_mm": [
+     8,
+     34
+    ],
+    "insert_bore_mm": [
+     8,
+     13
+    ]
+   },
+   "learned_from": [
+    "samet-2020"
+   ],
+   "status": "sourced",
+   "source_url": "https://www.samet.com.tr/uploads/katalog/files/1599208994418c.pdf",
+   "source_page": 116,
+   "why_ar": "كل ثقوبها من رسم واحد للشركة. يحسبها مارك عند اختيار لبوس M6.",
+   "applied_by": "joinery-engine"
+  },
+  {
+   "id": "samfix-order",
+   "category": "process",
+   "title_ar": "ترتيب الكامة: اللبوس، البرغي، الكامة، ثم القفل",
+   "title_en": "Cam order: insert, bolt, cam, then lock",
+   "values": {
+    "steps": [
+     "insert",
+     "bolt",
+     "cam",
+     "join",
+     "lock"
+    ]
+   },
+   "learned_from": [
+    "samet-2020"
+   ],
+   "status": "sourced",
+   "source_url": "https://www.samet.com.tr/uploads/katalog/files/1599208994418c.pdf",
+   "source_page": 116,
+   "why_ar": "يظهر الترتيب في أوراق الحفر المصدّرة.",
+   "applied_by": "joinery-export"
+  },
+  {
+   "id": "measure-board",
+   "category": "rule",
+   "title_ar": "قِس سماكة اللوح قبل الحفر: فرقها حتى 0.3 مم",
+   "title_en": "Measure the board first: thickness varies by up to 0.3 mm",
+   "values": {
+    "tolerance_mm": 0.3,
+    "example_mm": [
+     17.7,
+     18.3
+    ]
+   },
+   "learned_from": [
+    "starwood-guide"
+   ],
+   "status": "sourced",
+   "source_url": "https://www.starwood.com.tr/wp-content/uploads/2021/10/levha-kullanim-kilavuzu.pdf",
+   "source_page": 6,
+   "why_ar": "لوح 18 قد يكون 17.7 أو 18.3 مم."
+  },
+  {
+   "id": "true-the-sheet",
+   "category": "process",
+   "title_ar": "افتح لوحك بقصة تعديل قبل قص القطع",
+   "title_en": "Trim the sheet true before cutting parts",
+   "values": {
+    "squareness_mm_per_m": 2,
+    "edge_straightness_mm_per_m": 1.5
+   },
+   "learned_from": [
+    "starwood-guide"
+   ],
+   "status": "sourced",
+   "source_url": "https://www.starwood.com.tr/wp-content/uploads/2021/10/levha-kullanim-kilavuzu.pdf",
+   "source_page": "7-8",
+   "why_ar": "زاوية اللوح قد تنحرف 2 مم بالمتر وحافته 1.5 مم."
+  },
+  {
+   "id": "sheet-cutting-loss",
+   "category": "rule",
+   "title_ar": "احسب 4.4 مم للمنشار و10 إلى 15 مم لتنظيف حافة اللوح",
+   "title_en": "Allow 4.4 mm for the saw and 10-15 mm to trim the sheet edge",
+   "values": {
+    "kerf_mm": 4.4,
+    "edge_trim_mm": [
+     10,
+     15
+    ]
+   },
+   "learned_from": [
+    "emek-sheet"
+   ],
+   "status": "sourced",
+   "source_url": "https://www.emekormanurunleri.com/hesaplama-araclari/plaka-metrekare-ihtiyac-hesaplama",
+   "source_page": null,
+   "why_ar": "أرقام ورشة قص واحدة. ضع عرض منشارك إذا اختلف."
+  },
+  {
+   "id": "grain-waste",
+   "category": "rule",
+   "title_ar": "لوح بتعريق: لا تُدِر القطع، واحسب هدراً 10 إلى 15 بالمئة",
+   "title_en": "Grained board: do not rotate parts, and allow 10-15% waste",
+   "values": {
+    "waste_percent": [
+     10,
+     15
+    ],
+    "plain_waste_percent": 5
+   },
+   "learned_from": [
+    "emek-sheet"
+   ],
+   "status": "sourced",
+   "source_url": "https://www.emekormanurunleri.com/hesaplama-araclari/plaka-metrekare-ihtiyac-hesaplama",
+   "source_page": null,
+   "why_ar": "اللون السادة يكفيه 5 بالمئة."
+  },
+  {
+   "id": "edge-band-choice",
+   "category": "finish",
+   "title_ar": "قشاط PVC: 0.4 للداخل، 0.8 للأبواب، 1 إلى 2 للأسطح",
+   "title_en": "PVC edging: 0.4 inside, 0.8 on doors, 1-2 on tops",
+   "values": {
+    "inside_mm": 0.4,
+    "doors_mm": 0.8,
+    "tops_mm": [
+     1,
+     2
+    ],
+    "extra_length_percent": 5
+   },
+   "learned_from": [
+    "emek-band"
+   ],
+   "status": "sourced",
+   "source_url": "https://www.emekormanurunleri.com/hesaplama-araclari/kenar-bandi-metraj-hesaplama",
+   "source_page": null,
+   "why_ar": "زِد 5 بالمئة على الطول للقص."
+  },
+  {
+   "id": "edge-band-glue",
+   "category": "process",
+   "title_ar": "غراء القشاط على حافة اللوح، لا على القشاط",
+   "title_en": "Put the edging glue on the board, not on the band",
+   "values": {
+    "mdf_n": [
+     170,
+     100
+    ],
+    "particleboard_n": [
+     120,
+     30
+    ]
+   },
+   "learned_from": [
+    "starwood-guide"
+   ],
+   "status": "sourced",
+   "source_url": "https://www.starwood.com.tr/wp-content/uploads/2021/10/levha-kullanim-kilavuzu.pdf",
+   "source_page": "20-21",
+   "why_ar": "قوة النزع أعلى: 170 مقابل 100 نيوتن للـ MDF، و120 مقابل 30 للسونتا."
+  },
+  {
+   "id": "back-board-4",
+   "category": "material",
+   "title_ar": "ظهر الخزانة وقعر الدرج: MDF سماكة 4 مم",
+   "title_en": "Cabinet backs and drawer bottoms: 4 mm MDF",
+   "values": {
+    "thickness_mm": 4,
+    "density_kg_m3": 820
+   },
+   "learned_from": [
+    "starwood-guide"
+   ],
+   "status": "sourced",
+   "source_url": "https://www.starwood.com.tr/wp-content/uploads/2021/10/levha-kullanim-kilavuzu.pdf",
+   "source_page": 22
+  },
+  {
+   "id": "back-panel-bind",
+   "category": "joinery",
+   "title_ar": "مثبّت ظهر BIND: ثقب 10 مم في الظهر على بعد 15 مم من اللوح",
+   "title_en": "BIND back fixing: 10 mm hole in the back, 15 mm from the panel",
+   "values": {
+    "back_hole_mm": 10,
+    "hole_to_panel_mm": 15,
+    "screw_hole_in_clip_mm": 4
+   },
+   "learned_from": [
+    "mesan-bind"
+   ],
+   "status": "sourced",
+   "source_url": "https://www.mesan.com.tr/upload/product/pdf/product_pdf_bindarkaliksabitlemeuzun03122025023011.pdf",
+   "source_page": 1,
+   "why_ar": "المقاسات من رسم الشركة. جرّب قطعة قبل الكمية."
+  },
+  {
+   "id": "mirror-air",
+   "category": "mirror",
+   "title_ar": "لا تلصق المراية على كامل اللوح. اترك شرائط هواء",
+   "title_en": "Do not glue a mirror over the whole board; leave air strips",
+   "values": {
+    "tape_min_mm": 2
+   },
+   "learned_from": [
+    "starwood-guide"
+   ],
+   "status": "sourced",
+   "source_url": "https://www.starwood.com.tr/wp-content/uploads/2021/10/levha-kullanim-kilavuzu.pdf",
+   "source_page": 19,
+   "why_ar": "الإغلاق الكامل يلوي الباب. شريط لاصق بسماكة 2 مم على الأقل، بالطول."
   }
  ]
 }

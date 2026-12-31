@@ -156,9 +156,11 @@ def dxf(outline):
 DRAWN_FACE = {"xy":"top", "yz":"top", "xz":"bottom"}
 FACE_AR = {"xy":{"top":"الوجه الأعلى","bottom":"الوجه الأسفل"},"xz":{"top":"الوجه الخلفي","bottom":"الوجه الأمامي"},"yz":{"top":"الوجه الأيمن","bottom":"الوجه الأيسر"}}
 SIDE_AR = {"left":"اليسار","right":"اليمين","bottom":"الأسفل","top":"الأعلى","slanted":"حافة مائلة"}
-JOINERY_SYSTEMS = ("minifix","screws","dowels","miter45","unspecified")
+JOINERY_SYSTEMS = ("minifix","insert_m6","screws","dowels","miter45","unspecified")
 JOINERY_LIMITS = {"joints":5000,"bores":20000,"miters":1000,"hardware":200,"warnings":20000}
-ROLE_AR = {"cam":"كامة","bolt-passage":"ممر البرغي","bolt-pilot":"تثبيت البرغي","dowel":"وتد","screw-clearance":"مرور البرغي","screw-pilot":"تثبيت البرغي","miter-dowel":"وتد زاوية 45"}
+ROLE_AR = {"cam":"كامة","bolt-passage":"ممر البرغي","bolt-pilot":"تثبيت البرغي","insert":"لبوس M6","dowel":"وتد","screw-clearance":"مرور البرغي","screw-pilot":"تثبيت البرغي","miter-dowel":"وتد زاوية 45"}
+# Samet catalogue 2020, p. 116, "Mounting Steps" (workshop-skills.json, samfix-order).
+CAM_STEPS = ["احفر الكامة وممر البرغي في لوح، وثقب التثبيت في اللوح الآخر.","ركّب اللبوس في ثقبه إن وُجد، ثم لف البرغي في مكانه.","ضع الكامة في ثقبها والسهم نحو البرغي.","أدخل رأس البرغي في الكامة حتى يلتصق اللوحان.","لف الكامة نحو علامة القفل. غطاؤها يُطلب منفصلاً."]
 TOL = 0.02
 HALF = math.sqrt(0.5)
 JOINERY_NOTE = "مواضع الحفر محسوبة من أبعاد القطع، وملفاتها في مجلد drilling. جرّب على قطعة تالفة قبل تشغيل الكمية."
@@ -673,6 +675,8 @@ def joinery_summary(checked):
     plan,out,f = checked["plan"],[],lambda n: fmt(n,2)
     if plan.get("hardware"):
         out.append("<h2>إكسسوارات الوصل</h2>"+sheet_table(["الرمز","القطعة","العدد","المصدر"],[[h.get("sku"),h["label"],fmt(h["quantity"]),h.get("source")] for h in plan["hardware"]]))
+    if any(b["role"] == "cam" for p in checked["parts"] for b in p["bores"]):
+        out.append("<h2>ترتيب تركيب الكامات</h2><ol>"+"".join(f"<li>{esc(v)}</li>" for v in CAM_STEPS)+"</ol>")
     miters = [[p["id"],SIDE_AR[edge_side(m["e"])],f(m["e"]["len"]),"45°",FACE_AR[p["plane"]][m["longFace"]],f(p["t"])] for p in checked["machined"] for m in p["miters"]]
     if miters:
         out.append("<h2>قص 45 درجة</h2>"+sheet_table(["القطعة","الحافة كما في الرسم أ","الطول (مم)","الزاوية","الوجه الطويل","تراجع الوجه القصير (مم)"],miters)+"<p>قص المحيط أولاً على المقاس المذكور، وهو يصل إلى الزاوية الخارجية، ثم اقطع الحافة بزاوية 45 درجة.</p>")

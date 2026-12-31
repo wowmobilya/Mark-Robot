@@ -34,5 +34,7 @@ test("state survives JSON and bad state is ignored",()=>{
 test("seed skills cite known models and mark repetition honestly",()=>{
   const d=JSON.parse(fs.readFileSync(path.join(__dirname,"../mark-designer/web/workshop-skills.json"),"utf8"));
   assert.equal(new Set(d.skills.map(x=>x.id)).size,d.skills.length);
-  for(const x of d.skills){assert.ok(x.learned_from.length&&x.learned_from.every(m=>d.models[m]),x.id);assert.equal(x.status==="repeated",x.learned_from.length>1,x.id);}
+  for(const x of d.skills){assert.ok(x.learned_from.length&&x.learned_from.every(m=>d.models[m]),x.id);assert.equal(x.status==="repeated",x.learned_from.length>1,x.id);
+    if(x.status==="sourced"){assert.equal(new URL(x.source_url).protocol,"https:",x.id);assert.ok("source_page" in x&&Object.keys(x.values).length,x.id);}}
+  for(const id of ["samfix-m6","samfix-order","back-panel-bind","edge-band-choice","grain-waste"])assert.ok(d.skills.some(x=>x.id===id&&x.status==="sourced"),id);
 });

@@ -19,7 +19,7 @@ const sofa=text('sofa-project.js'),arcFrom=sofa.indexOf('  function arcSize('),a
 assert.ok(arcFrom>0&&arcTo>arcFrom);
 vm.runInContext('globalThis.MarkSofaProject=(()=>{'+sofa.slice(arcFrom,arcTo)+'\nreturn {curvedFrame,supportFrame};})();',context);
 const families=['cabinet','console','nightstand','dresser','wardrobe','tv_console','bed','coffee_table','side_table','nested_tables','sofa_frame','armchair_frame'];
-const systems=['minifix','screws','dowels','miter45'];
+const systems=['minifix','insert_m6','screws','dowels','miter45'];
 function specOf(family,extra={}){
   const [width,depth,height]=context.sizeOf(family);
   const parameters={family,shape:'rectangular',width,depth,height,thickness:18,count:3,joint:'minifix',...extra};
@@ -132,11 +132,12 @@ function verify(spec,result,label){
     assert.equal(fed.length,1,label+' cam reached by one passage');
     assert.ok(Math.abs(Math.abs(fed[0].b.w-cam.b.w)-9)<1e-6,'bolt axis 9 mm from the cam face');
   }
-  const need={cam:'1080019','bolt-pilot':'10800231','screw-pilot':'015.31.880'};
+  const need={cam:'1080019','bolt-pilot':'10800231',insert:'108401','screw-pilot':'015.31.880'};
   for(const [role,sku] of Object.entries(need)){
     const n=result.bores.filter(b=>b.role===role).length;
     assert.equal(result.hardware.find(h=>h.sku===sku)?.quantity||0,n,label+' '+sku);
   }
+  if(result.system==='insert_m6')assert.equal(result.hardware.find(h=>h.sku==='10800211')?.quantity||0,result.bores.filter(b=>b.role==='insert').length,label+' one M6 bolt for each insert');
   const dowels=result.bores.filter(b=>/dowel/.test(b.role)).length;
   assert.equal(result.hardware.filter(h=>/^dowel/.test(h.sku)).reduce((n,h)=>n+h.quantity,0)*2,dowels);
   for(const j of result.joints){
@@ -214,6 +215,38 @@ test('engine hardware figures equal the recorded ones',()=>{
   assert.ok(codes(r).has('TEST_PIECE_FIRST')&&!codes(r).has('HARDWARE_NOT_RELEASED'));
   assert.ok(codes(plan({parts:corner()},{system:'screws'})).has('HARDWARE_NOT_RELEASED'));
 });
+test('insert_m6 uses only the published Samet set, and the figures agree with it',()=>{
+  const data=JSON.parse(text('turkish-boards.json')),set=data.drill_sets.find(x=>x.id==='samet-18-m6-zamak'),d=set.drill_mm;
+  const r=plan({parts:corner()},{system:'insert_m6'}),one=role=>r.bores.find(b=>b.role===role),insert=one('insert');
+  assert.deepEqual([one('cam').diameter,one('cam').depth,one('cam').v],[d.cam_bore_diameter,d.cam_bore_depth,d.cam_center_to_edge]);
+  assert.deepEqual([one('bolt-passage').diameter,one('bolt-passage').depth],[d.edge_bore_diameter,d.edge_bore_depth]);
+  assert.deepEqual([insert.part,insert.face,insert.diameter,insert.depth,insert.through],['Floor','top',d.pilot_diameter,d.pilot_depth,false]);
+  // Flush corner of 18 mm boards: the insert sits on the centre line of the wall, 9 mm from the floor's edge.
+  assert.equal(insert.u,9);
+  for(const id of [set.cam_id,set.bolt_id,set.insert_id])assert.equal(r.hardware.find(h=>'samet-'+h.sku===id).source,set.source_url);
+  assert.ok(!r.hardware.some(h=>h.sku==='10800231')&&!r.bores.some(b=>b.role==='bolt-pilot'));
+  assert.ok(codes(r).has('TEST_PIECE_FIRST')&&codes(r).has('INSERT_FLANGE'));
+});
+test('insert_m6 cabinet: every fitting lines up in the assembled cabinet',()=>{
+  const spec=specOf('cabinet'),r=plan(spec,{system:'insert_m6'}),part=id=>spec.parts.find(p=>p.id===id);
+  assert.deepEqual(okPairs(r),okPairs(plan(spec,{system:'minifix'})));
+  let checked=0;
+  for(const insert of r.bores.filter(b=>b.role==='insert')){
+    const mouth=place(part(insert.part),[insert.u,insert.v,insert.w]),into=turn(part(insert.part),insert.axis);
+    const same=b=>b.joint===insert.joint;
+    const passage=r.bores.filter(b=>same(b)&&b.role==='bolt-passage').find(b=>size(minus(place(part(b.part),[b.u,b.v,b.w]),mouth))<1e-6);
+    assert.ok(passage,insert.id+' has a bolt passage at the same point');
+    assert.ok(size(turn(part(passage.part),passage.axis).map((n,i)=>n+into[i]))<1e-9,'one straight line');
+    // The bolt is 34 mm from the joint to the centre of the cam.
+    const head=reach(mouth,into,-34);
+    const cam=r.bores.filter(b=>same(b)&&b.role==='cam').find(b=>{
+      const at=place(part(b.part),[b.u,b.v,b.w]),axis=turn(part(b.part),b.axis),d=minus(head,at);
+      return Math.abs(inner(d,axis)-9)<1e-6&&size(minus(d,axis.map(n=>n*9)))<1e-6;
+    });
+    assert.ok(cam,insert.id+' ends at a cam');checked++;
+  }
+  assert.equal(checked,r.hardware.find(h=>h.sku==='108401').quantity);assert.ok(checked>=12);
+});
 test('a known corner puts screws where a hand drawing would',()=>{
   const r=plan({parts:corner()},{system:'screws'});
   assert.deepEqual(r.joints,[{id:'J1',type:'butt',facePart:'Floor',edgePart:'Wall',length:400,fittings:2,status:'ok',reason:null}]);
@@ -224,6 +257,10 @@ test('a known corner puts screws where a hand drawing would',()=>{
 test('thickness limits reject instead of drilling',()=>{
   const why=(t,system)=>plan({parts:corner(t)},{system}).joints[0].reason;
   assert.equal(why(16,'minifix'),'CAM_BOARD_TOO_THIN');assert.equal(why(18,'minifix'),null);
+  assert.equal(why(16,'insert_m6'),'CAM_BOARD_TOO_THIN');assert.equal(why(18,'insert_m6'),null);
+  // 13 mm of insert needs 4 mm of wood behind it.
+  const under=t=>plan({parts:[board('Floor','xy',[0,0,0],600,400,t),board('Wall','yz',[100,0,t],400,500)]},{system:'insert_m6'}).joints[0].reason;
+  assert.equal(under(16),'FACE_BOARD_TOO_THIN');assert.equal(under(17),null);
   assert.equal(why(8,'screws'),'EDGE_BOARD_TOO_THIN');assert.equal(why(16,'screws'),null);
   assert.equal(why(25,'screws'),'SCREW_TOO_SHORT');
   assert.equal(why(8,'dowels'),'EDGE_BOARD_TOO_THIN');
@@ -239,7 +276,7 @@ test('tiny parts are refused or stay sound',()=>{
     const spec={parts:[board('Floor','xy',[0,0,0],80,length),board('Wall','yz',[0,0,18],length,20)]};
     const r=plan(spec,{system});verify(spec,r,'tiny '+length+system);
     if(length<=12&&system!=='miter45')assert.equal(r.joints[0].reason,'CONTACT_TOO_SHORT');
-    if(system==='minifix')assert.equal(r.bores.length,0);
+    if(['minifix','insert_m6'].includes(system))assert.equal(r.bores.length,0);
   }
 });
 test('winding and outline offset do not move a bore in the world',()=>{
@@ -257,7 +294,7 @@ test('contact under an oval top is clipped to the real outline',()=>{
   const oval=Array.from({length:64},(_,i)=>[500+500*Math.cos(i*Math.PI/32),300+300*Math.sin(i*Math.PI/32)]);
   // The rail runs past the oval at both ends: chord at y=409 is about 931 mm of its 1000 mm.
   const spec={parts:[{id:'Top',plane:'xy',origin:[0,0,400],outline:oval,thickness:18},board('Rail','xz',[0,391,0],1000,400)]};
-  for(const system of ['minifix','screws','dowels']){
+  for(const system of ['minifix','insert_m6','screws','dowels']){
     const r=plan(spec,{system}),j=r.joints[0];
     verify(spec,r,'oval '+system);
     const chord=2*500*Math.sqrt(1-(109/300)**2);
@@ -267,7 +304,7 @@ test('contact under an oval top is clipped to the real outline',()=>{
 test('a rail over a notch never gets a fitting in the opening',()=>{
   const u=[[0,0],[600,0],[600,300],[400,300],[400,100],[200,100],[200,300],[0,300]];
   const spec={parts:[{id:'Plate',plane:'xy',origin:[0,0,0],outline:u,thickness:18},board('Rail','xz',[0,200,18],600,200)]};
-  for(const system of ['minifix','screws','dowels']){
+  for(const system of ['minifix','insert_m6','screws','dowels']){
     const r=plan(spec,{system});verify(spec,r,'notch '+system);
     assert.equal(r.joints[0].length,400);assert.ok(r.joints[0].fittings>=2);
   }

@@ -1318,6 +1318,34 @@
    "prices": []
   },
   {
+   "id": "samet-108401",
+   "manufacturer": "Samet",
+   "sku": "108401",
+   "product": "Samfix Dowel, zamak, M6 Ø8x13",
+   "kind": "threaded_insert",
+   "min_panel_thickness_mm": null,
+   "product_size_mm": {
+    "diameter": 8,
+    "length": 13
+   },
+   "cam_center_to_edge_options": null,
+   "drill_mm": {
+    "cam_bore_diameter": null,
+    "cam_bore_depth": null,
+    "bolt_axis_from_drilled_face": null,
+    "cam_center_to_edge": null,
+    "edge_bore_diameter": null,
+    "pilot_diameter": 8,
+    "pilot_depth": 13
+   },
+   "missing_drill_dimensions": [],
+   "drill_complete": true,
+   "source_url": "https://www.samet.com.tr/uploads/katalog/files/1599208994418c.pdf",
+   "source_note": "Catalogue 2020: hole table on p. 116, row 'Zamac Dowel' Ø8, L 13; code on p. 117 and in the 2022 price catalogue, p. 150. The photo shows a flange, but its size is not given, so try the seat on scrap.",
+   "verification": "page",
+   "prices": []
+  },
+  {
    "id": "mesan-102-01-15",
    "manufacturer": "Mesan",
    "sku": "102-01-15",
@@ -1592,6 +1620,30 @@
    "drill_complete": true,
    "source_url": "https://www.samet.com.tr/uploads/katalog/files/1599208994418c.pdf",
    "source_note": "The bundle Samet sells as Samfix. Every dimension comes from one Samet drawing page. Drill a test piece first: the catalogue gives no tolerances.",
+   "verification": "page"
+  },
+  {
+   "id": "samet-18-m6-zamak",
+   "manufacturer": "Samet",
+   "panel_thickness_mm": 18,
+   "cam_id": "samet-1080019",
+   "bolt_id": "samet-10800211",
+   "insert_id": "samet-108401",
+   "extra_sku": "108401",
+   "drill_mm": {
+    "cam_bore_diameter": 15,
+    "cam_bore_depth": 13.5,
+    "bolt_axis_from_drilled_face": 9,
+    "cam_center_to_edge": 34,
+    "edge_bore_diameter": 8,
+    "edge_bore_depth": 34,
+    "pilot_diameter": 8,
+    "pilot_depth": 13
+   },
+   "missing_drill_dimensions": [],
+   "drill_complete": true,
+   "source_url": "https://www.samet.com.tr/uploads/katalog/files/1599208994418c.pdf",
+   "source_note": "Used by the insert_m6 system. Every dimension comes from the drawing and the hole table on p. 116. Drill a test piece first: no tolerances and no flange size are given.",
    "verification": "page"
   },
   {
