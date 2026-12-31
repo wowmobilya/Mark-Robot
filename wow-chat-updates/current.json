@@ -1,14 +1,14 @@
 {
   "packageName": "tr.com.wowfurniture.wowchat",
-  "versionCode": 103,
-  "versionName": "1.0.102",
-  "size": 79033012,
-  "sha256": "57800facce12b1b34167b2a7788a98bed13f6a7b622288f3648510aa1f213837",
+  "versionCode": 104,
+  "versionName": "1.0.103",
+  "size": 79037108,
+  "sha256": "c49c4153b9a03918ac1f66d408537a350197675835ffa9c69dd1aecfbe99ec55",
   "notes": {
-    "ar": "اسم الشخص وصورته يظهران الآن عند الرنين، حتى والهاتف مقفل أو التطبيق مغلق. وعلى المكالمات الفائتة والرسائل أيضًا، والرسالة تظهر أعلى الشاشة. إذا كان الشخص في مكالمة أخرى فاضغط «انتظار» ويرن عنده عندما يفرغ. إصلاح: المحادثة الطويلة تفتح عند آخر رسالة، والمحادثة المفتوحة تبقى عند عودة الإنترنت، وتعطّل الخادم لا يبطئ الهاتف. الملصقات والحالات والجوائز بالليرة وصورتك بخلفية بيضاء كما في النسخة السابقة. حسابك وصلاحياتك ومحادثاتك كما هي.",
-    "en": "The name and picture of the person now show when the phone rings, even locked or with the app closed. Also on missed calls and messages, which appear at the top of the screen. If someone is on another call, tap Wait and it rings when they are free. Fixed: long chats open at the newest message, an open chat stays when the network returns, and a server problem no longer slows the phone. Stickers, statuses, rewards in lira and your picture on white stay as in the last version. Your account, permissions and chats do not change.",
-    "tr": "Kişinin adı ve fotoğrafı artık telefon çalarken görünür; telefon kilitliyken ve uygulama kapalıyken de. Cevapsız aramalarda ve ekranın üstünde beliren mesajlarda da. Kişi başka bir görüşmedeyse Bekle’ye dokunun, boşalınca çalar. Düzeltildi: uzun sohbetler en yeni mesajda açılır, açık sohbet internet gelince kapanmaz, sunucu sorunu telefonu yavaşlatmaz. Çıkartmalar, durumlar, lira ödüller ve beyaz fonda fotoğraf önceki gibi. Hesabınız ve sohbetleriniz aynı kalır.",
-    "fr": "Le nom et la photo s’affichent quand ça sonne, même téléphone verrouillé ou application fermée. Aussi pour les appels manqués et les messages, qui apparaissent en haut de l’écran. Si la personne est déjà en appel, touchez Attendre : ça sonne dès qu’elle est libre. Corrigé : les longues discussions s’ouvrent au dernier message, la discussion ouverte reste au retour du réseau, une panne du serveur ne ralentit plus le téléphone. Votre compte, vos droits et vos discussions ne changent pas.",
-    "ru": "Имя и фото человека видны при звонке, даже если телефон заблокирован или приложение закрыто. Также в пропущенных звонках и сообщениях, которые появляются вверху экрана. Если человек говорит с другим, нажмите «Подождать», и он услышит звонок, когда освободится. Исправлено: длинный чат открывается на последнем сообщении, открытый чат не закрывается, когда вернулась сеть, сбой сервера не тормозит телефон. Аккаунт, права и чаты не меняются."
+    "ar": "تابع الرسائل التي لم تصل بعد. صفِّ المحادثات التي فيها رسائل معلّقة أو متعثّرة، وراجع النصوص التي فشل إرسالها بعد فتح التطبيق مجددًا. يُفحص أيضًا نوع العملة قبل تأكيد طلب المكافأة. يبقى ترتيب الرسائل المعلّقة متّسقًا بين النوافذ المفتوحة. يمكنك إعادة محاولة إرسال المرفقات الصغيرة حتى ٨ ميبيبايت.",
+    "en": "See which messages still need attention. Filter chats with pending or failed messages and find failed text messages again after reopening the app. Reward requests also check the currency before confirmation. Pending messages keep their order across open windows. You can retry small attachments up to 8 MiB.",
+    "tr": "Gönderilmeyen iletileri takip edin. Bekleyen veya gönderilemeyen iletileri olan sohbetleri filtreleyin. Uygulamayı yeniden açınca başarısız metinleri bulun. Ödül onayından önce para birimi de kontrol edilir. Bekleyen iletilerin sırası açık pencerelerde korunur. En fazla 8 MiB boyutundaki ekleri tekrar gönderebilirsiniz.",
+    "fr": "Repérez les messages en attente d’envoi. Filtrez les conversations avec des envois en attente ou en échec. Retrouvez les textes non envoyés à la réouverture. La devise des primes est vérifiée avant confirmation. Les messages en attente gardent le même ordre dans les fenêtres ouvertes. Vous pouvez réessayer l’envoi des pièces jointes jusqu’à 8 Mio.",
+    "ru": "Следите за неотправленными сообщениями. Отберите чаты с ожидающими и неотправленными сообщениями. После перезапуска можно найти неотправленные тексты. Перед подтверждением награды проверяется валюта. Порядок ожидающих сообщений сохраняется во всех открытых окнах. Можно повторить отправку вложений размером до 8 МиБ."
   }
 }

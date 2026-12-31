@@ -1,15 +1,15 @@
 {
   "packageName": "tr.com.wowfurniture.wowmanagement",
-  "versionCode": 70,
-  "versionName": "1.0.69",
-  "sha256": "c921241d5ce5cfbdc877ee900dce9d04c0bfc95253e555bc4c224bc3d19d7395",
-  "size": 31479361,
+  "versionCode": 71,
+  "versionName": "1.0.70",
+  "sha256": "e679d4aa6ff73313e03ca2b0ee38b07c550e49a4151659110d455117c692865c",
+  "size": 31491649,
   "notes": {
-    "ar": "صفحة الجوائز جديدة: النقاط والمركز والجائزة القادمة بنظرة واحدة. صرف الرواتب مهيأ لمكافآت بالليرة التركية: عندما تفعّلها الشركة تُصرف من صندوق الليرة الرئيسي وتظهر منفصلة عن مكافآت الدولار. وحتى ذلك الحين تبقى المكافآت بالدولار. حسابك وصلاحياتك وفواتيرك ورواتبك وسجلاتك كما هي.",
-    "en": "The rewards page is new: points, place in the team and next prize at a glance. Payroll is prepared for rewards in Turkish lira: when the company switches them on, they are paid from the main lira cash box and shown apart from dollar rewards. Until then rewards stay in dollars. Your account, permissions, invoices, salaries and records do not change.",
-    "tr": "Ödüller sayfası yenilendi: puan, sıra ve sıradaki ödül tek bakışta. Maaş ödemesi TL ödüllerine hazır: şirket açtığında ana TL kasasından ödenir ve dolar ödüllerinden ayrı görünür. O zamana kadar ödüller dolar olarak kalır. Hesabınız, yetkileriniz, faturalarınız, maaşlarınız ve kayıtlarınız aynı kalır.",
-    "fr": "La page des primes est nouvelle : points, place et prochaine prime d’un coup d’œil. La paie est prête pour des primes en livres turques : une fois activées par l’entreprise, elles sont payées par la caisse principale en livres et affichées à part des primes en dollars. D’ici là, les primes restent en dollars. Votre compte, vos droits, vos factures, vos salaires et vos registres ne changent pas.",
-    "ru": "Страница наград новая: баллы, место и следующая награда сразу видны. Зарплата готова к наградам в турецких лирах: когда компания их включит, они выплачиваются из основной кассы в лирах и показаны отдельно от долларовых. До этого награды остаются в долларах. Аккаунт, права, счета, зарплаты и записи не меняются."
+    "ar": "اعثر على أي فاتورة ضمن تقرير الفترة. ابحث باسم العميل أو رقم الفاتورة، واعرض المتأخر فقط وشارك النتائج المطابقة. يمكنك الآن تصفّح ما بعد أول ٦٠ فاتورة. إذا تغيّر التقرير، افتح المشاركة مجدّدًا للحصول على الملف المحدّث.",
+    "en": "Find any invoice in the period report. Search by customer or invoice number, filter overdue invoices and share only the matching rows. You can now browse past the first 60 invoices. If the report changes, reopen sharing to get an up-to-date file.",
+    "tr": "Dönem raporundaki tüm faturalara ulaşın. Müşteri veya fatura numarasıyla arayın, vadesi geçenleri filtreleyin ve yalnızca eşleşenleri paylaşın. İlk 60 faturadan sonrasını da görebilirsiniz. Rapor değiştiğinde güncel dosya için paylaşımı yeniden açın.",
+    "fr": "Retrouvez chaque facture du rapport de période. Recherchez un client ou un numéro de facture, filtrez les retards et partagez les résultats. Vous pouvez consulter les factures au-delà des 60 premières. Si le rapport change, rouvrez le partage pour obtenir le fichier à jour.",
+    "ru": "Найдите любой счёт за выбранный период. Ищите по клиенту или номеру, выберите просроченные счета и отправьте только результаты. Теперь видны и счета после первых 60. Если отчёт изменился, откройте меню отправки заново, чтобы получить свежий файл."
   },
-  "url": "https://markrobot.wowfurniture.com.tr/wow-management-updates/releases/wow-management-70.apk"
+  "url": "https://markrobot.wowfurniture.com.tr/wow-management-updates/releases/wow-management-71.apk"
 }

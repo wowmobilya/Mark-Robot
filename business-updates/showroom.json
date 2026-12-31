@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markshowroom",
-  "versionName": "1.0.106",
-  "versionCode": 107,
-  "sha256": "5e532d45065bc268b4f415d42632adcbbfc18100df4f05c85b63416df0c7783e",
-  "size": 104259297,
-  "url": "/business-updates/releases/mark-showroom-107.apk",
+  "versionName": "1.0.107",
+  "versionCode": 108,
+  "sha256": "efada691ffe8464b6e79448f69d3b50b8f8d0dfac8911e5ca5cbbca2d6a91d28",
+  "size": 104266041,
+  "url": "/business-updates/releases/mark-showroom-108.apk",
   "channel": "test",
   "notes": {
-    "ar": "صفحة الجوائز جديدة: النقاط والمركز والجائزة القادمة بنظرة واحدة. صرف الرواتب مهيأ لمكافآت بالليرة التركية: عندما تفعّلها الشركة تُصرف من صندوق الليرة الرئيسي وتظهر منفصلة عن مكافآت الدولار. وحتى ذلك الحين تبقى المكافآت بالدولار. حسابك وصلاحياتك وفواتيرك ورواتبك وسجلاتك كما هي.",
-    "en": "The rewards page is new: points, place in the team and next prize at a glance. Payroll is prepared for rewards in Turkish lira: when the company switches them on, they are paid from the main lira cash box and shown apart from dollar rewards. Until then rewards stay in dollars. Your account, permissions, invoices, salaries and records do not change.",
-    "tr": "Ödüller sayfası yenilendi: puan, sıra ve sıradaki ödül tek bakışta. Maaş ödemesi TL ödüllerine hazır: şirket açtığında ana TL kasasından ödenir ve dolar ödüllerinden ayrı görünür. O zamana kadar ödüller dolar olarak kalır. Hesabınız, yetkileriniz, faturalarınız, maaşlarınız ve kayıtlarınız aynı kalır.",
-    "fr": "La page des primes est nouvelle : points, place et prochaine prime d’un coup d’œil. La paie est prête pour des primes en livres turques : une fois activées par l’entreprise, elles sont payées par la caisse principale en livres et affichées à part des primes en dollars. D’ici là, les primes restent en dollars. Votre compte, vos droits, vos factures, vos salaires et vos registres ne changent pas.",
-    "ru": "Страница наград новая: баллы, место и следующая награда сразу видны. Зарплата готова к наградам в турецких лирах: когда компания их включит, они выплачиваются из основной кассы в лирах и показаны отдельно от долларовых. До этого награды остаются в долларах. Аккаунт, права, счета, зарплаты и записи не меняются."
+    "ar": "اكتب الكمية في السلة وعاين إجمالي القطعة قبل الحفظ. أعد تحميل القطع غير المتاحة أو احذفها وحدها. يمكنك التراجع عن الحذف ما دامت السلة لم تتغيّر. تتكيّف أزرار الأقسام مع الشاشة الصغيرة. امسح الملصق أو أدخل رقمه للعثور على الطلب.",
+    "en": "Type a quantity in the cart and preview the line total. Retry loading unavailable items or remove them separately. You can undo a removal while the cart is unchanged. Section buttons fit small screens. Scan a label or enter its number to find an order.",
+    "tr": "Sepette miktarı girin ve satır toplamını önceden görün. Görünmeyen ürünleri yeniden yükleyin veya ayrı kaldırın. Sepet değişmediği sürece silmeyi geri alabilirsiniz. Bölüm düğmeleri küçük ekranlara uyum sağlar. Siparişi bulmak için etiketi tarayın veya numarasını girin.",
+    "fr": "Saisissez la quantité et vérifiez le total de la ligne dans le panier. Rechargez les articles indisponibles ou retirez-les séparément. Annulez la suppression tant que le panier reste inchangé. Les boutons s’adaptent aux petits écrans. Scannez une étiquette ou saisissez son numéro pour retrouver la commande.",
+    "ru": "Введите количество в корзине и проверьте сумму по позиции. Загрузите недоступные товары ещё раз или удалите их отдельно. Удаление можно отменить, пока корзина не изменилась. Кнопки разделов помещаются на небольшом экране. Отсканируйте этикетку или введите её номер, чтобы найти заказ."
   }
 }
