@@ -156,8 +156,8 @@ function jobRemovalControls(j,row,download){
   if(step==="confirm"){
     const ask=document.createElement("span");ask.className="job-ask";ask.setAttribute("role","status");ask.textContent="حذف العمل وملفاته نهائياً؟";
     // Cancel takes the place of the previous button, so a double tap can only cancel.
-    const keep=button("keep","إلغاء الحذف","",()=>setJobRemoval(null,j.id+":more"),"إلغاء");
-    const yes=button("confirm","تأكيد الحذف","",()=>removeJob(j.id),"تأكيد الحذف");
+    const keep=button("keep","إلغاء الحذف","m6 6 12 12M18 6 6 18",()=>setJobRemoval(null,j.id+":more"));
+    const yes=button("confirm","تأكيد الحذف","m5 13 4 4L19 7",()=>removeJob(j.id));
     keep.disabled=yes.disabled=!!jobRemoval.busy;actions.append(ask,keep,yes);return actions;
   }
   if(step==="offer")actions.append(button("delete","حذف","",()=>setJobRemoval({id:j.id,step:"confirm"},j.id+":keep"),"حذف"));
