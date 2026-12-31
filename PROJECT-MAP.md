@@ -57,6 +57,7 @@
 | رندر موديلات مارك كاد | [الصورة من المجسّم](cad-catalog-image.mjs) · [اقتراح زاوية التصوير](modules/cad/render-direction.mjs) |
 | دليل اختصارات كاد | [مكوّن React Native](modules/cad/react-native/shortcut-guide.jsx) · [بناء نسخة الويب](modules/cad/react-native/build.mjs) · تُحمّل نسخة الويب عند فتح دليل الاختصارات. |
 | مارك ديزاينر | [واجهة التصميم](mark-designer/web/) · [محرك النمذجة](mark-designer/engine/) |
+| وصلات ديزاينر وثقوبه ومهاراته | [محرك الوصلات](mark-designer/web/joinery-engine.js) · [مواصفته](docs/designer/joinery-contract.md) · [ملفات الحفر](mark-designer/web/joinery-export.js) · [الألواح التركية ومصادرها](docs/designer/turkish-boards-sources.md) · [التعلّم من الموديلات](mark-designer/web/skill-learner.js) |
 | الملفات والتنزيل والمشاركة | [قسم الملفات](modules/files/) |
 | نافذة الملفات والموقع | [واجهة الويب وربط أندرويد](modules/files/device-tools.js) · [تنسيق الواجهة](modules/files/device-tools.css) · [شاشة الأذونات](app-permissions.js) · [التجهيز الاختياري قبل الدخول](modules/platform/permission-welcome.js) |
 | إنجازات الفريق | [الملف الخاص والأوسمة والمعاينة](worker-rewards.js) · [الرسالة التفاعلية](worker-reward-entry.js) · [سجل الاستحقاق والصلاحيات](supabase/modules/worker-rewards.sql) |

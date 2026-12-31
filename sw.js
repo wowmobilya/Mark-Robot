@@ -1,10 +1,10 @@
 importScripts('./install-identity.js?v=822');
 importScripts('./modules/platform/push/wow-push-sw.js?v=876');
-const CACHE_NAME = 'wow-furniture-v891-cloud';
+const CACHE_NAME = 'wow-furniture-v892-cloud';
 const urlsToCache = [
   './chat/brand.css?v=822',
-  './app-updates.js?v=891',
-  './release-notes-browser.js?v=891',
+  './app-updates.js?v=892',
+  './release-notes-browser.js?v=892',
   './install-guide.js?v=845',
   './management/dashboard.js?v=840',
   './modules/chat/video-effects.js?v=818',
@@ -796,7 +796,7 @@ const urlsToCache = [
   './mark-designer/web/commons.js',
   './mark-designer/web/edit-commands.js', './mark-designer/web/edit-commands.js?v=497',
   './mark-designer/web/inspiration.js',
-  './mark-designer/web/language-ui.js?v=426',
+  './mark-designer/web/language-ui.js?v=892',
   './mark-designer/web/language.js',
   './mark-designer/web/learning.js',
   './mark-designer/web/hyperwood.js',

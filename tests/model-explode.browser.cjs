@@ -55,6 +55,8 @@ test('adjustable separation draws real parts, retains assembled exports and lets
       return {hash:[...bytes],nodes:gltf.nodes.map(({name,mesh,translation,rotation,scale,matrix})=>({name,mesh,translation,rotation,scale,matrix}))};
     });
   }
+  // A slow software GPU lowers the render scale, which would change the picture size between captures.
+  await page.evaluate(()=>{customElements.get('model-viewer').minimumRenderScale=1;});
   await panel.locator('summary').click();
   const snapshot=await capture();
   await slider.fill('40');const half=await capture();await slider.fill('100');const full=await capture();
