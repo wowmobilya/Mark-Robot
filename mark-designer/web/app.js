@@ -160,7 +160,7 @@ async function api(path, init){
   const response=window.MarkDesignerStatic?await window.MarkDesignerStatic.request(path,init):await fetch("api/"+path,init);
   if(!response.ok){
     let message;try{message=(await response.json()).error;}catch{}
-    const error=Error(typeof message==="string"?message:"تعذر الاتصال بخدمة مارك ديزاينر.");error.status=response.status;throw error;
+    const error=Error(typeof message==="string"?message:"تعذر الاتصال بخدمة مارك ديزاينر. تحقّق من الإنترنت ثم أعد المحاولة.");error.status=response.status;throw error;
   }
   return response;
 }
@@ -469,7 +469,7 @@ document.addEventListener("click",event=>{
 $("applyBrief").onclick=async()=>{
   if(activeBrief){activeBrief.cancel();return;}
   const fromDictation=$("applyBrief").dataset.voicePreview==="true";
-  const text=$("brief").value.trim();if(!text){$("briefStatus").textContent="اكتب وصف الموديل أولاً.";return;}
+  const text=$("brief").value.trim();if(!text){$("briefStatus").textContent="اكتب اسم القطعة ومقاسها في المربع، أو اختر قالباً جاهزاً.";return;}
   if(window.MarkSofaProject?.suggestSet(text)){
     $("modelTool").click();$("briefStatus").textContent="افتح رابط عرض الطقم في مشروع الكنبة لمراجعة ترتيبه.";return;
   }
@@ -519,7 +519,12 @@ $("applyBrief").onclick=async()=>{
       }
     }
     for(const [k,v] of Object.entries(p.dimensions_mm||{}))if(["width","height","depth","thickness"].includes(k)&&Number(v)>0)$(k).value=v;
-    if(families[p.family])$("family").value=p.family;
+    if(families[p.family]&&$("family").value!==p.family){
+      // A name nobody typed follows the described piece; a customer name stays.
+      const typed=$("name").value.trim(),labels=[...$("family").options].map(o=>o.textContent.trim());
+      $("family").value=p.family;
+      if(!typed||typed==="طاولة وسط"||labels.includes(typed)||Object.values(families).includes(typed))$("name").value=$("family").selectedOptions[0]?.textContent.trim()||typed;
+    }
     if(shapes[p.shape])$("shape").value=p.shape;
     if(p.material){DesignerLearning.protect("material");$("material").value=p.material;}
     const connectors=Array.isArray(p.assembly)?p.assembly.join(" "):String(p.assembly||"");
@@ -530,7 +535,7 @@ $("applyBrief").onclick=async()=>{
     if(families[p.family])DesignerLearning.apply();
     if(p.family==="nested_tables"&&Number.isInteger(p.quantity))$("count").value=p.quantity;
     updateGeometry();userEditedModel=true;$("review").checked=false;
-    $("briefStatus").textContent=["راجع الحقول بعد تطبيق الوصف.",...(p.notes||[])].join(" ");
+    $("briefStatus").textContent=["الموديل جاهز. راجع المقاسات في الخطوة 2 تحت.",...(p.notes||[])].join(" ");
     tab(true);document.dispatchEvent(new Event("designer-model-updated"));
     activityEnd(activity,"جهزت معاينة الموديل من وصفك.");
     active.shared?.end();activeBrief=null;if(!active.shared)button.textContent=idle;
@@ -540,7 +545,7 @@ $("applyBrief").onclick=async()=>{
       draft.assembly=[...draft.assembly,"هذه مسودة من الوصف. تحقّق من سماكات الألواح والوصلات ومواضع الثقوب قبل التشغيل."];
       await queueExport(draft);
       if(serial!==briefSerial||!draftVersion())return;
-      $("briefStatus").textContent=["رُسم الموديل وجُهزت مسودة ملفاته. تجدها ضمن الملفات.",...(p.notes||[])].join(" ");
+      $("briefStatus").textContent=["الموديل جاهز ومعه مسودة ملفات. راجع المقاسات في الخطوة 2، ثم افتح الملفات.",...(p.notes||[])].join(" ");
     }
   }catch(e){if(serial===briefSerial&&!controller.signal.aborted){activityEnd(activity,e.message,true);status.textContent=e.message;active.shared?.fail(e.message);}}finally{if(activeBrief===active){activeBrief=null;if(!active.shared)button.textContent=idle;}}
 };

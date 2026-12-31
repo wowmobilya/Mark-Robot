@@ -1,7 +1,14 @@
 "use strict";
 const activityByKind=new Map();
 let currentActivity=null,activitySerial=0,voiceSequence=0,jobRows=[];
-const arCount=new Intl.NumberFormat("ar");
+const jobWords={
+  ar:["ar","د","ث","مضى","المدة","متبقٍ نحو","الوقت المتبقي قيد التقدير","بانتظار اكتمال المرحلة",name=>"اكتملت ملفات "+name+"، وهي متاحة ضمن أعمالي الأخيرة."],
+  en:["en","min","s","Elapsed","Took","About","Estimating the time left","Finishing this stage",name=>"Files for "+name+" are ready in My recent jobs."],
+  tr:["tr","dk","sn","Geçen","Süre","Yaklaşık","Kalan süre hesaplanıyor","Bu aşama tamamlanıyor",name=>name+" dosyaları hazır. Son işlerim bölümünde bulabilirsiniz."],
+  fr:["fr","min","s","Écoulé","Durée","Environ","Temps restant en calcul","Fin de cette étape",name=>"Les fichiers de "+name+" sont prêts dans Mes derniers travaux."],
+  ru:["ru","мин","с","Прошло","Время","Около","Время рассчитывается","Завершение этапа",name=>"Файлы «"+name+"» готовы в последних работах."]
+};
+const jobWord=()=>jobWords[window.DesignerLanguage?.current?.()]||jobWords.ar;
 function loadUiPreference(key,fallback=null){
   try{return JSON.parse(localStorage.getItem("mark-designer.ui."+key))??fallback;}catch{return fallback;}
 }
@@ -9,7 +16,7 @@ function saveUiPreference(key,value){try{localStorage.setItem("mark-designer.ui.
 let designerVoiceEnabled=loadUiPreference("voice",false),designerNotifyEnabled=loadUiPreference("notifications",false),designerBackgroundPush=loadUiPreference("backgroundPush",false);
 function durationWords(seconds){
   const n=Math.max(0,Math.round(seconds)),m=Math.floor(n/60);
-  return m?arCount.format(m)+" د "+arCount.format(n%60)+" ث":arCount.format(n)+" ث";
+  const w=jobWord();return m?m+" "+w[1]+" "+n%60+" "+w[2]:n+" "+w[2];
 }
 function setVoiceButton(){
   $("voiceToggle").setAttribute("aria-pressed",String(designerVoiceEnabled));
@@ -29,13 +36,13 @@ function activityStart(kind,message,settings={}){
 }
 function activityTick(){
   const a=currentActivity;if(!a)return;
-  const elapsed=Math.max(0,(Date.now()-a.start)/1000);$("jobElapsed").textContent="مضى "+durationWords(elapsed);
+  const elapsed=Math.max(0,(Date.now()-a.start)/1000);$("jobElapsed").textContent=jobWord()[3]+" "+durationWords(elapsed);
   let remaining=Number.isFinite(a.eta)?Math.max(0,a.eta-(Date.now()-(a.etaAt||a.start))/1000):null;
   if(remaining===null){
     const history=loadUiPreference("timing."+a.kind,[]);
     if(history.length>=2){const sorted=[...history].sort((x,y)=>x-y);remaining=Math.max(0,sorted[Math.floor(sorted.length/2)]-elapsed);}
   }
-  $("jobEstimate").textContent=remaining===null?"الوقت المتبقي قيد التقدير":remaining>1?"متبقٍ نحو "+durationWords(remaining):"بانتظار اكتمال المرحلة";
+  $("jobEstimate").textContent=remaining===null?jobWord()[6]:remaining>1?jobWord()[5]+" "+durationWords(remaining):jobWord()[7];
   if(Number.isFinite(a.progress))$("jobProgress").value=Math.min(100,Math.max(0,a.progress));else $("jobProgress").removeAttribute("value");
 }
 function activityUpdate(a,{message,eta,progress}){
@@ -55,7 +62,7 @@ function activityEnd(a,message,failed=false,{notify=false,foreground=false}={}){
   if(others.length){currentActivity=others.at(-1);$("jobMessage").textContent=currentActivity.message;activityTick();return;}
   currentActivity=null;const card=document.querySelector(".mark-job");card.classList.remove("working","done","failed");card.classList.add(failed?"failed":"done");
   $("jobTitle").textContent=failed?"تعذّر إكمال العمل":"أنهى مارك العمل";$("jobMessage").textContent=message;
-  $("jobMetrics").hidden=false;$("jobProgress").value=failed?0:100;$("jobElapsed").textContent="المدة "+durationWords((Date.now()-a.start)/1000);$("jobEstimate").textContent="";
+  $("jobMetrics").hidden=false;$("jobProgress").value=failed?0:100;$("jobElapsed").textContent=jobWord()[4]+" "+durationWords((Date.now()-a.start)/1000);$("jobEstimate").textContent="";
   if(!failed&&a.spoken)speakMark("ready");
 }
 async function readyNotification(foreground=false,body="حزمة الموديل جاهزة. افتح أعمالي الأخيرة لتنزيلها."){
@@ -149,8 +156,8 @@ function jobRemovalControls(j,row,download){
   if(step==="confirm"){
     const ask=document.createElement("span");ask.className="job-ask";ask.setAttribute("role","status");ask.textContent="حذف العمل وملفاته نهائياً؟";
     // Cancel takes the place of the previous button, so a double tap can only cancel.
-    const keep=button("keep","إلغاء الحذف","m6 6 12 12M18 6 6 18",()=>setJobRemoval(null,j.id+":more"));
-    const yes=button("confirm","تأكيد الحذف","m5 13 4 4L19 7",()=>removeJob(j.id));
+    const keep=button("keep","إلغاء الحذف","",()=>setJobRemoval(null,j.id+":more"),"إلغاء");
+    const yes=button("confirm","تأكيد الحذف","",()=>removeJob(j.id),"تأكيد الحذف");
     keep.disabled=yes.disabled=!!jobRemoval.busy;actions.append(ask,keep,yes);return actions;
   }
   if(step==="offer")actions.append(button("delete","حذف","",()=>setJobRemoval({id:j.id,step:"confirm"},j.id+":keep"),"حذف"));
@@ -190,8 +197,9 @@ function drawJobRows(list){
   for(const j of jobRows.slice(0,30)){
     const row=document.createElement("div"),info=document.createElement("div"),title=document.createElement("strong"),detail=document.createElement("small");
     row.className="job-row";title.textContent=jobLabel(j);
-    const ts=dateMs(j.created_at),stamp=Number.isFinite(ts)?new Date(ts).toLocaleString("ar",{dateStyle:"short",timeStyle:"short"}):"";
-    detail.textContent=[phases[j.status]||j.status,stamp,j.error].filter(Boolean).join(" · ");info.append(title,detail);row.append(info);
+    const ts=dateMs(j.created_at),stamp=Number.isFinite(ts)?new Date(ts).toLocaleString(jobWord()[0],{dateStyle:"short",timeStyle:"short"}):"";
+    // Separate text nodes, so the page translation finds each fixed phrase.
+    [phases[j.status]||j.status,stamp,j.error].filter(Boolean).forEach((text,i)=>{if(i)detail.append(" · ");detail.append(text);});info.append(title,detail);row.append(info);
     if(!finishedJob(j)){
       const button=document.createElement("button");button.className="secondary";button.type="button";button.textContent="إلغاء";
       button.onclick=async()=>{button.disabled=true;try{await cancelDesignerExport(j.id);}catch(e){$("jobNotice").textContent=e.message;}finally{button.disabled=false;}};
@@ -276,7 +284,7 @@ function trackJob(j,userInitiated=false,download=false){
   activityUpdate(a,{message:j.message||phases[j.status],progress:j.progress,eta:j.eta_seconds});
   if(!finishedJob(j))return;
   const failed=["failed","error"].includes(j.status),done=jobWatch;jobWatch=null;endedExport(j.id,failed?"fail":"end",failed?j.error:undefined);
-  activityEnd(a,failed?(j.error||"تعذّر تجهيز ملفات الموديل."):"اكتملت ملفات "+jobLabel(j)+"، وهي متاحة ضمن أعمالي الأخيرة.",failed,{notify:!failed,foreground:j.runner==="document"});
+  activityEnd(a,failed?(j.error||"تعذّر تجهيز ملفات الموديل."):jobWord()[8](jobLabel(j)),failed,{notify:!failed,foreground:j.runner==="document"});
   if(!failed)$("viewJobResults").hidden=false;
   if(!failed&&done.download)downloadJob(j).catch(()=>{$("jobNotice").textContent="يمكن تنزيل الحزمة من أعمالي الأخيرة.";});
 }
