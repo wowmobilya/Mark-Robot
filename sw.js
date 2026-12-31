@@ -1,10 +1,10 @@
 importScripts('./install-identity.js?v=822');
 importScripts('./modules/platform/push/wow-push-sw.js?v=876');
-const CACHE_NAME = 'wow-furniture-v892-cloud';
+const CACHE_NAME = 'wow-furniture-v893-cloud';
 const urlsToCache = [
   './chat/brand.css?v=822',
-  './app-updates.js?v=892',
-  './release-notes-browser.js?v=892',
+  './app-updates.js?v=893',
+  './release-notes-browser.js?v=893',
   './install-guide.js?v=845',
   './management/dashboard.js?v=840',
   './modules/chat/video-effects.js?v=818',
@@ -767,6 +767,7 @@ const urlsToCache = [
   './mark-designer/web/room-ar.html', './mark-designer/web/interaction-motion.css?v=497', './mark-designer/web/salon-layout.mjs',
   './mark-designer/web/vendor/zxing-browser.min.js?v=26', './mark-designer/web/room-appearance.css?v=497', './mark-designer/web/room-appearance.js?v=453',
   './mark-designer/web/joinery-guide.css',
+  './mark-designer/web/studio.css?v=893', './mark-designer/web/brief-guide.css?v=893', './mark-designer/web/panel-layout.css', './mark-designer/web/interaction-motion.css?v=893', './mark-designer/web/studio.js?v=893', './mark-designer/web/variants.js?v=893', './mark-designer/web/stage-tools.js?v=893', './mark-designer/web/brief-guide.js?v=893', './mark-designer/web/panel-layout.js',
   './mark-designer/web/joinery-guide.js',
   './mark-designer/web/joinery-engine.js', './mark-designer/web/joinery-export.js', './mark-designer/web/joinery-panel.js', './mark-designer/web/joinery-panel.css', './mark-designer/web/turkish-boards.json', './mark-designer/web/workshop-skills.json', './mark-designer/web/skill-learner.js', './mark-designer/web/skills-panel.js',
   './mark-designer/web/measure.css', './mark-designer/web/measure.css?v=441',
@@ -796,7 +797,7 @@ const urlsToCache = [
   './mark-designer/web/commons.js',
   './mark-designer/web/edit-commands.js', './mark-designer/web/edit-commands.js?v=497',
   './mark-designer/web/inspiration.js',
-  './mark-designer/web/language-ui.js?v=892',
+  './mark-designer/web/language-ui.js?v=893',
   './mark-designer/web/language.js',
   './mark-designer/web/learning.js',
   './mark-designer/web/hyperwood.js',

@@ -21,7 +21,10 @@ test('Designer stages retain the draft and lead to manual export review',async t
     assert.equal(await page.locator('#hardwarePanel #materialEditor').count(),1);
     await page.locator('#studioLanguage').selectOption(lang);
     await page.locator('#planTab').click();
-    const controls=await page.locator('.orbitbar .buttons button:visible').evaluateAll(nodes=>
+    // Image downloads live behind the more-tools button on narrow screens.
+    if(!await page.locator('#savePng').isVisible())await page.locator('#stageMore>summary').click();
+    for(const id of ['#savePng','#saveView'])await page.locator(id).waitFor({state:'visible',timeout:3000});
+    const controls=await page.locator(':is(.orbitbar .buttons button,#savePng,#saveView):visible').evaluateAll(nodes=>
       nodes.map(node=>{const r=node.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,height:r.height};}));
     assert.ok(controls.length>=5);
     for(const [i,a] of controls.entries()){

@@ -1,27 +1,27 @@
 "use strict";
-/* Workshop skills: habits learned from designs the owner approves, plus the rules read from earlier models. */
+/* Workshop skills: habits learned from designs the owner approves, plus rules read from earlier models and from cited manufacturers. */
 window.MarkSkills=(()=>{
   const L=window.MarkSkillLearner,prefix="mark-designer.skills.v1.";
   const copy={
     ar:{title:"مهارات الورشة",approve:"اعتمد هذا الموديل ليتعلّم منه مارك",again:"حدّث ما تعلّمه من هذا الموديل",done:"تعلّم مارك من هذا الموديل.",cannot:"أكمل مقاسات الموديل أولاً.",
       learned:"تعلّمها من موديلاتك المعتمدة",none:"اعتمد موديلين متشابهين ليصبح ما يتكرر بينهما مهارة.",from:"من",hint:"اقتراح من موديل واحد",use:"استعمل",edit:"تعديل",remove:"حذف",save:"حفظ",cancel:"إلغاء",edited:"عدّلتها أنت",
-      seed:"قواعد من رسم موديلاتك السابقة",seedNote:"للرجوع إليها. لا تغيّر الموديل تلقائياً.",restore:"أعد المهارات المحذوفة",full:"تعذّر الحفظ على هذا الجهاز.",
+      seed:"قواعد من رسم موديلاتك السابقة",seedNote:"للرجوع إليها. لا تغيّر الموديل تلقائياً.",sourced:"قواعد من المصانع والمورّدين",sourcedNote:"المصدر موجود مع كل قاعدة. راجعه قبل الشغل.",source:"المصدر",restore:"أعد المهارات المحذوفة",full:"تعذّر الحفظ على هذا الجهاز.",
       kind:{material:"الخامة",thickness:"السماكة",joinery:"طريقة التجميع",width:"العرض",depth:"العمق",height:"الارتفاع"}},
     en:{title:"Workshop skills",approve:"Approve this model so Mark learns from it",again:"Update what was learned from this model",done:"Mark learned from this model.",cannot:"Complete the model dimensions first.",
       learned:"Learned from your approved models",none:"Approve two similar models and what they share becomes a skill.",from:"From",hint:"Suggestion from one model",use:"Use",edit:"Edit",remove:"Delete",save:"Save",cancel:"Cancel",edited:"Edited by you",
-      seed:"Rules from your earlier model drawings",seedNote:"For reference. They do not change a model by themselves.",restore:"Restore deleted skills",full:"Could not save on this device.",
+      seed:"Rules from your earlier model drawings",seedNote:"For reference. They do not change a model by themselves.",sourced:"Rules from manufacturers and suppliers",sourcedNote:"Each rule links to its source. Check it before production.",source:"Source",restore:"Restore deleted skills",full:"Could not save on this device.",
       kind:{material:"Material",thickness:"Thickness",joinery:"Joinery",width:"Width",depth:"Depth",height:"Height"}},
     tr:{title:"Atölye becerileri",approve:"Mark'ın öğrenmesi için bu modeli onayla",again:"Bu modelden öğrenileni güncelle",done:"Mark bu modelden öğrendi.",cannot:"Önce model ölçülerini tamamlayın.",
       learned:"Onayladığınız modellerden öğrenilenler",none:"Benzer iki model onaylayın; ortak olanlar beceriye dönüşür.",from:"Kaynak",hint:"Tek modelden öneri",use:"Kullan",edit:"Düzenle",remove:"Sil",save:"Kaydet",cancel:"İptal",edited:"Siz düzenlediniz",
-      seed:"Önceki model çizimlerinizden kurallar",seedNote:"Bilgi içindir. Modeli kendiliğinden değiştirmez.",restore:"Silinen becerileri geri getir",full:"Bu cihaza kaydedilemedi.",
+      seed:"Önceki model çizimlerinizden kurallar",seedNote:"Bilgi içindir. Modeli kendiliğinden değiştirmez.",sourced:"Üretici ve tedarikçi kuralları",sourcedNote:"Her kuralın kaynağı yanındadır. Üretimden önce kontrol edin.",source:"Kaynak",restore:"Silinen becerileri geri getir",full:"Bu cihaza kaydedilemedi.",
       kind:{material:"Malzeme",thickness:"Kalınlık",joinery:"Birleştirme",width:"Genişlik",depth:"Derinlik",height:"Yükseklik"}},
     fr:{title:"Savoir-faire de l’atelier",approve:"Valider ce modèle pour que Mark en apprenne",again:"Mettre à jour ce que Mark a appris de ce modèle",done:"Mark a appris de ce modèle.",cannot:"Complétez d’abord les dimensions.",
       learned:"Appris de vos modèles validés",none:"Validez deux modèles proches : ce qu’ils partagent devient un savoir-faire.",from:"De",hint:"Suggestion d’un seul modèle",use:"Utiliser",edit:"Modifier",remove:"Supprimer",save:"Enregistrer",cancel:"Annuler",edited:"Modifié par vous",
-      seed:"Règles tirées de vos anciens modèles",seedNote:"À titre de référence. Elles ne modifient pas le modèle.",restore:"Restaurer les éléments supprimés",full:"Enregistrement impossible sur cet appareil.",
+      seed:"Règles tirées de vos anciens modèles",seedNote:"À titre de référence. Elles ne modifient pas le modèle.",sourced:"Règles des fabricants et fournisseurs",sourcedNote:"Chaque règle renvoie à sa source. Vérifiez-la avant la production.",source:"Source",restore:"Restaurer les éléments supprimés",full:"Enregistrement impossible sur cet appareil.",
       kind:{material:"Matériau",thickness:"Épaisseur",joinery:"Assemblage",width:"Largeur",depth:"Profondeur",height:"Hauteur"}},
     ru:{title:"Навыки мастерской",approve:"Одобрить модель, чтобы Марк на ней учился",again:"Обновить выученное из этой модели",done:"Марк выучил эту модель.",cannot:"Сначала укажите размеры модели.",
       learned:"Выучено из одобренных моделей",none:"Одобрите две похожие модели: общее станет навыком.",from:"Из",hint:"Подсказка из одной модели",use:"Применить",edit:"Изменить",remove:"Удалить",save:"Сохранить",cancel:"Отмена",edited:"Изменено вами",
-      seed:"Правила из ваших прежних чертежей",seedNote:"Для справки. Сами модель не меняют.",restore:"Вернуть удалённые навыки",full:"Не удалось сохранить на устройстве.",
+      seed:"Правила из ваших прежних чертежей",seedNote:"Для справки. Сами модель не меняют.",sourced:"Правила производителей и поставщиков",sourcedNote:"У каждого правила есть источник. Проверьте его перед работой.",source:"Источник",restore:"Вернуть удалённые навыки",full:"Не удалось сохранить на устройстве.",
       kind:{material:"Материал",thickness:"Толщина",joinery:"Соединение",width:"Ширина",depth:"Глубина",height:"Высота"}}
   };
   const fields={material:"material",joinery:"joint",thickness:"thickness",width:"width",depth:"depth",height:"height"};
@@ -83,16 +83,22 @@ window.MarkSkills=(()=>{
     if(mine.length){const list=el("ul","skill-list");list.append(...mine.map(x=>row(x,c)));body.append(list);}else body.append(el("p","part-hint",c.none));
     if(Object.keys(state?.removed||{}).length)body.append(button(c.restore,()=>{let next=read();for(const key of Object.keys(next.removed))next=L.restore(next,key);change(next);}));
     if(seeds&&!state?.removed?.["seed|all"]){
-      const fold=el("details","skill-seeds"),ar=lang()==="ar",list=el("ul","skill-list");
-      const rows=seeds.skills.filter(x=>!state?.removed?.["seed|"+x.id]);
-      for(const x of rows){
-        const item=el("li","skill-row"),tools=el("div","skill-tools"),text=el("span","",ar?x.title_ar:x.title_en),src=el("small");
-        src.append(c.from+": ");x.learned_from.forEach((m,i)=>{if(i)src.append("، ");src.append(el("bdi","",seeds.models[m]));});
-        if(ar&&x.why_ar)src.append(" · "+x.why_ar);
-        tools.append(button(c.remove,()=>{box.dataset.seeds="open";change(L.remove(read(),"seed|"+x.id));}));item.append(text,src,tools);list.append(item);
-      }
-      fold.open=box.dataset.seeds==="open";fold.ontoggle=()=>{box.dataset.seeds=fold.open?"open":"";};
-      fold.append(el("summary","",c.seed+" ("+rows.length+")"),el("p","part-hint",c.seedNote),list);body.append(fold);
+      const ar=lang()==="ar",rows=seeds.skills.filter(x=>!state?.removed?.["seed|"+x.id]);
+      const group=(key,title,hint,items)=>{
+        if(!items.length)return;
+        const fold=el("details","skill-seeds"),list=el("ul","skill-list");
+        for(const x of items){
+          const item=el("li","skill-row"),tools=el("div","skill-tools"),text=el("span","",ar?x.title_ar:x.title_en),src=el("small");
+          src.append(c.from+": ");x.learned_from.forEach((m,i)=>{if(i)src.append("، ");src.append(el("bdi","",seeds.models[m]));});
+          if(ar&&x.why_ar)src.append(" · "+x.why_ar);
+          if(/^https:\/\//.test(x.source_url||"")){const link=el("a","skill-source",c.source);link.href=x.source_url;link.target="_blank";link.rel="noopener noreferrer";src.append(" · ",link);}
+          tools.append(button(c.remove,()=>{box.dataset[key]="open";change(L.remove(read(),"seed|"+x.id));}));item.append(text,src,tools);list.append(item);
+        }
+        fold.open=box.dataset[key]==="open";fold.ontoggle=()=>{box.dataset[key]=fold.open?"open":"";};
+        fold.append(el("summary","",title+" ("+items.length+")"),el("p","part-hint",hint),list);body.append(fold);
+      };
+      group("seeds",c.seed,c.seedNote,rows.filter(x=>x.status!=="sourced"));
+      group("sourced",c.sourced,c.sourcedNote,rows.filter(x=>x.status==="sourced"));
     }
   }
   function mount(){
