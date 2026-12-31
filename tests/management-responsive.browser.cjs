@@ -11,6 +11,9 @@ for (const [engine,lang] of [[chromium,'ar'],[webkit,'en']]) test('Management ow
     reducedMotion:lang==='ar'?'reduce':'no-preference',locale:lang});
   page.setDefaultTimeout(12000);
   await require('./fixtures/seen-shell-prompts.cjs')(page);
+  // Management pins its own release independently of the shared web shell.
+  const {seenKey,standaloneReleases}=require('../release-notes.js');
+  await page.addInitScript(key=>localStorage.setItem(key,'1'),seenKey('main',standaloneReleases.management));
   const actor={id:'49d48a70-2922-423a-bdeb-7c3eddfd7c40',role:'owner',
     name:'Fixture Employee Name',username:'fixture_login',status:'active',sessionVersion:1,
     permissions:['chat.view','chat.edit','invoices.view','products.view','finance.view','reports.view']};

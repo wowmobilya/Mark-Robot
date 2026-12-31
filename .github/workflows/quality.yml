@@ -133,7 +133,8 @@ jobs:
         run: node --test --test-concurrency=1 tests/wow-chat-gesture-stability.browser.cjs tests/wow-chat-dock.browser.cjs tests/chat-scroll-performance.browser.cjs
   chromium-fixtures:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    # Includes the separate serialized boot/motion step and payroll on the same runner.
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6, verified 2026-11-21
         with:

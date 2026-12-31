@@ -274,7 +274,7 @@ export function buildBusinessStartup(root, chat=false, lazy=new Map(), managemen
     return accounting&&file==='management/dashboard.css'?accountingManagementStyles(bytes):bytes;
   }
   // Modules loaded after permission checks, rather than in the initial HTML.
-  const secondary=['cashboxes.mjs?v=843','modules/finance/workspace.js?v=841',
+  const secondary=['cashboxes.mjs?v=843','modules/finance/workspace.js?v=891',
     'assets/wow-reward-50.jpg','assets/wow-reward-100.jpg','assets/wow-reward-ivory.webp','assets/wow-furniture-logo.svg',
     'vendor/zxing-browser.min.js?v=26','vendor/pdfjs/pdf.min.mjs','vendor/pdfjs/pdf.worker.min.mjs',
     'modules/finance/core.js?v=783','modules/files/core.js?v=760','modules/files/device-tools.css?v=656'];
