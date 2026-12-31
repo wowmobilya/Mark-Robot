@@ -119,7 +119,15 @@ test('neither a verified echo nor a late send receipt clears the next draft',asy
 
 test('a remote draft arriving while the microphone is held cannot be included in a voice message',async t=>{
   const {page,button,input}=await mount(t);
-  await button.hover();
+  // The primary action is shared with Send. Hold the active voice button
+  // at its current center once the feed and foreground composer are ready.
+  await page.bringToFront();
+  await page.waitForFunction(()=>!document.hidden && testState.feeds>0);
+  const mic=button.and(page.locator('.wf-chat-voice-trigger[data-action="voice"]:enabled'));
+  await mic.hover();
+  const box=await mic.boundingBox();
+  assert.ok(box,'voice control has a visible hit area');
+  await page.mouse.move(box.x+box.width/2,box.y+box.height/2);
   await page.mouse.down();
   await page.locator('.wf-chat-slide-hint').waitFor();
   assert.match(await page.locator('.wf-chat-held-info').innerText(),/Release to send/);

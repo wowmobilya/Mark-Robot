@@ -179,7 +179,16 @@ async function check(engine,app){
  await page.evaluate(async()=>{
    for(const table of ['companies','products','invoices'])await dbPut(table,S[table][0]);
  });
- await page.evaluate(()=>WFAccountAccess.service.signOut()).catch(()=>{});
+ // Signing out locks the old form and reloads the entire app. Synchronize
+ // with that navigation before interacting with the new sales session.
+ await Promise.all([
+   page.waitForEvent('framenavigated',{...startup,predicate:frame=>frame===page.mainFrame()}),
+   page.evaluate(()=>WFAccountAccess.service.signOut()).catch(error=>{
+     if(!/Execution context was destroyed|destroyed.*navigation/i.test(error.message))throw error;
+   })
+ ]);
+ await page.waitForLoadState('domcontentloaded',startup);
+ await page.locator('#wfAccountLoginUsername:enabled').waitFor(startup);
  await page.locator('#wfAccountLoginUsername').fill('fixture_sales');
  await page.locator('#wfAccountLoginPassword').fill('Local-Sections-Test-656');
  await page.locator('#wfAccountLoginForm [type=submit]').click();
