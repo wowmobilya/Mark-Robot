@@ -256,3 +256,7 @@ body.studio-ready{--paper:var(--mark-bg);--night:var(--mark-nav);--ink:var(--mar
   :root:not([dir=rtl]) .studio-ready .studio-brand b{max-width:4.2rem}
   .studio-rail:has(>.studio-previous:not([hidden])) .studio-brand>div{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
 }
+@media(min-width:761px) and (max-width:1100px){
+  .studio-ready .studio-rail .studio-tools [role=tab]{padding-inline:1px;font-size:11px;letter-spacing:-.01em}
+  .studio-ready .studio-language #studioLanguage{padding-inline:6px 16px;font-size:12px}
+}

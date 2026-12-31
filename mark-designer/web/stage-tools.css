@@ -93,3 +93,10 @@
 #stageTracePanel .buttons{display:flex;flex-wrap:wrap;gap:6px}
 #stageTracePanel :is(.buttons button,select){min-height:44px}
 #stageTracePanel summary:focus-visible{outline:2px solid var(--action);outline-offset:3px}
+
+/* Tablet: long French, Turkish and Russian labels need a full row for the view switch. */
+@media(min-width:761px) and (max-width:1100px){
+  .studio-ready .studio-stage>.section-head{flex-wrap:wrap}
+  .studio-ready .studio-stage>.section-head>.switch{flex:1 1 100%;min-width:0}
+  .studio-ready .studio-stage>.section-head>.switch button{flex:1 1 auto;padding-inline:8px}
+}
