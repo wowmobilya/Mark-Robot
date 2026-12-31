@@ -83,6 +83,20 @@ def cancel_job(id):
     rows=jobs("WHERE id=?",(id,))
     return rows[0] if rows else {"id":id,"status":"cancelled","name":""}
 
+class JobDeleteError(Exception):
+    def __init__(self,message,status):super().__init__(message);self.status=status
+
+def delete_job(id):
+    """Remove one finished job and its package. The package goes first, so a failure keeps the row."""
+    with closing(sqlite3.connect(DB,timeout=10)) as db, db:
+        db.execute("BEGIN IMMEDIATE")
+        row=db.execute("SELECT status FROM jobs WHERE id=?",(id,)).fetchone()
+        if row is None:raise JobDeleteError("لم يُعثر على العمل.",404)
+        if row[0] not in ("succeeded","failed","cancelled"):raise JobDeleteError("لا يمكن حذف عمل قيد التجهيز.",409)
+        (DATA/(id+".zip")).unlink(missing_ok=True)
+        db.execute("DELETE FROM job_progress WHERE id=?",(id,))
+        db.execute("DELETE FROM jobs WHERE id=?",(id,))
+
 def run(id):
     if sql("UPDATE jobs SET status='running' WHERE id=? AND status='queued'",(id,))!=1:return
     try:
@@ -276,10 +290,14 @@ class Handler(SimpleHTTPRequestHandler):
                 return self.reply({"job":enqueue(body.get("model",body),job_id(body.get("request_id",uuid.uuid4().hex)))},code=202)
             if path.startswith("/api/jobs/") and path.endswith("/cancel"):
                 return self.reply({"job":cancel_job(job_id(path.removeprefix("/api/jobs/").removesuffix("/cancel")))})
+            if path.startswith("/api/jobs/") and path.endswith("/delete"):
+                delete_job(job_id(path.removeprefix("/api/jobs/").removesuffix("/delete")))
+                return self.reply({"deleted":True})
             if path=="/api/export":
                 with tempfile.TemporaryDirectory() as d:
                     f=Path(d)/"result.zip";cad.export_bundle(body,f);return self.reply(f.read_bytes(),"application/zip")
             return self.reply({"error":"Unknown route"},code=404)
+        except JobDeleteError as e:return self.reply({"error":str(e)},code=e.status)
         except glb_catalog.RenderError as e:return self.reply({"error":str(e)},code=e.status)
         except VisionError as e:return self.reply({"error":str(e),"code":e.code},code=e.status)
         except (ValueError,KeyError,IndexError,TypeError) as e:return self.reply({"error":str(e)[:300]},code=400)

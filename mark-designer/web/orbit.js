@@ -41,15 +41,59 @@ function orbitGrainAxis(poly,transverse){
   const angle=(Math.hypot(diff,twice)<1e-8?0:.5*Math.atan2(twice,diff))+(transverse?Math.PI/2:0);
   return [Math.cos(angle),Math.sin(angle)];
 }
+// Each bore becomes a dark disc on the face it enters, at its real position and diameter.
+// Discs stay separate from the panel mesh, so shadows, fitting and measuring see the board alone.
+function orbitBores(bores,part,vec,lift){
+  const out=[],t=part.thickness,o=part.origin,steps=20;
+  const disc=(center,normal,radius)=>{
+    const seed=Math.abs(normal[2])<.9?[0,0,1]:[1,0,0],cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+    const across=cross(seed,normal),size=Math.hypot(...across),x=across.map(v=>v/size),y=cross(normal,x),n=vec(...normal);
+    const at=angle=>vec(...center.map((v,i)=>v+normal[i]*lift+radius*(x[i]*Math.cos(angle)+y[i]*Math.sin(angle)))).map((v,i)=>v+o[i]);
+    const hub=vec(...center.map((v,i)=>v+normal[i]*lift)).map((v,i)=>v+o[i]);
+    for(let i=0;i<steps;i++)for(const p of [hub,at(i*2*Math.PI/steps),at((i+1)*2*Math.PI/steps)])out.push(...p,...n,0,0,0);
+  };
+  for(const b of bores){
+    if(![b.u,b.v,b.w,b.diameter].every(Number.isFinite)||b.diameter<=0||!Array.isArray(b.axis)||!b.axis.every(Number.isFinite))continue;
+    const top=[0,0,1],bottom=[0,0,-1],radius=b.diameter/2;
+    if(b.face==="top"||b.face==="bottom"){
+      disc([b.u,b.v,b.face==="top"?t:0],b.face==="top"?top:bottom,radius);
+      if(b.through)disc([b.u,b.v,b.face==="top"?0:t],b.face==="top"?bottom:top,radius);
+    }else{
+      const length=Math.hypot(...b.axis);if(length>1e-9)disc([b.u,b.v,b.w],b.axis.map(v=>-v/length),radius);
+    }
+  }
+  return new Float32Array(out);
+}
+// A mitred board reaches the outer corner on its long face and stops one thickness short on the other.
+function orbitMitred(miters,thickness){
+  const {finished,longFace}=miters[0],rect=(u,v)=>[[u[0],v[0]],[u[1],v[0]],[u[1],v[1]],[u[0],v[1]]];
+  if(!finished||![...finished.u,...finished.v].every(Number.isFinite))return null;
+  const inner=[[...finished.u],[...finished.v]];
+  for(const {edge:[a,b]} of miters){
+    const k=Math.abs(a[0]-b[0])<1e-6?0:1,range=[finished.u,finished.v][k],side=Math.abs(a[k]-range[0])<Math.abs(a[k]-range[1])?0:1;
+    inner[k][side]+=side?-thickness:thickness;
+  }
+  const long=rect(finished.u,finished.v),short=rect(...inner);
+  return longFace==="top"?[short,long]:[long,short];
+}
+const orbitBoreFinish={kind:"mdf",color:[.12,.10,.09],period:[430,430]};
+const orbitPickColor=[.12,.62,.80];
+function orbitPartFinish(mesh,part,fallback){
+  const finish=part.finish||fallback;
+  return mesh.selected&&mesh.selected===part.id?{kind:"mdf",period:[430,430],color:finish.color.map((v,i)=>v*.25+orbitPickColor[i]*.75)}:finish;
+}
 function orbitMesh(spec,cadBases){
   if(!Array.isArray(spec.parts)||!spec.parts.length||spec.parts.length>256)throw Error("راجع عدد قطع الموديل.");
   const total=spec.parts.reduce((s,p)=>s+(p.outline?.length||0),0);
   if(total>40000)throw Error("المحيط التفصيلي أكبر من حد المعاينة على الجهاز.");
+  const bores=new Map();
+  for(const b of Array.isArray(spec.joinery?.bores)?spec.joinery.bores:[]){if(!bores.has(b.part))bores.set(b.part,[]);bores.get(b.part).push(b);}
   const parts=[],lo=[Infinity,Infinity,Infinity],hi=[-Infinity,-Infinity,-Infinity];
   for(const p of spec.parts){
     const axes={xy:[0,1,2],xz:[0,2,1],yz:[1,2,0]}[p.plane],o=p.origin,t=p.thickness;
     if(!axes||!Array.isArray(o)||o.length!==3||!o.every(Number.isFinite)||!Number.isFinite(t)||t<=0)throw Error("راجع اتجاه القطعة وموقعها وسماكتها.");
-    const {poly,tri}=meshPolygon(p.outline),vertices=[];
+    const cuts=(Array.isArray(spec.joinery?.miters)?spec.joinery.miters:[]).filter(m=>m.part===p.id),mitred=cuts.length?orbitMitred(cuts,t):null;
+    const {poly,tri}=meshPolygon(mitred?mitred[0]:p.outline),vertices=[],levels=mitred||[poly,poly];
     // A split veneer around the inset is laid from one sheet across both faces.
     const sheet=p.plane==="xy"&&/-Walnut-(End|Field)$/.test(p.id);
     const axis=sheet?(p.grain==="transverse"?[0,1]:[1,0]):orbitGrainAxis(poly,p.grain==="transverse");
@@ -60,14 +104,14 @@ function orbitMesh(spec,cadBases){
       const r=[0,0,0];r[axes[0]]=u;r[axes[1]]=v;r[axes[2]]=z;return r;
     };
     const localLo=[Infinity,Infinity,Infinity],localHi=[-Infinity,-Infinity,-Infinity];
-    for(const [u,v] of poly){
-      for(const z of [0,t]){
+    for(const [level,z] of [[0,0],[1,t]]){
+      for(const [u,v] of levels[level]){
         vec(u,v,z).forEach((coord,j)=>{const a=coord+o[j];localLo[j]=Math.min(localLo[j],a);localHi[j]=Math.max(localHi[j],a);lo[j]=Math.min(lo[j],a);hi[j]=Math.max(hi[j],a);});
       }
     }
     const seed=sheet?0:[...String(p.id)].reduce((v,ch)=>(v*31+ch.codePointAt(0))>>>0,17)%77;
     function vertex(i,z,normal,edge){
-      const [u,v]=poly[i],xyz=vec(u,v,z).map((a,j)=>a+o[j]);
+      const [u,v]=levels[z===0?0:1][i],xyz=vec(u,v,z).map((a,j)=>a+o[j]);
       const gu=sheet?u+o[0]:u,gv=sheet?v+o[1]:v;
       const coords=[gu*axis[0]+gv*axis[1],gv*axis[0]-gu*axis[1]];
       vertices.push(...xyz,...normal,coords[0]+seed*19,coords[1]+seed*13+(edge?z:0),edge?0.65:1);
@@ -81,24 +125,25 @@ function orbitMesh(spec,cadBases){
     for(let i=0;i<poly.length;i++){
       const j=(i+1)%poly.length,du=poly[j][0]-poly[i][0],dv=poly[j][1]-poly[i][1],d=Math.hypot(du,dv);
       if(!d)continue;
-      const normal=vec(dv/d,-du/d,0);
+      const flare=mitred?((levels[1][i][0]-poly[i][0])*dv-(levels[1][i][1]-poly[i][1])*du)/(d*t):0,slope=Math.hypot(1,flare);
+      const normal=vec(dv/d/slope,-du/d/slope,-flare/slope);
       for(const [q,z] of [[i,0],[j,0],[j,t],[i,0],[j,t],[i,t]])vertex(q,z,normal,true);
     }
-    const rings=[0,t].map(z=>poly.map(([u,v])=>vec(u,v,z).map((v,i)=>v+o[i])));
-    parts.push({id:p.id,axes,finish:orbitFinish(p.finish||p.material||spec.material||spec.parameters?.material,p.finishColor),vertices:new Float32Array(vertices),rings,center:localLo.map((v,i)=>(v+localHi[i])/2),half:localHi.map((v,i)=>(v-localLo[i])/2)});
+    const rings=[0,t].map((z,level)=>levels[level].map(([u,v])=>vec(u,v,z).map((v,i)=>v+o[i])));
+    parts.push({id:p.id,axes,finish:orbitFinish(p.finish||p.material||spec.material||spec.parameters?.material,p.finishColor),vertices:new Float32Array(vertices),holes:orbitBores(bores.get(p.id)||[],p,vec,.3),rings,center:localLo.map((v,i)=>(v+localHi[i])/2),half:localHi.map((v,i)=>(v-localLo[i])/2)});
   }
   const center=lo.map((v,i)=>(v+hi[i])/2),radius=Math.max(1,Math.hypot(...hi.map((v,i)=>(v-lo[i])/2)));
   for(const p of parts)p.offset=p.center.map((v,i)=>(v-center[i])*.9);
   return {parts,center,radius,floor:lo[2],dimensionsMm:hi.map((value,axis)=>value-lo[axis])};
 }
-function finishColor(material){
+function finishColor(material,plain=[.66,.47,.32]){
   const s=String(material||"").toLowerCase();
   if(/أبيض|ابيض|white|ترافنت|كريم|cream/.test(s))return [.89,.85,.75];
   if(/أسود|اسود|black|فحمي/.test(s))return [.25,.24,.24];
   if(/رمادي|رصاصي|gr[ae]y/.test(s))return [.52,.53,.53];
   if(/بلوط|oak/.test(s))return [.76,.58,.40];
   if(/جوز|walnut|ceviz/.test(s))return [.53,.33,.20];
-  return [.66,.47,.32];
+  return plain;
 }
 function orbitBasis(yaw,pitch){
   const cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch);
@@ -129,10 +174,10 @@ function orbitFinish(material,colorHex){
   if(/oak|بلوط|meşe/.test(name))return wood("oak",tinted||[.72,.55,.36],[800,330]);
   if(/walnut|جوز|ceviz|noyer|орех/.test(name))return wood("american_walnut",tinted||[.45,.30,.21],[980,390]);
   const hex=/^#[0-9a-f]{6}$/i;
-  if(hex.test(name)||/mdf|paint|lacquer|دهان|أبيض|كريمي|أسود|رصاصي|cream|white|ivory|black|gr[ae]y/.test(name)){
+  if(hex.test(name)||/mdf|yonga|suntalam|melamin|paint|lacquer|دهان|أبيض|كريمي|أسود|رصاصي|cream|white|ivory|black|gr[ae]y/.test(name)){
     const value=hex.test(colorHex)?colorHex:name;
     const color=hex.test(value)?[1,3,5].map(i=>parseInt(value.slice(i,i+2),16)/255):
-      (name==="mdf"||name==="paint"?[.78,.76,.71]:finishColor(name));
+      (name==="paint"?[.78,.76,.71]:finishColor(name,/mdf|yonga|suntalam|melamin/.test(name)?[.78,.76,.71]:undefined));
     return wood("mdf",color,[430,430]);
   }
   return wood("american_walnut",finishColor(name),[980,390]);
@@ -269,9 +314,10 @@ function orbitGPU(canvas){
   return function draw(mesh,camera,color){
     if(previous!==mesh){
       if(buffer)gl.deleteBuffer(buffer);buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
-      const count=mesh.parts.reduce((n,p)=>n+p.vertices.length,0);
+      const count=mesh.parts.reduce((n,p)=>n+p.vertices.length+(p.holes?.length||0),0);
       gl.bufferData(gl.ARRAY_BUFFER,count*4,gl.STATIC_DRAW);let offset=0;
-      for(const part of mesh.parts){gl.bufferSubData(gl.ARRAY_BUFFER,offset*4,part.vertices);part.start=offset/9;offset+=part.vertices.length;}
+      for(const part of mesh.parts){gl.bufferSubData(gl.ARRAY_BUFFER,offset*4,part.vertices);part.start=offset/9;offset+=part.vertices.length;
+        if(part.holes?.length){gl.bufferSubData(gl.ARRAY_BUFFER,offset*4,part.holes);part.holeStart=offset/9;offset+=part.holes.length;}}
       at.forEach((a,i)=>gl.vertexAttribPointer(a,3,gl.FLOAT,false,36,i*12));previous=mesh;
     }
     gl.viewport(0,0,canvas.width,canvas.height);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
@@ -279,11 +325,11 @@ function orbitGPU(canvas){
     gl.uniform3fv(un.center,camera.center||mesh.center);gl.uniform1f(un.radius,mesh.radius);gl.uniform2fv(un.scale,scale);
     for(const k of ["right","up","eye"])gl.uniform3fv(un[k],basis[k]);
     gl.uniform3fv(un.viewEye,basis.eye);gl.uniform1i(un.surface,0);
-    for(const p of mesh.parts){
-      const f=p.finish||color;
+    for(const p of mesh.parts)for(const bored of p.holes?.length?[false,true]:[false]){
+      const f=bored?orbitBoreFinish:orbitPartFinish(mesh,p,color);
       bindFinish(f.kind);
       gl.uniform1f(un.burgundy,f.kind==="burgundy_marble"?1:0);gl.uniform2fv(un.period,f.period);gl.uniform3fv(un.color,f.color);
-      gl.uniform3fv(un.delta,p.offset.map(v=>v*explode));gl.drawArrays(gl.TRIANGLES,p.start,p.vertices.length/9);
+      gl.uniform3fv(un.delta,p.offset.map(v=>v*explode));gl.drawArrays(gl.TRIANGLES,bored?p.holeStart:p.start,(bored?p.holes:p.vertices).length/9);
     }
   };
 }
@@ -298,9 +344,9 @@ function orbitSoftware(canvas){
     const key=[-.42,-.56,.82].map(v=>v/Math.hypot(.42,.56,.82));
     const half=camera.basis.eye.map((v,i)=>v+key[i]),halfLength=Math.hypot(...half)||1;
     const {basis,scale,explode}=camera,bytes=pixels.data,sx=scale[0]*width/(2*mesh.radius),sy=scale[1]*height/(2*mesh.radius);
-    for(const part of mesh.parts){
-      const color=part.finish||defaultColor,texture=orbitTexture(color.kind),kx=256/color.period[0],ky=256/color.period[1];
-      const shift=part.offset.map((v,i)=>v*explode-(camera.center||mesh.center)[i]),v=part.vertices;
+    for(const part of mesh.parts)for(const bored of part.holes?.length?[false,true]:[false]){
+      const color=bored?orbitBoreFinish:orbitPartFinish(mesh,part,defaultColor),texture=orbitTexture(color.kind),kx=256/color.period[0],ky=256/color.period[1];
+      const shift=part.offset.map((v,i)=>v*explode-(camera.center||mesh.center)[i]),v=bored?part.holes:part.vertices;
       for(let i=0;i<v.length;i+=27){
         const pts=[];
         for(let j=i;j<i+27;j+=9){
@@ -395,7 +441,7 @@ function initOrbit(){
     canvas.addEventListener("webglcontextrestored",()=>{draw=orbitGPU(canvas);$("renderState").textContent="";queue();});
   }
   window.MarkOrbitMeasureScene=()=>canvas.hidden?null:displayedScene;
-  let yaw=-.95,pitch=.40,zoom=1,explode=0;
+  let yaw=-.95,pitch=.40,zoom=1,explode=0,selected=null;
   const pointers=new Map();
   function queue(){
     if(frame||!mesh||$("planPane").hidden)return;
@@ -457,15 +503,16 @@ function initOrbit(){
       gradient.addColorStop(0,"#d4cfc4");gradient.addColorStop(.31,"#e9e7df");gradient.addColorStop(1,"#f3f3ee");
       context.fillStyle=gradient;context.fillRect(0,0,w,h);
       try{
-        canvas.width=w;canvas.height=h;draw(mesh,lastCamera,color);
+        mesh.selected=null;canvas.width=w;canvas.height=h;draw(mesh,lastCamera,color);
         const shadow=document.createElement("canvas");shadow.width=w;shadow.height=h;orbitShadowCanvas(shadow,mesh,lastCamera);context.drawImage(shadow,0,0);context.drawImage(canvas,0,0,w,h);
       }finally{
-        canvas.width=previousW;canvas.height=previousH;queue();
+        mesh.selected=selected;canvas.width=previousW;canvas.height=previousH;queue();
       }
       return new Promise((resolve,reject)=>output.toBlob(blob=>blob?resolve(blob):reject(Error("تعذّر إخراج صورة المنظور.")),"image/png"));
     },
+    select(id){selected=id||null;if(mesh)mesh.selected=selected;queue();},
     show(spec){
-      mesh=orbitMesh(spec);color=orbitFinish(spec.material||spec.parameters?.material);
+      mesh=orbitMesh(spec);mesh.selected=selected;color=orbitFinish(spec.material||spec.parameters?.material);
       const b=orbitBasis(-.95,.40),limits=[Infinity,-Infinity,Infinity,-Infinity];
       for(const part of mesh.parts){
         const v=part.vertices;

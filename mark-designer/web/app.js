@@ -3,7 +3,7 @@ const $ = id => document.getElementById(id);
 const families = {table:"طاولة",nested_tables:"طاولات متداخلة",console:"كونسول",cabinet:"خزانة مفتوحة"};
 Object.assign(families,Object.fromEntries(Object.entries(specialFurniture).map(([id,config])=>[id,config.label])));
 const shapes = {rectangular:"مستطيل",rounded_rectangle:"مستطيل مدوّر",oval:"بيضاوي",round:"دائري"};
-const joints = {minifix:"مينيفكس وأوتاد",screws:"براغي",dowels:"أوتاد وغراء",unspecified:"طريقة الربط غير محددة"};
+const joints = {minifix:"مينيفكس وأوتاد",screws:"براغي",dowels:"أوتاد وغراء",miter45:"وصلة ٤٥ درجة",unspecified:"طريقة الربط غير محددة"};
 const geometryFields = ["family","shape","width","depth","height","thickness","count"];
 let sourceImage, photoUrl, analysis, customParts, examples = [], photoRequest = 0, selectionVersion = 0, renderTimer;
 let draftSteps = "", exportPending = false, userEditedModel = false;
@@ -82,6 +82,19 @@ function instructions(p){
   const tr=window.translateDesignerCopy||(value=>value);
   return [...steps.map(tr),tr("نظام الربط")+": "+tr(joints[p.joint])+". "+tr("حدّد مواضع ثقوب الوصلات من قالب الإكسسوار قبل التشغيل.")].join("\n");
 }
+// Joinery always comes from the current geometry. A saved plan is never reused.
+let joineryFailure="";
+function planJoinery(spec){
+  joineryFailure="";
+  const engine=globalThis.MarkJoineryEngine,joint=spec.parameters.joint;
+  if(typeof engine?.plan!=="function"||!spec.parts?.length)return null;
+  try{
+    const board=window.MarkJoineryPanel?.board(),system=["minifix","screws","dowels","miter45"].includes(joint)?joint:"unspecified";
+    const plan=engine.plan(spec,{system,...(board?{board}:{})});
+    if(board?.density_kg_m3>0&&board.density_source&&plan.weight)plan.weight.density_source=board.density_source;
+    return plan;
+  }catch(error){joineryFailure=error?.message||"joinery";return null;}
+}
 function model(){
   const p=parameters(),photoMeasurement=window.MarkPhotoMeasure?.snapshot();
   if(!p.name.trim()) throw Error("أدخل اسم الموديل.");
@@ -92,6 +105,8 @@ function model(){
     if(sheet)spec.sofaMeasurements=sheet;
     spec.sofaBuildUp=MarkSofaProject.buildUp(p);
   }
+  const joinery=planJoinery(spec);
+  if(joinery)spec.joinery=joinery;
   return spec;
 }
 function geometryWarnings(parts){
@@ -217,11 +232,17 @@ function tab(plan){
 let orbit;
 function queueRender(){
   clearTimeout(renderTimer);
-  if($("planPane").hidden)return;
-  $("renderState").textContent="";
+  if(!$("planPane").hidden)$("renderState").textContent="";
   renderTimer=setTimeout(()=>{
-    try{orbit??=initOrbit();orbit.show(model());}
-    catch(e){orbit?.clear();$("renderState").textContent=e.message;}
+    const drawing=!$("planPane").hidden;
+    try{
+      const spec=model();
+      if(drawing){orbit??=initOrbit();orbit.show(spec);}
+      window.MarkJoineryPanel?.show(spec,joineryFailure);
+    }catch(e){
+      window.MarkJoineryPanel?.show(null);
+      if(drawing){orbit?.clear();$("renderState").textContent=e.message;}
+    }
   },85);
 }
 $("savePng").onclick=async()=>{
@@ -248,6 +269,9 @@ $("design").addEventListener("input",e=>{
   if([...geometryFields,"name","joint","material","steps","parts","pieceW","pieceD","pieceT","pieceX","pieceY","pieceZ"].includes(id))userEditedModel=true;
   if(["material","joint"].includes(id))DesignerLearning.protect(id);
   if(id==="family"){
+    // A default name follows the piece; a name the owner typed stays.
+    const typed=$("name").value.trim(),labels=[...$("family").options].map(o=>o.textContent.trim());
+    if(!typed||typed==="طاولة وسط"||labels.includes(typed)||Object.values(families).includes(typed))$("name").value=$("family").selectedOptions[0]?.textContent.trim()||typed;
     DesignerLearning.apply();
     if($("family").value==="armchair_frame")$("material").value=armchairStockMaterial();
   }
@@ -451,7 +475,8 @@ $("applyBrief").onclick=async()=>{
   }
   const normalized=DesignerLanguage.normalize(text);
   const localBrief=window.DesignerOfflineTools?.brief(normalized);
-  if(localBrief&&!localBrief.family&&!localBrief.material&&!localBrief.shape&&!localBrief.assembly.length&&!Object.keys(localBrief.dimensions_mm).length){
+  const mitre=/(?:وصل|تجميع|ربط|قص|joint|assembl|birleş|соедин)[^\n.،,]{0,24}(?:45|٤٥)\s*(?:درج[ةه]|°|degree|derece|degré|градус)/i.test(normalized);
+  if(localBrief&&!mitre&&!localBrief.family&&!localBrief.material&&!localBrief.shape&&!localBrief.assembly.length&&!Object.keys(localBrief.dimensions_mm).length){
     const replies={ar:"أساعدك بتصميم الأثاث وتصنيعه وتجميعه. اكتب اسم القطعة ومقاسها، مثلاً طاولة بعرض ١٢٠ سم.",en:"I help with furniture design, fabrication and assembly. Enter a furniture piece and its dimensions, for example a table 120 cm wide.",tr:"Mobilya tasarımı, imalatı ve montajında yardımcı olabilirim. Bir mobilya ve ölçülerini yazın.",fr:"Je vous aide à concevoir, fabriquer et assembler des meubles. Indiquez un meuble et ses dimensions.",ru:"Я помогаю с проектированием, изготовлением и сборкой мебели. Укажите предмет и размеры."};
     $("briefStatus").textContent=replies[DesignerLanguage.current()]||replies.en;return;
   }
@@ -476,7 +501,7 @@ $("applyBrief").onclick=async()=>{
       const message=MarkSofaProject.propose(text,p);
       $("modelTool").click();$("briefStatus").textContent=message;activityEnd(activity,message);active.shared?.end(message);return;
     }
-            if(!p.family && !p.material && !p.shape && !(p.assembly||[]).length && !Object.keys(p.dimensions_mm||{}).length){
+            if(!mitre && !p.family && !p.material && !p.shape && !(p.assembly||[]).length && !Object.keys(p.dimensions_mm||{}).length){
         const message="حدّد نوع الأثاث أو القطعة المطلوبة وأبعادها مع وحدة القياس، أو أضف صورة مرجعية.";
         $("briefStatus").textContent=message;activityEnd(activity,message);active.shared?.end(message);return;
       }
@@ -501,6 +526,7 @@ $("applyBrief").onclick=async()=>{
     if(/minifix|مينيفكس/i.test(connectors)){DesignerLearning.protect("joint");$("joint").value="minifix";}
     else if(/screw|براغي/i.test(connectors)){DesignerLearning.protect("joint");$("joint").value="screws";}
     else if(/dowel|وتد|أوتاد/i.test(connectors)){DesignerLearning.protect("joint");$("joint").value="dowels";}
+    else if(mitre){DesignerLearning.protect("joint");$("joint").value="miter45";}
     if(families[p.family])DesignerLearning.apply();
     if(p.family==="nested_tables"&&Number.isInteger(p.quantity))$("count").value=p.quantity;
     updateGeometry();userEditedModel=true;$("review").checked=false;

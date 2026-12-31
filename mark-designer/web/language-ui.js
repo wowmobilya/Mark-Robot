@@ -231,6 +231,16 @@
 افحص استواء القاعدة وتعامد الجانبين.|Check that the base is level and the sides are square.|Tabanın düzlüğünü ve yanların dikliğini kontrol edin.|Vérifiez le niveau de la base et l’équerrage des côtés.|Проверьте горизонтальность основания и прямые углы боковин.
 ثبّت اللوحين الجانبيين أسفل السطح حسب مواضعهما في المنظور.|Fit the two side panels below the top at the positions shown.|İki yan paneli tablanın altına gösterilen konumlarda sabitleyin.|Fixez les deux panneaux latéraux sous le plateau aux emplacements indiqués.|Закрепите боковины под столешницей в показанном положении.
 افحص استواء الطاولة بعد التجميع.|Check the table is level after assembly.|Montajdan sonra masanın düzlüğünü kontrol edin.|Vérifiez le niveau de la table après assemblage.|После сборки проверьте уровень стола.
+وصلة ٤٥ درجة|45° mitre joint|45° gönye birleştirme|Assemblage d’onglet à 45°|Соединение на ус 45°
+خيارات العمل|Job options|İş seçenekleri|Options de la tâche|Действия с заданием
+حذف|Delete|Sil|Supprimer|Удалить
+تأكيد الحذف|Confirm deletion|Silmeyi onayla|Confirmer la suppression|Подтвердить удаление
+إلغاء الحذف|Keep this job|Silmekten vazgeç|Conserver cette tâche|Не удалять
+حذف العمل وملفاته نهائياً؟|Permanently delete this job and its files?|İş ve dosyaları kalıcı olarak silinsin mi?|Supprimer définitivement cette tâche et ses fichiers ?|Удалить задание и его файлы навсегда?
+حُذف العمل وملفاته.|The job and its files were deleted.|İş ve dosyaları silindi.|La tâche et ses fichiers ont été supprimés.|Задание и его файлы удалены.
+تعذّر حذف العمل. حدّث القائمة وأعد المحاولة.|The job could not be deleted. Refresh the list and try again.|İş silinemedi. Listeyi yenileyip tekrar deneyin.|La tâche n’a pas pu être supprimée. Actualisez la liste et réessayez.|Не удалось удалить задание. Обновите список и повторите попытку.
+لا يمكن حذف عمل قيد التجهيز.|A job in progress cannot be deleted.|Devam eden bir iş silinemez.|Une tâche en cours ne peut pas être supprimée.|Нельзя удалить выполняющееся задание.
+لم يُعثر على العمل.|Job not found.|İş bulunamadı.|Tâche introuvable.|Задание не найдено.
 نظام الربط|Joinery|Birleştirme|Assemblage|Соединение
 حدّد مواضع ثقوب الوصلات من قالب الإكسسوار قبل التشغيل.|Mark the joint holes using the hardware template before machining.|İşlemeden önce bağlantı deliklerini donanım şablonuyla işaretleyin.|Repérez les perçages avec le gabarit de la ferrure avant usinage.|Перед обработкой разметьте отверстия по шаблону фурнитуры.
 مقارنة الأبعاد|Compare dimensions|Ölçüleri karşılaştır|Comparer les cotes|Сравнить размеры

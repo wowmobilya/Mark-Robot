@@ -1,0 +1,300 @@
+{
+ "schema": 1,
+ "units": "mm",
+ "note_ar": "قواعد مستخرجة من رسم الموديلات، لا من قياس قطعة منفذة.",
+ "models": {
+  "oval-console": "كونسول بيضوي قابل للفك بوصلات مخفية",
+  "hc-140": "HC 140",
+  "hc-150": "HC 150",
+  "arc-01": "MUATAZ ARC 01"
+ },
+ "skills": [
+  {
+   "id": "board-18",
+   "category": "material",
+   "title_ar": "ألواح 18 مم أساس الشغل",
+   "title_en": "18 mm board as the base stock",
+   "values": {
+    "thickness_mm": 18
+   },
+   "learned_from": [
+    "oval-console",
+    "hc-140",
+    "hc-150",
+    "arc-01"
+   ],
+   "status": "repeated"
+  },
+  {
+   "id": "insert-m6",
+   "category": "joinery",
+   "title_ar": "لبوس زمك M6 مع برغي مخفي من تحت",
+   "title_en": "Hidden M6 zamak insert, bolted from below",
+   "values": {
+    "body_diameter_mm": 10,
+    "length_mm": 13,
+    "bore_diameter_mm": 10,
+    "bore_depth_mm": 14
+   },
+   "learned_from": [
+    "oval-console",
+    "hc-150"
+   ],
+   "status": "repeated",
+   "why_ar": "ينفك ويتركب ولا يظهر من فوق.",
+   "varies_ar": "HC 140 يستعمل نفس اللبوس مع أعماق ثقب مختلفة."
+  },
+  {
+   "id": "bolt-seat-wood",
+   "category": "joinery",
+   "title_ar": "برغي M6×25 براس غاطس بالخشب",
+   "title_en": "M6x25 pan head bolt sunk in 18 mm wood",
+   "values": {
+    "clearance_diameter_mm": 7,
+    "head_seat_diameter_mm": 13,
+    "head_seat_depth_mm": 4.6,
+    "plate_mm": 18
+   },
+   "learned_from": [
+    "oval-console",
+    "hc-150"
+   ],
+   "status": "repeated"
+  },
+  {
+   "id": "bolt-seat-steel",
+   "category": "joinery",
+   "title_ar": "برغي M6 غاطس بالحديد",
+   "title_en": "M6 countersunk bolt in steel",
+   "values": {
+    "clearance_diameter_mm": 6.6,
+    "countersink_diameter_mm": 12
+   },
+   "learned_from": [
+    "hc-140"
+   ],
+   "status": "single"
+  },
+  {
+   "id": "doubled-edge",
+   "category": "construction",
+   "title_ar": "حرف السطح مدبل 18+18 بعرض 50 مم",
+   "title_en": "Top edge doubled 18+18, 50 mm band",
+   "values": {
+    "layers": 2,
+    "layer_mm": 18,
+    "band_mm": 50
+   },
+   "learned_from": [
+    "oval-console",
+    "hc-140"
+   ],
+   "status": "repeated"
+  },
+  {
+   "id": "skirt-45",
+   "category": "construction",
+   "title_ar": "حرف 45 حول السطح والقاعدة",
+   "title_en": "45 degree mitred skirt",
+   "values": {
+    "angle_deg": 45,
+    "board_mm": 18,
+    "top_mm": 72,
+    "base_mm": 36
+   },
+   "learned_from": [
+    "hc-150"
+   ],
+   "status": "single"
+  },
+  {
+   "id": "leg-box-45",
+   "category": "construction",
+   "title_ar": "رجل صندوق بقصات 45 وحشوة",
+   "title_en": "Mitred leg box with hidden core",
+   "values": {
+    "angle_deg": 45,
+    "board_mm": 18,
+    "face_mm": 54
+   },
+   "learned_from": [
+    "hc-140"
+   ],
+   "status": "single"
+  },
+  {
+   "id": "leg-laminated",
+   "category": "construction",
+   "title_ar": "رجل من طبقات 18 ملزوقة مع لسان",
+   "title_en": "Leg laminated from 18 mm layers with a tongue",
+   "values": {
+    "layer_mm": 18
+   },
+   "learned_from": [
+    "oval-console",
+    "hc-150"
+   ],
+   "status": "repeated",
+   "why_ar": "الرجل المنحنية طبقات مقصوصة من لوح، لا قطعة خشب واحدة."
+  },
+  {
+   "id": "no-sharp-edge",
+   "category": "rule",
+   "title_ar": "لا طرف حاد، حافة 1 مم على الأقل",
+   "title_en": "No knife edge, 1 mm land minimum",
+   "values": {
+    "min_land_mm": 1
+   },
+   "learned_from": [
+    "oval-console"
+   ],
+   "status": "owner_rule",
+   "why_ar": "الطرف الحاد ينكسر."
+  },
+  {
+   "id": "top-stays-closed",
+   "category": "rule",
+   "title_ar": "يبقى 4 مم خشب فوق ثقب اللبوس",
+   "title_en": "Keep 4 mm of wood above an insert bore",
+   "values": {
+    "min_wood_mm": 4
+   },
+   "learned_from": [
+    "oval-console",
+    "hc-150"
+   ],
+   "status": "repeated"
+  },
+  {
+   "id": "mirror-glass",
+   "category": "mirror",
+   "title_ar": "مراية 4 مم على لوح 18",
+   "title_en": "4 mm mirror on an 18 mm board",
+   "values": {
+    "glass_mm": 4,
+    "board_mm": 18
+   },
+   "learned_from": [
+    "oval-console",
+    "hc-140",
+    "hc-150"
+   ],
+   "status": "repeated"
+  },
+  {
+   "id": "mirror-hanger-35",
+   "category": "mirror",
+   "title_ar": "تعليقة مفتاح Ø35 مكبوسة من الظهر",
+   "title_en": "35 mm press-in keyhole hanger",
+   "values": {
+    "diameter_mm": 35,
+    "depth_mm": 12,
+    "wood_left_mm": 6
+   },
+   "learned_from": [
+    "hc-140",
+    "hc-150"
+   ],
+   "status": "repeated",
+   "varies_ar": "الكونسول البيضوي يستعمل Ø25."
+  },
+  {
+   "id": "finish-order",
+   "category": "process",
+   "title_ar": "قص ثم غراء ثم دهان",
+   "title_en": "Cut, glue, then coat",
+   "values": {
+    "steps": [
+     "cut",
+     "glue",
+     "coat"
+    ]
+   },
+   "learned_from": [
+    "oval-console",
+    "hc-140",
+    "hc-150"
+   ],
+   "status": "repeated"
+  },
+  {
+   "id": "veneer-06",
+   "category": "finish",
+   "title_ar": "قشرة جوز 0.6 مم",
+   "title_en": "0.6 mm walnut veneer",
+   "values": {
+    "veneer_mm": 0.6
+   },
+   "learned_from": [
+    "hc-150"
+   ],
+   "status": "single"
+  },
+  {
+   "id": "stone-hollow",
+   "category": "material",
+   "title_ar": "رجل ترافنتين مفرغة 20 مم بزوايا 45",
+   "title_en": "Hollow mitred travertine leg, 20 mm slabs",
+   "values": {
+    "slab_mm": 20,
+    "angle_deg": 45,
+    "gap_to_wood_mm": 1
+   },
+   "learned_from": [
+    "hc-140"
+   ],
+   "status": "single",
+   "why_ar": "البراغي تمسك بالخشب الداخلي لا بالحجر."
+  },
+  {
+   "id": "laser-steel",
+   "category": "laser",
+   "title_ar": "صفائح حديد مخفية تنقص بالليزر",
+   "title_en": "Hidden laser-cut steel plates",
+   "values": {
+    "thickness_mm": [
+     3,
+     5
+    ],
+    "bolt_hole_mm": 6.6
+   },
+   "learned_from": [
+    "oval-console",
+    "hc-140"
+   ],
+   "status": "repeated",
+   "varies_ar": "ثقوب شريط الكونسول البيضوي 4 و8.5 مم."
+  },
+  {
+   "id": "sofa-dowels",
+   "category": "joinery",
+   "title_ar": "أوتاد هيكل الكنبة",
+   "title_en": "Sofa frame dowels",
+   "values": {
+    "dowels_mm": [
+     [
+      8,
+      30
+     ],
+     [
+      10,
+      40
+     ],
+     [
+      10,
+      46
+     ],
+     [
+      10,
+      50
+     ]
+    ]
+   },
+   "learned_from": [
+    "arc-01"
+   ],
+   "status": "proposed",
+   "varies_ar": "ملف ARC-01 نفسه يعتبرها مقترحة."
+  }
+ ]
+}

@@ -1,0 +1,1898 @@
+{
+ "schema": 1,
+ "checked": "2026-12-31",
+ "notes": [
+  "verification 'page' means the figures were read on the linked page or PDF; 'search_excerpt' means only a search summary was seen.",
+  "sheet_sizes_mm are [width,height] in mm. Empty lists mean the maker publishes only a range (thickness_range_mm, sheet_range_mm) or nothing. sheet_sizes_limited_to says which thicknesses a sheet comes in.",
+  "density_by_thickness: use the first matching row, where min < t <= max, or t = min = max. Outside every row the density is unknown, not extrapolated.",
+  "prices hold a dated price for that exact product line. market_prices are dated retailer prices with no maker named.",
+  "Only drill_sets with drill_complete true have every bore published. edge_bore_depth equals the cam distance: the bore runs into the cam hole."
+ ],
+ "boards": [
+  {
+   "id": "yildiz-mdf",
+   "manufacturer": "Yıldız Entegre",
+   "product": "Trend MDF (ham)",
+   "kind": "mdf",
+   "thicknesses_mm": [],
+   "thickness_range_mm": [
+    2.7,
+    40
+   ],
+   "sheet_sizes_mm": [],
+   "sheet_sizes_limited_to": null,
+   "sheet_range_mm": {
+    "width": [
+     1220,
+     2500
+    ],
+    "length": [
+     1700,
+     4200
+    ]
+   },
+   "density_kg_m3": null,
+   "density_range_kg_m3": null,
+   "density_by_thickness": [
+    {
+     "min": 4,
+     "max": 4,
+     "density_kg_m3": 870
+    },
+    {
+     "min": 2.5,
+     "max": 4,
+     "density_kg_m3": 820
+    },
+    {
+     "min": 4,
+     "max": 5,
+     "density_kg_m3": 820
+    },
+    {
+     "min": 5,
+     "max": 9,
+     "density_kg_m3": 780
+    },
+    {
+     "min": 9,
+     "max": 12,
+     "density_kg_m3": 750
+    },
+    {
+     "min": 12,
+     "max": 15,
+     "density_kg_m3": 720
+    },
+    {
+     "min": 15,
+     "max": 19,
+     "density_kg_m3": 700
+    },
+    {
+     "min": 19,
+     "max": 30,
+     "density_kg_m3": 690
+    },
+    {
+     "min": 30,
+     "max": 45,
+     "density_kg_m3": 680
+    }
+   ],
+   "density_source_url": "https://www.yildizentegre.com/uploads/products/documents/mdf-teknik-dokuman.pdf",
+   "source_url": "https://www.yildizentegre.com/uploads/products/documents/mdf-teknik-dokuman.pdf",
+   "source_note": "Technical data sheet, ±7%. No stock thickness or sheet list found; ranges are from the maker's board guide.",
+   "verification": "page",
+   "prices": []
+  },
+  {
+   "id": "yildiz-mdflam",
+   "manufacturer": "Yıldız Entegre",
+   "product": "Trend MDFlam",
+   "kind": "mdflam",
+   "thicknesses_mm": [
+    8,
+    18,
+    25
+   ],
+   "thickness_range_mm": null,
+   "sheet_sizes_mm": [
+    [
+     2100,
+     2800
+    ]
+   ],
+   "sheet_sizes_limited_to": null,
+   "sheet_range_mm": null,
+   "density_kg_m3": null,
+   "density_range_kg_m3": null,
+   "density_by_thickness": [
+    {
+     "min": 6,
+     "max": 9,
+     "density_kg_m3": 800
+    },
+    {
+     "min": 9,
+     "max": 12,
+     "density_kg_m3": 750
+    },
+    {
+     "min": 12,
+     "max": 15,
+     "density_kg_m3": 730
+    },
+    {
+     "min": 15,
+     "max": 30,
+     "density_kg_m3": 700
+    },
+    {
+     "min": 30,
+     "max": 45,
+     "density_kg_m3": 680
+    }
+   ],
+   "density_source_url": "https://www.yildizentegre.com/uploads/products/documents/mdflam-teknik-dokuman.pdf",
+   "source_url": "https://www.yildizentegre.com/urunler/mdflam-suntalam/izola-yt-z42",
+   "source_note": "Thicknesses and sheet from a decor page shared by MDFlam and Suntalam; it does not say which core comes in which thickness, so confirm with the dealer. Some decors also come in 1830x3660. Density ±7%.",
+   "verification": "page",
+   "prices": []
+  },
+  {
+   "id": "yildiz-smartlam",
+   "manufacturer": "Yıldız Entegre",
+   "product": "Trend Smartlam",
+   "kind": "mdflam",
+   "thicknesses_mm": [
+    18
+   ],
+   "thickness_range_mm": null,
+   "sheet_sizes_mm": [
+    [
+     2100,
+     2800
+    ],
+    [
+     1830,
+     3660
+    ]
+   ],
+   "sheet_sizes_limited_to": null,
+   "sheet_range_mm": null,
+   "density_kg_m3": null,
+   "density_range_kg_m3": null,
+   "density_by_thickness": [
+    {
+     "min": 6,
+     "max": 6,
+     "density_kg_m3": 750
+    },
+    {
+     "min": 15,
+     "max": 15,
+     "density_kg_m3": 650
+    },
+    {
+     "min": 6,
+     "max": 9,
+     "density_kg_m3": 750
+    },
+    {
+     "min": 9,
+     "max": 12,
+     "density_kg_m3": 720
+    },
+    {
+     "min": 12,
+     "max": 15,
+     "density_kg_m3": 700
+    },
+    {
+     "min": 15,
+     "max": 19,
+     "density_kg_m3": 650
+    },
+    {
+     "min": 19,
+     "max": 30,
+     "density_kg_m3": 640
+    }
+   ],
+   "density_source_url": "https://www.yildizentegre.com/uploads/products/documents/mdflam-teknik-dokuman.pdf",
+   "source_url": "https://www.yildizentegre.com/uploads/products/documents/mdflam-teknik-dokuman.pdf",
+   "source_note": "Lighter MDFlam. Density ±7% from the data sheet. Sheets and the 18 mm thickness are those listed by the retailer in market_prices.",
+   "verification": "page",
+   "prices": []
+  },
+  {
+   "id": "yildiz-airlam",
+   "manufacturer": "Yıldız Entegre",
+   "product": "Trend Airlam",
+   "kind": "mdflam",
+   "thicknesses_mm": [
+    18
+   ],
+   "thickness_range_mm": null,
+   "sheet_sizes_mm": [
+    [
+     2100,
+     2800
+    ]
+   ],
+   "sheet_sizes_limited_to": null,
+   "sheet_range_mm": null,
+   "density_kg_m3": null,
+   "density_range_kg_m3": null,
+   "density_by_thickness": [
+    {
+     "min": 15,
+     "max": 15,
+     "density_kg_m3": 600
+    },
+    {
+     "min": 9,
+     "max": 12,
+     "density_kg_m3": 680
+    },
+    {
+     "min": 12,
+     "max": 15,
+     "density_kg_m3": 680
+    },
+    {
+     "min": 15,
+     "max": 19,
+     "density_kg_m3": 600
+    }
+   ],
+   "density_source_url": "https://www.yildizentegre.com/uploads/products/documents/mdflam-teknik-dokuman.pdf",
+   "source_url": "https://www.yildizentegre.com/uploads/products/documents/mdflam-teknik-dokuman.pdf",
+   "source_note": "Light MDFlam. Density ±7% from the data sheet. Sheet and the 18 mm thickness are those listed by the retailer in prices.",
+   "verification": "page",
+   "prices": [
+    {
+     "thickness_mm": 18,
+     "sheet_mm": [
+      2100,
+      2800
+     ],
+     "price_try": 3065,
+     "vat_included": true,
+     "page_updated": "2026-10-12",
+     "seen_on": "2026-12-31",
+     "url": "https://www.emekormanurunleri.com/mdflam",
+     "note": "Retailer's non-binding list price, price group 1 decors only. Cutting, edging and delivery excluded. The retailer gives the product line name, not the maker."
+    }
+   ]
+  },
+  {
+   "id": "yildiz-jetlam",
+   "manufacturer": "Yıldız Entegre",
+   "product": "Trend Jetlam",
+   "kind": "mdflam",
+   "thicknesses_mm": [
+    18
+   ],
+   "thickness_range_mm": null,
+   "sheet_sizes_mm": [
+    [
+     2100,
+     2800
+    ]
+   ],
+   "sheet_sizes_limited_to": null,
+   "sheet_range_mm": null,
+   "density_kg_m3": null,
+   "density_range_kg_m3": null,
+   "density_by_thickness": [
+    {
+     "min": 15,
+     "max": 15,
+     "density_kg_m3": 550
+    },
+    {
+     "min": 15,
+     "max": 19,
+     "density_kg_m3": 550
+    }
+   ],
+   "density_source_url": "https://www.yildizentegre.com/uploads/products/documents/mdflam-teknik-dokuman.pdf",
+   "source_url": "https://www.yildizentegre.com/uploads/products/documents/mdflam-teknik-dokuman.pdf",
+   "source_note": "Lightest MDFlam; published for 15 to 19 mm only, ±7%. Sheet and the 18 mm thickness are those listed by the retailer in prices.",
+   "verification": "page",
+   "prices": [
+    {
+     "thickness_mm": 18,
+     "sheet_mm": [
+      2100,
+      2800
+     ],
+     "price_try": 2900,
+     "vat_included": true,
+     "page_updated": "2026-10-12",
+     "seen_on": "2026-12-31",
+     "url": "https://www.emekormanurunleri.com/mdflam",
+     "note": "Retailer's non-binding list price, price group 1 decors only. Cutting, edging and delivery excluded. The retailer gives the product line name, not the maker."
+    }
+   ]
+  },
+  {
+   "id": "yildiz-suntalam",
+   "manufacturer": "Yıldız Entegre",
+   "product": "Trend Suntalam Platinum",
+   "kind": "suntalam",
+   "thicknesses_mm": [
+    8,
+    18,
+    25
+   ],
+   "thickness_range_mm": null,
+   "sheet_sizes_mm": [
+    [
+     2100,
+     2800
+    ]
+   ],
+   "sheet_sizes_limited_to": null,
+   "sheet_range_mm": null,
+   "density_kg_m3": null,
+   "density_range_kg_m3": null,
+   "density_by_thickness": [
+    {
+     "min": 6,
+     "max": 13,
+     "density_kg_m3": 640
+    },
+    {
+     "min": 13,
+     "max": 20,
+     "density_kg_m3": 610
+    },
+    {
+     "min": 20,
+     "max": 32,
+     "density_kg_m3": 580
+    },
+    {
+     "min": 32,
+     "max": 40,
+     "density_kg_m3": 570
+    }
+   ],
+   "density_source_url": "https://www.yildizentegre.com/uploads/products/documents/suntalam-teknik-dokuman.pdf",
+   "source_url": "https://www.yildizentegre.com/urunler/mdflam-suntalam/izola-yt-z42",
+   "source_note": "Thicknesses and sheet from a decor page shared by MDFlam and Suntalam; it does not say which core comes in which thickness, so confirm with the dealer. Some decors also come in 1830x3660. Density ±10%, Platinum grade.",
+   "verification": "page",
+   "prices": []
+  },
+  {
+   "id": "yildiz-suntalam-gold",
+   "manufacturer": "Yıldız Entegre",
+   "product": "Trend Suntalam Gold",
+   "kind": "suntalam",
+   "thicknesses_mm": [
+    8,
+    18,
+    25
+   ],
+   "thickness_range_mm": null,
+   "sheet_sizes_mm": [
+    [
+     2100,
+     2800
+    ]
+   ],
+   "sheet_sizes_limited_to": null,
+   "sheet_range_mm": null,
+   "density_kg_m3": null,
+   "density_range_kg_m3": null,
+   "density_by_thickness": [
+    {
+     "min": 6,
+     "max": 13,
+     "density_kg_m3": 620
+    },
+    {
+     "min": 13,
+     "max": 20,
+     "density_kg_m3": 580
+    },
+    {
+     "min": 20,
+     "max": 32,
+     "density_kg_m3": 560
+    }
+   ],
+   "density_source_url": "https://www.yildizentegre.com/uploads/products/documents/suntalam-teknik-dokuman.pdf",
+   "source_url": "https://www.yildizentegre.com/urunler/mdflam-suntalam/izola-yt-z42",
+   "source_note": "Thicknesses and sheet from a decor page shared by MDFlam and Suntalam; it does not say which core comes in which thickness, so confirm with the dealer. Some decors also come in 1830x3660. Density ±10%, Gold grade.",
+   "verification": "page",
+   "prices": []
+  },
+  {
+   "id": "camsan-entegre-mdf",
+   "manufacturer": "Çamsan Entegre",
+   "product": "MDF",
+   "kind": "mdf",
+   "thicknesses_mm": [
+    2.5,
+    3,
+    4,
+    6,
+    8,
+    10,
+    12,
+    14,
+    16,
+    18,
+    22,
+    25,
+    30
+   ],
+   "thickness_range_mm": null,
+   "sheet_sizes_mm": [
+    [
+     2440,
+     2100
+    ],
+    [
+     2440,
+     2800
+    ]
+   ],
+   "sheet_sizes_limited_to": null,
+   "sheet_range_mm": null,
+   "density_kg_m3": null,
+   "density_range_kg_m3": null,
+   "density_by_thickness": [
+    {
+     "min": 2.5,
+     "max": 6,
+     "density_kg_m3": 850
+    },
+    {
+     "min": 6,
+     "max": 12,
+     "density_kg_m3": 800
+    },
+    {
+     "min": 12,
+     "max": 30,
+     "density_kg_m3": 750
+    }
+   ],
+   "density_source_url": "https://www.camsanentegre.com/en/page/mdf-technical-specifications",
+   "source_url": "https://www.camsanentegre.com/en/page/mdf-technical-specifications",
+   "source_note": "Density ±5%. The page now redirects to the maker's home page, so this is still from a search excerpt. 2.5 mm itself has no density.",
+   "verification": "search_excerpt",
+   "prices": []
+  },
+  {
+   "id": "camsan-ordu-mdf",
+   "manufacturer": "Çamsan Ordu",
+   "product": "MDF (ham)",
+   "kind": "mdf",
+   "thicknesses_mm": [],
+   "thickness_range_mm": [
+    4,
+    36
+   ],
+   "sheet_sizes_mm": [],
+   "sheet_sizes_limited_to": null,
+   "sheet_range_mm": null,
+   "density_kg_m3": null,
+   "density_range_kg_m3": null,
+   "density_by_thickness": [
+    {
+     "min": 4,
+     "max": 4,
+     "density_kg_m3": 840
+    },
+    {
+     "min": 4,
+     "max": 6,
+     "density_kg_m3": 815
+    },
+    {
+     "min": 6,
+     "max": 8,
+     "density_kg_m3": 800
+    },
+    {
+     "min": 8,
+     "max": 10,
+     "density_kg_m3": 780
+    },
+    {
+     "min": 10,
+     "max": 14,
+     "density_kg_m3": 760
+    },
+    {
+     "min": 14,
+     "max": 16,
+     "density_kg_m3": 740
+    },
+    {
+     "min": 16,
+     "max": 19,
+     "density_kg_m3": 735
+    },
+    {
+     "min": 19,
+     "max": 25,
+     "density_kg_m3": 740
+    },
+    {
+     "min": 25,
+     "max": 30,
+     "density_kg_m3": 730
+    },
+    {
+     "min": 36,
+     "max": 36,
+     "density_kg_m3": 710
+    }
+   ],
+   "density_source_url": "https://camsanordu.com/products/mdf-en/mdf-3",
+   "source_url": "https://camsanordu.com/products/mdf-en/mdf-3",
+   "source_note": "Density ±5%. The table has bands from 4 to 30 mm plus 36 mm; no stock thickness or sheet list is given.",
+   "verification": "page",
+   "prices": []
+  },
+  {
+   "id": "camsan-ordu-mdflam",
+   "manufacturer": "Çamsan Ordu",
+   "product": "MDFLAM",
+   "kind": "mdflam",
+   "thicknesses_mm": [
+    8,
+    18,
+    30
+   ],
+   "thickness_range_mm": [
+    8,
+    30
+   ],
+   "sheet_sizes_mm": [
+    [
+     2100,
+     2800
+    ],
+    [
+     1830,
+     3660
+    ]
+   ],
+   "sheet_sizes_limited_to": null,
+   "sheet_range_mm": null,
+   "density_kg_m3": null,
+   "density_range_kg_m3": null,
+   "density_by_thickness": [
+    {
+     "min": 8,
+     "max": 10,
+     "density_kg_m3": 800
+    },
+    {
+     "min": 10,
+     "max": 14,
+     "density_kg_m3": 780
+    },
+    {
+     "min": 14,
+     "max": 16,
+     "density_kg_m3": 760
+    },
+    {
+     "min": 16,
+     "max": 19,
+     "density_kg_m3": 755
+    },
+    {
+     "min": 19,
+     "max": 25,
+     "density_kg_m3": 760
+    },
+    {
+     "min": 25,
+     "max": 30,
+     "density_kg_m3": 750
+    }
+   ],
+   "density_source_url": "https://camsanordu.com/uploads//MDFLAM%20TEKN%C4%B0K%20%C3%96ZELL%C4%B0KLER.pdf",
+   "source_url": "https://camsanordu.com/urunlerimiz/mdflam/beyaz",
+   "source_note": "Published as a range, 8 to 30 mm; only its ends and 18 mm (named on the page) are listed. Sheets vary by decor. Density ±5%, double-sided board; the table starts above 8 mm. Its '>14 >16' column is read as 14 to 16 mm, an evident misprint.",
+   "verification": "page",
+   "prices": []
+  },
+  {
+   "id": "agt-mdf",
+   "manufacturer": "AGT",
+   "product": "MDF (ham)",
+   "kind": "mdf",
+   "thicknesses_mm": [
+    4,
+    6,
+    8,
+    10,
+    12,
+    18,
+    22,
+    25,
+    30
+   ],
+   "thickness_range_mm": null,
+   "sheet_sizes_mm": [
+    [
+     2100,
+     2800
+    ]
+   ],
+   "sheet_sizes_limited_to": null,
+   "sheet_range_mm": null,
+   "density_kg_m3": 700,
+   "density_range_kg_m3": null,
+   "density_by_thickness": null,
+   "density_source_url": "https://cdn.agt.com.tr/assets/files/AGT-ilovepdf-merged-bNylapGbdT1656318903189.pdf",
+   "source_url": "https://cdn.agt.com.tr/assets/files/AGT-urun-katalog-2024-GV36OgqXXL1726211097180.pdf",
+   "source_note": "2024 catalogue. 700 kg/m3 is the average density declared in AGT's older environmental declaration, not a value per thickness.",
+   "verification": "page",
+   "prices": []
+  },
+  {
+   "id": "agt-mdflam",
+   "manufacturer": "AGT",
+   "product": "MDF-Lam (AGT Lam)",
+   "kind": "mdflam",
+   "thicknesses_mm": [
+    8,
+    18
+   ],
+   "thickness_range_mm": null,
+   "sheet_sizes_mm": [
+    [
+     2100,
+     2800
+    ]
+   ],
+   "sheet_sizes_limited_to": null,
+   "sheet_range_mm": null,
+   "density_kg_m3": null,
+   "density_range_kg_m3": null,
+   "density_by_thickness": [
+    {
+     "min": 18,
+     "max": 18,
+     "density_kg_m3": 720
+    }
+   ],
+   "density_source_url": "https://cdn.agt.com.tr/assets/files/AGT-ilovepdf-merged-bNylapGbdT1656318903189.pdf",
+   "source_url": "https://cdn.agt.com.tr/assets/files/AGT-urun-katalog-2024-GV36OgqXXL1726211097180.pdf",
+   "source_note": "2024 catalogue. Density 720 ±7% is published for 18 mm only (technical sheet revised 2021-11-04).",
+   "verification": "page",
+   "prices": []
+  },
+  {
+   "id": "starwood-mdf",
+   "manufacturer": "Starwood",
+   "product": "MDF (ham)",
+   "kind": "mdf",
+   "thicknesses_mm": [
+    1.5,
+    1.8,
+    2,
+    2.2,
+    2.5,
+    2.7,
+    4,
+    5,
+    6,
+    8,
+    9,
+    10,
+    12,
+    14,
+    16,
+    18
+   ],
+   "thickness_range_mm": null,
+   "sheet_sizes_mm": [
+    [
+     2100,
+     2800
+    ],
+    [
+     1830,
+     3660
+    ],
+    [
+     2200,
+     2800
+    ],
+    [
+     2100,
+     3400
+    ],
+    [
+     2100,
+     1700
+    ],
+    [
+     1830,
+     2100
+    ]
+   ],
+   "sheet_sizes_limited_to": [
+    {
+     "sheet_mm": [
+      2100,
+      2800
+     ],
+     "thicknesses_mm": [
+      1.5,
+      1.8,
+      2,
+      2.2,
+      2.5,
+      2.7,
+      4,
+      5,
+      6,
+      8,
+      10,
+      12,
+      14,
+      16,
+      18
+     ]
+    },
+    {
+     "sheet_mm": [
+      1830,
+      3660
+     ],
+     "thicknesses_mm": [
+      16,
+      18
+     ]
+    },
+    {
+     "sheet_mm": [
+      2200,
+      2800
+     ],
+     "thicknesses_mm": [
+      4,
+      6,
+      9,
+      12,
+      18
+     ]
+    },
+    {
+     "sheet_mm": [
+      2100,
+      3400
+     ],
+     "thicknesses_mm": [
+      2.7
+     ]
+    },
+    {
+     "sheet_mm": [
+      2100,
+      1700
+     ],
+     "thicknesses_mm": [
+      2.7
+     ]
+    },
+    {
+     "sheet_mm": [
+      1830,
+      2100
+     ],
+     "thicknesses_mm": [
+      4
+     ]
+    }
+   ],
+   "sheet_range_mm": null,
+   "density_kg_m3": null,
+   "density_range_kg_m3": null,
+   "density_by_thickness": [
+    {
+     "min": 18,
+     "max": 18,
+     "density_kg_m3": 700
+    }
+   ],
+   "density_source_url": "https://www.starwood.com.tr/wp-content/uploads/2021/10/levha-kullanim-kilavuzu.pdf",
+   "source_url": "https://www.starwood.com.tr/detay.php?PageName=urunler&sayfa=mdf",
+   "source_note": "Product table, sizes given in cm. Density is an average, published for 18 mm raw MDF in the maker's older board guide.",
+   "verification": "page",
+   "prices": []
+  },
+  {
+   "id": "starwood-hdf",
+   "manufacturer": "Starwood",
+   "product": "HDF",
+   "kind": "hdf",
+   "thicknesses_mm": [
+    22,
+    25,
+    30
+   ],
+   "thickness_range_mm": null,
+   "sheet_sizes_mm": [
+    [
+     2100,
+     2800
+    ]
+   ],
+   "sheet_sizes_limited_to": null,
+   "sheet_range_mm": null,
+   "density_kg_m3": null,
+   "density_range_kg_m3": null,
+   "density_by_thickness": null,
+   "density_source_url": null,
+   "source_url": "https://www.starwood.com.tr/detay.php?PageName=urunler&sayfa=mdf",
+   "source_note": "Rows marked HDF in the MDF product table, sanded. No density published there.",
+   "verification": "page",
+   "prices": []
+  },
+  {
+   "id": "starwood-mdflam",
+   "manufacturer": "Starwood",
+   "product": "Melaminli MDF",
+   "kind": "mdflam",
+   "thicknesses_mm": [
+    4,
+    6,
+    8,
+    10,
+    12,
+    14,
+    16,
+    18
+   ],
+   "thickness_range_mm": null,
+   "sheet_sizes_mm": [
+    [
+     2100,
+     2800
+    ],
+    [
+     1830,
+     3660
+    ],
+    [
+     2100,
+     1830
+    ]
+   ],
+   "sheet_sizes_limited_to": [
+    {
+     "sheet_mm": [
+      2100,
+      2800
+     ],
+     "thicknesses_mm": [
+      6,
+      8,
+      10,
+      12,
+      14,
+      16,
+      18
+     ]
+    },
+    {
+     "sheet_mm": [
+      1830,
+      3660
+     ],
+     "thicknesses_mm": [
+      16,
+      18
+     ]
+    },
+    {
+     "sheet_mm": [
+      2100,
+      1830
+     ],
+     "thicknesses_mm": [
+      4
+     ]
+    }
+   ],
+   "sheet_range_mm": null,
+   "density_kg_m3": null,
+   "density_range_kg_m3": null,
+   "density_by_thickness": null,
+   "density_source_url": null,
+   "source_url": "https://www.starwood.com.tr/detay.php?PageName=urunler&sayfa=melaminlilevha",
+   "source_note": "Product table, sizes given in cm. The same table lists 22, 25 and 30 mm on an HDF core in 2100x2800; they are left out here.",
+   "verification": "page",
+   "prices": []
+  },
+  {
+   "id": "starwood-suntalam",
+   "manufacturer": "Starwood",
+   "product": "Melaminli yonga levha",
+   "kind": "suntalam",
+   "thicknesses_mm": [
+    8,
+    12,
+    16,
+    18,
+    25,
+    30
+   ],
+   "thickness_range_mm": null,
+   "sheet_sizes_mm": [
+    [
+     2100,
+     2800
+    ],
+    [
+     1830,
+     3660
+    ]
+   ],
+   "sheet_sizes_limited_to": null,
+   "sheet_range_mm": null,
+   "density_kg_m3": null,
+   "density_range_kg_m3": null,
+   "density_by_thickness": null,
+   "density_source_url": null,
+   "source_url": "https://www.starwood.com.tr/detay.php?PageName=urunler&sayfa=melaminlilevha",
+   "source_note": "Product table, sizes given in cm; every thickness is marked in both sheets. The maker's chipboard densities are for raw 18 mm board by grade, so density stays null.",
+   "verification": "page",
+   "prices": []
+  },
+  {
+   "id": "kastamonu-medepan",
+   "manufacturer": "Kastamonu Entegre",
+   "product": "Medepan PYS (ham MDF)",
+   "kind": "mdf",
+   "thicknesses_mm": [],
+   "thickness_range_mm": [
+    3,
+    40
+   ],
+   "sheet_sizes_mm": [],
+   "sheet_sizes_limited_to": null,
+   "sheet_range_mm": {
+    "width": [
+     1220,
+     2800
+    ],
+    "length": [
+     1830,
+     4200
+    ]
+   },
+   "density_kg_m3": null,
+   "density_range_kg_m3": null,
+   "density_by_thickness": null,
+   "density_source_url": null,
+   "source_url": "https://www.kastamonuentegre.com/uploads/2022/12/urun-katalogu-1.pdf",
+   "source_note": "The maker's data sheet says density is factory-specific and to ask sales. 2022 catalogue. Sizes are published as ranges; other sizes inside them need a minimum order, so no standard sheet or thickness list is given.",
+   "verification": "page",
+   "prices": []
+  },
+  {
+   "id": "kastamonu-medelam",
+   "manufacturer": "Kastamonu Entegre",
+   "product": "Medelam (MDFLAM)",
+   "kind": "mdflam",
+   "thicknesses_mm": [],
+   "thickness_range_mm": [
+    6,
+    40
+   ],
+   "sheet_sizes_mm": [],
+   "sheet_sizes_limited_to": null,
+   "sheet_range_mm": {
+    "width": [
+     1830,
+     2100
+    ],
+    "length": [
+     2100,
+     3660
+    ]
+   },
+   "density_kg_m3": null,
+   "density_range_kg_m3": null,
+   "density_by_thickness": null,
+   "density_source_url": null,
+   "source_url": "https://www.kastamonuentegre.com/uploads/2022/12/urun-katalogu-1.pdf",
+   "source_note": "No density published for this product. 2022 catalogue. Sizes are published as ranges; other sizes inside them need a minimum order, so no standard sheet or thickness list is given.",
+   "verification": "page",
+   "prices": []
+  },
+  {
+   "id": "kastamonu-yongalam",
+   "manufacturer": "Kastamonu Entegre",
+   "product": "Teknolam / Yongalam (suntalam)",
+   "kind": "suntalam",
+   "thicknesses_mm": [],
+   "thickness_range_mm": [
+    6,
+    38
+   ],
+   "sheet_sizes_mm": [],
+   "sheet_sizes_limited_to": null,
+   "sheet_range_mm": {
+    "width": [
+     1830,
+     2100
+    ],
+    "length": [
+     1350,
+     5600
+    ]
+   },
+   "density_kg_m3": null,
+   "density_range_kg_m3": null,
+   "density_by_thickness": null,
+   "density_source_url": null,
+   "source_url": "https://www.kastamonuentegre.com/uploads/2022/12/urun-katalogu-1.pdf",
+   "source_note": "No density published for this product. The 1350 mm minimum length applies to the Italian plant only. 2022 catalogue. Sizes are published as ranges; other sizes inside them need a minimum order, so no standard sheet or thickness list is given.",
+   "verification": "page",
+   "prices": []
+  },
+  {
+   "id": "teverpan-mdf-thick",
+   "manufacturer": "Teverpan",
+   "product": "MDF 6-30 mm",
+   "kind": "mdf",
+   "thicknesses_mm": [
+    6,
+    8,
+    9,
+    10,
+    12,
+    14,
+    16,
+    18,
+    22,
+    25,
+    30
+   ],
+   "thickness_range_mm": null,
+   "sheet_sizes_mm": [],
+   "sheet_sizes_limited_to": null,
+   "sheet_range_mm": null,
+   "density_kg_m3": null,
+   "density_range_kg_m3": null,
+   "density_by_thickness": null,
+   "density_source_url": null,
+   "source_url": "http://www.teverpan.com.tr/mdf-6-30-mm",
+   "source_note": "Widths (2220, 2100, 1830) and lengths (1220 to 4520) are published as separate lists, not as paired sheets. The maker's site resets the connection, so this is still from a search excerpt.",
+   "verification": "search_excerpt",
+   "prices": []
+  },
+  {
+   "id": "teverpan-mdf-thin",
+   "manufacturer": "Teverpan",
+   "product": "MDF 2-6 mm",
+   "kind": "mdf",
+   "thicknesses_mm": [
+    2,
+    2.4,
+    2.7,
+    3,
+    4,
+    5,
+    6
+   ],
+   "thickness_range_mm": null,
+   "sheet_sizes_mm": [],
+   "sheet_sizes_limited_to": null,
+   "sheet_range_mm": null,
+   "density_kg_m3": null,
+   "density_range_kg_m3": null,
+   "density_by_thickness": null,
+   "density_source_url": null,
+   "source_url": "http://www.teverpan.com.tr/mdf-2-6-mm",
+   "source_note": "Widths (2120, 2100, 1830) and lengths (1700, 2200, 2440, 2800) are published as separate lists. The maker's site resets the connection, so this is still from a search excerpt.",
+   "verification": "search_excerpt",
+   "prices": []
+  },
+  {
+   "id": "teverpan-mdflam",
+   "manufacturer": "Teverpan",
+   "product": "MDFLAM",
+   "kind": "mdflam",
+   "thicknesses_mm": [
+    6,
+    8,
+    10,
+    12,
+    14,
+    16,
+    18,
+    22,
+    25,
+    30
+   ],
+   "thickness_range_mm": null,
+   "sheet_sizes_mm": [
+    [
+     1830,
+     3660
+    ],
+    [
+     2100,
+     2800
+    ]
+   ],
+   "sheet_sizes_limited_to": null,
+   "sheet_range_mm": null,
+   "density_kg_m3": null,
+   "density_range_kg_m3": null,
+   "density_by_thickness": null,
+   "density_source_url": null,
+   "source_url": "http://www.teverpan.com.tr/mdflam",
+   "source_note": "No density published there. The maker's site resets the connection, so this is still from a search excerpt.",
+   "verification": "search_excerpt",
+   "prices": []
+  },
+  {
+   "id": "vemo-birch-plywood",
+   "manufacturer": "Vemo",
+   "product": "Huş kontrplak",
+   "kind": "plywood",
+   "thicknesses_mm": [
+    4,
+    6,
+    8,
+    10,
+    12,
+    15,
+    18,
+    20,
+    25,
+    30
+   ],
+   "thickness_range_mm": null,
+   "sheet_sizes_mm": [
+    [
+     1700,
+     2200
+    ],
+    [
+     1250,
+     2500
+    ],
+    [
+     1220,
+     2440
+    ]
+   ],
+   "sheet_sizes_limited_to": null,
+   "sheet_range_mm": null,
+   "density_kg_m3": null,
+   "density_range_kg_m3": null,
+   "density_by_thickness": null,
+   "density_source_url": null,
+   "source_url": "https://www.vemo.com.tr/en/hus-kontrplak",
+   "source_note": "Made in Sakarya from imported birch veneer. The page prints 460-520 kg/m3, the same text as its poplar page and low for birch, so density is withheld: ask the maker.",
+   "verification": "page",
+   "prices": []
+  },
+  {
+   "id": "vemo-beech-plywood",
+   "manufacturer": "Vemo",
+   "product": "Kayın kontrplak",
+   "kind": "plywood",
+   "thicknesses_mm": [
+    4,
+    6,
+    8,
+    10,
+    12,
+    15,
+    18,
+    20,
+    25,
+    30
+   ],
+   "thickness_range_mm": null,
+   "sheet_sizes_mm": [
+    [
+     1700,
+     2200
+    ],
+    [
+     1250,
+     2500
+    ],
+    [
+     1220,
+     2440
+    ]
+   ],
+   "sheet_sizes_limited_to": null,
+   "sheet_range_mm": null,
+   "density_kg_m3": null,
+   "density_range_kg_m3": [
+    700,
+    750
+   ],
+   "density_by_thickness": null,
+   "density_source_url": "https://www.vemo.com.tr/en/kay%C4%B1n-kontrplak",
+   "source_url": "https://www.vemo.com.tr/en/kay%C4%B1n-kontrplak",
+   "source_note": "Made in Sakarya. Density is published as a range, so no single value is given.",
+   "verification": "page",
+   "prices": []
+  }
+ ],
+ "fittings": [
+  {
+   "id": "samet-1080019",
+   "manufacturer": "Samet",
+   "sku": "1080019",
+   "product": "Samfix Cam Ø15x13 (13.2 mm)",
+   "kind": "minifix_cam",
+   "min_panel_thickness_mm": 18,
+   "product_size_mm": {
+    "diameter": 15,
+    "height": 13.2
+   },
+   "cam_center_to_edge_options": [
+    24,
+    34
+   ],
+   "drill_mm": {
+    "cam_bore_diameter": 15,
+    "cam_bore_depth": 13.5,
+    "bolt_axis_from_drilled_face": 9,
+    "cam_center_to_edge": null,
+    "edge_bore_diameter": 8,
+    "pilot_diameter": null,
+    "pilot_depth": null
+   },
+   "missing_drill_dimensions": [],
+   "drill_complete": true,
+   "source_url": "https://www.samet.com.tr/uploads/katalog/files/1599208994418c.pdf",
+   "source_note": "Catalogue 2020, p. 116, drawn for an 18 mm panel: bolt axis at half the thickness, cam bore 4.5 mm deeper than the axis, so 9 and 13.5 mm. Code still listed in the 2022 price catalogue.",
+   "verification": "page",
+   "prices": []
+  },
+  {
+   "id": "samet-10800231",
+   "manufacturer": "Samet",
+   "sku": "10800231",
+   "product": "Samfix Bolt Euro Screw 6.3x34",
+   "kind": "minifix_bolt",
+   "min_panel_thickness_mm": null,
+   "product_size_mm": null,
+   "cam_center_to_edge_options": null,
+   "drill_mm": {
+    "cam_bore_diameter": null,
+    "cam_bore_depth": null,
+    "bolt_axis_from_drilled_face": null,
+    "cam_center_to_edge": 34,
+    "edge_bore_diameter": null,
+    "pilot_diameter": 5,
+    "pilot_depth": 12
+   },
+   "missing_drill_dimensions": [],
+   "drill_complete": true,
+   "source_url": "https://www.samet.com.tr/uploads/katalog/files/1599208994418c.pdf",
+   "source_note": "Catalogue 2020, p. 116: screws straight into a Ø5 x 12 mm hole. Code still listed in the 2022 price catalogue.",
+   "verification": "page",
+   "prices": []
+  },
+  {
+   "id": "samet-10800211",
+   "manufacturer": "Samet",
+   "sku": "10800211",
+   "product": "Samfix Bolt M6x34 with dowel 1080034 (Ø10x12)",
+   "kind": "minifix_bolt",
+   "min_panel_thickness_mm": null,
+   "product_size_mm": null,
+   "cam_center_to_edge_options": null,
+   "drill_mm": {
+    "cam_bore_diameter": null,
+    "cam_bore_depth": null,
+    "bolt_axis_from_drilled_face": null,
+    "cam_center_to_edge": 34,
+    "edge_bore_diameter": null,
+    "pilot_diameter": 10,
+    "pilot_depth": 13
+   },
+   "missing_drill_dimensions": [],
+   "drill_complete": true,
+   "source_url": "https://www.samet.com.tr/uploads/katalog/files/1599208994418c.pdf",
+   "source_note": "Catalogue 2020, p. 116: hole Ø10 x 13 mm for the Ø10x12 dowel. Samet sells cam 1080019, this bolt and this dowel as one Samfix set.",
+   "verification": "page",
+   "prices": []
+  },
+  {
+   "id": "mesan-102-01-15",
+   "manufacturer": "Mesan",
+   "sku": "102-01-15",
+   "product": "Msfix Gövde 16 Plus",
+   "kind": "minifix_cam",
+   "min_panel_thickness_mm": 16,
+   "product_size_mm": {
+    "diameter": 15,
+    "height": 12.5
+   },
+   "cam_center_to_edge_options": [
+    24,
+    34
+   ],
+   "drill_mm": {
+    "cam_bore_diameter": 15,
+    "cam_bore_depth": 12.5,
+    "bolt_axis_from_drilled_face": 8,
+    "cam_center_to_edge": null,
+    "edge_bore_diameter": 8,
+    "pilot_diameter": null,
+    "pilot_depth": null
+   },
+   "missing_drill_dimensions": [],
+   "drill_complete": true,
+   "source_url": "https://www.mesan.com.tr/upload/product/pdf/product_pdf_msfixgovde16plus02122025015551.pdf",
+   "source_note": "Bore drawing in the product PDF. Depth tolerance +0.5/-0.",
+   "verification": "page",
+   "prices": []
+  },
+  {
+   "id": "mesan-102-01-14",
+   "manufacturer": "Mesan",
+   "sku": "102-01-14",
+   "product": "Msfix Gövde 18 Plus 18 mm",
+   "kind": "minifix_cam",
+   "min_panel_thickness_mm": 18,
+   "product_size_mm": {
+    "diameter": 15,
+    "height": 13.5
+   },
+   "cam_center_to_edge_options": [
+    34
+   ],
+   "drill_mm": {
+    "cam_bore_diameter": 15,
+    "cam_bore_depth": 13.5,
+    "bolt_axis_from_drilled_face": 9,
+    "cam_center_to_edge": null,
+    "edge_bore_diameter": 8,
+    "pilot_diameter": null,
+    "pilot_depth": null
+   },
+   "missing_drill_dimensions": [],
+   "drill_complete": true,
+   "source_url": "https://www.mesan.com.tr/upload/product/pdf/product_pdf_msfixgovde18plus18mm02122025015757.pdf",
+   "source_note": "Bore drawing in the product PDF. Depth tolerance +0.5/-0.",
+   "verification": "page",
+   "prices": []
+  },
+  {
+   "id": "mesan-102-01-20",
+   "manufacturer": "Mesan",
+   "sku": "102-01-20",
+   "product": "Msfix Gövde Faturalı 18 mm",
+   "kind": "minifix_cam",
+   "min_panel_thickness_mm": 18,
+   "product_size_mm": {
+    "diameter": 15,
+    "height": 13.5
+   },
+   "cam_center_to_edge_options": [
+    24,
+    34
+   ],
+   "drill_mm": {
+    "cam_bore_diameter": 15,
+    "cam_bore_depth": 13.5,
+    "bolt_axis_from_drilled_face": 9,
+    "cam_center_to_edge": null,
+    "edge_bore_diameter": 8,
+    "pilot_diameter": null,
+    "pilot_depth": null
+   },
+   "missing_drill_dimensions": [],
+   "drill_complete": true,
+   "source_url": "https://www.mesan.com.tr/upload/product/pdf/product_pdf_msfixgovdefaturali18mm02122025020205.pdf",
+   "source_note": "Bore drawing in the product PDF. Depth tolerance +0.5/-0. Flanged; the flange is Ø16.5.",
+   "verification": "page",
+   "prices": []
+  },
+  {
+   "id": "mesan-102-02-01",
+   "manufacturer": "Mesan",
+   "sku": "102-02-01",
+   "product": "Msfix mili M6 9,5x34",
+   "kind": "minifix_bolt",
+   "min_panel_thickness_mm": null,
+   "product_size_mm": null,
+   "cam_center_to_edge_options": null,
+   "drill_mm": {
+    "cam_bore_diameter": null,
+    "cam_bore_depth": null,
+    "bolt_axis_from_drilled_face": null,
+    "cam_center_to_edge": 34,
+    "edge_bore_diameter": null,
+    "pilot_diameter": null,
+    "pilot_depth": null
+   },
+   "missing_drill_dimensions": [
+    "pilot_diameter",
+    "pilot_depth"
+   ],
+   "drill_complete": false,
+   "source_url": "https://www.mesan.com.tr/upload/product/pdf/product_pdf_msfixmilim695x34mm02122025013745.pdf",
+   "source_note": "Needs an M6 dowel in the other panel. Mesan's bolt and dowel PDFs give product sizes only, not the hole for the dowel.",
+   "verification": "page",
+   "prices": []
+  },
+  {
+   "id": "mesan-102-02-04",
+   "manufacturer": "Mesan",
+   "sku": "102-02-04",
+   "product": "Msfix mili (sunta dişli) Ø6 11x34",
+   "kind": "minifix_bolt",
+   "min_panel_thickness_mm": null,
+   "product_size_mm": null,
+   "cam_center_to_edge_options": null,
+   "drill_mm": {
+    "cam_bore_diameter": null,
+    "cam_bore_depth": null,
+    "bolt_axis_from_drilled_face": null,
+    "cam_center_to_edge": 34,
+    "edge_bore_diameter": null,
+    "pilot_diameter": null,
+    "pilot_depth": null
+   },
+   "missing_drill_dimensions": [
+    "pilot_diameter",
+    "pilot_depth"
+   ],
+   "drill_complete": false,
+   "source_url": "https://www.mesan.com.tr/upload/product/pdf/product_pdf_msfixmilisuntadisli611x34mm02122025021026.pdf",
+   "source_note": "Chipboard thread Ø6.2, 11 mm long, screws straight into the panel. Mesan gives no pilot diameter or depth.",
+   "verification": "page",
+   "prices": []
+  },
+  {
+   "id": "hafele-262-26-033",
+   "manufacturer": "Häfele",
+   "sku": "262.26.033",
+   "product": "Minifix 15 bağlantı gövdesi",
+   "kind": "minifix_cam",
+   "min_panel_thickness_mm": 16,
+   "product_size_mm": null,
+   "cam_center_to_edge_options": null,
+   "drill_mm": {
+    "cam_bore_diameter": 15,
+    "cam_bore_depth": 12.5,
+    "bolt_axis_from_drilled_face": 8,
+    "cam_center_to_edge": null,
+    "edge_bore_diameter": null,
+    "pilot_diameter": null,
+    "pilot_depth": null
+   },
+   "missing_drill_dimensions": [
+    "edge_bore_diameter"
+   ],
+   "drill_complete": false,
+   "source_url": "https://www.hafele.com.tr/tr/product/ba-lant-goevdesi-haefele-minifix-15-zamak-suerguesuez/P-00861333/",
+   "source_note": "Search excerpt only: the maker's site blocks automated reading. German brand sold by Häfele Türkiye. The edge bore depends on the bolt chosen.",
+   "verification": "search_excerpt",
+   "prices": []
+  },
+  {
+   "id": "hafele-262-26-034",
+   "manufacturer": "Häfele",
+   "sku": "262.26.034",
+   "product": "Minifix 15 bağlantı gövdesi",
+   "kind": "minifix_cam",
+   "min_panel_thickness_mm": 18,
+   "product_size_mm": null,
+   "cam_center_to_edge_options": null,
+   "drill_mm": {
+    "cam_bore_diameter": 15,
+    "cam_bore_depth": 13.5,
+    "bolt_axis_from_drilled_face": 9,
+    "cam_center_to_edge": null,
+    "edge_bore_diameter": null,
+    "pilot_diameter": null,
+    "pilot_depth": null
+   },
+   "missing_drill_dimensions": [
+    "edge_bore_diameter"
+   ],
+   "drill_complete": false,
+   "source_url": "https://www.hafele.com.tr/tr/product/ba-lant-goevdesi-haefele-minifix-15-zamak-suerguesuez/P-00861333/",
+   "source_note": "Search excerpt only: the maker's site blocks automated reading. German brand sold by Häfele Türkiye. The edge bore depends on the bolt chosen.",
+   "verification": "search_excerpt",
+   "prices": []
+  },
+  {
+   "id": "hafele-262-28-919",
+   "manufacturer": "Häfele",
+   "sku": "262.28.919",
+   "product": "Minifix S100 çektirme mili",
+   "kind": "minifix_bolt",
+   "min_panel_thickness_mm": null,
+   "product_size_mm": null,
+   "cam_center_to_edge_options": null,
+   "drill_mm": {
+    "cam_bore_diameter": null,
+    "cam_bore_depth": null,
+    "bolt_axis_from_drilled_face": null,
+    "cam_center_to_edge": 34,
+    "edge_bore_diameter": null,
+    "pilot_diameter": 3,
+    "pilot_depth": null
+   },
+   "missing_drill_dimensions": [
+    "pilot_depth"
+   ],
+   "drill_complete": false,
+   "source_url": "https://www.hafele.com.tr/tr/product/-ektirme-mili-haefele-minifix-s100-3-mm-matkap-deli-i-i-in-oezel-di-li/P-00861783/",
+   "source_note": "Search excerpt only: the maker's site blocks automated reading. Thread length 12 mm; pilot depth not found.",
+   "verification": "search_excerpt",
+   "prices": []
+  }
+ ],
+ "drill_sets": [
+  {
+   "id": "samet-18-euro",
+   "manufacturer": "Samet",
+   "panel_thickness_mm": 18,
+   "cam_id": "samet-1080019",
+   "bolt_id": "samet-10800231",
+   "extra_sku": null,
+   "drill_mm": {
+    "cam_bore_diameter": 15,
+    "cam_bore_depth": 13.5,
+    "bolt_axis_from_drilled_face": 9,
+    "cam_center_to_edge": 34,
+    "edge_bore_diameter": 8,
+    "edge_bore_depth": 34,
+    "pilot_diameter": 5,
+    "pilot_depth": 12
+   },
+   "missing_drill_dimensions": [],
+   "drill_complete": true,
+   "source_url": "https://www.samet.com.tr/uploads/katalog/files/1599208994418c.pdf",
+   "source_note": "No dowel. Every dimension comes from one Samet drawing page. Drill a test piece first: the catalogue gives no tolerances.",
+   "verification": "page"
+  },
+  {
+   "id": "samet-18-m6-dowel",
+   "manufacturer": "Samet",
+   "panel_thickness_mm": 18,
+   "cam_id": "samet-1080019",
+   "bolt_id": "samet-10800211",
+   "extra_sku": "1080034",
+   "drill_mm": {
+    "cam_bore_diameter": 15,
+    "cam_bore_depth": 13.5,
+    "bolt_axis_from_drilled_face": 9,
+    "cam_center_to_edge": 34,
+    "edge_bore_diameter": 8,
+    "edge_bore_depth": 34,
+    "pilot_diameter": 10,
+    "pilot_depth": 13
+   },
+   "missing_drill_dimensions": [],
+   "drill_complete": true,
+   "source_url": "https://www.samet.com.tr/uploads/katalog/files/1599208994418c.pdf",
+   "source_note": "The bundle Samet sells as Samfix. Every dimension comes from one Samet drawing page. Drill a test piece first: the catalogue gives no tolerances.",
+   "verification": "page"
+  },
+  {
+   "id": "mesan-16",
+   "manufacturer": "Mesan",
+   "panel_thickness_mm": 16,
+   "cam_id": "mesan-102-01-15",
+   "bolt_id": "mesan-102-02-04",
+   "extra_sku": null,
+   "drill_mm": {
+    "cam_bore_diameter": 15,
+    "cam_bore_depth": 12.5,
+    "bolt_axis_from_drilled_face": 8,
+    "cam_center_to_edge": 34,
+    "edge_bore_diameter": 8,
+    "edge_bore_depth": 34,
+    "pilot_diameter": null,
+    "pilot_depth": null
+   },
+   "missing_drill_dimensions": [
+    "pilot_diameter",
+    "pilot_depth"
+   ],
+   "drill_complete": false,
+   "source_url": "https://www.mesan.com.tr/upload/product/pdf/product_pdf_msfixgovde16plus02122025015551.pdf",
+   "source_note": "Cam side and edge bore are published for 16 mm. The hole in the other panel is not, so the set is incomplete: do not release it for drilling.",
+   "verification": "page"
+  }
+ ],
+ "market_prices": [
+  {
+   "kind": "mdf",
+   "series": "ham, standart",
+   "thickness_mm": 18,
+   "sheet_mm": [
+    2100,
+    2800
+   ],
+   "price_try_min": 2700,
+   "price_try_max": 2700,
+   "vat_included": true,
+   "page_updated": "2026-10-12",
+   "seen_on": "2026-12-31",
+   "url": "https://www.emekormanurunleri.com/mdf",
+   "source_note": "Retailer's non-binding list for its stock brands; no maker named. Varies by decor price group. Cutting and delivery excluded.",
+   "verification": "page"
+  },
+  {
+   "kind": "mdf",
+   "series": "ham, arkalık",
+   "thickness_mm": 4,
+   "sheet_mm": [
+    2100,
+    2800
+   ],
+   "price_try_min": 990,
+   "price_try_max": 990,
+   "vat_included": true,
+   "page_updated": "2026-10-12",
+   "seen_on": "2026-12-31",
+   "url": "https://www.emekormanurunleri.com/mdf",
+   "source_note": "Retailer's non-binding list for its stock brands; no maker named. Varies by decor price group. Cutting and delivery excluded.",
+   "verification": "page"
+  },
+  {
+   "kind": "mdf",
+   "series": "ham, arkalık",
+   "thickness_mm": 5,
+   "sheet_mm": [
+    2100,
+    2800
+   ],
+   "price_try_min": 1180,
+   "price_try_max": 1180,
+   "vat_included": true,
+   "page_updated": "2026-10-12",
+   "seen_on": "2026-12-31",
+   "url": "https://www.emekormanurunleri.com/mdf",
+   "source_note": "Retailer's non-binding list for its stock brands; no maker named. Varies by decor price group. Cutting and delivery excluded.",
+   "verification": "page"
+  },
+  {
+   "kind": "mdflam",
+   "series": "1. kalite",
+   "thickness_mm": 18,
+   "sheet_mm": [
+    2100,
+    2800
+   ],
+   "price_try_min": 3380,
+   "price_try_max": 4250,
+   "vat_included": true,
+   "page_updated": "2026-10-12",
+   "seen_on": "2026-12-31",
+   "url": "https://www.emekormanurunleri.com/mdflam",
+   "source_note": "Retailer's non-binding list for its stock brands; no maker named. Varies by decor price group. Cutting and delivery excluded.",
+   "verification": "page"
+  },
+  {
+   "kind": "mdflam",
+   "series": "1. kalite",
+   "thickness_mm": 18,
+   "sheet_mm": [
+    1830,
+    3660
+   ],
+   "price_try_min": 4100,
+   "price_try_max": 4870,
+   "vat_included": true,
+   "page_updated": "2026-10-12",
+   "seen_on": "2026-12-31",
+   "url": "https://www.emekormanurunleri.com/mdflam",
+   "source_note": "Retailer's non-binding list for its stock brands; no maker named. Varies by decor price group. Cutting and delivery excluded.",
+   "verification": "page"
+  },
+  {
+   "kind": "mdflam",
+   "series": "Smartlam",
+   "thickness_mm": 18,
+   "sheet_mm": [
+    2100,
+    2800
+   ],
+   "price_try_min": 3200,
+   "price_try_max": 4055,
+   "vat_included": true,
+   "page_updated": "2026-10-12",
+   "seen_on": "2026-12-31",
+   "url": "https://www.emekormanurunleri.com/mdflam",
+   "source_note": "Retailer's non-binding list for its stock brands; no maker named. Varies by decor price group. Cutting and delivery excluded.",
+   "verification": "page"
+  },
+  {
+   "kind": "mdflam",
+   "series": "Smartlam",
+   "thickness_mm": 18,
+   "sheet_mm": [
+    1830,
+    3660
+   ],
+   "price_try_min": 3900,
+   "price_try_max": 4630,
+   "vat_included": true,
+   "page_updated": "2026-10-12",
+   "seen_on": "2026-12-31",
+   "url": "https://www.emekormanurunleri.com/mdflam",
+   "source_note": "Retailer's non-binding list for its stock brands; no maker named. Varies by decor price group. Cutting and delivery excluded.",
+   "verification": "page"
+  },
+  {
+   "kind": "mdflam",
+   "series": "standard",
+   "thickness_mm": 8,
+   "sheet_mm": [
+    2100,
+    2800
+   ],
+   "price_try_min": 2530,
+   "price_try_max": 2800,
+   "vat_included": true,
+   "page_updated": "2026-10-12",
+   "seen_on": "2026-12-31",
+   "url": "https://www.emekormanurunleri.com/mdflam",
+   "source_note": "Retailer's non-binding list for its stock brands; no maker named. Varies by decor price group. Cutting and delivery excluded.",
+   "verification": "page"
+  },
+  {
+   "kind": "mdflam",
+   "series": "standard",
+   "thickness_mm": 8,
+   "sheet_mm": [
+    1830,
+    3660
+   ],
+   "price_try_min": 3060,
+   "price_try_max": 3060,
+   "vat_included": true,
+   "page_updated": "2026-10-12",
+   "seen_on": "2026-12-31",
+   "url": "https://www.emekormanurunleri.com/mdflam",
+   "source_note": "Retailer's non-binding list for its stock brands; no maker named. Varies by decor price group. Cutting and delivery excluded.",
+   "verification": "page"
+  },
+  {
+   "kind": "suntalam",
+   "series": "Eko",
+   "thickness_mm": 18,
+   "sheet_mm": [
+    2100,
+    2800
+   ],
+   "price_try_min": 1920,
+   "price_try_max": 2245,
+   "vat_included": true,
+   "page_updated": "2026-10-12",
+   "seen_on": "2026-12-31",
+   "url": "https://www.emekormanurunleri.com/suntalam",
+   "source_note": "Retailer's non-binding list for its stock brands; no maker named. Varies by decor price group. Cutting and delivery excluded.",
+   "verification": "page"
+  },
+  {
+   "kind": "suntalam",
+   "series": "Eko",
+   "thickness_mm": 18,
+   "sheet_mm": [
+    1830,
+    3660
+   ],
+   "price_try_min": 2320,
+   "price_try_max": 2560,
+   "vat_included": true,
+   "page_updated": "2026-10-12",
+   "seen_on": "2026-12-31",
+   "url": "https://www.emekormanurunleri.com/suntalam",
+   "source_note": "Retailer's non-binding list for its stock brands; no maker named. Varies by decor price group. Cutting and delivery excluded.",
+   "verification": "page"
+  },
+  {
+   "kind": "suntalam",
+   "series": "Ekstralam",
+   "thickness_mm": 18,
+   "sheet_mm": [
+    2100,
+    2800
+   ],
+   "price_try_min": 1820,
+   "price_try_max": 1820,
+   "vat_included": true,
+   "page_updated": "2026-10-12",
+   "seen_on": "2026-12-31",
+   "url": "https://www.emekormanurunleri.com/suntalam",
+   "source_note": "Retailer's non-binding list for its stock brands; no maker named. Varies by decor price group. Cutting and delivery excluded.",
+   "verification": "page"
+  },
+  {
+   "kind": "suntalam",
+   "series": "Ekstralam",
+   "thickness_mm": 18,
+   "sheet_mm": [
+    1830,
+    3660
+   ],
+   "price_try_min": 2210,
+   "price_try_max": 2210,
+   "vat_included": true,
+   "page_updated": "2026-10-12",
+   "seen_on": "2026-12-31",
+   "url": "https://www.emekormanurunleri.com/suntalam",
+   "source_note": "Retailer's non-binding list for its stock brands; no maker named. Varies by decor price group. Cutting and delivery excluded.",
+   "verification": "page"
+  },
+  {
+   "kind": "suntalam",
+   "series": "standard",
+   "thickness_mm": 8,
+   "sheet_mm": [
+    2100,
+    2800
+   ],
+   "price_try_min": 1845,
+   "price_try_max": 1930,
+   "vat_included": true,
+   "page_updated": "2026-10-12",
+   "seen_on": "2026-12-31",
+   "url": "https://www.emekormanurunleri.com/suntalam",
+   "source_note": "Retailer's non-binding list for its stock brands; no maker named. Varies by decor price group. Cutting and delivery excluded.",
+   "verification": "page"
+  },
+  {
+   "kind": "suntalam",
+   "series": "standard",
+   "thickness_mm": 8,
+   "sheet_mm": [
+    1830,
+    3660
+   ],
+   "price_try_min": 1975,
+   "price_try_max": 2160,
+   "vat_included": true,
+   "page_updated": "2026-10-12",
+   "seen_on": "2026-12-31",
+   "url": "https://www.emekormanurunleri.com/suntalam",
+   "source_note": "Retailer's non-binding list for its stock brands; no maker named. Varies by decor price group. Cutting and delivery excluded.",
+   "verification": "page"
+  },
+  {
+   "kind": "suntalam",
+   "series": "standard",
+   "thickness_mm": 30,
+   "sheet_mm": [
+    1830,
+    3660
+   ],
+   "price_try_min": 4000,
+   "price_try_max": 4400,
+   "vat_included": true,
+   "page_updated": "2026-10-12",
+   "seen_on": "2026-12-31",
+   "url": "https://www.emekormanurunleri.com/suntalam",
+   "source_note": "Retailer's non-binding list for its stock brands; no maker named. Varies by decor price group. Cutting and delivery excluded.",
+   "verification": "page"
+  }
+ ]
+}

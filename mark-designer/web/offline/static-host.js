@@ -24,6 +24,8 @@
             if(stores.results.has("cancel:"+row.id))return {...row,status:"cancelled"};stores.jobs.set(row.id,row);return row;},
           async cancel(id){const r=stores.jobs.get(id);if(!r){stores.results.set("cancel:"+id,true);return {id,name:"",status:"cancelled"};}
             if(pending(r)){r.status="cancelled";r.progress=0;delete r.token;}return r;},
+          async remove(id){const r=stores.jobs.get(id);if(!r)return "missing";if(pending(r))return "active";
+            stores.jobs.delete(id);stores.results.delete(id);return "removed";},
           async claim(id,secret,runner,token){const r=stores.jobs.get(id);if(!pending(r)||r.handoff!==secret)return {state:"finished"};
             Object.assign(r,{status:"running",runner,token,progress:5});return {state:"accepted",row:{...r}};},
           async progress(id,token,n){const r=stores.jobs.get(id);if(pending(r)&&r.token===token)r.progress=n;},
@@ -229,6 +231,9 @@
         const id=path.split("/")[1],row=await store.cancel(id);
         if(row.status==="cancelled"){documents.get(identity+":"+id)?.();cancelChannels.get(identity)?.postMessage({id});}
         out=response({job:publicJob(row)});
+      }else if(post&&/^jobs\/[a-f0-9-]{32,36}\/delete$/i.test(path)){
+        const state=await store.remove(path.split("/")[1]);
+        out=state==="removed"?response({deleted:true}):state==="active"?response({error:"لا يمكن حذف عمل قيد التجهيز."},409):response({error:"لم يُعثر على العمل."},404);
       }else if(path==="jobs"&&!post){
         const rows=(await store.list("jobs")).sort(byTime);for(const row of rows.filter(x=>x.status==="queued"||x.status==="running"))runJob(identity,store,row).catch(()=>{});
         out=response({jobs:rows.slice(0,100).map(publicJob)});

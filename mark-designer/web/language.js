@@ -47,6 +47,7 @@ window.DesignerLanguage = (() => {
     "مستطيل":["rectangular","rectangulaire","dikdörtgen","прямоугольный"],
     "براغي":["screws","screw","vis","vidalar","vida","шурупы","винты"],
     "أوتاد":["dowels","dowel","tourillons","kavela","шканты"],
+    "وصلة 45 درجة":["mitre joint","miter joint","mitred joint","mitered joint","gönye birleştirme","gönyeli birleştirme","assemblage d'onglet","assemblage à onglet","соединение на ус"],
     "minifix":["minifiks","минификс","минификсы"],
     "mm":["millimeters","millimetres","millimètres","millimètre","milimetre","миллиметров","миллиметра","мм"],
     "cm":["centimeters","centimetres","centimètres","santimetre","сантиметров","сантиметра","см"],

@@ -129,8 +129,63 @@ async function downloadJob(j){
   const res=await api("jobs/"+encodeURIComponent(j.id)+"/download"),bundle=await res.blob(),url=URL.createObjectURL(bundle),a=document.createElement("a");
   a.href=url;a.download=fileName(jobLabel(j));setTimeout(()=>URL.revokeObjectURL(url),30000);await downloadLink(a,jobLabel(j),bundle,scope);
 }
+// Deleting takes three deliberate steps: open the card options, choose delete, then confirm.
+let jobRemoval=null;
+function jobIcon(path){
+  const svg=document.createElementNS("http://www.w3.org/2000/svg","svg"),line=document.createElementNS(svg.namespaceURI,"path");
+  svg.setAttribute("viewBox","0 0 24 24");svg.setAttribute("aria-hidden","true");line.setAttribute("d",path);svg.append(line);return svg;
+}
+function setJobRemoval(next,focus){
+  jobRemoval=next;drawJobs();
+  if(focus)[...$("jobList").querySelectorAll("[data-job-key]")].find(node=>node.dataset.jobKey===focus)?.focus({preventScroll:true});
+}
+function jobRemovalControls(j,row,download){
+  const actions=document.createElement("div"),step=jobRemoval?.id===j.id?jobRemoval.step:"";
+  actions.className="job-actions";actions.dataset.jobActions=j.id;row.classList.toggle("job-removing",step==="confirm");
+  const button=(key,label,icon,action,text="")=>{
+    const b=document.createElement("button");b.type="button";b.dataset.jobKey=j.id+":"+key;b.title=label;b.setAttribute("aria-label",label);
+    b.className="secondary job-"+key+(text?"":" job-icon");b.append(text||jobIcon(icon));b.onclick=action;return b;
+  };
+  if(step==="confirm"){
+    const ask=document.createElement("span");ask.className="job-ask";ask.setAttribute("role","status");ask.textContent="حذف العمل وملفاته نهائياً؟";
+    // Cancel takes the place of the previous button, so a double tap can only cancel.
+    const keep=button("keep","إلغاء الحذف","m6 6 12 12M18 6 6 18",()=>setJobRemoval(null,j.id+":more"));
+    const yes=button("confirm","تأكيد الحذف","m5 13 4 4L19 7",()=>removeJob(j.id));
+    keep.disabled=yes.disabled=!!jobRemoval.busy;actions.append(ask,keep,yes);return actions;
+  }
+  if(step==="offer")actions.append(button("delete","حذف","",()=>setJobRemoval({id:j.id,step:"confirm"},j.id+":keep"),"حذف"));
+  else if(download)actions.append(download);
+  const more=button("more","خيارات العمل","M5 12h.01M12 12h.01M19 12h.01",()=>setJobRemoval(step?null:{id:j.id,step:"offer"},j.id+(step?":more":":delete")));
+  more.setAttribute("aria-expanded",String(!!step));actions.append(more);return actions;
+}
+async function removeJob(id){
+  if(jobRemoval?.id!==id||jobRemoval.step!=="confirm"||jobRemoval.busy)return;
+  setJobRemoval({...jobRemoval,busy:true});
+  try{
+    await api("jobs/"+encodeURIComponent(id)+"/delete",jsonPost({}));
+    jobRows=jobRows.filter(row=>row.id!==id);$("jobNotice").textContent="حُذف العمل وملفاته.";
+    setJobRemoval(null);$("refreshJobs").focus({preventScroll:true});
+  }catch(e){$("jobNotice").textContent=e.status===404||e.status===409?e.message:"تعذّر حذف العمل. حدّث القائمة وأعد المحاولة.";setJobRemoval(null,id+":more");}
+  await refreshJobs({resume:false});
+}
+function initJobRemoval(){
+  document.addEventListener("click",e=>{
+    if(!jobRemoval||jobRemoval.busy||e.target.closest?.("[data-job-actions]")?.dataset.jobActions===jobRemoval.id)return;
+    setJobRemoval(null);
+  });
+  document.addEventListener("keydown",e=>{
+    if(e.key!=="Escape"||!jobRemoval||jobRemoval.busy)return;
+    e.preventDefault();e.stopImmediatePropagation();setJobRemoval(null,jobRemoval.id+":more");
+  },true);
+}
 function drawJobs(){
-  const list=$("jobList");list.replaceChildren();
+  const list=$("jobList"),focused=list.contains(document.activeElement)?document.activeElement.dataset.jobKey:"";
+  if(jobRemoval&&!jobRows.some(j=>j.id===jobRemoval.id&&finishedJob(j)))jobRemoval=null;
+  drawJobRows(list);
+  if(focused)[...list.querySelectorAll("[data-job-key]")].find(node=>node.dataset.jobKey===focused)?.focus({preventScroll:true});
+}
+function drawJobRows(list){
+  list.replaceChildren();
   if(!jobRows.length){const p=document.createElement("p");p.className="job-empty";p.textContent="تظهر هنا ملفات الموديلات بعد إرسالها للتجهيز.";list.append(p);return;}
   for(const j of jobRows.slice(0,30)){
     const row=document.createElement("div"),info=document.createElement("div"),title=document.createElement("strong"),detail=document.createElement("small");
@@ -142,11 +197,12 @@ function drawJobs(){
       button.onclick=async()=>{button.disabled=true;try{await cancelDesignerExport(j.id);}catch(e){$("jobNotice").textContent=e.message;}finally{button.disabled=false;}};
       row.append(button);
     }
+    let download=null;
     if(finishedJob(j)&&!["failed","error","cancelled"].includes(j.status)){
-      const button=document.createElement("button");button.className="secondary";button.type="button";button.textContent="تنزيل ZIP";
+      const button=download=document.createElement("button");button.dataset.jobKey=j.id+":download";button.className="secondary";button.type="button";button.textContent="تنزيل ZIP";
       button.onclick=async()=>{button.disabled=true;try{await downloadJob(j);}catch(e){$("jobNotice").textContent=e.message;}finally{button.disabled=false;}};
-      row.append(button);
     }
+    if(finishedJob(j))row.append(jobRemovalControls(j,row,download));
     list.append(row);
   }
 }
@@ -328,7 +384,7 @@ function initJobs(){
     cancelDesignerExport().catch(err=>$("jobNotice").textContent=err.message);
   },true);
   window.addEventListener("mark-designer-static",async()=>{try{const pref=await window.MarkDesignerStatic.notificationPreferences();designerBackgroundPush=pref.background;designerNotifyEnabled=pref.enabled;setNotificationButton();}catch{}});
-  initActivity();$("viewJobResults").onclick=()=>document.querySelector(".recent-jobs").scrollIntoView({block:"start"});$("refreshJobs").onclick=()=>refreshJobs({showError:true});
+  initActivity();initJobRemoval();$("viewJobResults").onclick=()=>document.querySelector(".recent-jobs").scrollIntoView({block:"start"});$("refreshJobs").onclick=()=>refreshJobs({showError:true});
   window.addEventListener("pageshow",()=>refreshJobs());
   document.addEventListener("visibilitychange",()=>{if(!document.hidden)refreshJobs();});
   refreshJobs();

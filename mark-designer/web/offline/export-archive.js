@@ -4,6 +4,12 @@ if(!self.MarkDesignerCNC && typeof importScripts==="function"){
   const base=new URL(self.location.href);
   importScripts(new URL(base.pathname.includes("/offline/")?"../cnc.js":"./cnc.js",base).href);
 }
+if(!self.MarkJoineryExport && typeof importScripts==="function"){
+  const base=new URL(self.location.href);
+  // Designs without joinery still export when an older offline cache lacks this file.
+  try{importScripts(new URL(base.pathname.includes("/offline/")?"../joinery-export.js":"./joinery-export.js",base).href);}catch(error){console.error(error);}
+}
+const STEP_PLAIN_NOTE="ملف model.step يعرض القطع بدون ثقوب وبدون قص 45 درجة. اعتمد ملفات drilling للحفر.";
 const encoder=new TextEncoder();
 const crcTable=Uint32Array.from({length:256},(_,n)=>{for(let k=0;k<8;k++)n=n&1?(n>>>1)^0xedb88320:n>>>1;return n>>>0;});
 function archive(files){
@@ -32,7 +38,7 @@ function catalog(spec){
   return '<!DOCTYPE html><html lang="ar" dir="rtl"><meta charset="UTF-8"><title>'+esc(spec.name)+'</title><style>body{font:15px system-ui;max-width:800px;margin:2em auto;color:#282738}svg{height:290px;width:100%}table{border-collapse:collapse;width:100%}td,th{padding:.38em;border-bottom:1px solid #ddd;text-align:start}</style><h1>'+esc(spec.name)+'</h1><p>Mark Designer · WOW Furniture</p><p>'+esc(spec.material)+'</p>'+svg(spec)+'<h2>قائمة القطع بالملّيمتر</h2><table><tr><th>القطعة</th><th>طول الوجه</th><th>عرض الوجه</th><th>السماكة</th><th>الخامة</th><th>التشطيب</th><th>اللون</th><th>اتجاه العروق</th></tr>'+rows+'</table><h2>خطوات التجميع</h2><ol>'+(spec.assembly||[]).map(s=>"<li>"+esc(s)+"</li>").join("")+'</ol>'+(hardware?"<h2>الإكسسوارات</h2><ul>"+hardware+"</ul>":"")+"</html>";
 }
 function csvCell(v){const s=String(v);return '"'+(/^[=+\-@]/.test(s.trimStart())?"'":"")+s.replace(/"/g,'""')+'"';}
-function assemblyPackage(spec){
+function assemblyPackage(spec,checked){
   const guide=spec.joineryGuide||{},ids=new Set(spec.parts.map(p=>p.id)),esc=DesignerOfflineTools.esc;
   const lines=key=>Array.isArray(guide[key]??spec[key])?(guide[key]??spec[key]).filter(v=>typeof v==="string"):[];
   const groups=(Array.isArray(guide.groups)?guide.groups:[]).filter(g=>Array.isArray(g?.partIds)).map(g=>({label:String(g.label||""),partIds:g.partIds.filter(id=>ids.has(id))})).filter(g=>g.partIds.length);
@@ -42,26 +48,38 @@ function assemblyPackage(spec){
     return match?{...h,technical:match.technical}:h;
   });
   const plan={schema_version:1,model:spec.name,language:guide.language||"ar",groups,parts,assembly:lines("assembly"),disassembly:lines("disassembly"),notes:lines("notes"),hardware,drilling:{status:"unresolved",approved_locations:[]}};
+  const joinery=self.MarkJoineryExport,bored=!!checked&&joinery.hasBores(checked);
+  const drilled=new Set(bored?checked.parts.flatMap(p=>p.bores.map(b=>b.bore.hardware)).filter(Boolean):[]);
+  if(bored)plan.drilling={status:"computed_from_geometry",approved_locations:[],computed_locations:joinery.locations(checked)};
   const csv=[["hardware","kind","manufacturer","sku","paired_sku","quantity_as_specified","measurements_mm","tolerances_mm_json","material","thread","drive","source_url","source_page","drilling_status"]],details=[];
   for(const h of hardware){
     const tech=h.technical||{},sku=tech.sku||h.reference||"",dims=Object.entries(h.measurements_mm||{}).map(([k,v])=>k+" = "+v+" mm").join(", ");
-    csv.push([h.label,h.kind,h.manufacturer,sku,tech.pair_sku,h.quantity,dims,JSON.stringify(tech.tolerances_mm||{}),tech.material,tech.thread,tech.drive,tech.source_url,tech.source_page,"unresolved"].map(x=>x??""));
+    csv.push([h.label,h.kind,h.manufacturer,sku,tech.pair_sku,h.quantity,dims,JSON.stringify(tech.tolerances_mm||{}),tech.material,tech.thread,tech.drive,tech.source_url,tech.source_page,drilled.has(sku)?"computed_from_geometry":"unresolved"].map(x=>x??""));
     const tolerances=Object.entries(tech.tolerances_mm||{}).filter(([,v])=>v&&typeof v==="object").map(([k,v])=>k+" −"+v.minus+" / +"+v.plus+" mm");
     details.push([h.label,h.manufacturer,sku,dims,tech.pair_sku,tech.source_url,tech.source_page,...tolerances,tech.material,tech.thread,tech.drive,tech.notes_ar].filter(Boolean).join(" · "));
   }
   const section=(title,rows)=>rows.length?"<h2>"+title+"</h2><ol>"+rows.map(v=>"<li>"+esc(v)+"</li>").join("")+"</ol>":"";
   const table=parts.map(p=>"<tr>"+[p.id,p.plane,p.origin_mm.join(", "),p.outline_file].map(v=>"<td>"+esc(v)+"</td>").join("")+"</tr>").join("");
-  const page='<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><style>body{font:16px system-ui;max-width:880px;margin:2em auto;padding:0 1em}td,th{padding:.35em;border-bottom:1px solid #ccc}li{margin:.35em 0;overflow-wrap:anywhere}</style><title>'+esc(spec.name)+"</title><h1>"+esc(spec.name)+"</h1><p>مواضع الحفر بانتظار الاعتماد على القطع. راجع رقم الإكسسوار والرسم الفني قبل تحديدها.</p>"+
+  const page='<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><style>body{font:16px system-ui;max-width:880px;margin:2em auto;padding:0 1em}td,th{padding:.35em;border-bottom:1px solid #ccc}li{margin:.35em 0;overflow-wrap:anywhere}</style><title>'+esc(spec.name)+"</title><h1>"+esc(spec.name)+"</h1><p>"+(bored?joinery.NOTE:"مواضع الحفر بانتظار الاعتماد على القطع. راجع رقم الإكسسوار والرسم الفني قبل تحديدها.")+"</p>"+
     section("مجموعات القطع",groups.map(g=>g.label+" · "+g.partIds.join(", ")))+"<h2>كشف القطع</h2><table><tr><th>القطعة</th><th>المستوى</th><th>الأصل (مم)</th><th>DXF</th></tr>"+table+"</table>"+
-    section("التركيب",plan.assembly)+section("فك التجميع",plan.disassembly)+section("الإكسسوارات ومراجعها",details)+section("ملاحظات",plan.notes)+"</html>";
+    section("التركيب",plan.assembly)+section("فك التجميع",plan.disassembly)+section("الإكسسوارات ومراجعها",details)+section("ملاحظات",plan.notes)+(checked?"<style>td{overflow-wrap:anywhere}</style>"+joinery.summary(checked)+'<p><a href="drilling-sheets.html">رسومات القطع والحفر</a></p><p>'+STEP_PLAIN_NOTE+"</p>":"")+"</html>";
   return [["assembly-plan.json",JSON.stringify(plan,null,2)],["assembly-guide.html",page],["hardware-bom.csv","\ufeff"+csv.map(row=>row.map(csvCell).join(",")).join("\r\n")]];
 }
 function* exportStages(model){
-  const spec=DesignerOfflineTools.validate(model);yield 15;
+  const spec=DesignerOfflineTools.validate(model);
+  let checked=null;
+  if(spec.joinery!==null&&spec.joinery!==undefined){
+    if(!self.MarkJoineryExport)throw Error("ملف الوصلات غير محمّل. افتح التطبيق مع اتصال بالإنترنت ثم أعد التصدير.");
+    checked=MarkJoineryExport.validate(spec);
+    if(!MarkJoineryExport.active(checked))checked=null;
+  }
+  // The offline STEP has no bevels, so it keeps the designed outlines; everything that is cut uses the finished size.
+  const cut=checked?MarkJoineryExport.cutSpec(spec,checked):spec;
+  yield 15;
   const step=yield* self.MarkDesignerStepStages(spec);
-  const files=[["cnc-review.json",JSON.stringify(self.MarkDesignerCNC.analyze(spec),null,2)],["model.step",step],["catalog.html",catalog(spec).replace("</html>",'<p><a href="assembly-guide.html">دليل التركيب والفك وكشف الإكسسوارات</a></p></html>')],["design.json",JSON.stringify(spec,null,2)],...assemblyPackage(spec)];yield 65;
+  const files=[["cnc-review.json",JSON.stringify(self.MarkDesignerCNC.analyze(cut),null,2)],["model.step",step],["catalog.html",catalog(cut).replace("</html>",'<p><a href="assembly-guide.html">دليل التركيب والفك وكشف الإكسسوارات</a></p></html>')],["design.json",JSON.stringify(spec,null,2)],...assemblyPackage(spec,checked),...(checked?MarkJoineryExport.files(spec,checked):[])];yield 65;
   const csv=[["piece","outline_file","width_mm","length_mm","thickness_mm","model_material","finish","finish_color","grain"]];
-  spec.parts.forEach((p,i)=>{const path="outlines/"+String(i+1).padStart(4,"0")+".dxf";files.push([path,dxf(p.outline)]);csv.push([p.id,path,measurement(p,0),measurement(p,1),p.thickness,spec.material||"",p.finish||"",p.finishColor||"",p.grain||""]);});
+  cut.parts.forEach((p,i)=>{const path="outlines/"+String(i+1).padStart(4,"0")+".dxf";files.push([path,dxf(p.outline)]);csv.push([p.id,path,measurement(p,0),measurement(p,1),p.thickness,spec.material||"",p.finish||"",p.finishColor||"",p.grain||""]);});
   files.push(["cut-list.csv","\ufeff"+csv.map(row=>row.map(csvCell).join(",")).join("\r\n")]);yield 90;return archive(files);
 }
 self.DesignerOfflineExport=(model,progress=()=>{})=>{

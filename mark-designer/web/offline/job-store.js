@@ -47,6 +47,17 @@
           return {row,value:row};
         },true);
       },
+      // A finished job and its package leave together. An active job is returned untouched.
+      remove(id){
+        return tx(db,["jobs","results"],"readwrite",(t,done)=>{
+          const saved=t.objectStore("jobs"),q=saved.get(id);
+          q.onsuccess=()=>{
+            const r=q.result;if(!r){done("missing");return;}
+            if(pending(r)){done("active");return;}
+            saved.delete(id);t.objectStore("results").delete(id);done("removed");
+          };
+        });
+      },
       claim(id,secret,runner,token,recoverDocument=false){
         return change(id,r=>{
           if(!r||r.handoff!==secret)return {value:{state:"rejected"}};

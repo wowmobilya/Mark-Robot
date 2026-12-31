@@ -33,7 +33,8 @@ window.DesignerLearning=(()=>{
   }
   function learned(){return rows(scope()).filter(x=>x.state==="learned"&&x.family===byId("family").value).sort((a,b)=>b.time-a.time);}
   function apply(){
-    const pref=learned()[0];
+    // A repeated approved habit outranks the last export.
+    const pref={...learned()[0],...window.MarkSkills?.suggest(byId("family").value)};
     for(const key of ["material","joint"]){
       if(protectedFields.has(key))continue;
       if(pref?.[key]){
