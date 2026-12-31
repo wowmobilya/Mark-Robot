@@ -26,13 +26,15 @@ function unpack(pack,lazy){
     return {contentType,body};
   };
 }
-test('WOW Robot on the three packaged Android home screens',{concurrency:3},async t=>{
+test('WOW Robot on the three packaged Android home screens',async t=>{
   const {buildBusinessStartup}=await import('../scripts/build-business-startup.mjs');
   const build=chat=>{const lazy=new Map();return unpack(buildBusinessStartup(root,chat,lazy),lazy);};
   const business=build(false),chatPack=build(true);
   const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
   t.after(()=>browser.close());
-  await Promise.all(Object.keys(topics).flatMap(app=>['owner','custom'].map(role=>t.test(app+' '+role,async t=>{
+  // The workflow serializes files, but nested subtests can still compete for
+  // the same Chromium process while each shell signs in and opens its store.
+  for(const app of Object.keys(topics))for(const role of ['owner','custom'])await t.test(app+' '+role,async t=>{
     const chat=app==='chat',get=chat?chatPack:business;
     const userAgent='Mozilla/5.0 (Linux; Android 15; wv) AppleWebKit/537.36 Chrome/125 Mobile Safari/537.36 '+
       (chat?'MarkRobotAndroid/1.0.77 WowChatAndroid/1 WowLocalChat/1':'MarkBusiness/1.1 AndroidBusiness/1');
@@ -152,5 +154,5 @@ test('WOW Robot on the three packaged Android home screens',{concurrency:3},asyn
       });
       t.diagnostic(JSON.stringify({app,debug,errors,misses,events:[...new Set(events)]}));throw e;
     }
-  }))));
+  });
 });

@@ -1,4 +1,5 @@
 import {failure,normalizeUsername,sha256} from '../core.mjs';
+import {validRewardPoints} from './reward-amounts.mjs';
 const uuid=v=>typeof v==='string'&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(v);
 export function createCompanyJoin({moduleRpc,auth,origins=[]}){
  const service=(action,data)=>moduleRpc('wow_company_join',action,data);
@@ -58,6 +59,10 @@ export function createCompanyJoin({moduleRpc,auth,origins=[]}){
   actions['workerRewards.'+op]=async({body,actor})=>{
    const write=!['board','notice','detail'].includes(op);
    const allowed=['action',...keys,...(write?['requestId','confirmed']:[])];
+   if(op==='claim' && Object.hasOwn(body,'currency')){
+    if(!['TRY','USD'].includes(body.currency)||(body.currency==='TRY'&&body.points===0))throw failure('INVALID_REQUEST',422);
+    allowed.push('currency');
+   }
    if(Object.keys(body).some(k=>!allowed.includes(k))||!allowed.every(k=>Object.hasOwn(body,k))||
      write&&(!uuid(body.requestId)||body.confirmed!==true))throw failure('INVALID_REQUEST',422);
    if(op==='delegate'){
@@ -65,7 +70,7 @@ export function createCompanyJoin({moduleRpc,auth,origins=[]}){
    }else if(keys.includes('accountId')&&!uuid(body.accountId))throw failure('INVALID_REQUEST',422);
    if(op==='award'&&(!Number.isInteger(body.delta)||!body.delta||Math.abs(body.delta)>1000||
       typeof body.note!=='string'||!body.note.trim()||Array.from(body.note.trim()).length>240)||
-      op==='claim'&&(![0,100,150,250].includes(body.points)||!uuid(body.expectedEventId)||
+      op==='claim'&&(!validRewardPoints(body.points)||!uuid(body.expectedEventId)||
         !/^[1-8]$/.test(body.requestId[14])||!/^[89ab]$/i.test(body.requestId[19]))||
       op==='withdraw'&&!uuid(body.claimId)||
       op==='enable'&&typeof body.enabled!=='boolean')throw failure('INVALID_REQUEST',422);

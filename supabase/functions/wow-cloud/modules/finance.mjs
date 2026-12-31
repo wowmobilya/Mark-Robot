@@ -1,10 +1,21 @@
 // Public requests carry exact decimal strings. PostgreSQL owns balances, payroll and rounding.
 import {projectPage} from './delta.mjs';
+import {validTryPayment} from './reward-amounts.mjs';
 const UUID = /^[a-f\d]{8}-[a-f\d]{4}-[1-8][a-f\d]{3}-[89ab][a-f\d]{3}-[a-f\d]{12}$/i;
 // SIX ISO 4217 List One, 2026-09-17. Exclude funds, test, accounting units and metal codes.
 // The shared cash screen still recognizes only the four existing main accounts.
 const mainCurrencies = ['USD','TRY','EUR','SYP'];
 const currencies = Object.freeze('USD TRY EUR SYP AED AFN ALL AMD AOA ARS AUD AWG AZN BAM BBD BDT BHD BIF BMD BND BOB BRL BSD BTN BWP BYN BZD CAD CDF CHF CLP CNY COP CRC CUP CVE CZK DJF DKK DOP DZD EGP ERN ETB FJD FKP GBP GEL GHS GIP GMD GNF GTQ GYD HKD HNL HTG HUF IDR ILS INR IQD IRR ISK JMD JOD JPY KES KGS KHR KMF KPW KRW KWD KYD KZT LAK LBP LKR LRD LSL LYD MAD MDL MGA MKD MMK MNT MOP MRU MUR MVR MWK MXN MYR MZN NAD NGN NIO NOK NPR NZD OMR PAB PEN PGK PHP PKR PLN PYG QAR RON RSD RUB RWF SAR SBD SCR SDG SEK SGD SHP SLE SOS SRD SSP STN SVC SZL THB TJS TMT TND TOP TTD TWD TZS UAH UGX UYU UZS VED VES VND VUV WST XAF XCD XCG XOF XPF YER ZAR ZMW ZWG'.split(' '));
+// No currency inference from the employee's salary, and no simultaneous amounts.
+function rewardPayment(row) {
+  // Never turn a misspelled reward field into a salary-only command.
+  if(Object.keys(row).some(k=>/^reward/i.test(k)&&!['rewardUsd','rewardTry','rewardClaimId'].includes(k)))fail();
+  const usd=Object.hasOwn(row,'rewardUsd'), tl=Object.hasOwn(row,'rewardTry');
+  if(!usd&&!tl&&!Object.hasOwn(row,'rewardClaimId'))return {};
+  if(usd===tl||(tl&&!validTryPayment(row.rewardTry)))fail();
+  const rewardClaimId=id(row.rewardClaimId);
+  return tl?{rewardClaimId,rewardTry:row.rewardTry}:{rewardClaimId,rewardUsd:integer(row.rewardUsd,1,999999999999)};
+}
 const scopes = ['finance','payroll','metals'];
 const kinds = ['box','vendor','category','barcode','employee'];
 const dayKinds = ['present','absent','half','late','piece','overtime','bonus','advance','deduction'];
@@ -277,11 +288,12 @@ const validators={
   'payroll.remove':b=>({id:id(b.id),version:version(b.version)}),
   'payroll.hold':salaryHold,
   'payroll.releaseHold':releaseHold,
-  'payroll.pay':b=>({period:period(b.period),day:day(b.day),note:text(b.note,500),employees:distinct(array(b.employees,200,e=>({
-    ...(Object.hasOwn(e,'cycleDay')?{cycleDay:integer(e.cycleDay,1,31)}:{}),
-    ...(Object.hasOwn(e,'rewardClaimId')||Object.hasOwn(e,'rewardUsd')?
-      {rewardClaimId:id(e.rewardClaimId),rewardUsd:integer(e.rewardUsd,1,999999999999)}:{}),
-    employee:id(e.employee),box:box(e.box),expected:decimal(e.expected,2,false),amount:optional(e.amount,v=>decimal(v,2,false))}),1),'employee')}),
+  'payroll.pay':b=>({period:period(b.period),day:day(b.day),note:text(b.note,500),employees:distinct(array(b.employees,200,e=>{
+    if(!plain(e))fail();
+    return {...(Object.hasOwn(e,'cycleDay')?{cycleDay:integer(e.cycleDay,1,31)}:{}),
+      ...rewardPayment(e),
+      employee:id(e.employee),box:box(e.box),expected:decimal(e.expected,2,false),amount:optional(e.amount,v=>decimal(v,2,false))};
+  },1),'employee')}),
   'metals.opening':b=>({metal:metal(b.metal),grams:decimal(b.grams,4,false),day:day(b.day),reference:text(b.reference,140,true)}),
   'metals.trade':b=>({metal:metal(b.metal),kind:choice(b.kind,['buy','sell']),grams:decimal(b.grams,4,false),quote:id(b.quote),
     fxQuote:optional(b.fxQuote,id),box:box(b.box),day:day(b.day),note:text(b.note,1000),reference:text(b.reference,140)}),

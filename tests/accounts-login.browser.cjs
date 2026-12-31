@@ -782,7 +782,8 @@ test('Arabic employee enters both drawing workspaces without a standalone privac
   await page.waitForFunction(id=>WFAccountAccess.actor()?.id===id&&WFCad.canOpen(),actor.id);
   await page.evaluate(()=>{setLang('ar');showPage('dashboard');wfBackupCloseRestoreModal?.();});
   await page.evaluate(()=>document.getElementById('wfSidebarReleaseNotes').click());
-  await page.locator('dialog.wf-release-notes button').tap();
+  await page.locator('dialog.wf-release-notes[open] .wf-release-done').tap();
+  await page.locator('dialog.wf-release-notes[open]').waitFor({state:'detached'});
   const gear=page.locator('#headerSettingsBtn'),privacy=page.locator('#wfDevicePrivacy');
   await page.waitForFunction(()=>document.querySelector('#headerSettingsBtn').getAttribute('aria-label')==='الجهاز والخصوصية');
   await gear.tap();await privacy.waitFor();await page.keyboard.press('Escape');

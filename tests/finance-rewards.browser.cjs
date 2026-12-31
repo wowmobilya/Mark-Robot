@@ -34,7 +34,7 @@ for(const engine of [chromium,webkit])test(engine.name()+' WOW payroll links, co
     additions:'0',advances:'0',deductions:'0',paidAmount:'0',net:'100',remaining:'100'}))};
   const requests=people.map((e,i)=>({accountId:ids[i+2],claimId:ids[i+4],employee:i?null:e.id,name:'طلب سليم',points:500,amountUsd:i?20:25,requestedAt:'2026-12-15T16:00:00Z'}));
   window.writes=[];
-  window.enter=async({tab,lang,role,paid=false})=>{
+  window.enter=async({tab,lang,role,paid=false,mixed=false})=>{
    window.handle?.dispose();
    const area=document.getElementById('page-payroll');
    document.querySelectorAll('.page.active').forEach(e=>e.classList.remove('active'));
@@ -42,16 +42,26 @@ for(const engine of [chromium,webkit])test(engine.name()+' WOW payroll links, co
    const api={getSession:()=>({role,userId:role==='self'?ids[2]:ids[6]}),can:op=>role!=='viewer'||op==='payroll.view',request:async(action,data)=>{
     if(action==='payroll.list'){
      const items=structuredClone(rows[data.tab]||[]);
-     if(paid&&data.tab==='slips')items.forEach((r,i)=>Object.assign(r,{paid:true,frozen:true,payment:ids[6],paidAmount:'100',remaining:'0',rewardUsd:i?20:25,currency:i?'EUR':'TRY'}));
-     return {items,currencyCodes:['SAR'],rewardRequests:paid?[]:structuredClone(requests)};
+     if(paid&&data.tab==='slips')items.forEach((r,i)=>Object.assign(r,{paid:true,frozen:true,payment:ids[6],paidAmount:'100',remaining:'0',currency:i?'EUR':'TRY'},
+      mixed&&i?{rewardTry:2000}:{rewardUsd:i?20:25}));
+     const pending=structuredClone(requests);
+     if(mixed&&!paid){
+      if(data.tab==='slips')Object.assign(items[0],{currency:'USD',box:'main:USD'});
+      delete pending[0].amountUsd;
+      Object.assign(pending[0],{currency:'TRY',amountTry:2000,points:100});
+      pending[1].currency='USD';
+      // Neither ambiguous nor unknown currencies may be offered for payment.
+      pending.push({...pending[0],claimId:ids[7],amountUsd:50},{...pending[1],claimId:ids[8],currency:'EUR'});
+     }
+     return {items,currencyCodes:['SAR'],rewardRequests:paid?[]:pending};
     }
     writes.push({action,data});return {posted:true};
    }};
    window.handle=await stageFinance({route:'payroll',container:area.querySelector('.wf-ops-body'),lang,api,params:{tab}});
   };
- },Array.from({length:7},(_,i)=>uuid(i+1)));
+ },Array.from({length:9},(_,i)=>uuid(i+1)));
  await p.addScriptTag({path:path.join(root,'modules/finance/workspace.js')});
- const enter=(role='owner',tab='slips',lang='ar',paid=false)=>p.evaluate(opts=>enter(opts),{role,tab,lang,paid});
+ const enter=(role='owner',tab='slips',lang='ar',paid=false,mixed=false)=>p.evaluate(opts=>enter(opts),{role,tab,lang,paid,mixed});
  const dlg=p.locator('.wf-fin-dialog'),cards=p.locator('.wf-fin-reward'),actions=p.locator('.wf-fin-row-actions');
  const submit=dlg.locator('[type=submit]'),pay=()=>rowAction(actions.first(),'pay'),reward=dlg.locator('input[name^=reward_]');
  const send=async()=>{await submit.tap();await dlg.waitFor({state:'hidden'});return p.evaluate(()=>writes.at(-1).data);};
@@ -116,6 +126,17 @@ for(const engine of [chromium,webkit])test(engine.name()+' WOW payroll links, co
  assert.equal(await reward.count(),1);await reward.check();
  const group=(await send()).employees;
  assert.equal(group.length,2);assert.equal(group[0].rewardUsd,25);assert(!Object.hasOwn(group[1],'rewardUsd'));
+ await enter('owner','slips','en',false,true);
+ assert.equal(await cards.count(),2);
+ assert.match(await cards.first().innerText(),/2,000 TRY/);
+ assert.match(await cards.last().innerText(),/20 USD/);
+ await pay();await dlg.waitFor();
+ assert.equal(await reward.isChecked(),false);
+ assert.match(await dlg.innerText(),/main TRY cashbox/);
+ await reward.check();
+ const lira=(await send()).employees[0];
+ assert.equal(lira.rewardClaimId,uuid(5));assert.equal(lira.rewardTry,2000);
+ assert(!Object.hasOwn(lira,'rewardUsd'));assert.equal(lira.box,'main:USD');assert.equal(lira.expected,'100.00');
  await enter('owner','slips','ar',true);
  assert.equal(await actions.first().locator('button').count(),1);
  await actions.first().locator('button').first().tap();assert.match(await dlg.innerText(),/USD/);assert.match(await dlg.innerText(),/TRY/);
@@ -128,6 +149,12 @@ for(const engine of [chromium,webkit])test(engine.name()+' WOW payroll links, co
   HTMLAnchorElement.prototype.click=()=>{};
  });
  const action=label=>p.locator('.wf-fin-actions').getByRole('button',{name:label,exact:true}).tap();
+ const outputs=async()=>{
+  await p.evaluate(()=>{window.exported=null;window.printed=null;});
+  await tools(p);await action(C.t('en','csv'));await action('Print / PDF');await submit.tap();
+  await p.waitForFunction(()=>window.exported&&window.printed);
+  return p.evaluate(()=>[window.exported,window.printed]);
+ };
  for(const masked of [false,true]){
   if(masked)await action(C.t('en','hideAmounts'));
   const totals=await p.locator('.wf-fin-summary').innerText();
@@ -135,10 +162,7 @@ for(const engine of [chromium,webkit])test(engine.name()+' WOW payroll links, co
   assert.match(table,/WOW reward \(USD\)/);
   assert.match(totals,masked?/••••/:/45 USD/);
   if(!masked){assert.match(totals,/100 TRY/);assert.match(totals,/100 EUR/);assert.match(table,/25 USD/);}
-  await p.evaluate(()=>{window.exported=null;window.printed=null;});
-  await tools(p);await action(C.t('en','csv'));await action('Print / PDF');await submit.tap();
-  await p.waitForFunction(()=>window.exported&&window.printed);
-  const [csv,print]=await p.evaluate(()=>[window.exported,window.printed]);
+  const [csv,print]=await outputs();
   assert.match(csv,/WOW reward \(USD\)/);assert.match(print,/WOW reward \(USD\)/);
   assert.match(csv,masked?/"••••"$/ : /"45"$/);
   assert.match(print,masked?/Total WOW rewards · ••••/:/Total WOW rewards · 45 USD/);
@@ -150,10 +174,34 @@ for(const engine of [chromium,webkit])test(engine.name()+' WOW payroll links, co
    assert.match(csv,/"Total WOW rewards".*"USD".*"45"/);assert.doesNotMatch(print,/45 (EUR|TRY)/);
   }
  }
+ await enter('owner','slips','en',true,true);
+ assert.equal(await actions.last().locator('button').count(),1);
+ await actions.last().locator('button').first().tap();
+ assert.match(await dlg.innerText(),/2,000 TRY/);assert.match(await dlg.innerText(),/100 EUR/);
+ await p.keyboard.press('Escape');
+ for(const masked of [false,true]){
+  if(masked)await action(C.t('en','hideAmounts'));
+  const totals=await p.locator('.wf-fin-summary').innerText();
+  const table=await p.locator('.wf-fin-table').textContent();
+  assert.match(table,/WOW reward \(TRY\)/);assert.match(table,/WOW reward \(USD\)/);
+  const [csv,print]=await outputs();
+  if(masked){
+   assert.doesNotMatch(table+totals+print,/\b(25 USD|2,?000 TRY)/);
+   assert.doesNotMatch(csv,/"(25|2000)"/);
+   assert.match(print,/Total WOW rewards · •••• \+ ••••/);
+  }else{
+   assert.match(totals,/25 USD \+ 2,000 TRY/);
+   assert.match(print,/Total WOW rewards · 25 USD \+ 2,000 TRY/);
+   assert.match(csv,/"Total WOW rewards".*"USD".*"25"/);
+   assert.match(csv,/"Total WOW rewards".*"TRY".*"2000"/);
+  }
+ }
  const {validateFinanceAction}=await import('../supabase/functions/wow-cloud/modules/finance.mjs');
  for(const {action,data} of await p.evaluate(()=>writes)){
   const normalized=validateFinanceAction(action,data);
-  if(data.employees)assert.equal(normalized.employees[0].rewardClaimId,data.employees[0].rewardClaimId);
+  if(data.employees)for(const key of ['rewardClaimId','rewardUsd','rewardTry']){
+   assert.equal(normalized.employees[0][key],data.employees[0][key]);
+  }
   else assert.equal(normalized.profile.rewardAccountId,data.profile.rewardAccountId);
  }
  assert.deepEqual(errors,[]);

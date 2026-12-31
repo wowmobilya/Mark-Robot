@@ -190,8 +190,12 @@ for (const [engine, app, width, lang, role] of [
       assert.equal(await page.locator('[data-setting=rewards]').count(),0);
       await tab.tap();
     } else {
-      await page.locator('#headerSettingsBtn').tap();
-      await page.locator('#wf-settings-tab-subscription').tap();
+      // Accounting keeps Settings in the sidebar on touch tablets.
+      await page.locator('html:not(.wf-booting) #desktopSidebarToggle').tap();
+      const settings = page.locator('#sidebar.open [data-wf-section=settings] .wf-group-toggle');
+      await settings.waitFor();
+      if (await settings.getAttribute('aria-expanded') === 'false') await settings.tap();
+      await page.locator('#wfSidebarSubscription').tap();
       await page.locator('#wfSubscriptionDialog [data-worker-rewards-open]').tap();
     }
     await panel.waitFor();
@@ -448,7 +452,7 @@ async function rewardNumbers(page,lang){
 
 // Exercise the private profile without booting the product five more times per engine.
 // The entry point still checks the account, scope and abort signal for every read.
-async function rewardProfile(page, lang, loaded=[]) {
+async function rewardProfile(page, lang, loaded=[], latestPayment=null) {
   await page.route('**/*',route=>{
     const file=new URL(route.request().url()).pathname;
     if(file==='/')return route.fulfill({contentType:'text/html',body:'<!doctype html><html></html>'});
@@ -461,7 +465,7 @@ async function rewardProfile(page, lang, loaded=[]) {
     await page.addStyleTag({path:path.join(root, name+'.css')});
     await page.addScriptTag({path:path.join(root, name+'.js')});
   }
-  await page.evaluate(({lang,workspaceId,workerId,eventMemo}) => {
+  await page.evaluate(({lang,workspaceId,workerId,eventMemo,latestPayment}) => {
     const html = document.documentElement;
     html.lang = lang;
     html.dir = lang === 'ar' ? 'rtl' : 'ltr';
@@ -480,8 +484,11 @@ async function rewardProfile(page, lang, loaded=[]) {
       {delta:-7,points:988,note:'Correction'},
       {delta:0,points:995,paidUsd:100}
     ].map((r,i)=>({id:'event-'+i,createdAt:new Date(Date.UTC(2026,10,20-i)).toISOString(),...r}));
+    if(latestPayment)history.unshift({id:'payment-try',delta:0,points:1000,paidTry:latestPayment,currency:'TRY',
+      createdAt:'2026-12-01T12:00:00.000Z'});
     const state = window.profileFixture = {active:true,calls:[],rows,
       detail:{accountId:workerId,points:1000,peakPoints:1000,cyclePoints:13,earnedUsd:100,paidUsd:100,promotions:1,history}};
+    const quoteTry=points=>points>=250?10000:points>=150?5000:points>=100?2000:0;
     const client = {async request(action,data,options) {
       state.calls.push(action);
       if (!options.authenticated || options.signal.aborted || !state.active) throw Error('Invalid request');
@@ -492,15 +499,23 @@ async function rewardProfile(page, lang, loaded=[]) {
       }
       if (action === 'workerRewards.detail' && data.accountId === workerId) {
         if(state.holdDetail)await new Promise(resolve=>{state.resumeDetail=resolve;});
+        if(state.detail.rewardTryOnly){
+          const {cyclePoints,claim}=state.detail;
+          const rewardTry=quoteTry(cyclePoints-(claim?.points||0));
+          return {...state.detail,rewardTry,earnedTry:claim?.amountTry??rewardTry};
+        }
         return state.detail;
       }
       if(action==='workerRewards.claim'&&data.confirmed&&data.expectedEventId===state.detail.lastEventId){
         state.sent=data;
-        state.detail.claim={claimId:data.requestId,amountUsd:({100:50,150:100,250:200})[data.points],points:data.points,
+        if(state.detail.rewardTryOnly&&(data.currency!=='TRY'||![100,150,250].includes(data.points)))throw Error('INVALID_REWARD_CURRENCY');
+        const money=state.detail.rewardTryOnly?{currency:'TRY',amountTry:quoteTry(data.points)}:{amountUsd:({100:50,150:100,250:200})[data.points]};
+        state.detail.claim={claimId:data.requestId,...money,points:data.points,
           requestedAt:'2026-12-16T09:45:00.000Z'};
         return {ok:true};
       }
       if(action==='workerRewards.withdraw'&&data.confirmed&&data.claimId===state.detail.claim?.claimId){
+        state.withdrawn=data;
         state.detail.claim=null;
         return {ok:true};
       }
@@ -509,7 +524,7 @@ async function rewardProfile(page, lang, loaded=[]) {
     window.WFAccountAccess = {appAllowed:surface=>surface==='chat' && state.active};
     state.session = {key:'isolated',workspaceId,actor:{id:workerId,role:'sales'},client};
     window.WFWorkerRewardEntry.connect({surface:'chat',lang:()=>lang,session:()=>state.active?state.session:null});
-  }, {lang,workspaceId,workerId,eventMemo});
+  }, {lang,workspaceId,workerId,eventMemo,latestPayment});
 }
 
 // The board's 1,000 lifetime points and the ledger's historic earnings are not spendable balances.
@@ -642,6 +657,108 @@ for(const engine of [chromium,webkit])test('personal payday request can reserve 
     }
     await act('overview').tap();await act('back').tap();await act('mine').tap();
   }
+});
+
+for(const engine of [chromium,webkit])test('lira payment notice and mixed reward history retain their currencies '+engine.name(),async t=>{
+  const browser=await engine.launch();t.after(()=>browser.close());
+  for(const lang of ['ar','tr']){
+    const page=await browser.newPage({viewport:{width:360,height:780},hasTouch:true,locale:lang,reducedMotion:'reduce'});
+    page.setDefaultTimeout(6000);
+    const errors=[];page.on('pageerror',err=>errors.push(err.message));
+    await rewardProfile(page,lang,[],5000);
+    const notice=page.locator('[data-reward-notice][data-reward-kind=payment]');
+    await notice.waitFor();
+    const money=await notice.locator('.wf-reward-values bdi').innerText();
+    assert.match(money,/₺|TRY|ليرة/);
+    assert.match(money,/5[.,٬]?000/);
+    assert.doesNotMatch(money,/USD|دولار|\$/);
+    await notice.locator('.wf-reward-actions button').first().tap();
+    const panel=page.locator('#wfWorkerRewards');
+    await panel.locator('[data-reward-action=viewActivity]').tap();
+    await panel.locator('[data-reward-history-filter]').selectOption('payment');
+    const payments=panel.locator('.wr-event .wr-eventValue');
+    assert.equal(await payments.count(),2);
+    assert.match(await payments.first().innerText(),/₺5[.,٬]?000/);
+    assert.match(await payments.last().innerText(),/100.*(?:USD|دولار|\$)|(?:USD|\$).*100/);
+    await panel.locator('.wr-event .wr-trailOpen').first().tap();
+    assert.match(await panel.locator('.wr-moment[data-kind=paid]').innerText(),/₺5[.,٬]?000/);
+    assert.deepEqual(errors,[]);
+    await page.close();
+  }
+});
+
+for(const engine of [chromium,webkit])test('personal payday offers only TRY tiers and sends explicit currency on confirmed claims '+engine.name(),async t=>{
+  const browser=await engine.launch();t.after(()=>browser.close());
+  const page=await browser.newPage({viewport:{width:360,height:760},hasTouch:true,isMobile:true,locale:'ar',reducedMotion:'reduce'});
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  page.setDefaultTimeout(4500);
+  await rewardProfile(page,'ar');
+  await page.locator('[data-reward-notice]').waitFor();
+  const expectedEventId='90000000-0000-4000-8000-000000000083';
+  await page.evaluate(lastEventId=>{
+    Object.assign(profileFixture.detail,{cyclePoints:285,canRequest:true,lastEventId,rewardTryOnly:true,
+      rewardCurrencies:['TRY'],rewardUsd:0,legacyDueUsd:0,preservedLegacyUsd:50,earnedUsd:150,paidUsd:100,paidTry:0});
+    document.documentElement.setAttribute('data-wf-chat-app','');
+    window.WFMarkChatApp=true;WFWorkerRewardEntry.chatItem().onSelect();
+  },expectedEventId);
+  const panel=page.locator('#wfWorkerRewards'),act=id=>panel.locator('[data-reward-action="'+id+'"]');
+  const wallet=panel.locator('.wr-walletAmount'),receipt=panel.locator('.wr-receiptText bdi');
+  const writes=()=>page.evaluate(()=>profileFixture.calls.filter(k=>/\.(claim|withdraw)$/.test(k)));
+  const expectValue=async(locator,value,money=false)=>{
+    const text=await locator.innerText();
+    if(money)assert.match(text,/₺|TRY|ليرة/);
+    assert.doesNotMatch(text,/\$|USD|دولار|NaN|[−-]\s*\d/);
+    // Only discard thousands separators. A stray decimal must fail the test.
+    assert.deepEqual(text.replace(/[,٬](?=\d{3}\b)/g,'').match(/\d+/g),[String(value)],text);
+  };
+  const expectLira=(locator,amount)=>expectValue(locator,amount,true);
+  const expectedWrites=[],ids=new Set();
+  function freshId(id){
+    assert.match(id,/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+    assert(!ids.has(id));ids.add(id);
+  }
+  await act('mine').tap();await act('claim').waitFor();
+  assert.equal(await act('selectTier').count(),3);
+  await expectLira(wallet,10000);
+  for(const width of [320,360]){
+    await page.setViewportSize({width,height:760});
+    const clipped=await panel.locator('.wr-content,.wr-walletAmount,.wr-tierChoices button').evaluateAll(nodes=>
+      nodes.filter(el=>el.scrollWidth>el.clientWidth+1).map(el=>[el.className,el.scrollWidth,el.clientWidth]));
+    assert.deepEqual(clipped,[],'TRY values must fit the phone at '+width+'px');
+  }
+  for(const [points,amount] of [[100,2000],[150,5000],[250,10000]]){
+    const tier=panel.locator('.wr-tierChoices [data-points="'+points+'"]');
+    await expectLira(tier.locator('bdi'),amount);
+    await expectValue(tier.locator('small'),points);
+    await tier.tap();
+    assert.equal(await act('claim').count(),1);
+    await expectLira(act('claim'),amount);
+    assert.doesNotMatch(await panel.locator('.wr-payPanel').innerText(),/\$|USD|دولار/);
+    await act('claim').tap();
+    await expectLira(receipt,amount);
+    assert.equal(await panel.locator('.wr-receipt .wr-note').count(),0);
+    assert.deepEqual(await writes(),expectedWrites);
+    await act('confirm').tap();await act('withdraw').waitFor();
+    const sent=await page.evaluate(()=>profileFixture.sent);
+    freshId(sent.requestId);
+    assert.deepEqual(sent,{points,currency:'TRY',expectedEventId,confirmed:true,requestId:sent.requestId});
+    expectedWrites.push('workerRewards.claim');
+    assert.deepEqual(await writes(),expectedWrites);
+    assert.equal(await act('claim').count(),0);
+    await expectLira(wallet,amount);
+    await expectValue(panel.locator('.wr-walletPoints'),285-points);
+    await act('withdraw').tap();await expectLira(receipt,amount);
+    assert.deepEqual(await writes(),expectedWrites);
+    await act('confirm').tap();await act('claim').waitFor();
+    const withdrawn=await page.evaluate(()=>profileFixture.withdrawn);
+    freshId(withdrawn.requestId);
+    assert.deepEqual(withdrawn,{claimId:sent.requestId,confirmed:true,requestId:withdrawn.requestId});
+    expectedWrites.push('workerRewards.withdraw');
+    assert.deepEqual(await writes(),expectedWrites);
+    await expectLira(wallet,10000);
+    await expectValue(panel.locator('.wr-walletPoints'),285);
+  }
+  assert.deepEqual(errors,[]);
 });
 
 for(const engine of [chromium,webkit])test('personal choice, privacy and payout review survive reconnect '+engine.name(),async t=>{

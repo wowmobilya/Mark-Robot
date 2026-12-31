@@ -143,6 +143,7 @@
     "support": "headset",
     "website": "globe",
     "wfSidebarReleaseNotes": "release-notes",
+    "wfSidebarAppPermissions": "shield-check",
     "wfEmployeeSupportNav": "shield-check",
     "home": "house",
     "plans": "plans",

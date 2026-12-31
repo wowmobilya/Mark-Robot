@@ -8,8 +8,9 @@ const app=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8'),acorn=req
 const formatterAt=app.indexOf('const WF_CURRENCY_NUMBER_FORMAT=');
 assert.ok(formatterAt>=0);
 const rendering=app.slice(formatterAt,app.indexOf(';',formatterAt)+1)+'\n'+
-  ['wfAccountingDisplayDigits','wfEsc','wfJsArg','wfRecordAttribute','wfCollectionText','symOf','wfCompanyCategory','wfInvoiceCategory','wfCategoryLabel','wfPrintText','renderInvList'].map(name=>{
+  ['wfAccountingDisplayDigits','wfEsc','wfJsArg','wfRecordAttribute','wfCollectionText','symOf','wfCompanyCategory','wfInvoiceCategory','wfCategoryLabel','wfPrintText','wfInvoiceBalanceLabel','renderInvList'].map(name=>{
   const start=app.indexOf('function '+name+'(');
+  assert.ok(start>=0,'Missing invoice renderer dependency: '+name);
   return app.slice(start,acorn.parseExpressionAt(app,start,{ecmaVersion:'latest'}).end);
 }).join('\n');
 const css=fs.readFileSync(path.join(__dirname,'../invoice-workspace.css'),'utf8');
@@ -22,6 +23,7 @@ test('card tap sends once, exposes channel results and stays usable in all suppo
       return route.fulfill({contentType:'text/html',body:'<!doctype html><meta name="viewport" content="width=device-width"><main id="invListContainer"></main>'});});
     await page.goto('https://invoice-fixture.invalid/');
     await page.addScriptTag({path:path.join(__dirname,'../account-statement-core.js')});
+    await page.addScriptTag({path:path.join(__dirname,'../account-statement.js')});
     await page.addScriptTag({path:path.join(__dirname,'../modules/business-apps/ledger.js')});
     await page.addScriptTag({content:source});await page.addScriptTag({content:rendering});await page.addStyleTag({content:css});
     await page.evaluate(lang=>{

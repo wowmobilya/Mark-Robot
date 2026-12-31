@@ -131,7 +131,7 @@
     pending:'قيد الطلب|Requested|Talep edilen|Demandé|Запрошено',
     promotions:'الترقيات|Promotions|Terfiler|Promotions|Повышения',
     history:'سجل النقاط والمكافآت|Points & rewards history|Puan ve ödül geçmişi|Historique des points et récompenses|История баллов и наград',
-    rules:'100 نقطة تمنحك 50 دولارًا، و150 تمنحك 100 دولار، و250 تمنحك 200 دولار. اختر مكافأة واحدة، أو انتظر لتكبر. كل 1000 نقطة تمنحك ترقية.|100 points unlock $50, 150 unlock $100 and 250 unlock $200. Choose one tier or keep saving. Every 1,000 points earns a promotion.|100 puana 50 $, 150 puana 100 $, 250 puana 200 $. Birini seç veya biriktir. Her 1.000 puanda terfi kazanırsın.|100 points donnent 50 $, 150 donnent 100 $, 250 donnent 200 $. Choisissez un seul palier ou attendez. Une promotion tous les 1 000 points.|100 баллов — 50 $, 150 — 100 $, 250 — 200 $. Выберите одну награду или копите дальше. Повышение каждые 1 000 баллов.',
+    rules:'اختر مكافأة عند 100 أو 150 أو 250 نقطة، أو واصل جمع النقاط. كل 1000 نقطة تمنحك ترقية.|Choose a reward at 100, 150 or 250 points, or keep saving. Every 1,000 points earns a promotion.|100, 150 veya 250 puanda bir ödül seç veya biriktirmeye devam et. Her 1.000 puanda terfi kazanırsın.|Choisissez une récompense à 100, 150 ou 250 points ou continuez à cumuler. Chaque tranche de 1 000 points donne une promotion.|Выберите награду за 100, 150 или 250 баллов или копите дальше. За каждые 1 000 баллов вы получаете повышение.',
     next:'المكافأة التالية|Next reward|Sonraki ödül|Prochaine récompense|Следующая награда',
     promotion:'الترقية التالية|Next promotion|Sonraki terfi|Prochaine promotion|Следующее повышение',
     award:'تعديل النقاط|Adjust points|Puanları düzenle|Modifier les points|Изменить баллы',
@@ -268,6 +268,21 @@
     const t=id=>copy[id].split('|')[index];
     const number=new Intl.NumberFormat(locale,{numberingSystem:'latn'});
     const dollars=locale==='ar'?{format:n=>number.format(n)+' دولار'}:new Intl.NumberFormat(locale,{numberingSystem:'latn',style:'currency',currency:'USD',maximumFractionDigits:0});
+    // Only a fresh, private detail selects the currency of a new request.
+    // Existing tickets and ledger entries carry their own denomination.
+    const tiersByCurrency={TRY:[[100,2000],[150,5000],[250,10000]],USD:[[100,50],[150,100],[250,200]]};
+    const useTry=detail=>detail?.rewardTryOnly===true||
+      (Array.isArray(detail?.rewardCurrencies)&&detail.rewardCurrencies.includes('TRY'));
+    const money=(value,tryAmount=false)=>tryAmount?'₺'+number.format(value):dollars.format(value);
+    const tierLabel=tier=>money(tier.amount,tier.currency==='TRY');
+    const pendingLabel=(ticket,option,detail)=>ticket
+      ?ticket.currency==='TRY'||ticket.amountTry>0?money(ticket.amountTry,true):money(ticket.amountUsd)
+      :money(option?.amount??0,useTry(detail));
+    const paid=r=>r.paidTry>0||r.paidUsd>0;
+    const paymentLabel=r=>money(r.paidTry||r.paidUsd,r.paidTry>0);
+    const awardLabel=r=>money(r.earnedTry||r.earnedUsd,r.earnedTry>0);
+    const totals=(usd,tl,detail)=>[usd>0&&money(usd),tl>0&&money(tl,true)].filter(Boolean).join(' · ')||money(0,useTry(detail));
+
     const timestamp=new Intl.DateTimeFormat(locale,{numberingSystem:'latn',dateStyle:'medium',timeStyle:'short'});
     const plurals=locale==='ru'?new Intl.PluralRules(locale):null;
     const pointUnit=n=>plurals?({one:'балл',few:'балла'}[plurals.select(n)]||t('points')):t('points');
@@ -527,7 +542,7 @@
         piece.onanimationcancel=piece.onanimationend=()=>piece.remove();
       }
     }
-    function ask(op,params,summary,trigger,amount){
+    function ask(op,params,summary,trigger,amount,inTry=false){
       if(review||writing||!check()||!online()||preview||!body.contains(trigger))return;
       const old=doc.createDocumentFragment(),offset=body.scrollTop,previous=heading.textContent;
       old.append(...body.childNodes);
@@ -550,7 +565,7 @@
             if(op==='claim'||op==='withdraw')draftTier=null;
           }
         }catch(error){
-          if(['ACCESS_DENIED','CONFLICT','INVALID_INPUT','INSUFFICIENT_REWARDS','INVALID_REQUEST'].includes(error?.code))message='conflict';
+          if(['ACCESS_DENIED','CONFLICT','INVALID_INPUT','INVALID_REWARD_CURRENCY','INSUFFICIENT_REWARDS','INVALID_REQUEST'].includes(error?.code))message='conflict';
         }
         writing=false;
         if(!check())return;
@@ -565,7 +580,7 @@
       }
       if(op==='claim'||op==='withdraw'){
         review.dataset.payout=op;confirm.textContent=t(op==='claim'?'sendClaim':'withdraw');
-        review.append(el('h3','',t(title)),rewardReceipt(amount,t(params.points===0?'legacyDue':op==='claim'?'payoutPreview':'inQueue')));
+        review.append(el('h3','',t(title)),rewardReceipt(amount,t(params.points===0?'legacyDue':op==='claim'?'payoutPreview':'inQueue'),inTry));
       }else review.append(icon(title==='grant'?'gift':'star'),el('h3','',t(title)));
       for(const line of summary){
         const field=el('bdi','summary');
@@ -627,7 +642,7 @@
       if(detail){
         const {available,option,goal}=tierState(detail,change);
         const levels=Math.max(0,Math.floor(next/1000)-detail.promotions);
-        if(option)line('earned',dollars.format(option.usd));
+        if(option)line('earned',tierLabel(option));
         if(goal)line('next',score(goal.points-available)+' · '+t('left'));
         if(levels)line('newLevel','+'+number.format(levels));
         if(detail.claim)box.append(el('p','muted',t('recovery')));
@@ -707,7 +722,7 @@
     function openMoment(record,trigger,detail){
       if(!check()||review||writing||!viewId)return;
       const title=heading.textContent,fragment=doc.createDocumentFragment(),scroll=body.scrollTop,oldStatus=status.textContent;
-      const payment=record.paidUsd>0,gain=record.delta>0;
+      const payment=paid(record),gain=record.delta>0;
       const gift=hasAward(record);
       const caption=t(payment?'payoutCard':gift?'envelope':gain?'earnCard':'deductionCard');
       const level=record.promotions>0;
@@ -719,7 +734,7 @@
         trigger.focus({preventScroll:true});
       };
       const banner=el('div','hero');banner.classList.add('wr-certificate');
-      const reward=payment?dollars.format(record.paidUsd):signed(record.delta);
+      const reward=payment?paymentLabel(record):signed(record.delta);
       const name=el('bdi','momentName',title),value=el('bdi','momentValue',reward);
       if(gift){
         banner.classList.add('wr-award');
@@ -729,13 +744,14 @@
         if(Array.from(title).length<=20)name.classList.add('wr-spoken');
         banner.append(name,value,el('bdi','ribbon',t('newAward')+' · '+reward));
       }else banner.append(ornament(payment?'check':level?'crown':gain?'trophy':'adjust'),name,value);
-      if(!gift&&record.earnedUsd>0)banner.append(el('bdi','ribbon',t('newAward')+' · '+dollars.format(record.earnedUsd)));
+      if(!gift&&(record.earnedTry>0||record.earnedUsd>0))banner.append(el('bdi','ribbon',t('newAward')+' · '+awardLabel(record)));
       if(level)banner.append(el('bdi','ribbon',t('newLevel')+' +'+number.format(record.promotions)));
       const inner=el('div','momentBody'),date=Date.parse(record.createdAt);
       if(gift&&detail&&Number.isFinite(detail.paidUsd)&&Number.isFinite(detail.earnedUsd)){
         // The ledger records payments against the account, not against a specific award.
         const due=Math.max(0,detail.earnedUsd-detail.paidUsd);
-        inner.append(el('p','due',due?t('totalDue')+' · '+dollars.format(due):t('settled')));
+        const dueTry=Math.max(0,(detail.earnedTry||0)-(detail.paidTry||0));
+        inner.append(el('p','due',due||dueTry?t('totalDue')+' · '+totals(due,dueTry,detail):t('settled')));
       }
       if(record.note)inner.append(el('bdi','momentNote',record.note));
       if(Number.isFinite(record.points))inner.append(el('p','',t('balanceAfter')+' · '+score(record.points)));
@@ -760,8 +776,8 @@
       deck.append(info,ornament(detail?.promotions?'crown':'trophy',currentTier?.goal?currentTier.available/currentTier.goal.points:1));banner.append(deck);
       if(detail){
         const prize=el('div','destination'),{goal,available,option}=currentTier;
-        const target=goal?t('next')+' · '+dollars.format(goal.usd):t('earned');
-        const value=goal?t('left')+' '+score(goal.points-available):dollars.format(option.usd);
+        const target=goal?t('next')+' · '+tierLabel(goal):t('earned');
+        const value=goal?t('left')+' '+score(goal.points-available):tierLabel(option);
         prize.append(icon('star'),el('span','',target),el('bdi','',value));banner.append(prize);
       }
       return banner;
@@ -814,8 +830,8 @@
       search.type='search';search.autocomplete='off';search.maxLength=240;search.dataset.rewardHistorySearch='';
       search.placeholder=label('search');search.setAttribute('aria-label',label('search'));
       filter.dataset.rewardHistoryFilter='';filter.setAttribute('aria-label',label('filter'));
-      const matches={all:()=>true,gain:r=>r.delta>0,loss:r=>r.delta<0,payment:r=>r.paidUsd>0,
-        milestone:r=>r.earnedUsd>0||r.promotions>0};
+      const matches={all:()=>true,gain:r=>r.delta>0,loss:r=>r.delta<0,payment:paid,
+        milestone:r=>r.earnedTry>0||r.earnedUsd>0||r.promotions>0};
       for(const key of Object.keys(matches))filter.add(new Option(label(key),key));
       input.append(icon('search'),search);tools.append(input,filter);ledger.append(tools,count,summary,entries);
       const normalize=value=>String(value||'').trim().toLocaleLowerCase(locale).normalize('NFD')
@@ -869,11 +885,11 @@
         if(!rows.length)entries.append(el('li','muted',t('none')));
         for(const record of rows){
           const item=el('li','event'),action=el('button','trailOpen'),text=el('span','trailText');
-          const value=record.paidUsd>0?t('paidTitle')+' · '+dollars.format(record.paidUsd):signed(record.delta);
+          const value=paid(record)?t('paidTitle')+' · '+paymentLabel(record):signed(record.delta);
           bind(action,record);action.title=label('view');
           text.append(el('bdi','eventValue',value),el('small','muted',stamp(record)));
           if(record.note)text.append(el('bdi','eventNote',record.note));
-          if(record.earnedUsd>0)text.append(el('bdi','earned',t('newAward')+' · '+dollars.format(record.earnedUsd)));
+          if(record.earnedTry>0||record.earnedUsd>0)text.append(el('bdi','earned',t('newAward')+' · '+awardLabel(record)));
           if(record.redeemedPoints>0)text.append(el('bdi','earned',t('used')+' · '+score(record.redeemedPoints)));
           if(record.promotions>0)text.append(el('bdi','earned',t('promotions')+' +'+number.format(record.promotions)));
           action.append(text,icon('arrow'));item.append(action);entries.append(item);
@@ -1197,14 +1213,14 @@
         const pending=detail.claim;
         points.textContent=score(available);
         if(pending)amount.previousSibling.textContent=t('requestedReward');
-        amount.textContent=dollars.format(pending?.amountUsd??option?.usd??0);
+        amount.textContent=pendingLabel(pending,option,detail);
         const target=goal?.points??option.points;
         const now=Math.min(target,Math.max(0,available));
         meter.hidden=false;meter.setAttribute('role','progressbar');
         meter.setAttribute('aria-label',t(goal?'next':'bestReward'));
         meter.setAttribute('aria-valuenow',String(now));
         meter.setAttribute('aria-valuemax',String(target));
-        const hint=goal?t('untilReward').replace('{n}',score(target-available)).replace('{amount}',dollars.format(goal.usd)):t('earned');
+        const hint=goal?t('untilReward').replace('{n}',score(target-available)).replace('{amount}',tierLabel(goal)):t('earned');
         meter.setAttribute('aria-valuetext',hint);
         fill.style.inlineSize=100*now/target+'%';
         if(goal&&!pending){
@@ -1493,21 +1509,22 @@
       form.append(title,points,controls,presets,reason,reasons,note,estimate,submit);return form;
     }
     function tierState(detail,change=0){
-      const tiers=[{points:100,usd:50},{points:150,usd:100},{points:250,usd:200}];
+      const currency=useTry(detail)?'TRY':'USD';
+      const tiers=tiersByCurrency[currency].map(([points,amount])=>({points,amount,currency}));
       const available=(detail.cyclePoints??detail.points)-(detail.claim?.points||0)+change;
       const options=tiers.filter(tier=>tier.points<=available);
       return {tiers,available,option:options.at(-1),goal:tiers[options.length]};
     }
     function addGoals(node,detail){
       const {available,goal}=tierState(detail);
-      if(goal)node.append(progress('next',available,goal.points,dollars.format(goal.usd),'trophy'));
+      if(goal)node.append(progress('next',available,goal.points,tierLabel(goal),'trophy'));
       node.append(progress('promotion',detail.points,(detail.promotions+1)*1000,'+1','up'));
     }
-    function rewardReceipt(amount,caption){
+    function rewardReceipt(amount,caption,inTry=false){
       const bar=el('div','receipt'),info=el('div','receiptText');
-      info.append(el('span','',caption),el('bdi','',dollars.format(amount)));
+      info.append(el('span','',caption),el('bdi','',money(amount,inTry)));
       bar.append(info);
-      if([50,100,200].includes(amount))bar.append(envelope('',amount));
+      if(!inTry&&[50,100,200].includes(amount))bar.append(envelope('',amount));
       else bar.append(icon('gift'));
       return bar;
     }
@@ -1522,7 +1539,9 @@
       const desc=el('p','muted',t(compact?'payrollNote':'payday'));
       if(ticket){
         if(self)draftTier=null;
-        if(!compact)panel.append(rewardReceipt(ticket.amountUsd,t('inQueue')));
+        const inTry=ticket.currency==='TRY'||ticket.amountTry>0;
+        const value=inTry?ticket.amountTry:ticket.amountUsd;
+        if(!compact)panel.append(rewardReceipt(value,t('inQueue'),inTry));
         const stamp=Date.parse(ticket.requestedAt);
         if(Number.isFinite(stamp)){
           const time=el('time','requested',t('requestedOn')+' · '+timestamp.format(stamp));
@@ -1532,7 +1551,7 @@
         if(!compact)panel.append(el('bdi','',t('carry')+' · '+score(available)));
         panel.append(desc);
         if(own)panel.append(button('withdraw',b=>ask('withdraw',{claimId:ticket.claimId},
-          [['afterCancel',score(detail.cyclePoints)]],b,ticket.amountUsd)));
+          [['afterCancel',score(detail.cyclePoints)]],b,value,inTry)));
         return panel;
       }
       const choices=el('div','tierChoices'),hint=el('bdi','tierHint');
@@ -1541,8 +1560,9 @@
       let selected;
       const submit=button('claim',b=>{
         if(!selected||!mayRequest)return;
-        ask('claim',{points:selected.points,expectedEventId:detail.lastEventId},
-          [['cycle',score(available)],['reserved',score(selected.points)],['carry',score(available-selected.points)]],b,selected.usd);
+        const inTry=selected.currency==='TRY';
+        ask('claim',{points:selected.points,expectedEventId:detail.lastEventId,...(inTry?{currency:'TRY'}:{})},
+          [['cycle',score(available)],['reserved',score(selected.points)],['carry',score(available-selected.points)]],b,selected.amount,inTry);
       });
       const pick=tier=>{
         selected=tier;
@@ -1554,18 +1574,18 @@
         }
         if(tier){
           hint.textContent=t('carry')+' · '+score(available-tier.points);
-          submit.textContent=t('claim')+' · '+dollars.format(tier.usd);
+          submit.textContent=t('claim')+' · '+tierLabel(tier);
         }else hint.textContent=t('updatedBalance');
       };
       for(const tier of tiers){
         const tile=button('selectTier',()=>{
           if(!mayRequest||tier.points>available||!panel.isConnected)return;
-          draftTier={event:detail.lastEventId,points:tier.points,balance:available};
+          draftTier={event:detail.lastEventId,points:tier.points,balance:available,currency:tier.currency};
           pick(tier);
         },null,'');
         tile.dataset.points=String(tier.points);
         tile.disabled=!mayRequest||tier.points>available;
-        tile.append(icon(tier.points<=available?'check':'star'),el('bdi','',dollars.format(tier.usd)),el('small','',score(tier.points)));
+        tile.append(icon(tier.points<=available?'check':'star'),el('bdi','',tierLabel(tier)),el('small','',score(tier.points)));
         choices.append(tile);
       }
       if(compact&&option&&mayRequest)panel.append(el('strong','chooseTitle',t('chooseTier')));
@@ -1573,15 +1593,15 @@
       if(option&&mayRequest){
         panel.append(hint,submit);
         const previous=draftTier&&draftTier.event===detail.lastEventId&&draftTier.balance===available
-          ?tiers.find(tier=>tier.points===draftTier.points&&tier.points<=available):null;
+          ?tiers.find(tier=>tier.currency===draftTier.currency&&tier.points===draftTier.points&&tier.points<=available):null;
         pick(draftTier?previous:option);
       }else pick(option);
-      if(detail.legacyDueUsd>0){
+      if(!detail.rewardTryOnly&&detail.legacyDueUsd>0){
         const amount=t('legacyDue')+' · '+dollars.format(detail.legacyDueUsd);
         panel.append(mayRequest?button('claim',b=>ask('claim',{points:0,expectedEventId:detail.lastEventId},
           [['cycle',score(available)],t('payday')],b,detail.legacyDueUsd),null,t('claim')+' · '+amount):el('bdi','',amount));
       }
-      if(!compact||mayRequest&&(option||detail.legacyDueUsd>0))panel.append(desc);
+      if(!compact||mayRequest&&(option||!detail.rewardTryOnly&&detail.legacyDueUsd>0))panel.append(desc);
       return panel;
     }
     function renderDetail(row,detail){
@@ -1597,8 +1617,8 @@
       }
       if(!detail)return;
       const metrics=el('section','metrics');
-      metrics.append(metric('pending',dollars.format(detail.claim?.amountUsd||0)),metric('earned',dollars.format(tierState(detail).option?.usd||0)),
-        metric('paidTitle',dollars.format(detail.paidUsd)),metric('promotions',number.format(detail.promotions)));
+      metrics.append(metric('pending',pendingLabel(detail.claim,null,detail)),metric('earned',pendingLabel(null,tierState(detail).option,detail)),
+        metric('paidTitle',totals(detail.paidUsd,detail.paidTry,detail)),metric('promotions',number.format(detail.promotions)));
       const goals=el('section','card');
       addGoals(goals,detail);goals.append(el('p','muted',t('rules')));
       const ledger=historyPanel(detail);

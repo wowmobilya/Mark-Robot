@@ -124,9 +124,10 @@
     const lang=options.lang();
     if(notice?.dataset.event===event.id&&notice.lang===lang)return;
     removeNotice();
-    const amount=event.paidUsd||event.earnedUsd||0;
+    const inTry=event.paidTry>0||event.earnedTry>0;
+    const amount=inTry?event.paidTry||event.earnedTry:event.paidUsd||event.earnedUsd||0;
     const gain=event.delta>0||amount>0;
-    const title=event.paidUsd?'payment':event.promotions?'level':amount?'prize':gain?'earned':'revised';
+    const title=event.paidTry||event.paidUsd?'payment':event.promotions?'level':amount?'prize':gain?'earned':'revised';
     const card=element('aside');notice=card;card.dataset.rewardNotice='';card.dataset.event=event.id;
     card.lang=lang;card.dir=lang==='ar'?'rtl':'ltr';
     card.dataset.tone=gain?'gain':'adjust';card.dataset.rewardKind=title;
@@ -134,8 +135,8 @@
     const details=element('div'),values=element('div'),actions=element('div');
     values.className='wf-reward-values';actions.className='wf-reward-actions';
     if(amount){
-      const money=lang==='ar'?new Intl.NumberFormat(lang,{numberingSystem:'latn'}).format(amount)+' دولار':
-        new Intl.NumberFormat(lang,{numberingSystem:'latn',style:'currency',currency:'USD',maximumFractionDigits:0}).format(amount);
+      const money=lang==='ar'?new Intl.NumberFormat(lang,{numberingSystem:'latn'}).format(amount)+(inTry?' ليرة تركية':' دولار'):
+        new Intl.NumberFormat(lang,{numberingSystem:'latn',style:'currency',currency:inTry?'TRY':'USD',maximumFractionDigits:0}).format(amount);
       values.append(element('bdi',money));
     }
     if(event.delta){

@@ -162,15 +162,19 @@ test('smart-card turns immediately through rapid input in RTL and reduced motion
     await page.locator('.wf-smart-page[aria-controls="wfGreetingWeather"]').click();
 
     await page.locator('[data-smart-leaving]').waitFor({state:'detached'});
-    const beforeLeave = await page.evaluate(async () => {
+    const {leftAt, ...beforeLeave} = await page.evaluate(async () => {
       document.querySelector('.wf-smart-page[aria-controls="wfGreetingLogo"]').click();
       const wasTurning = !!document.querySelector('[data-smart-leaving]');
       showPage('products');
       await Promise.resolve();
-      return {wasTurning, stillTurning:!!document.querySelector('[data-smart-leaving]')};
+      return {wasTurning, stillTurning:!!document.querySelector('[data-smart-leaving]'), leftAt:performance.now()};
     });
     assert.deepEqual(beforeLeave, {wasTurning:true,stillTurning:false});
-    const surfaces = await page.evaluate(async () => {
+    // Normal entry requires both the 200 ms rapid-route window and the
+    // adaptive pause after a slow input frame to have ended.
+    await page.waitForFunction(start => performance.now() - start >= 200 &&
+      !document.documentElement.hasAttribute('data-wf-calm'), leftAt);
+    const surfaces = await page.evaluate(() => {
       const capture = element => {
         const animation = element.getAnimations()[0];
         return animation && {
@@ -178,8 +182,6 @@ test('smart-card turns immediately through rapid input in RTL and reduced motion
           frames: animation.effect.getKeyframes().map(frame => [frame.transform || 'none', Number(frame.opacity)])
         };
       };
-      // Exercise a single normal entry separately from the rapid-route regression below.
-      await new Promise(resolve => setTimeout(resolve, 220));
       showPage('companies');
       const route = capture(document.getElementById('page-companies'));
       const sidebar = document.getElementById('sidebar');

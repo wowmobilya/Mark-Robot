@@ -1,6 +1,7 @@
 /* Small native REST adapter: no browser session persistence and no SDK import.
  * Service credentials remain in Edge environment variables. */
 import {failure} from './core.mjs';
+import {validClaimAmount} from './modules/reward-amounts.mjs';
 import {createCompanyStorage,workspaceOwnsPath} from './company-storage.mjs';
 const AUTH_CODES=new Set(['AUTH_REQUIRED','SESSION_REVOKED','SESSION_EXPIRED']);
 const REJECTED_REFRESH=new Set(['refresh_token_not_found','refresh_token_already_used','session_not_found','session_expired','user_not_found','user_banned']);
@@ -14,6 +15,48 @@ const MODULE_OBJECT_PATH=new RegExp('^(?:chat|files)/'+UUID+'/'+UUID+'/'+UUID+'/
 const GALLERY_OBJECT_PATH=new RegExp('^'+UUID+'/gallery/'+UUID+'/'+UUID+'\\.(?:jpeg|png|webp)$');
 export const isStorageCleanupPath=path=>typeof path==='string'&&(MODULE_OBJECT_PATH.test(path)||GALLERY_OBJECT_PATH.test(path));
 const ownsWorkspaceObject=workspaceOwnsPath;
+const receiptId=new RegExp('^'+UUID+'$','i');
+const validId=value=>typeof value==='string'&&receiptId.test(value);
+const matchesId=(actual,expected)=>validId(actual)&&validId(expected)&&actual.toLowerCase()===expected.toLowerCase();
+// Worker detail and payroll must agree on exactly one denomination. Only the
+// original USD response omitted currency. Never infer it from the salary box.
+function validRewardClaim(claim){
+  if(!validId(claim?.claimId))return false;
+  if(claim.currency==='TRY')return !Object.hasOwn(claim,'amountUsd')&&
+    validClaimAmount(claim.points,'TRY',claim.amountTry);
+  return (claim.currency==='USD'||!Object.hasOwn(claim,'currency'))&&!Object.hasOwn(claim,'amountTry')&&
+    validClaimAmount(claim.points,'USD',claim.amountUsd);
+}
+function checkModuleResult(name,action,request,result) {
+  const unavailable=()=>{throw failure('SERVICE_UNAVAILABLE',503);};
+  if(name==='wow_worker_rewards'){
+    if(['claim','withdraw','award','enable','delegate'].includes(action)&&result?.ok!==true)unavailable();
+    if(action==='detail'&&(!matchesId(result?.accountId,request.accountId)||!Array.isArray(result.history)||
+       !Number.isSafeInteger(result.points)||(result.claim!==null&&!validRewardClaim(result.claim))))unavailable();
+    if(action==='board'&&(!Array.isArray(result?.rows)||typeof result.enabled!=='boolean'))unavailable();
+    if(action==='notice'&&(typeof result?.enabled!=='boolean'||!Object.hasOwn(result,'latest')))unavailable();
+  }else if(name==='wow_finance_service'&&action==='payroll.list'){
+    if(!result || typeof result!=='object')unavailable();
+    // Read-only users never receive these private requests. An unlinked
+    // employee has a null reference and can be linked by the owner later.
+    if(Object.hasOwn(result,'rewardRequests')){
+      if(!Array.isArray(result.rewardRequests))unavailable();
+      const seen=new Set();
+      for(const claim of result.rewardRequests){
+        if(!validRewardClaim(claim)||!validId(claim.accountId)||
+           (claim.employee!==null&&!validId(claim.employee)))unavailable();
+        const key=claim.claimId.toLowerCase();
+        if(seen.has(key))unavailable();
+        seen.add(key);
+      }
+    }
+  }else if(name==='wow_finance_service'&&action==='payroll.pay'&&request.employees?.some(e=>e.rewardClaimId)){
+    const ids=result?.payments;
+    if(!Array.isArray(ids)||!ids.length||ids.length!==request.employees?.length||
+       !ids.every(validId)||new Set(ids.map(id=>id.toLowerCase())).size!==ids.length)unavailable();
+  }
+  return result;
+}
 function rpcError(value) {
   const duplicateCompanyName=value?.code==='23505'&&value.message==='duplicate key value violates unique constraint "wow_workspaces_company_name_key"';
   const code=duplicateCompanyName?'COMPANY_NAME_TAKEN':value?.code==='P0001'&&/^[A-Z][A-Z0-9_]{2,60}$/.test(value.message||'')?value.message:'SERVICE_UNAVAILABLE';
@@ -148,7 +191,11 @@ export function createRestDependencies({url,serviceKey,fetch:fetcher=globalThis.
     booksScope:actor=>call('/rest/v1/rpc/wow_books_scope',{body:{p_user:actor.userId,p_session:actor.sessionId},kind:'rpc'}),
     moduleRpc:(name,action,data)=>{
       if(!MODULE_RPCS.has(name))throw failure('SERVER_CONFIGURATION',503);
-      return call('/rest/v1/rpc/'+name,{body:{p_action:action,p_data:data},kind:'rpc'});
+      const response=call('/rest/v1/rpc/'+name,{body:{p_action:action,p_data:data},kind:'rpc'});
+      if(name==='wow_worker_rewards'||(name==='wow_finance_service'&&(action==='payroll.list'||action==='payroll.pay'))){
+        return response.then(result=>checkModuleResult(name,action,data,result));
+      }
+      return response;
     },
     auth,
     storage:{

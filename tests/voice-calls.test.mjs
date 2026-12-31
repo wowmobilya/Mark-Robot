@@ -150,8 +150,11 @@ test('WOW familiar chat UI, in-chat events, customer signup and release source p
  assert.match(workspace,/wf-chat-bubble/);assert.match(ui,/wf-chat-call-chip/);
  assert.match(manager,/WFCallManager/);assert.match(channel,/config:\{private:true/);
  const schema=JSON.parse(manifest);
- assert.equal(schema.version,249);
- assert.deepEqual(schema.migrations.slice(-8),['modules/employee-phone-767.sql','modules/team-entry-status.sql','modules/employee-purge.sql','modules/company-books.sql','modules/company-book-notifications.sql','modules/company-books-offline.sql','modules/account-recovery.sql','modules/worker-reward-rules.sql']);
+ assert.equal(schema.version,250);
+ const expectedTail=['modules/employee-phone-767.sql','modules/team-entry-status.sql','modules/employee-purge.sql',
+   'modules/company-books.sql','modules/company-book-notifications.sql','modules/company-books-offline.sql',
+   'modules/account-recovery.sql','modules/worker-reward-rules.sql','modules/accounting-catalog-notifications.sql','modules/worker-rewards-currency.sql'];
+ assert.deepEqual(schema.migrations.slice(-expectedTail.length),expectedTail);
  assert.ok(schema.migrations.indexOf('modules/chat-parts-766.sql')>schema.migrations.indexOf('modules/offline-pages-765.sql'));
  assert.ok(schema.migrations.indexOf('modules/offline-pages-765.sql')>schema.migrations.indexOf('modules/company-storage-controls.sql'));
  assert.ok(schema.migrations.indexOf('modules/rewards-guide.sql')>schema.migrations.indexOf('modules/chat-status.sql'));

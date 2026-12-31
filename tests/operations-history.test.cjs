@@ -95,6 +95,8 @@ function fixture(legacyFirst = false) {
   }
   root.window=root;root.root=root;
   const context=vm.createContext(root);
+  // Accounting navigation checks the scanner cart even on unrelated pages.
+  vm.runInContext(section(html,'const QBL_CART = {','/* ============================================================'),context);
   vm.runInContext(section(html,'const wfAccountingBack=(()=>{','function wfApplySidebarLayout()'),context);
   vm.runInContext(section(html,'const PARENT_MAP = {','/* ============================================================'),context);
   vm.runInContext(read('operations-workspace.js'),context);

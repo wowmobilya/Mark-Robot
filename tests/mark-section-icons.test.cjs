@@ -19,7 +19,7 @@ test('covers the main route policy, the directory shortcuts, and native Admin de
     .flatMap(section => section.routes);
   const directoryKeys = routesFor({});
   const standalone = directoryKeys.filter(key => !['cad', 'mark-designer'].includes(key));
-  assert.equal(standalone.length, 48);
+  assert.equal(standalone.length, 49);
   for (const edition of [{ WFMarkChatApp: true }, { WFBusinessApp: 'showroom' },
     { WFBusinessApp: 'accounting' }, { WFAndroidEdition: { management: true } }]) {
     assert.deepEqual(routesFor(edition), standalone);
@@ -27,7 +27,9 @@ test('covers the main route policy, the directory shortcuts, and native Admin de
   const adminKeys = ['home', 'companies', 'plans', 'calls', 'support', 'settings', 'server-guide', 'manufacturing'];
   const designerKeys = ['tool-photo', 'tool-plan', 'tool-zoom-in', 'tool-zoom-out', 'tool-reset-view', 'tool-image-export', 'tool-save-view'];
   assert.equal(policyKeys.length, 49);
-  assert.equal(directoryKeys.length, 50);
+  assert.equal(directoryKeys.length, 51);
+  assert.equal(new Set(directoryKeys).size, directoryKeys.length);
+  assert.ok(standalone.includes('wfSidebarAppPermissions'));
   assert.equal(directoryKeys.filter(key => key === 'mark-device-tools').length, 1);
   assert.notEqual(icons.svg('files'), icons.svg('mark-device-tools'));
   for (const key of new Set([...policyKeys, ...directoryKeys, ...adminKeys, ...designerKeys])) {
