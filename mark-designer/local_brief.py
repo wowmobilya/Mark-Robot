@@ -94,7 +94,7 @@ def _merge(base, draft, text):
         raise ValueError("Unsupported material")
     result={**base,"dimensions_mm":dict(base["dimensions_mm"]),"notes":list(base["notes"])}
     result["family"]=base["family"] or draft["family"]
-    result["shape"]=draft["shape"]
+    result["shape"]=base["shape"] or draft["shape"]
     result["material"]=base["material"] or source
     unknown=draft["unsupported_quotes"]
     measures=draft["measurements"]

@@ -3,7 +3,7 @@ const $ = id => document.getElementById(id);
 const families = {table:"طاولة",nested_tables:"طاولات متداخلة",console:"كونسول",cabinet:"خزانة مفتوحة"};
 Object.assign(families,Object.fromEntries(Object.entries(specialFurniture).map(([id,config])=>[id,config.label])));
 const shapes = {rectangular:"مستطيل",rounded_rectangle:"مستطيل مدوّر",oval:"بيضاوي",round:"دائري"};
-const joints = {minifix:"مينيفكس وأوتاد",screws:"براغي",dowels:"أوتاد وغراء",miter45:"وصلة ٤٥ درجة",unspecified:"طريقة الربط غير محددة"};
+const joints = {minifix:"مينيفكس وأوتاد",insert_m6:"لبوس M6 وبرغي فك وتركيب",screws:"براغي",dowels:"أوتاد وغراء",miter45:"وصلة ٤٥ درجة",unspecified:"طريقة الربط غير محددة"};
 const geometryFields = ["family","shape","width","depth","height","thickness","count"];
 let sourceImage, photoUrl, analysis, customParts, examples = [], photoRequest = 0, selectionVersion = 0, renderTimer;
 let draftSteps = "", exportPending = false, userEditedModel = false;
@@ -89,7 +89,7 @@ function planJoinery(spec){
   const engine=globalThis.MarkJoineryEngine,joint=spec.parameters.joint;
   if(typeof engine?.plan!=="function"||!spec.parts?.length)return null;
   try{
-    const board=window.MarkJoineryPanel?.board(),system=["minifix","screws","dowels","miter45"].includes(joint)?joint:"unspecified";
+    const board=window.MarkJoineryPanel?.board(),system=["minifix","insert_m6","screws","dowels","miter45"].includes(joint)?joint:"unspecified";
     const plan=engine.plan(spec,{system,...(board?{board}:{})});
     if(board?.density_kg_m3>0&&board.density_source&&plan.weight)plan.weight.density_source=board.density_source;
     return plan;
@@ -463,6 +463,7 @@ $("drop").ondragover=e=>{e.preventDefault();$("drop").classList.add("drag");};
 $("drop").ondragleave=()=>$("drop").classList.remove("drag");
 $("drop").ondrop=e=>{e.preventDefault();$("drop").classList.remove("drag");selectImage(e.dataTransfer.files[0]);};
 let activeBrief=null,briefSerial=0;
+const briefNotes=(first,notes)=>[first,...(notes||[])].map(line=>window.translateDesignerCopy?.(line)||line).join(" ");
 document.addEventListener("click",event=>{
   if(activeBrief&&!activeBrief.shared&&event.target.closest?.("#applyBrief")){event.preventDefault();event.stopImmediatePropagation();activeBrief.cancel();}
 },true);
@@ -475,8 +476,7 @@ $("applyBrief").onclick=async()=>{
   }
   const normalized=DesignerLanguage.normalize(text);
   const localBrief=window.DesignerOfflineTools?.brief(normalized);
-  const mitre=/(?:وصل|تجميع|ربط|قص|joint|assembl|birleş|соедин)[^\n.،,]{0,24}(?:45|٤٥)\s*(?:درج[ةه]|°|degree|derece|degré|градус)/i.test(normalized);
-  if(localBrief&&!mitre&&!localBrief.family&&!localBrief.material&&!localBrief.shape&&!localBrief.assembly.length&&!Object.keys(localBrief.dimensions_mm).length){
+  if(localBrief&&!localBrief.family&&!localBrief.material&&!localBrief.shape&&!localBrief.assembly.length&&!Object.keys(localBrief.dimensions_mm).length){
     const replies={ar:"أساعدك بتصميم الأثاث وتصنيعه وتجميعه. اكتب اسم القطعة ومقاسها، مثلاً طاولة بعرض ١٢٠ سم.",en:"I help with furniture design, fabrication and assembly. Enter a furniture piece and its dimensions, for example a table 120 cm wide.",tr:"Mobilya tasarımı, imalatı ve montajında yardımcı olabilirim. Bir mobilya ve ölçülerini yazın.",fr:"Je vous aide à concevoir, fabriquer et assembler des meubles. Indiquez un meuble et ses dimensions.",ru:"Я помогаю с проектированием, изготовлением и сборкой мебели. Укажите предмет и размеры."};
     $("briefStatus").textContent=replies[DesignerLanguage.current()]||replies.en;return;
   }
@@ -501,7 +501,7 @@ $("applyBrief").onclick=async()=>{
       const message=MarkSofaProject.propose(text,p);
       $("modelTool").click();$("briefStatus").textContent=message;activityEnd(activity,message);active.shared?.end(message);return;
     }
-            if(!mitre && !p.family && !p.material && !p.shape && !(p.assembly||[]).length && !Object.keys(p.dimensions_mm||{}).length){
+            if(!p.family && !p.material && !p.shape && !(p.assembly||[]).length && !Object.keys(p.dimensions_mm||{}).length){
         const message="حدّد نوع الأثاث أو القطعة المطلوبة وأبعادها مع وحدة القياس، أو أضف صورة مرجعية.";
         $("briefStatus").textContent=message;activityEnd(activity,message);active.shared?.end(message);return;
       }
@@ -523,14 +523,15 @@ $("applyBrief").onclick=async()=>{
     if(shapes[p.shape])$("shape").value=p.shape;
     if(p.material){DesignerLearning.protect("material");$("material").value=p.material;}
     const connectors=Array.isArray(p.assembly)?p.assembly.join(" "):String(p.assembly||"");
-    if(/minifix|مينيفكس/i.test(connectors)){DesignerLearning.protect("joint");$("joint").value="minifix";}
+    // joint is null when the brief names two systems; the note then asks for a choice.
+    if(p.joint!==undefined){if(Object.hasOwn(joints,p.joint||"")){DesignerLearning.protect("joint");$("joint").value=p.joint;}}
+    else if(/minifix|مينيفكس/i.test(connectors)){DesignerLearning.protect("joint");$("joint").value="minifix";}
     else if(/screw|براغي/i.test(connectors)){DesignerLearning.protect("joint");$("joint").value="screws";}
     else if(/dowel|وتد|أوتاد/i.test(connectors)){DesignerLearning.protect("joint");$("joint").value="dowels";}
-    else if(mitre){DesignerLearning.protect("joint");$("joint").value="miter45";}
     if(families[p.family])DesignerLearning.apply();
     if(p.family==="nested_tables"&&Number.isInteger(p.quantity))$("count").value=p.quantity;
     updateGeometry();userEditedModel=true;$("review").checked=false;
-    $("briefStatus").textContent=["راجع الحقول بعد تطبيق الوصف.",...(p.notes||[])].join(" ");
+    $("briefStatus").textContent=briefNotes("راجع الحقول بعد تطبيق الوصف.",p.notes);
     tab(true);document.dispatchEvent(new Event("designer-model-updated"));
     activityEnd(activity,"جهزت معاينة الموديل من وصفك.");
     active.shared?.end();activeBrief=null;if(!active.shared)button.textContent=idle;
@@ -540,7 +541,7 @@ $("applyBrief").onclick=async()=>{
       draft.assembly=[...draft.assembly,"هذه مسودة من الوصف. تحقّق من سماكات الألواح والوصلات ومواضع الثقوب قبل التشغيل."];
       await queueExport(draft);
       if(serial!==briefSerial||!draftVersion())return;
-      $("briefStatus").textContent=["رُسم الموديل وجُهزت مسودة ملفاته. تجدها ضمن الملفات.",...(p.notes||[])].join(" ");
+      $("briefStatus").textContent=briefNotes("رُسم الموديل وجُهزت مسودة ملفاته. تجدها ضمن الملفات.",p.notes);
     }
   }catch(e){if(serial===briefSerial&&!controller.signal.aborted){activityEnd(activity,e.message,true);status.textContent=e.message;active.shared?.fail(e.message);}}finally{if(activeBrief===active){activeBrief=null;if(!active.shared)button.textContent=idle;}}
 };

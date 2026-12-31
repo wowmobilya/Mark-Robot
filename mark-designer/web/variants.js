@@ -200,7 +200,9 @@
     if(p.shape==="round" && dims.width && !dims.depth)p.depth=p.width;
     if(p.shape==="round" && !dims.width)p.width=p.depth;
     p.material=parsed.material||(family==="armchair_frame"?armchairStockMaterial():current.material);
-    if(parsed.assembly.includes("Minifix"))p.joint="minifix";
+    if(parsed.joint)p.joint=parsed.joint;
+    else if(parsed.assembly.length>1&&parsed.joint===null)p.joint=current.joint;
+    else if(parsed.assembly.includes("Minifix"))p.joint="minifix";
     else if(parsed.assembly.includes("براغي"))p.joint="screws";
     else if(parsed.assembly.includes("Dowel"))p.joint="dowels";
     const familyLabel=Array.from($("family").options).find(o=>o.value===family)?.textContent||families[family];

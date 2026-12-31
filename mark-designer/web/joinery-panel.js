@@ -74,9 +74,12 @@ SCREW_COVERED|Vida başını başka parça kapatacak; önce vidalayın.|Une piè
 SCREW_HEAD_VISIBLE|Vida başı çekmece önünde görünür.|La tête de vis sera visible sur la façade.|Головка будет видна на фасаде ящика.
 MITER_GLUE_ONLY|Bu kalınlığa kavela sığmaz; köşe yalnızca tutkallı.|Aucun tourillon ne tient ; angle collé seulement.|Шкант не помещается; угол только на клею.
 TEST_PIECE_FIRST|Katalog delik toleransı vermiyor; önce numunede deneyin.|Le catalogue ne donne pas de tolérances ; essayez d’abord sur une chute.|В каталоге нет допусков; сначала проверьте на образце.
+INSERT_FLANGE|M6 dübelin flanş ölçüsü katalogda yok; yüzeye tam oturduğunu hurda parçada deneyin.|Collerette de l’insert M6 non cotée au catalogue ; essayez sur une chute jusqu’à l’affleurement.|Размер фланца втулки M6 в каталоге не указан; проверьте на обрезке, чтобы она села заподлицо.
 HARDWARE_NOT_RELEASED|Bağlantı kaydı delme için onaylı değil; işlemeden önce kontrol edin.|Fiche de ferrure non validée pour le perçage ; vérifiez avant usinage.|Запись о крепеже не утверждена для сверления; проверьте до обработки.
 INVALID_PART|Parça verisi geçersiz; hesaba katılmadı.|Géométrie de pièce invalide, ignorée.|Данные детали неверны; она пропущена.
 UNKNOWN_SYSTEM|Bilinmeyen birleştirme yöntemi.|Assemblage inconnu.|Неизвестный способ соединения.`.split("\n").map(line=>{const [code,tr,fr,ru]=line.split("|");return [code,{tr,fr,ru}];}));
+  for(const [l,bolt,insert] of [["ar","برغي Samet Samfix M6","لبوس زمك M6"],["en","Samet Samfix M6 bolt","Zamak insert M6"],["tr","Samet Samfix M6 mil","Zamak dübel M6"],
+    ["fr","Boulon Samet Samfix M6","Insert zamak M6"],["ru","Шток Samet Samfix M6","Втулка из ЦАМ M6"]])Object.assign(copy[l].hw,{"10800211":bolt,"108401":insert});
   const byId=id=>document.getElementById(id),lang=()=>{const l=window.DesignerLanguage?.current?.();return copy[l]?l:"ar";},t=()=>copy[lang()];
   // Sizes keep their order inside Arabic text.
   const isolate=text=>text.replace(/(?:Samet Samfix )?[A-Z]?\d+(?: × \d+)?$/,size=>"\u2066"+size+"\u2069");

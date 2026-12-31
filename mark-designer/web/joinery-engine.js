@@ -11,6 +11,9 @@
   const SAMET="https://www.samet.com.tr/uploads/katalog/files/1599208994418c.pdf";
   const CAM={sku:"1080019",label:"Samet Samfix cam 15 x 13, 18 mm board",source:SAMET,diameter:15,depth:13.5,axis:9,minBoard:18};
   const BOLT={sku:"10800231",label:"Samet Samfix Euro bolt 6.3 x 34",source:SAMET,setback:34,passage:8,pilot:5,pilotDepth:12};
+  // Set samet-18-m6-zamak: the same cam, a bolt with an M6 thread and a zamak insert in the face board.
+  const BOLT_M6={sku:"10800211",label:"Samet Samfix M6 bolt, 34 mm",source:SAMET,setback:34,passage:8};
+  const INSERT={sku:"108401",label:"Samet zamak threaded insert M6, 8 x 13",source:SAMET,diameter:8,depth:13};
   const SCREW={sku:"015.31.880",label:"Häfele Hospa countersunk screw 4 x 40",source:HAFELE+"14CFC389.pdf",length:40,head:8,clearance:4,pilot:3,minBoard:15};
   // Dowels have no catalogue record in this project, and say so.
   const GENERIC="generic wooden dowel; no supplier record in technical-hardware.json";
@@ -27,6 +30,7 @@
     gap:2,                               // material between two separate bores
     dowelRoom:1,                         // total extra depth for glue
     minDowel:8,                          // least dowel depth in the face board
+    insertCover:4,                       // wood left behind an insert: workshop-skills.json, top-stays-closed
     minGrip:20,                          // least screw length in the edge board
     minAngle:80                          // sharper board ends are not bored
   };
@@ -63,6 +67,7 @@
     TEST_PIECE_FIRST:["الكتالوج لا يذكر سماحات الثقب. جرّب الطقم على قطعة أولاً.","The catalogue gives no bore tolerances. Drill a test piece first."],
     HARDWARE_NOT_RELEASED:["سجل الإكسسوار غير معتمد للحفر بعد. راجعه قبل التشغيل.","The hardware record is not released for drilling; check it before machining."],
     INVALID_PART:["بيانات القطعة غير صالحة، فلم تُحسب.","The part geometry is invalid and was left out."],
+    INSERT_FLANGE:["للبوس M6 شفة لا يذكر الكتالوج مقاسها. جرّبه على قطعة تالفة حتى يستوي مع الوجه ويلتصق اللوحان.","The M6 insert has a flange whose size the catalogue does not give. Try one on scrap until it sits flush and the boards close."],
     UNKNOWN_SYSTEM:["طريقة ربط غير معروفة.","Unknown joinery system."]
   };
   const DENSITIES=[
@@ -255,7 +260,7 @@
       const [ar,en]=TEXT[code];
       warnings.push({code,...where,text_ar:ar+(extra?" ("+extra+")":""),text_en:en+(extra?" ("+extra+")":"")});
     };
-    if(!["minifix","screws","dowels","miter45","unspecified"].includes(system)){warn("UNKNOWN_SYSTEM",{},String(system));system="unspecified";}
+    if(!["minifix","insert_m6","screws","dowels","miter45","unspecified"].includes(system)){warn("UNKNOWN_SYSTEM",{},String(system));system="unspecified";}
     const spacing=positive(options.screwSpacingMax)?options.screwSpacingMax:RULE.spacing;
     const edgeMargin=Number.isFinite(options.edgeMargin)&&options.edgeMargin>=0?options.edgeMargin:RULE.edgeMargin;
     const margin=diameter=>Math.max(edgeMargin,diameter===DOWEL.diameter?RULE.dowelEdge:1.5*diameter);
@@ -358,18 +363,20 @@
       }
       return {reason:first||"CONTACT_TOO_SHORT"};
     }
-    const accepted=[];
+    const accepted=[],cams=system==="minifix"||system==="insert_m6";
     function fitButt(c){
       const {e,f}=c,mid=e.t/2;let make,widest,pitch;
-      if(system==="minifix"){
+      if(cams){
+        const insert=system==="insert_m6",bolt=insert?BOLT_M6:BOLT;
         if(e.t<CAM.minBoard)return {reason:"CAM_BOARD_TOO_THIN"};
-        if(f.t-BOLT.pilotDepth<RULE.floor)return {reason:"FACE_BOARD_TOO_THIN"};
+        if(insert?f.t-INSERT.depth<RULE.insertCover:f.t-BOLT.pilotDepth<RULE.floor)return {reason:"FACE_BOARD_TOO_THIN"};
         const face=camFace(c);
         c.w=face==="top"?e.t-CAM.axis:CAM.axis;widest=CAM.diameter;pitch=64;
         make=s=>{
-          const at=uv(c.k,c.edge.a[c.k]-c.outward*BOLT.setback,s);
+          const at=uv(c.k,c.edge.a[c.k]-c.outward*bolt.setback,s);
           return [{p:e,face,at:[...at,face==="top"?e.t:0],axis:[0,0,face==="top"?-1:1],d:CAM.diameter,depth:CAM.depth,through:false,role:"cam",item:CAM},
-            edgeBore(c,s,c.w,BOLT.passage,BOLT.setback,"bolt-passage",BOLT),faceBore(c,s,c.w,BOLT.pilot,BOLT.pilotDepth,"bolt-pilot",BOLT)];
+            edgeBore(c,s,c.w,bolt.passage,bolt.setback,"bolt-passage",bolt),
+            insert?faceBore(c,s,c.w,INSERT.diameter,INSERT.depth,"insert",INSERT):faceBore(c,s,c.w,BOLT.pilot,BOLT.pilotDepth,"bolt-pilot",BOLT)];
         };
       }else if(system==="screws"){
         if(e.t<SCREW.minBoard)return {reason:"EDGE_BOARD_TOO_THIN"};
@@ -402,7 +409,7 @@
       }
       if(!placed.length)return {reason};
       const sets=placed.map(p=>p.set),notes=[];
-      if(system==="minifix"){
+      if(cams){
         let wanted=0,made=0;
         const spots=[];
         placed.forEach((p,i)=>{const next=placed[i+1];if(next&&next.limits[0]===p.limits[0]&&next.at>p.at)spots.push([(p.at+next.at)/2,p.limits]);});
@@ -548,7 +555,8 @@
       const held=new Set(rows.filter(r=>!r.reason).flatMap(r=>[r.c.e,r.c.f]));
       for(const p of parts)if(touched.has(p)&&!held.has(p)&&!p.moving?.startsWith("door"))warn("UNJOINED_PART",{part:p.id});
     }
-    if(used.has(BOLT.sku))warn("TEST_PIECE_FIRST");
+    if(used.has(CAM.sku))warn("TEST_PIECE_FIRST");
+    if(used.has(INSERT.sku))warn("INSERT_FLANGE");
     if(used.has(SCREW.sku))warn("HARDWARE_NOT_RELEASED");
     return {schema:1,system,joints,bores,miters,hardware:[...used.values()],weight:weigh(spec,parts,options.board),warnings};
   }

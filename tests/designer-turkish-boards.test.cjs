@@ -87,6 +87,7 @@ test('market price ranges are dated and ordered', () => {
 test('fittings never claim complete drilling while a dimension is missing', () => {
   const required = {
     minifix_cam: ['cam_bore_diameter', 'cam_bore_depth', 'bolt_axis_from_drilled_face', 'edge_bore_diameter'],
+    threaded_insert: ['pilot_diameter', 'pilot_depth'],
     minifix_bolt: ['cam_center_to_edge', 'pilot_diameter', 'pilot_depth'],
   };
   for (const f of data.fittings) {
@@ -110,7 +111,11 @@ test('drilling sets agree with their parts and stay inside the panel', () => {
     assert.equal(cam.min_panel_thickness_mm, s.panel_thickness_mm, s.id);
     assert.ok(cam.cam_center_to_edge_options.includes(d.cam_center_to_edge), s.id);
     for (const k of ['cam_bore_diameter', 'cam_bore_depth', 'bolt_axis_from_drilled_face', 'edge_bore_diameter']) assert.equal(d[k], cam.drill_mm[k], s.id);
-    for (const k of ['cam_center_to_edge', 'pilot_diameter', 'pilot_depth']) assert.equal(d[k], bolt.drill_mm[k], s.id);
+    assert.equal(d.cam_center_to_edge, bolt.drill_mm.cam_center_to_edge, s.id);
+    // A set with its own insert takes the hole of that insert, not of the dowel the bolt is usually sold with.
+    const anchor = s.insert_id ? byId.get(s.insert_id) : bolt;
+    assert.equal(anchor.manufacturer, s.manufacturer, s.id);
+    for (const k of ['pilot_diameter', 'pilot_depth']) assert.equal(d[k], anchor.drill_mm[k], s.id);
     const missing = Object.keys(d).filter(k => d[k] === null);
     assert.deepEqual(s.missing_drill_dimensions, missing, s.id);
     assert.equal(s.drill_complete, missing.length === 0, s.id);

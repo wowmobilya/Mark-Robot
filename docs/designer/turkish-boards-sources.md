@@ -2,7 +2,7 @@
 
 Checked 2026-12-31. Data: `mark-designer/web/turkish-boards.json`.
 
-Read on the maker's own page or PDF: 20 of 24 boards and 8 of 11 fittings. The rest are marked
+Read on the maker's own page or PDF: 20 of 24 boards and 9 of 12 fittings. The rest are marked
 `search_excerpt` and need a person to open the link. Unknown values are `null` or an empty list, never estimated.
 
 ## Drilling sets
@@ -10,10 +10,16 @@ Read on the maker's own page or PDF: 20 of 24 boards and 8 of 11 fittings. The r
 |---|---|---|---|---|---|---|---|
 | `samet-18-euro` | 18 | Ø15 x 13.5 | 9 | 34 | Ø8 | Ø5 x 12 | yes |
 | `samet-18-m6-dowel` | 18 | Ø15 x 13.5 | 9 | 34 | Ø8 | Ø10 x 13 | yes |
+| `samet-18-m6-zamak` | 18 | Ø15 x 13.5 | 9 | 34 | Ø8 | Ø8 x 13 | yes |
 | `mesan-16` | 16 | Ø15 x 12.5 | 8 | 34 | Ø8 | not published | no |
 
 All in mm. Samet: [2020 catalogue, p. 116](https://www.samet.com.tr/uploads/katalog/files/1599208994418c.pdf); the codes are still in the [2022 price catalogue](https://www.samet.com.tr/uploads/katalog/files/16491564186bfe.pdf).
 Samet draws the cam for 18 mm only. For 16 mm, no single maker was found that publishes every bore.
+
+`samet-18-m6-zamak` feeds the `insert_m6` system: cam 1080019, bolt 10800211 and zamak insert 108401 (hole table row
+"Zamac Dowel" on p. 116, code on p. 117; still in the 2022 price catalogue, p. 150). The photo shows a flange, but Samet
+gives no size for it. Mesan's similar insert [102-04-04](https://www.mesan.com.tr/upload/product/pdf/product_pdf_8x13m6metaldubel02122025014936.pdf)
+has a Ø12 flange and publishes no hole, so it is not used.
 
 ## Boards
 | id | Manufacturer | Product | Read on | Links |
@@ -49,6 +55,7 @@ Samet draws the cam for 18 mm only. For 16 mm, no single maker was found that pu
 | `samet-1080019` | Samet | Samfix Cam Ø15x13 (13.2 mm) | page | [source](https://www.samet.com.tr/uploads/katalog/files/1599208994418c.pdf) |
 | `samet-10800231` | Samet | Samfix Bolt Euro Screw 6.3x34 | page | [source](https://www.samet.com.tr/uploads/katalog/files/1599208994418c.pdf) |
 | `samet-10800211` | Samet | Samfix Bolt M6x34 with dowel 1080034 (Ø10x12) | page | [source](https://www.samet.com.tr/uploads/katalog/files/1599208994418c.pdf) |
+| `samet-108401` | Samet | Samfix Dowel, zamak, M6 Ø8x13 | page | [source](https://www.samet.com.tr/uploads/katalog/files/1599208994418c.pdf) |
 | `mesan-102-01-15` | Mesan | Msfix Gövde 16 Plus | page | [source](https://www.mesan.com.tr/upload/product/pdf/product_pdf_msfixgovde16plus02122025015551.pdf) |
 | `mesan-102-01-14` | Mesan | Msfix Gövde 18 Plus 18 mm | page | [source](https://www.mesan.com.tr/upload/product/pdf/product_pdf_msfixgovde18plus18mm02122025015757.pdf) |
 | `mesan-102-01-20` | Mesan | Msfix Gövde Faturalı 18 mm | page | [source](https://www.mesan.com.tr/upload/product/pdf/product_pdf_msfixgovdefaturali18mm02122025020205.pdf) |
@@ -57,6 +64,21 @@ Samet draws the cam for 18 mm only. For 16 mm, no single maker was found that pu
 | `hafele-262-26-033` | Häfele | Minifix 15 bağlantı gövdesi | excerpt | [source](https://www.hafele.com.tr/tr/product/ba-lant-goevdesi-haefele-minifix-15-zamak-suerguesuez/P-00861333/) |
 | `hafele-262-26-034` | Häfele | Minifix 15 bağlantı gövdesi | excerpt | [source](https://www.hafele.com.tr/tr/product/ba-lant-goevdesi-haefele-minifix-15-zamak-suerguesuez/P-00861333/) |
 | `hafele-262-28-919` | Häfele | Minifix S100 çektirme mili | excerpt | [source](https://www.hafele.com.tr/tr/product/-ektirme-mili-haefele-minifix-s100-3-mm-matkap-deli-i-i-in-oezel-di-li/P-00861783/) |
+
+## Workshop rules
+Each `status: "sourced"` rule in `web/workshop-skills.json` carries its link and printed page.
+
+| Rule | Source |
+|---|---|
+| `samfix-m6`, `samfix-order` | [Samet 2020](https://www.samet.com.tr/uploads/katalog/files/1599208994418c.pdf), p. 116 |
+| `measure-board`, `true-the-sheet`, `mirror-air`, `edge-band-glue`, `back-board-4` | [Starwood board guide](https://www.starwood.com.tr/wp-content/uploads/2021/10/levha-kullanim-kilavuzu.pdf), p. 6, 7-8, 19, 20-21, 22 |
+| `sheet-cutting-loss`, `grain-waste` | [Emek Orman sheet calculator](https://www.emekormanurunleri.com/hesaplama-araclari/plaka-metrekare-ihtiyac-hesaplama) |
+| `edge-band-choice` | [Emek Orman edging calculator](https://www.emekormanurunleri.com/hesaplama-araclari/kenar-bandi-metraj-hesaplama) |
+| `back-panel-bind` | [Mesan BIND 108-21-04 / 05](https://www.mesan.com.tr/upload/product/pdf/product_pdf_bindarkaliksabitlemeuzun03122025023011.pdf) |
+
+Emek Orman is a dealer describing its own cutting line, not a standard.
+Not found: a Turkish maker's limit for shelf span against thickness, and a rule for taking the edging off the cut size.
+Neither was added.
 
 ## Prices
 All from Emek Orman, VAT included, pages updated 2026-10-12: [MDF](https://www.emekormanurunleri.com/mdf), [MDFLAM](https://www.emekormanurunleri.com/mdflam), [suntalam](https://www.emekormanurunleri.com/suntalam).

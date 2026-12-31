@@ -17,7 +17,7 @@ which physical face is up, and the opposite-face setup is mirrored about the par
 ## API (browser + worker classic script, also usable from Node via globalThis)
 `globalThis.MarkJoineryEngine.plan(spec, options?)`. Pure, deterministic, no DOM.
 options: `{system, screwSpacingMax, edgeMargin, board}`; system defaults to spec.parameters.joint.
-`system`: "minifix" | "screws" | "dowels" | "miter45" | "unspecified".
+`system`: "minifix" | "insert_m6" | "screws" | "dowels" | "miter45" | "unspecified".
 
 ```
 { schema:1, system,
@@ -37,6 +37,14 @@ from geometry on every model(); a stale one is never trusted.
   cam Ø15 x 13.5 on a face of the edge part, 34 mm from the joined edge; bolt axis 9 mm from the drilled face;
   Ø8 edge passage reaching the cam; Ø5 x 12 pilot in the face part (must not break through).
   Requires >=18 mm for the cam board. Add Ø8 dowels between cams. Cams go on the hidden face (inside/underside).
+- insert_m6: a joint that comes apart many times, set `samet-18-m6-zamak`. Cam 1080019 and the Ø8 x 34 edge passage are the
+  minifix ones; bolt 10800211 has an M6 thread and screws into zamak insert 108401 in the face part, bore role `insert`, Ø8 x 13.
+  - The cam board must be >=18 mm. The face part keeps 4 mm of wood behind the insert (owner rule `top-stays-closed`), so >=17 mm.
+  - At a flush corner of 18 mm boards the insert axis is 9 mm from the edge, as Samet draws it. The Ø10 plastic dowel
+    (1080034) would be under the 1.5 x diameter rule there, so it is not used.
+  - Always warns `TEST_PIECE_FIRST` and `INSERT_FLANGE`: the catalogue gives neither tolerances nor the flange size.
+  - The owner's older models use a Ø10 x 13 insert bolted face to face from below. That is a different joint; face-to-face
+    contacts are still reported as `FACE_TO_FACE`.
 - screws: 4x40 (015.31.880): Ø4 clearance through the face part, Ø3 pilot in the edge part. Reject if the edge
   board is under 15 mm or the screw would leave the material.
 - dowels: Ø8x30, half in each part, minus room so that no bore breaks through the face part.

@@ -73,7 +73,7 @@
     const [width,depth,height]=dimensions;
     const label=familyLabel(id),material=id==="armchair_frame"?armchairStockMaterial():$("material").value;
     const p={name:label,family:id,width,depth,height,thickness:18,shape:id==="coffee_table"?"oval":"rectangular",count:3,material,
-      joint:["screws","minifix","dowels"].includes($("joint").value)?$("joint").value:"screws"};
+      joint:["screws","minifix","insert_m6","dowels","miter45"].includes($("joint").value)?$("joint").value:"screws"};
     const spec={name:label,parameters:p,material,parts:geometry(p),assembly:instructions(p).split("\n"),hardware:[],cnc:MarkDesignerCNC.settings()};
     DesignerOfflineTools.validate(spec);
     const image=el("div");image.innerHTML=DesignerOfflineTools.svg(spec);
