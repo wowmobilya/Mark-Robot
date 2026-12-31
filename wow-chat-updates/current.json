@@ -1,14 +1,14 @@
 {
   "packageName": "tr.com.wowfurniture.wowchat",
-  "versionCode": 104,
-  "versionName": "1.0.103",
-  "size": 79037108,
-  "sha256": "c49c4153b9a03918ac1f66d408537a350197675835ffa9c69dd1aecfbe99ec55",
+  "versionCode": 105,
+  "versionName": "1.0.104",
+  "size": 79073972,
+  "sha256": "d35f5e90f4112acfcbd6f422802ef259b243ef72ae53b48e5b306f51ae5729c5",
   "notes": {
-    "ar": "تابع الرسائل التي لم تصل بعد. صفِّ المحادثات التي فيها رسائل معلّقة أو متعثّرة، وراجع النصوص التي فشل إرسالها بعد فتح التطبيق مجددًا. يُفحص أيضًا نوع العملة قبل تأكيد طلب المكافأة. يبقى ترتيب الرسائل المعلّقة متّسقًا بين النوافذ المفتوحة. يمكنك إعادة محاولة إرسال المرفقات الصغيرة حتى ٨ ميبيبايت.",
-    "en": "See which messages still need attention. Filter chats with pending or failed messages and find failed text messages again after reopening the app. Reward requests also check the currency before confirmation. Pending messages keep their order across open windows. You can retry small attachments up to 8 MiB.",
-    "tr": "Gönderilmeyen iletileri takip edin. Bekleyen veya gönderilemeyen iletileri olan sohbetleri filtreleyin. Uygulamayı yeniden açınca başarısız metinleri bulun. Ödül onayından önce para birimi de kontrol edilir. Bekleyen iletilerin sırası açık pencerelerde korunur. En fazla 8 MiB boyutundaki ekleri tekrar gönderebilirsiniz.",
-    "fr": "Repérez les messages en attente d’envoi. Filtrez les conversations avec des envois en attente ou en échec. Retrouvez les textes non envoyés à la réouverture. La devise des primes est vérifiée avant confirmation. Les messages en attente gardent le même ordre dans les fenêtres ouvertes. Vous pouvez réessayer l’envoi des pièces jointes jusqu’à 8 Mio.",
-    "ru": "Следите за неотправленными сообщениями. Отберите чаты с ожидающими и неотправленными сообщениями. После перезапуска можно найти неотправленные тексты. Перед подтверждением награды проверяется валюта. Порядок ожидающих сообщений сохраняется во всех открытых окнах. Можно повторить отправку вложений размером до 8 МиБ."
+    "ar": "يمكنك الآن إرفاق ملف PDF بالبروفرما من واو روبوت داخل الشات. بصفتك مالكًا، راجع المستلم والمجموع قبل تأكيد الإرسال. إذا تعذّر تجهيز الملف تبقى المسودة متاحة لإعادة المحاولة. صفِّ المحادثات التي فيها رسائل معلّقة أو متعثّرة، وراجع النصوص التي فشل إرسالها بعد فتح التطبيق مجددًا. يُفحص أيضًا نوع العملة قبل تأكيد طلب المكافأة. يبقى ترتيب الرسائل المعلّقة متّسقًا بين النوافذ المفتوحة. يمكنك إعادة محاولة إرسال المرفقات الصغيرة حتى ٨ ميبيبايت.",
+    "en": "You can now attach a PDF to a pro forma quote from WOW Robot in Chat. As the owner, review the recipient and total before confirming. If the file cannot be prepared, the draft remains available for another attempt. Filter chats with pending or failed messages and find failed text messages again after reopening the app. Reward requests also check the currency before confirmation. Pending messages keep their order across open windows. You can retry small attachments up to 8 MiB.",
+    "tr": "Sohbette WOW Robot ile hazırladığınız proformaya artık PDF ekleyebilirsiniz. İşletme sahibi olarak göndermeden önce alıcıyı ve toplamı kontrol edin. Dosya hazırlanamazsa taslağı kullanarak yeniden deneyebilirsiniz. Bekleyen veya gönderilemeyen iletileri olan sohbetleri filtreleyin. Uygulamayı yeniden açınca başarısız metinleri bulun. Ödül onayından önce para birimi de kontrol edilir. Bekleyen iletilerin sırası açık pencerelerde korunur. En fazla 8 MiB boyutundaki ekleri tekrar gönderebilirsiniz.",
+    "fr": "Vous pouvez désormais joindre un PDF au devis pro forma de WOW Robot dans le chat. En tant que propriétaire, vérifiez le destinataire et le total avant de confirmer. Si la création du fichier échoue, le brouillon reste disponible pour réessayer. Filtrez les conversations avec des envois en attente ou en échec. Retrouvez les textes non envoyés à la réouverture. La devise des primes est vérifiée avant confirmation. Les messages en attente gardent le même ordre dans les fenêtres ouvertes. Vous pouvez réessayer l’envoi des pièces jointes jusqu’à 8 Mio.",
+    "ru": "Теперь в чате к счёту-проформе от WOW Robot можно прикрепить PDF. Как владелец, проверьте получателя и сумму перед отправкой. Если не удалось подготовить файл, черновик сохранится для повторной попытки. Отберите чаты с ожидающими и неотправленными сообщениями. После перезапуска можно найти неотправленные тексты. Перед подтверждением награды проверяется валюта. Порядок ожидающих сообщений сохраняется во всех открытых окнах. Можно повторить отправку вложений размером до 8 МиБ."
   }
 }
