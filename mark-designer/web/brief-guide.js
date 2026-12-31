@@ -3,11 +3,11 @@
   const brief = document.getElementById("brief");
   if (!brief) return;
   const copy = {
-    ar: ["نوع القطعة ومقاساتها","نوع القطعة","اختر قطعة","كنب","كنبة","برجير","طاولات","طاولة وسط","طاولة جانبية","طاولات متداخلة","أثاث آخر","تلفزيون","خزانة","سرير","عرض","عمق","ارتفاع","سم","أضف إلى الوصف","راجع النوع أو المقاسات الموجودة في الوصف أولاً.","اكتمل الحد المسموح للوصف."],
-    en: ["Piece and dimensions","Piece type","Choose a piece","Seating","Sofa","Armchair","Tables","Coffee table","Side table","Nested tables","Other furniture","TV console","Cabinet","Bed","Width","Depth","Height","cm","Add to brief","Review the existing piece type or dimensions in the brief first.","The brief is at its character limit."],
-    tr: ["Parça ve ölçüler","Parça türü","Parça seçin","Oturma grubu","Kanepe","Berjer","Sehpalar","Orta sehpa","Yan sehpa","Zigon sehpa","Diğer mobilyalar","TV ünitesi","Dolap","Yatak","Genişlik","Derinlik","Yükseklik","cm","Açıklamaya ekle","Önce açıklamadaki parça türünü veya ölçüleri kontrol edin.","Açıklama karakter sınırına ulaştı."],
-    fr: ["Meuble et dimensions","Type de meuble","Choisir un meuble","Sièges","Canapé","Fauteuil","Tables","Table basse","Table d’appoint","Tables gigognes","Autres meubles","Meuble TV","Bibliothèque","Lit","Largeur","Profondeur","Hauteur","cm","Ajouter à la description","Vérifiez le meuble ou les dimensions déjà indiqués.","La description a atteint sa longueur maximale."],
-    ru: ["Предмет и размеры","Тип мебели","Выберите предмет","Мягкая мебель","Диван","Кресло","Столы","Журнальный стол","Приставной столик","Набор столиков","Другая мебель","Тумба под ТВ","Стеллаж","Кровать","Ширина","Глубина","Высота","см","Добавить в описание","Проверьте тип мебели и размеры, уже указанные в описании.","Достигнут предел длины описания."]
+    ar: ["ساعدني بكتابة الوصف","نوع القطعة","اختر قطعة","كنب","كنبة","برجير","طاولات","طاولة وسط","طاولة جانبية","طاولات متداخلة","أثاث آخر","تلفزيون","خزانة","سرير","عرض","عمق","ارتفاع","سم","أضف إلى الوصف","راجع النوع أو المقاسات الموجودة في الوصف أولاً.","اكتمل الحد المسموح للوصف."],
+    en: ["Help me write it","Piece type","Choose a piece","Seating","Sofa","Armchair","Tables","Coffee table","Side table","Nested tables","Other furniture","TV console","Cabinet","Bed","Width","Depth","Height","cm","Add to brief","Review the existing piece type or dimensions in the brief first.","The brief is at its character limit."],
+    tr: ["Yazmama yardım et","Parça türü","Parça seçin","Oturma grubu","Kanepe","Berjer","Sehpalar","Orta sehpa","Yan sehpa","Zigon sehpa","Diğer mobilyalar","TV ünitesi","Dolap","Yatak","Genişlik","Derinlik","Yükseklik","cm","Açıklamaya ekle","Önce açıklamadaki parça türünü veya ölçüleri kontrol edin.","Açıklama karakter sınırına ulaştı."],
+    fr: ["M’aider à le décrire","Type de meuble","Choisir un meuble","Sièges","Canapé","Fauteuil","Tables","Table basse","Table d’appoint","Tables gigognes","Autres meubles","Meuble TV","Bibliothèque","Lit","Largeur","Profondeur","Hauteur","cm","Ajouter à la description","Vérifiez le meuble ou les dimensions déjà indiqués.","La description a atteint sa longueur maximale."],
+    ru: ["Помочь с описанием","Тип мебели","Выберите предмет","Мягкая мебель","Диван","Кресло","Столы","Журнальный стол","Приставной столик","Набор столиков","Другая мебель","Тумба под ТВ","Стеллаж","Кровать","Ширина","Глубина","Высота","см","Добавить в описание","Проверьте тип мебели и размеры, уже указанные в описании.","Достигнут предел длины описания."]
   };
   function node(tag, parent) {
     const value = document.createElement(tag);
@@ -16,7 +16,7 @@
   }
   const guide = document.createElement("details");
   guide.className = "designer-brief-guide";
-  brief.before(guide);
+  (document.getElementById("briefStatus") || brief).after(guide);
   const summary = node("summary", guide);
   const body = node("div", guide);
   const familyLabel = node("label", body);

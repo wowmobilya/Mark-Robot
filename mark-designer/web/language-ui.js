@@ -68,6 +68,161 @@
 التجميع|Joinery|Birleştirme|Assemblage|Соединение
 عدد الطاولات|Number of tables|Sehpa sayısı|Nombre de tables|Количество столиков
 الخامة|Material|Malzeme|Matériau|Материал
+اختيار قالب جاهز|Pick a ready template|Hazır şablon seç|Choisir un modèle prêt|Выбрать готовый шаблон
+القطعة ومقاساتها|Piece and size|Parça ve ölçüsü|Meuble et dimensions|Предмет и размеры
+الخامة والوصلات|Material and joints|Malzeme ve birleşimler|Matériau et assemblages|Материал и соединения
+اكتب كل خطوة في سطر.|Write each step on its own line.|Her adımı ayrı satıra yazın.|Écrivez une étape par ligne.|Каждый шаг с новой строки.
+طرق أخرى للبدء|Other ways to start|Başlamanın diğer yolları|Autres façons de commencer|Другие способы начать
+أدوات إضافية|More tools|Diğer araçlar|Autres outils|Дополнительно
+اختر ما تريد تعديله. يتحدّث الرسم بعد تطبيق التعديل.|Choose what to change. The drawing updates once you apply it.|Değiştirmek istediğinizi seçin. Uyguladığınızda çizim güncellenir.|Choisissez ce que vous voulez modifier. Le dessin se met à jour après validation.|Выберите, что изменить. Чертёж обновится после применения.
+راجع المقاسات، ضع إشارة المراجعة، ثم نزّل الملفات.|Check the sizes, tick the review box, then download the files.|Ölçüleri kontrol edin, onay kutusunu işaretleyin, sonra dosyaları indirin.|Vérifiez les dimensions, cochez la case, puis téléchargez les fichiers.|Проверьте размеры, поставьте отметку и скачайте файлы.
+مراجع وأدوات إضافية|References and more tools|Kaynaklar ve diğer araçlar|Références et autres outils|Справочники и инструменты
+مساحة مؤقتة على هذا الجهاز. افتح مارك ديزاينر من حساب الشركة للاحتفاظ بأعمالك بعد إغلاق الصفحة.|This is a temporary space on this device. Open Mark Designer from your company account to keep your work after closing the page.|Bu cihazda geçici bir alandasınız. Sayfayı kapattıktan sonra çalışmalarınızı korumak için Mark Designer’ı şirket hesabınızdan açın.|Espace temporaire sur cet appareil. Ouvrez Mark Designer depuis le compte de l’entreprise pour conserver votre travail.|Это временное пространство на устройстве. Откройте Mark Designer из аккаунта компании, чтобы сохранить работу.
+أبعاد خارجية لمنتجات IKEA المنشورة، مرتّبة عرض × عمق × ارتفاع. تعتمد الورشة المقاسات بعد مراجعة التصميم.|Published outside sizes of IKEA products, as width × depth × height. Confirm the sizes in the workshop after reviewing the design.|IKEA ürünlerinin yayımlanmış dış ölçüleri: genişlik × derinlik × yükseklik. Tasarımı inceledikten sonra ölçüleri atölyede onaylayın.|Dimensions extérieures publiées par IKEA : largeur × profondeur × hauteur. L’atelier les confirme après examen du dessin.|Опубликованные внешние размеры изделий IKEA: ширина × глубина × высота. Утвердите размеры после проверки проекта.
+قراءة الصورة|Photo reading|Fotoğraf okuması|Lecture de la photo|Анализ фото
+مشروع كنبة|Sofa project|Kanepe projesi|Projet de canapé|Проект дивана
+مقاسات الهيكل|Frame sizes|İskelet ölçüleri|Dimensions de la structure|Размеры каркаса
+صف الكنبة أو التعديل|Describe the sofa or the change|Kanepeyi veya değişikliği tarif edin|Décrivez le canapé ou la modification|Опишите диван или изменение
+كنبة هلالية عرض ٣٠٠ سم بثلاث وحدات|Curved sofa, 300 cm wide, three modules|Üç modüllü, 300 cm genişliğinde kavisli kanepe|Canapé courbe de 300 cm en trois modules|Изогнутый диван 300 см из трёх секций
+معاينة الوصف|Preview description|Açıklamayı önizle|Aperçu de la description|Просмотр по описанию
+عرض طقم ٢ + ٢ + ١ في الصالون|View the 2 + 2 + 1 set in the room|2 + 2 + 1 takımı salonda gör|Voir l’ensemble 2 + 2 + 1 au salon|Показать комплект 2 + 2 + 1 в гостиной
+معاينة برجيه مفرد|Preview a single armchair|Tekli berjeri önizle|Aperçu d’un fauteuil|Просмотр кресла
+أدخل العرض الكلي والعمق الكلي للهيكل. يقاس عرض الكنبة المنحنية بوتر مستقيم بين طرفَيها.|Enter the frame’s overall width and depth. Measure a curved sofa in a straight line between its two ends.|İskeletin toplam genişliğini ve derinliğini girin. Kavisli kanepeyi iki ucu arasında düz çizgiyle ölçün.|Saisissez la largeur et la profondeur totales. Un canapé courbe se mesure en ligne droite entre ses extrémités.|Введите общую ширину и глубину каркаса. Изогнутый диван измеряйте по прямой между концами.
+مسار الكنبة|Sofa shape|Kanepe hattı|Tracé du canapé|Линия дивана
+عرض الهيكل (مم)|Frame width (mm)|İskelet genişliği (mm)|Largeur de la structure (mm)|Ширина каркаса (мм)
+عمق الهيكل (مم)|Frame depth (mm)|İskelet derinliği (mm)|Profondeur de la structure (mm)|Глубина каркаса (мм)
+ارتفاع الهيكل (مم)|Frame height (mm)|İskelet yüksekliği (mm)|Hauteur de la structure (mm)|Высота каркаса (мм)
+سماكة الخشب (مم)|Wood thickness (mm)|Ahşap kalınlığı (mm)|Épaisseur du bois (mm)|Толщина древесины (мм)
+خشب الهيكل|Frame wood|İskelet ahşabı|Bois de la structure|Древесина каркаса
+طريقة ربط الهيكل|Frame joints|İskelet birleşimi|Assemblage de la structure|Соединение каркаса
+نصف قطر الحافة الخلفية (مم)|Back edge radius (mm)|Arka kenar yarıçapı (mm)|Rayon du bord arrière (mm)|Радиус заднего края (мм)
+عدد الوحدات القوسية|Curved modules|Kavisli modül sayısı|Nombre de modules courbes|Число изогнутых секций
+التعليق والحشوات والوسائد|Suspension, padding and cushions|Süspansiyon, dolgu ve minderler|Suspension, garnissage et coussins|Подвеска, наполнитель и подушки
+تعليق المقعد فوق الكاسة (القاعدة)|Seat suspension above the base|Taban üstü oturma süspansiyonu|Suspension d’assise sur la base|Подвеска сиденья над основанием
+الميكانيزما|Mechanism|Mekanizma|Mécanisme|Механизм
+قماش التنجيد|Upholstery fabric|Döşemelik kumaş|Tissu d’ameublement|Обивочная ткань
+مظهر الهيكل في التجميع|Frame appearance in assembly|Montajda iskelet görünümü|Aspect de la structure au montage|Вид каркаса при сборке
+لون قماش المقعد|Seat fabric colour|Oturma kumaşı rengi|Couleur du tissu d’assise|Цвет ткани сиденья
+لون الوسائد|Cushion colour|Minder rengi|Couleur des coussins|Цвет подушек
+يُختار تعليق واحد للمقعد. خذ الشدّ والتباعد ونقاط التثبيت من بطاقة المنتج.|Choose one seat suspension. Take tension, spacing and fixing points from the product sheet.|Tek bir oturma süspansiyonu seçin. Gerginlik, aralık ve bağlantı noktalarını ürün kartından alın.|Choisissez une seule suspension. Relevez tension, écartement et fixations sur la fiche produit.|Выберите одну подвеску. Натяжение, шаг и точки крепления берите из карточки изделия.
+طبقات وسادة الجلوس|Seat cushion layers|Oturma minderi katmanları|Couches du coussin d’assise|Слои подушки сиденья
+إضافة طبقة|Add layer|Katman ekle|Ajouter une couche|Добавить слой
+وسائد الظهر والزينة|Back and decorative cushions|Sırt ve dekoratif minderler|Coussins de dossier et décoratifs|Спинные и декоративные подушки
+إضافة وسادة|Add cushion|Minder ekle|Ajouter un coussin|Добавить подушку
+رتّب الوسائد|Arrange cushions|Minderleri düzenle|Disposer les coussins|Разложить подушки
+السابق|Previous|Önceki|Précédent|Предыдущее
+التالي|Next|Sonraki|Suivant|Далее
+فصل القطع|Separate parts|Parçaları ayır|Séparer les pièces|Разделить детали
+جمع القطع|Join parts|Parçaları birleştir|Réunir les pièces|Собрать детали
+إنشاء هيكل الكنبة|Build sofa frame|Kanepe iskeletini oluştur|Créer la structure|Создать каркас
+استرجاع المشروع السابق|Restore previous project|Önceki projeyi geri yükle|Restaurer le projet précédent|Вернуть прежний проект
+مراجعة القطع والوصلات|Review parts and joints|Parça ve birleşimleri incele|Vérifier pièces et assemblages|Проверить детали и соединения
+راجع مساند الذراع والظهر وارتفاع المقعد. حدّد نوع الخشب والوصلات والدعامات حسب الحمل المتوقع.|Check the arms, back and seat height. Choose wood, joints and supports for the expected load.|Kolçak, sırt ve oturma yüksekliğini kontrol edin. Ahşap, birleşim ve destekleri beklenen yüke göre seçin.|Vérifiez accoudoirs, dossier et hauteur d’assise. Choisissez bois, assemblages et renforts selon la charge prévue.|Проверьте подлокотники, спинку и высоту сиденья. Выберите древесину, соединения и опоры по ожидаемой нагрузке.
+فتح محرّر القطع|Open part editor|Parça düzenleyiciyi aç|Ouvrir l’éditeur de pièces|Открыть редактор деталей
+قوالب الإسفنج والتنجيد|Foam and upholstery patterns|Sünger ve döşeme kalıpları|Patrons de mousse et de tissu|Лекала поролона и обивки
+بعد التجميع الجاف وتحديد حشوة الذراع والظهر، قِس الفراغ الصافي. تُحسب وسائد متساوية بغطاء صندوقي وسحّاب خلفي.|After dry assembly and choosing the arm and back padding, measure the clear opening. Equal box cushions with a rear zip are calculated.|Kuru montajdan ve kol ile sırt dolgusunu belirledikten sonra net açıklığı ölçün. Arkadan fermuarlı, eşit kutu minderler hesaplanır.|Après montage à blanc et choix du garnissage, mesurez l’ouverture nette. Des coussins égaux à plate-bande et zip arrière sont calculés.|После сухой сборки и выбора набивки измерьте чистый проём. Рассчитываются равные коробчатые подушки с молнией сзади.
+عرض فتحة الجلوس المقاس (مم)|Measured seat opening width (mm)|Ölçülen oturma açıklığı (mm)|Largeur mesurée de l’assise (mm)|Измеренная ширина сиденья (мм)
+عمق الوسادة النهائي المقاس (مم)|Measured finished cushion depth (mm)|Ölçülen bitmiş minder derinliği (mm)|Profondeur finie mesurée (mm)|Готовая глубина подушки (мм)
+عدد الوسائد المتساوية|Number of equal cushions|Eşit minder sayısı|Nombre de coussins égaux|Число равных подушек
+مجموع الفراغات بين الوسائد وعند الطرفين (مم)|Total gaps between cushions and at the ends (mm)|Minder araları ve uçlardaki toplam boşluk (mm)|Total des jeux entre coussins et aux extrémités (mm)|Сумма зазоров между подушками и по краям (мм)
+ارتفاع الوسادة النهائي (مم)|Finished cushion height (mm)|Bitmiş minder yüksekliği (mm)|Hauteur finie du coussin (mm)|Готовая высота подушки (мм)
+تعديل عرض الإسفنج عن الغطاء (مم)|Foam width difference from cover (mm)|Sünger genişliğinin kılıftan farkı (mm)|Écart de largeur mousse/housse (mm)|Разница ширины поролона и чехла (мм)
+تعديل عمق الإسفنج عن الغطاء (مم)|Foam depth difference from cover (mm)|Sünger derinliğinin kılıftan farkı (mm)|Écart de profondeur mousse/housse (mm)|Разница глубины поролона и чехла (мм)
+تعديل ارتفاع الإسفنج عن الغطاء (مم)|Foam height difference from cover (mm)|Sünger yüksekliğinin kılıftan farkı (mm)|Écart de hauteur mousse/housse (mm)|Разница высоты поролона и чехла (мм)
+بدل الخياطة لكل حافة (مم)|Seam allowance per edge (mm)|Kenar başına dikiş payı (mm)|Marge de couture par bord (mm)|Припуск на шов по краю (мм)
+بدل ثنية السحّاب لكل نصف خلفي (مم)|Zip fold allowance per rear half (mm)|Arka yarı başına fermuar payı (mm)|Marge de zip par demi-dos (mm)|Припуск на молнию на половину (мм)
+نصف قطر الحافة الداخلية النهائي لوحدة (مم)|Finished inner edge radius per module (mm)|Modülün bitmiş iç kenar yarıçapı (mm)|Rayon intérieur fini par module (mm)|Готовый внутренний радиус секции (мм)
+نصف قطر الحافة الخارجية النهائي لوحدة (مم)|Finished outer edge radius per module (mm)|Modülün bitmiş dış kenar yarıçapı (mm)|Rayon extérieur fini par module (mm)|Готовый внешний радиус секции (мм)
+زاوية وسادة واحدة بين الجانبين (درجة)|Angle of one cushion between its sides (degrees)|Tek minderin iki yanı arasındaki açı (derece)|Angle d’un coussin entre ses côtés (degrés)|Угол одной подушки между сторонами (градусы)
+تعديل نصف القطر الداخلي للإسفنج (مم)|Foam inner radius adjustment (mm)|Sünger iç yarıçap farkı (mm)|Ajustement du rayon intérieur de mousse (mm)|Поправка внутреннего радиуса поролона (мм)
+تعديل نصف القطر الخارجي للإسفنج (مم)|Foam outer radius adjustment (mm)|Sünger dış yarıçap farkı (mm)|Ajustement du rayon extérieur de mousse (mm)|Поправка внешнего радиуса поролона (мм)
+تعديل زاوية الإسفنج عن الغطاء (درجة)|Foam angle difference from cover (degrees)|Sünger açısının kılıftan farkı (derece)|Écart d’angle mousse/housse (degrés)|Разница угла поролона и чехла (градусы)
+راجعت الفتحة بعد التجميع وجرّبت بدلات الإسفنج والخياطة والسحّاب على عينة.|I checked the opening after assembly and tested the foam, seam and zip allowances on a sample.|Montajdan sonra açıklığı kontrol ettim; sünger, dikiş ve fermuar paylarını numunede denedim.|J’ai vérifié l’ouverture après montage et testé les marges de mousse, couture et zip sur un échantillon.|Проём проверен после сборки, припуски поролона, шва и молнии испытаны на образце.
+تنزيل بطاقة الورشة|Download workshop sheet|Atölye kartını indir|Télécharger la fiche atelier|Скачать карту для мастерской
+تنزيل قالب القوس بالحجم الحقيقي SVG|Download full-size curve template (SVG)|Gerçek boyutlu yay şablonunu indir (SVG)|Télécharger le gabarit grandeur nature (SVG)|Скачать шаблон дуги в натуральную величину (SVG)
+مراجعة التصنيع والتصدير|Review for production and export|Üretim ve dışa aktarma kontrolü|Vérifier fabrication et export|Проверка производства и экспорта
+راجع تداخل القطع ومسارات CNC، ثم اعتمد المقاسات وصدّر الملفات من تبويب الملفات.|Check part overlaps and CNC paths, confirm the sizes, then export from the Files tab.|Parça çakışmalarını ve CNC yollarını kontrol edin, ölçüleri onaylayın, sonra Dosyalar sekmesinden dışa aktarın.|Vérifiez les collisions et parcours CNC, validez les dimensions puis exportez depuis l’onglet Fichiers.|Проверьте пересечения деталей и траектории ЧПУ, утвердите размеры и экспортируйте на вкладке «Файлы».
+فتح ملفات التصنيع|Open production files|Üretim dosyalarını aç|Ouvrir les fichiers de fabrication|Открыть файлы производства
+اكتب شكل الكنبة ومقاسًا مع وحدته.|Write the sofa shape and one size with its unit.|Kanepenin şeklini ve birimiyle bir ölçü yazın.|Indiquez la forme du canapé et une dimension avec son unité.|Укажите форму дивана и размер с единицей измерения.
+معاينة قابلة للتعديل. راجع المقاسات المتبقية ثم أنشئ الهيكل.|Editable preview. Check the remaining sizes, then build the frame.|Düzenlenebilir önizleme. Kalan ölçüleri kontrol edip iskeleti oluşturun.|Aperçu modifiable. Vérifiez les autres dimensions puis créez la structure.|Просмотр можно изменить. Проверьте остальные размеры и создайте каркас.
+تولّد الهيكل المبدئي. راجع أبعاده وقطعه قبل تجهيز الملفات.|The draft frame is ready. Check its sizes and parts before preparing the files.|Taslak iskelet hazır. Dosyaları hazırlamadan önce ölçü ve parçaları kontrol edin.|La structure provisoire est prête. Vérifiez dimensions et pièces avant de préparer les fichiers.|Черновой каркас готов. Проверьте размеры и детали перед подготовкой файлов.
+استُرجع المشروع السابق.|Previous project restored.|Önceki proje geri yüklendi.|Projet précédent restauré.|Прежний проект восстановлен.
+أدخل مقاسات الهيكل والخامة الفعلية.|Enter the frame sizes and the actual material.|İskelet ölçülerini ve gerçek malzemeyi girin.|Saisissez les dimensions et le matériau réel.|Введите размеры каркаса и фактический материал.
+كتالوج الطاولات الإيطالية|Italian table catalogue|İtalyan masa kataloğu|Catalogue de tables italiennes|Каталог итальянских столов
+Poliform · إيطاليا ↗|Poliform · Italy ↗|Poliform · İtalya ↗|Poliform · Italie ↗|Poliform · Италия ↗
+CAMERICH · الصين ↗|CAMERICH · China ↗|CAMERICH · Çin ↗|CAMERICH · Chine ↗|CAMERICH · Китай ↗
+تصميم طاولة القهوة SPIN|SPIN coffee table design|SPIN orta sehpa tasarımı|Table basse SPIN|Журнальный стол SPIN
+أدوات تصميم النجارة على GitHub|Woodworking design tools on GitHub|GitHub’da ahşap tasarım araçları|Outils de menuiserie sur GitHub|Инструменты для столярного дела на GitHub
+دليل Autodesk لتبادل رسومات DXF وتحويلها إلى DWG|Autodesk guide to DXF exchange and DWG conversion|DXF alışverişi ve DWG dönüşümü için Autodesk kılavuzu|Guide Autodesk : échange DXF et conversion DWG|Руководство Autodesk по обмену DXF и конвертации в DWG
+دروس تكوين الخامات الرقمية|Lessons on making digital materials|Dijital malzeme oluşturma dersleri|Leçons de création de matières numériques|Уроки создания цифровых материалов
+تصدير محيط القطعة المحددة إلى Mark CAD|Export the selected part outline to Mark CAD|Seçili parça konturunu Mark CAD’e aktar|Exporter le contour choisi vers Mark CAD|Экспорт контура выбранной детали в Mark CAD
+استيراد محيط من ملف Mark CAD|Import an outline from a Mark CAD file|Mark CAD dosyasından kontur al|Importer un contour depuis un fichier Mark CAD|Импорт контура из файла Mark CAD
+المحيط المستورد|Imported outline|İçe aktarılan kontur|Contour importé|Импортированный контур
+تطبيق المحيط على القطعة المحددة|Apply the outline to the selected part|Konturu seçili parçaya uygula|Appliquer le contour à la pièce choisie|Применить контур к выбранной детали
+عدّل حدود القطع ومواقعها بالملّيمتر، ثم طبّق التعديل لمعاينته.|Edit part outlines and positions in millimetres, then apply to preview.|Parça sınırlarını ve konumlarını milimetre olarak düzenleyin, sonra uygulayıp önizleyin.|Modifiez contours et positions en millimètres, puis appliquez pour voir le résultat.|Измените контуры и положение деталей в миллиметрах и примените для просмотра.
+المقارنة لكل قطعة منفردة. الهامش لكل جانب من اللوح. راجع اتجاه العروق والتثبيت قبل التشغيل.|Each part is checked on its own. The margin applies to every side of the sheet. Check grain direction and clamping before machining.|Her parça ayrı kontrol edilir. Pay, levhanın her kenarı içindir. İşlemeden önce damar yönünü ve sabitlemeyi kontrol edin.|Chaque pièce est vérifiée seule. La marge vaut pour chaque côté du panneau. Vérifiez fil et bridage avant usinage.|Каждая деталь проверяется отдельно. Отступ действует с каждой стороны плиты. Проверьте направление волокон и крепление перед обработкой.
+فتح مشروع JSON أو ZIP أو HEF من الجهاز|Open a JSON, ZIP or HEF project from this device|Cihazdan JSON, ZIP veya HEF projesi aç|Ouvrir un projet JSON, ZIP ou HEF de l’appareil|Открыть проект JSON, ZIP или HEF с устройства
+افتح ملف STEP الأصلي للمراجعة. تأكد من مقاسات القطع والإكسسوارات بالقياس قبل اعتمادها للتصنيع.|Open the original STEP file to review it. Measure the parts and fittings before approving them for production.|İncelemek için özgün STEP dosyasını açın. Üretime onaylamadan önce parça ve bağlantıları ölçün.|Ouvrez le fichier STEP d’origine. Mesurez pièces et ferrures avant de les valider pour la fabrication.|Откройте исходный файл STEP. Измерьте детали и фурнитуру перед запуском в производство.
+حفظ نسخة من مرجع STEP في حسابي على هذا الجهاز|Save a copy of the STEP reference to my account on this device|STEP referansının kopyasını bu cihazdaki hesabıma kaydet|Enregistrer une copie STEP dans mon compte sur cet appareil|Сохранить копию STEP в моём аккаунте на устройстве
+طلب الاحتفاظ بالملفات على الجهاز|Ask the device to keep these files|Dosyaların cihazda tutulmasını iste|Demander la conservation des fichiers sur l’appareil|Запросить хранение файлов на устройстве
+افتح حساب مارك المصرّح له للوصول إلى المراجع.|Open an authorised Mark account to reach these references.|Kaynaklara ulaşmak için yetkili bir Mark hesabı açın.|Ouvrez un compte Mark autorisé pour accéder aux références.|Откройте авторизованный аккаунт Mark для доступа к материалам.
+اكتب اسم القطعة ومقاسها في المربع، أو اختر قالباً جاهزاً.|Write the piece and its size in the box, or pick a ready template.|Kutuya parçayı ve ölçüsünü yazın veya hazır bir şablon seçin.|Écrivez le meuble et ses dimensions dans le champ, ou choisissez un modèle prêt.|Напишите предмет и размер в поле или выберите готовый шаблон.
+الموديل جاهز. راجع المقاسات في الخطوة 2 تحت.|The model is ready. Check the sizes in step 2 below.|Model hazır. Aşağıdaki 2. adımda ölçüleri kontrol edin.|Le modèle est prêt. Vérifiez les dimensions à l’étape 2 ci-dessous.|Модель готова. Проверьте размеры в шаге 2 ниже.
+الموديل جاهز ومعه مسودة ملفات. راجع المقاسات في الخطوة 2، ثم افتح الملفات.|The model and its draft files are ready. Check the sizes in step 2, then open Files.|Model ve taslak dosyaları hazır. 2. adımda ölçüleri kontrol edin, sonra Dosyalar’ı açın.|Le modèle et ses fichiers provisoires sont prêts. Vérifiez les dimensions à l’étape 2, puis ouvrez Fichiers.|Модель и черновые файлы готовы. Проверьте размеры в шаге 2 и откройте «Файлы».
+تعذر الاتصال بخدمة مارك ديزاينر. تحقّق من الإنترنت ثم أعد المحاولة.|Mark Designer could not be reached. Check your internet connection and try again.|Mark Designer’a ulaşılamadı. İnternet bağlantınızı kontrol edip yeniden deneyin.|Mark Designer est injoignable. Vérifiez votre connexion puis réessayez.|Нет связи с Mark Designer. Проверьте интернет и повторите.
+جهزت معاينة الموديل من وصفك.|The preview from your description is ready.|Açıklamanızdan önizleme hazırlandı.|L’aperçu tiré de votre description est prêt.|Просмотр по вашему описанию готов.
+مارك يراجع وصف الموديل.|Mark is reading the description.|Mark açıklamayı inceliyor.|Mark lit la description.|Марк читает описание.
+حدّد نوع الأثاث أو القطعة المطلوبة وأبعادها مع وحدة القياس، أو أضف صورة مرجعية.|Name the furniture piece and its sizes with their unit, or add a reference photo.|Mobilya türünü ve birimiyle ölçülerini yazın veya referans fotoğraf ekleyin.|Indiquez le meuble et ses dimensions avec leur unité, ou ajoutez une photo.|Укажите предмет и размеры с единицами или добавьте фото.
+افتح رابط عرض الطقم في مشروع الكنبة لمراجعة ترتيبه.|Open the set view link in Sofa project to review the layout.|Yerleşimi incelemek için Kanepe projesindeki takım bağlantısını açın.|Ouvrez le lien de l’ensemble dans Projet de canapé pour voir la disposition.|Откройте ссылку на комплект в «Проекте дивана», чтобы проверить расстановку.
+هذه مسودة من الوصف. تحقّق من سماكات الألواح والوصلات ومواضع الثقوب قبل التشغيل.|This is a draft from the description. Check panel thicknesses, joints and hole positions before machining.|Bu, açıklamadan üretilen bir taslaktır. İşlemeden önce levha kalınlıklarını, birleşimleri ve delik yerlerini kontrol edin.|Ceci est une ébauche. Vérifiez épaisseurs, assemblages et perçages avant usinage.|Это черновик по описанию. Проверьте толщину плит, соединения и отверстия перед обработкой.
+أدخل مقاسات موجبة لكل الأبعاد.|Enter a size above zero for every dimension.|Her ölçü için sıfırdan büyük değer girin.|Saisissez une valeur positive pour chaque dimension.|Введите положительное значение для каждого размера.
+للسطح الدائري، أدخل القطر نفسه في العرض والعمق.|For a round top, enter the same diameter as width and depth.|Yuvarlak tabla için genişlik ve derinliğe aynı çapı girin.|Pour un plateau rond, saisissez le même diamètre en largeur et profondeur.|Для круглой столешницы укажите один диаметр в ширине и глубине.
+المقاسات الحالية لا تكفي لتركيب الألواح. راجع السماكة أو عدد الطاولات.|The panels do not fit these sizes. Check the thickness or the number of tables.|Levhalar bu ölçülere sığmıyor. Kalınlığı veya sehpa sayısını kontrol edin.|Les panneaux ne tiennent pas dans ces dimensions. Vérifiez l’épaisseur ou le nombre de tables.|Плиты не помещаются в эти размеры. Проверьте толщину или число столиков.
+أدخل اسم الموديل.|Enter the model name.|Model adını girin.|Saisissez le nom du modèle.|Введите название модели.
+راجع الأبعاد والتجميع، ثم حدّد مربع المراجعة.|Check the sizes and assembly, then tick the review box.|Ölçüleri ve montajı kontrol edin, sonra onay kutusunu işaretleyin.|Vérifiez dimensions et assemblage, puis cochez la case.|Проверьте размеры и сборку, затем поставьте отметку.
+اضغط تعديل القطعة لتثبيت أبعادها أولاً.|Press Update part first to keep its sizes.|Önce ölçüleri kaydetmek için parçayı güncelleyin.|Validez d’abord la modification de la pièce.|Сначала примените изменения детали.
+طبّق تعديلات القطع أولاً.|Apply the part changes first.|Önce parça değişikliklerini uygulayın.|Appliquez d’abord les modifications des pièces.|Сначала примените изменения деталей.
+أدخل قائمة قطع صالحة.|Enter a valid parts list.|Geçerli bir parça listesi girin.|Saisissez une liste de pièces valide.|Введите корректный список деталей.
+طُبقت تعديلات القطع على الموديل.|Part changes applied to the model.|Parça değişiklikleri modele uygulandı.|Modifications appliquées au modèle.|Изменения деталей применены.
+حُفظ الموديل ضمن المراجع المعتمدة.|Model saved to approved references.|Model onaylı kaynaklara kaydedildi.|Modèle enregistré dans les références validées.|Модель сохранена в утверждённых.
+سُجّل طلب تجهيز الموديل ضمن أعمالي الأخيرة.|The request is now in My recent jobs.|İstek Son işlerim’e eklendi.|La demande figure dans Mes derniers travaux.|Запрос добавлен в последние работы.
+بدأ تنزيل حزمة الموديل.|The model package is downloading.|Model paketi indiriliyor.|Le téléchargement du modèle a commencé.|Загрузка пакета модели началась.
+حزمة الموديل متاحة ضمن أعمالي الأخيرة.|The model package is in My recent jobs.|Model paketi Son işlerim’de.|Le paquet est dans Mes derniers travaux.|Пакет модели находится в последних работах.
+يمكن تنزيل الحزمة من أعمالي الأخيرة.|Download the package from My recent jobs.|Paketi Son işlerim’den indirebilirsiniz.|Téléchargez le paquet depuis Mes derniers travaux.|Скачайте пакет в последних работах.
+أُوقفت تنبيهات الإنجاز.|Completion alerts are off.|Tamamlanma bildirimleri kapatıldı.|Alertes de fin désactivées.|Уведомления о готовности отключены.
+ستصلك تنبيهات الإنجاز أثناء تشغيل الصفحة.|You will get completion alerts while this page is open.|Bu sayfa açıkken tamamlanma bildirimi alırsınız.|Vous serez averti tant que cette page est ouverte.|Уведомления приходят, пока страница открыта.
+يمكنك تفعيل تنبيهات الإنجاز لاحقاً.|You can turn on completion alerts later.|Bildirimleri daha sonra açabilirsiniz.|Vous pourrez activer les alertes plus tard.|Уведомления можно включить позже.
+تنبيهات الجهاز محجوبة. يمكنك تعديل الإذن من إعدادات المتصفح.|Device alerts are blocked. Change the permission in your browser settings.|Cihaz bildirimleri engelli. İzni tarayıcı ayarlarından değiştirin.|Les alertes sont bloquées. Modifiez l’autorisation dans le navigateur.|Уведомления заблокированы. Измените разрешение в настройках браузера.
+سيستخدم مارك صوته المعتمد عند توفر التسجيل.|Mark will use his approved voice when a recording is available.|Kayıt bulunduğunda Mark onaylı sesini kullanır.|Mark utilisera sa voix validée si un enregistrement existe.|Марк использует утверждённый голос, если есть запись.
+أُلغي تجهيز الملفات|File preparation cancelled|Dosya hazırlığı iptal edildi|Préparation annulée|Подготовка файлов отменена
+بانتظار بدء المعالجة|Waiting to start|Başlamayı bekliyor|En attente|Ожидает запуска
+جارٍ تجهيز ملفات الموديل|Preparing model files|Model dosyaları hazırlanıyor|Préparation des fichiers|Подготовка файлов модели
+تعذّر إكمال العمل|Could not finish|Tamamlanamadı|Échec du travail|Не удалось завершить
+إلغاء تجهيز الملفات|Cancel file preparation|Dosya hazırlığını iptal et|Annuler la préparation|Отменить подготовку файлов
+جارٍ تجهيز الموديل|Preparing the model|Model hazırlanıyor|Préparation du modèle|Подготовка модели
+تعذّر تجهيز ملفات الموديل.|The model files could not be prepared. Check the sizes and try again.|Model dosyaları hazırlanamadı. Ölçüleri kontrol edip yeniden deneyin.|Fichiers non préparés. Vérifiez les dimensions et réessayez.|Не удалось подготовить файлы. Проверьте размеры и повторите.
+لم يُسجّل طلب التصدير. يمكنك إرساله مجددًا.|The export request was not saved. Send it again.|Dışa aktarma isteği kaydedilmedi. Yeniden gönderin.|La demande n’a pas été enregistrée. Renvoyez-la.|Запрос экспорта не сохранён. Отправьте снова.
+تعذّر تحميل الأعمال. اضغط تحديث لإعادة الاتصال.|Jobs could not be loaded. Press Refresh to reconnect.|İşler yüklenemedi. Yeniden bağlanmak için Yenile’ye basın.|Travaux non chargés. Appuyez sur Actualiser.|Не удалось загрузить работы. Нажмите «Обновить».
+جارٍ إرسال الموديل للتجهيز.|Sending the model for preparation.|Model hazırlığa gönderiliyor.|Envoi du modèle en préparation.|Модель отправляется на подготовку.
+أبقِ صفحة المصمّم مفتوحة أثناء التجهيز على هذا الجهاز.|Keep this page open while files are prepared on this device.|Dosyalar bu cihazda hazırlanırken sayfayı açık tutun.|Gardez cette page ouverte pendant la préparation.|Не закрывайте страницу, пока файлы готовятся на устройстве.
+بانتظار الاتصال للتحقق من طلب التصدير.|Waiting for a connection to check the export.|Dışa aktarmayı kontrol etmek için bağlantı bekleniyor.|En attente de connexion pour vérifier l’export.|Ожидание связи для проверки экспорта.
+يوجد تصدير جارٍ.|An export is already running.|Zaten bir dışa aktarma sürüyor.|Un export est déjà en cours.|Экспорт уже выполняется.
+يمكنك إضافة مواصفة الإكسسوار واختيارها لهذا الموديل.|Add a fitting’s specification and select it for this model.|Bağlantı özelliklerini ekleyip bu model için seçebilirsiniz.|Ajoutez la fiche d’une ferrure et choisissez-la pour ce modèle.|Добавьте описание фурнитуры и выберите её для модели.
+تعذّر تحميل مكتبة الإكسسوارات.|The fittings library could not be loaded.|Bağlantı kitaplığı yüklenemedi.|Bibliothèque de ferrures non chargée.|Не удалось загрузить библиотеку фурнитуры.
+أدخل الاسم والنوع وأكّد مراجعة القياسات.|Enter the name and type, and confirm the measurements.|Adı ve türü girin, ölçüleri onaylayın.|Saisissez nom et type, et confirmez les mesures.|Введите название и тип, подтвердите размеры.
+اكتب كل قياس بصيغة اسم القياس = الرقم.|Write each measurement as name = number.|Her ölçüyü ad = sayı biçiminde yazın.|Écrivez chaque mesure sous la forme nom = nombre.|Записывайте каждый размер как имя = число.
+أدخل قياسات رقمية موجبة بالملّيمتر.|Enter positive numbers in millimetres.|Milimetre olarak pozitif sayılar girin.|Saisissez des nombres positifs en millimètres.|Введите положительные числа в миллиметрах.
+حُفظ الإكسسوار ويمكنك تحديده ضمن الموديل.|Fitting saved. You can now select it for the model.|Bağlantı kaydedildi. Artık model için seçebilirsiniz.|Ferrure enregistrée. Vous pouvez la choisir.|Фурнитура сохранена. Теперь её можно выбрать.
+اختر قطعة موجودة أولاً.|Choose an existing part first.|Önce mevcut bir parça seçin.|Choisissez d’abord une pièce.|Сначала выберите деталь.
+يحتاج الموديل إلى قطعة واحدة على الأقل.|The model needs at least one part.|Modelde en az bir parça olmalı.|Le modèle doit garder au moins une pièce.|В модели должна быть хотя бы одна деталь.
+راجع أبعاد القطعة وموقعها.|Check the part’s size and position.|Parçanın ölçüsünü ve konumunu kontrol edin.|Vérifiez dimensions et position de la pièce.|Проверьте размеры и положение детали.
+أُضيفت نسخة من القطعة. راجع موضعها في المنظور.|A copy was added. Check its position in the 3D view.|Parçanın kopyası eklendi. Konumunu 3B görünümde kontrol edin.|Copie ajoutée. Vérifiez sa position en 3D.|Копия добавлена. Проверьте её место в 3D.
+حُدّثت قطع الموديل.|Model parts updated.|Model parçaları güncellendi.|Pièces mises à jour.|Детали модели обновлены.
+لا يوجد مقاس مرجعي يناسب العرض المدخل.|No reference size fits this width.|Bu genişliğe uyan referans ölçü yok.|Aucune dimension de référence ne convient.|Нет размера для этой ширины.
+لا يوجد مرجع منشور لهذه الفئة في القائمة الحالية.|There is no published reference for this type yet.|Bu tür için yayımlanmış referans yok.|Pas de référence publiée pour ce type.|Для этого типа пока нет справочного размера.
+تعذّر تنفيذ العملية.|The action could not be completed.|İşlem tamamlanamadı.|L’action n’a pas abouti.|Не удалось выполнить действие.
+تعذّر قراءة المشروع. تحقّق من إصدار الملف وبيانات القطع.|The project could not be read. Check the file version and its parts.|Proje okunamadı. Dosya sürümünü ve parçaları kontrol edin.|Projet illisible. Vérifiez la version et les pièces.|Не удалось прочитать проект. Проверьте версию файла и детали.
+افتح حساب مارك لحفظ المشاريع على هذا الجهاز.|Open your Mark account to save projects on this device.|Projeleri bu cihaza kaydetmek için Mark hesabınızı açın.|Ouvrez votre compte Mark pour enregistrer les projets ici.|Откройте аккаунт Mark, чтобы сохранять проекты на устройстве.
 خطوات التجميع|Assembly steps|Montaj adımları|Étapes de montage|Порядок сборки
 تعديل قطع الموديل|Edit model parts|Model parçalarını düzenle|Modifier les pièces|Редактировать детали
 اختر القطعة|Choose part|Parça seç|Choisir une pièce|Выбрать деталь
