@@ -1,27 +1,95 @@
-#stageTrace{display:block;width:fit-content;min-height:44px;margin:4px 0 8px}
-#stageTrace[hidden]{display:none}
-#stageTracePanel .buttons{display:flex;flex-wrap:wrap;gap:6px}
-#stageTracePanel .buttons button,#stageTracePanel select{min-height:44px}
-#stageTracePanel summary:focus-visible{outline:2px solid var(--action);outline-offset:3px}
-#stageMore[hidden]{display:none!important}
-#stageMore{position:relative;border:0;padding:0;margin:0;flex:0 0 44px}
-#stageMore>summary{list-style:none;display:grid;place-items:center;width:44px;min-height:44px;border:1px solid var(--mark-border);background:var(--mark-card);color:var(--mark-text);border-radius:12px;cursor:pointer}
+/* Stage header, the "more tools" panel and the single toolbar under the model.
+   One type scale: 20px title, 13px controls, 12px notes. One control size: 44px. */
+.studio-ready .studio-stage{padding:18px clamp(16px,1.8vw,30px)}
+.studio-ready .studio-stage :is(.stage-commands button,.section-head button,.orbitbar button,.stage-more-items :is(button,a)){font-size:13px;font-weight:600;line-height:1.3}
+.studio-ready .studio-stage>.stage-details{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:0 0 12px}
+.studio-ready .stage-details>strong{min-width:0;font-size:20px;line-height:1.3;letter-spacing:0;font-weight:700;overflow-wrap:anywhere}
+.studio-ready .stage-details>span{font:500 13px/1.4 var(--studio-font,"Segoe UI",Tahoma,Arial,sans-serif);font-variant-numeric:tabular-nums;white-space:nowrap}
+.studio-ready .stage-details #displayUnit{width:auto;min-width:62px;min-height:44px;margin:0;padding-block:0;padding-inline:10px 24px;font:inherit;font-size:13px;border:1px solid var(--mark-border);border-radius:10px;appearance:none;background:var(--mark-input) var(--studio-chevron) no-repeat right 8px center/12px}
+:root[dir=rtl] .studio-ready .stage-details #displayUnit{background-position:left 8px center}
+.studio-ready .stage-details .studio-export{margin:0;padding:0 14px;border-radius:10px}
+.studio-ready .studio-stage>.section-head{display:flex;flex-wrap:nowrap;align-items:center;justify-content:flex-start;gap:6px;padding:0 0 12px;border:0}
+.studio-ready .studio-stage>.section-head>h2{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+.studio-ready .studio-stage>.section-head>.switch{display:flex;gap:2px;margin-inline-end:auto;padding:0;border:0;border-radius:12px;background:var(--mark-input)}
+.studio-ready .studio-stage>.section-head>.switch button{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;margin:0;padding:4px 14px;border:1px solid transparent;border-radius:11px;background:none;color:var(--mark-text2);white-space:normal}
+.studio-ready .studio-stage>.section-head>.switch button[aria-pressed=true]{border-color:var(--mark-border);background:var(--mark-card);color:var(--mark-text)}
+.studio-ready .studio-stage>.section-head>.switch [data-wf-tool-icon]::before{flex:none}
+.studio-ready #studioCamera{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:0 13px;border:1px solid var(--mark-border);border-radius:12px;background:var(--mark-card)}
+.studio-ready #studioCamera::before{content:"";flex:none;width:19px;height:19px;background:currentColor;mask:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linejoin='round'%3E%3Cpath d='M3 7h4l2-3h6l2 3h4v13H3z'/%3E%3Ccircle cx='12' cy='13' r='3.5'/%3E%3C/svg%3E")}
+#stageMore[hidden],.stage-more-menu[hidden]{display:none!important}
+#stageMore{flex:0 0 44px;margin:0;padding:0;border:0}
+#stageMore>summary{display:grid;place-items:center;width:44px;height:44px;min-height:44px;border:1px solid var(--mark-border);border-radius:12px;background:var(--mark-card);color:var(--mark-text);list-style:none;cursor:pointer}
 #stageMore>summary::-webkit-details-marker{display:none}
-.stage-more-menu{position:absolute;inset-inline-end:0;top:calc(100% + 6px);z-index:20;display:grid;gap:4px;min-width:min(180px,80vw);padding:8px;border:1px solid var(--mark-border);border-radius:12px;background:var(--mark-card);box-shadow:var(--surface-shadow,0 4px 16px #10263020)}
-.stage-more-menu .stage-commands{display:grid!important;width:100%}
-.stage-more-menu button{min-height:44px;width:100%;margin:0}
-@media(max-width:760px),(max-height:480px) and (max-width:1000px){
- .studio-ready .studio-stage:not(.immersive-stage)>.section-head{display:flex;align-items:center;justify-content:flex-start;gap:3px;padding:0 0 4px;flex-wrap:wrap}
- .studio-ready .studio-stage:not(.immersive-stage)>.section-head>h2{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
- .studio-ready .studio-stage:not(.immersive-stage)>.section-head>.switch{display:flex;gap:1px;flex:1 1 133px;min-width:0;padding:0;border:0;justify-content:space-evenly}
- .studio-ready .studio-stage:not(.immersive-stage)>.section-head>.switch button{min-width:44px;min-height:44px;padding:2px 3px;line-height:1.12;font-size:12px;white-space:normal}
- .studio-ready .studio-stage:not(.immersive-stage) #studioCamera{width:44px;height:44px;min-width:44px;min-height:44px;padding:0;font-size:0;overflow:hidden;gap:0}
- .studio-ready .studio-stage:not(.immersive-stage) #studioCamera::before{content:"";display:block;width:20px;height:20px;background:currentColor;mask:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.7' stroke-linejoin='round'%3E%3Cpath d='M3 7h4l2-3h6l2 3h4v13H3z'/%3E%3Ccircle cx='12' cy='13' r='3.5'/%3E%3C/svg%3E")}
- .studio-ready .studio-stage:not(.immersive-stage) #studioCamera svg{display:none}
- .studio-ready .studio-stage:not(.immersive-stage)>.stage-details{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px;align-items:center;padding:4px 0}
- .studio-ready .studio-stage:not(.immersive-stage)>.stage-details>strong{min-width:0;font-size:16px;overflow-wrap:anywhere;line-height:1.2}
- .studio-ready .studio-stage:not(.immersive-stage)>.stage-details>span{order:0;font-size:11px;text-align:center}
- .studio-ready .studio-stage:not(.immersive-stage) #displayUnit{min-height:44px!important}
+#stageMore[open]>summary{border-color:var(--action);background:var(--tint);color:var(--link)}
+
+/* In the page flow by design: the panel moves the model down instead of covering it. */
+.stage-more-menu{display:grid;gap:12px;margin:0 0 12px;padding:12px;border:1px solid var(--mark-border);border-radius:14px;background:var(--mark-card)}
+.stage-more-group{min-width:0}
+@media(min-width:1101px) and (min-height:481px){.stage-more-menu{grid-template-columns:11.5rem minmax(0,1fr);gap:16px}}
+.stage-more-group>h3{margin:0 0 7px;font-size:12px;font-weight:600;line-height:1.4;color:var(--mark-text2)}
+.studio-ready .stage-more-menu .stage-more-items{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,11.5rem),1fr));gap:6px;margin:0}
+.studio-ready .stage-more-menu .stage-commands{display:contents}
+.studio-ready .stage-more-menu .stage-more-items :is(button,a){display:flex;align-items:center;justify-content:flex-start;gap:8px;grid-column:auto;width:100%;min-width:0;min-height:44px;margin:0;padding:6px 11px;border:1px solid var(--mark-border);border-radius:10px;background:var(--mark-input);color:var(--mark-text);text-align:start;text-decoration:none;white-space:normal;overflow-wrap:anywhere}
+.studio-ready .stage-more-menu .stage-more-items .studio-export{border-color:var(--action);background:var(--action);color:var(--action-text)}
+.studio-ready .stage-more-menu .stage-more-items [data-wf-tool-icon]::before{flex:none;width:18px;height:18px;margin:0}
+
+.studio-ready #planPane .drawing>#orbit{position:absolute;inset:0}
+
+/* Model first, tools second. On wide screens the model takes whatever height is left. */
+.studio-ready .studio-stage:not(.immersive-stage) .drawing{flex:1 1 0;height:auto;min-height:300px}
+.studio-ready #planPane .orbitbar{display:grid;grid-template-columns:auto minmax(9rem,1fr);align-items:center;gap:8px 14px;margin-top:10px;padding:8px;border:1px solid var(--mark-border);border-radius:14px;background:var(--mark-card)}
+.studio-ready #planPane .orbitbar :is(.orbit-view,.orbit-output){display:flex;flex-wrap:wrap;align-items:stretch;gap:6px;min-width:0}
+.studio-ready #planPane .orbit-output{grid-column:1/-1}
+.studio-ready #planPane .orbitbar button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-width:44px;min-height:44px;margin:0;padding:4px 12px;border:1px solid var(--mark-border);border-radius:10px;background:var(--mark-input);color:var(--mark-text);cursor:pointer}
+.studio-ready #planPane .orbit-output button{flex:1 1 auto}
+.studio-ready #planPane #saveView{grid-column:auto}
+.studio-ready #planPane .orbitbar [data-wf-tool-icon]::before{flex:none;width:18px;height:18px;margin:0}
+.studio-ready #planPane .orbitbar :is(#zoomIn,#zoomOut){flex:0 0 44px;width:44px;padding:0}
+.studio-ready #planPane .orbitbar button[aria-pressed=true]{border-color:var(--action);background:var(--tint);color:var(--link);box-shadow:none}
+.studio-ready #planPane .orbit-output [role=status]{flex:1 0 100%;font-size:12px;color:var(--mark-text2)}
+.studio-ready #planPane .orbit-output [role=status]:empty{display:none}
+.studio-ready #planPane .orbitbar>label{display:flex;align-items:center;gap:10px;min-width:0;min-height:44px;font-size:13px;font-weight:600;color:var(--mark-text2)}
+.studio-ready #planPane .orbitbar #currentCollectionLayout{grid-column:1/-1}
+.studio-ready #planPane .orbitbar input[type=range]{flex:1 1 7rem;width:auto;min-width:0;height:44px;margin:0;background:none}
+.studio-ready #planPane #modelMeasurePanel{grid-column:1/-1;margin:0;font-size:13px}
+.studio-ready #planPane #modelMeasurePanel[data-active=false]{display:none}
+.studio-ready #planPane #modelMeasurePanel select{width:auto;min-width:64px;margin:0;padding-block:0;padding-inline:10px 24px;border-radius:10px;font-size:13px;appearance:none;background:var(--mark-input) var(--studio-chevron) no-repeat right 8px center/12px}
+:root[dir=rtl] .studio-ready #planPane #modelMeasurePanel select{background-position:left 8px center}
+.studio-ready #planPane>.filebar{padding:7px 4px 0;font-size:12px;line-height:1.5}
+
+@media(max-width:1100px) and (min-width:761px){
+  .studio-ready #planPane .orbitbar{grid-template-columns:minmax(0,1fr)}
+  .studio-ready #planPane .orbitbar .orbit-output{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
 }
-@media(max-width:760px),(max-height:480px) and (max-width:1000px){.studio-ready .studio-stage:not(.immersive-stage) #studioCamera{display:grid;place-content:center}}
-@media(max-height:480px) and (max-width:1000px){.studio-ready .studio-stage:not(.immersive-stage) .drawing,.studio-ready .studio-stage:not(.immersive-stage) .drop{flex:0 0 auto;min-height:140px;height:60dvh;max-height:74dvh}}
+@media(max-width:760px),(max-height:480px) and (max-width:1000px){
+  .studio-ready .studio-stage:not(.immersive-stage){padding:10px 12px 12px}
+  .studio-ready .studio-stage>.stage-details{flex-wrap:nowrap;gap:8px;padding-bottom:6px}
+  .studio-ready .stage-details>strong{flex:1;font-size:16px;line-height:1.25}
+  .studio-ready .stage-details>span{order:0;flex:none;font-size:13px}
+  .studio-ready .studio-stage>.section-head{gap:4px;padding-bottom:8px}
+  .studio-ready .studio-stage>.section-head>.switch{flex:1 1 0;min-width:0}
+  .studio-ready .studio-stage>.section-head>.switch button{flex:1 1 auto;min-width:44px;padding:2px 5px;font-size:12px;line-height:1.15}
+  .studio-ready .studio-stage>.section-head>.switch [data-wf-tool-icon]::before{margin-inline-end:4px;width:15px;height:15px}
+  .studio-ready .studio-stage>.section-head>.switch #galleryTab{min-width:max-content;padding-inline:7px}
+  .studio-ready #studioCamera{flex:0 0 44px;width:44px;height:44px;min-width:44px;padding:0;gap:0;font-size:0!important;overflow:hidden}
+  .studio-ready .stage-more-menu{padding:10px}
+  .studio-ready .stage-more-menu .stage-more-items{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .studio-ready .studio-stage:not(.immersive-stage) :is(.drawing,.drop){flex:none;height:clamp(250px,42svh,480px);min-height:0}
+  .studio-ready #planPane .orbitbar{grid-template-columns:minmax(0,1fr);gap:6px;margin-top:8px}
+  .studio-ready #planPane .orbitbar .orbit-view{flex-wrap:nowrap}
+  .studio-ready #planPane .orbitbar .orbit-view button:not(#zoomIn,#zoomOut){flex:1 1 0;min-width:0;padding-inline:6px;overflow-wrap:anywhere}
+  .studio-ready #planPane .orbitbar .orbit-output{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+  .studio-ready #planPane .orbitbar .orbit-output button{padding:5px 4px;gap:5px;font-size:12px}
+  .studio-ready #planPane .orbit-output [role=status]{grid-column:1/-1}
+}
+@media(max-width:380px){
+  .studio-ready .studio-stage>.section-head>.switch [data-wf-tool-icon]::before{display:none}
+}
+@media(max-height:480px) and (max-width:1000px){
+  .studio-ready .studio-stage:not(.immersive-stage) :is(.drawing,.drop){height:62dvh;min-height:140px}
+}
+
+/* Outline tracing keeps its own panel under the reference photo. */
+#stageTracePanel .buttons{display:flex;flex-wrap:wrap;gap:6px}
+#stageTracePanel :is(.buttons button,select){min-height:44px}
+#stageTracePanel summary:focus-visible{outline:2px solid var(--action);outline-offset:3px}

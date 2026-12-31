@@ -260,7 +260,19 @@
 لم تظهر قطعة محددة في الصورة.|No distinct subject was found in the photo.|Fotoğrafta belirgin bir nesne bulunamadı.|Aucun sujet distinct n’a été détecté dans la photo.|На фото не удалось выделить отдельный объект.
 تعذّر إنشاء الصورة المعزولة.|The cutout could not be created.|Arka plansız resim oluşturulamadı.|Impossible de créer l’image détourée.|Не удалось создать изображение без фона.
 عاين الحدّ المستخرج على الصورة وأدخل القياسين الفعليين، ثم اضغط تطبيق المحيط.|Review the outline on the photo, enter both measured dimensions, then apply it.|Fotoğraftaki sınırı kontrol edin, ölçülen iki boyutu girin ve sınırı uygulayın.|Vérifiez le contour sur la photo, saisissez les deux dimensions mesurées puis appliquez le contour.|Проверьте контур на фото, укажите оба измеренных размера и примените контур.
-قائمة القطع|Parts list|Parça listesi|Liste des pièces|Список деталей`;
+قائمة القطع|Parts list|Parça listesi|Liste des pièces|Список деталей
+عرض التصاميم ومراجع الورشة|Design viewers and workshop references|Tasarım görüntüleyicileri ve atölye kaynakları|Visionneuses et références d’atelier|Просмотр моделей и справочники мастерской
+عرض ملف GLB|Open a GLB file|GLB dosyası aç|Ouvrir un fichier GLB|Открыть файл GLB
+كنبة هلالية بالواقع المعزز|Curved sofa in AR|Kavisli kanepe (AR)|Canapé courbe en AR|Изогнутый диван в AR
+ترتيب طقم الصالون|Arrange a salon set|Salon takımını yerleştir|Agencer un salon|Расставить гостиный гарнитур
+دليل الورشة وأدواتها|Workshop guide and tools|Atölye rehberi ve araçları|Guide et outils d’atelier|Справочник и инструменты мастерской
+بناء مجسّم من صور القطعة|Build 3D from photos|Fotoğraflardan 3B model|Modèle 3D depuis des photos|3D-модель по фотографиям
+تطوير وبرمجة|Developed by|Geliştirme ve programlama|Développement et programmation|Разработка ПО
+استخدم صورة عمودية على وجه القطعة. اختر القطعة، ثم انقر نقاط محيطها بالترتيب. تُضبط الأبعاد على عرض القطعة وارتفاعها في المواصفات.|Use a photo taken straight at the face of the part. Choose the part, then tap its outline points in order. Sizes follow the part’s width and height in the specifications.|Parçanın yüzüne dik çekilmiş bir fotoğraf kullanın. Parçayı seçin, sonra dış hattın noktalarına sırayla dokunun. Ölçüler, özelliklerdeki genişlik ve yüksekliğe göre ayarlanır.|Utilisez une photo prise bien en face de la pièce. Choisissez la pièce, puis touchez les points du contour dans l’ordre. Les cotes suivent la largeur et la hauteur indiquées.|Используйте фото, снятое строго перед деталью. Выберите деталь и по порядку отметьте точки контура. Размеры берутся из ширины и высоты в параметрах.
+أدخل العرض الحقيقي والسماكة. اترك الارتفاع فارغاً للحفاظ على تناسب الصورة. الصورة ترسم المحيط الظاهر فقط.|Enter the real width and thickness. Leave the height empty to keep the photo’s proportions. The photo gives the visible outline only.|Gerçek genişliği ve kalınlığı girin. Fotoğraf oranını korumak için yüksekliği boş bırakın. Fotoğraf yalnızca görünen dış hattı verir.|Saisissez la largeur et l’épaisseur réelles. Laissez la hauteur vide pour garder les proportions de la photo. La photo ne donne que le contour visible.|Введите реальные ширину и толщину. Оставьте высоту пустой, чтобы сохранить пропорции фото. Фото даёт только видимый контур.
+سماكة أو عمق البثق المقاس (مم)|Measured thickness or extrusion depth (mm)|Ölçülen kalınlık veya derinlik (mm)|Épaisseur ou profondeur mesurée (mm)|Измеренная толщина или глубина (мм)
+رندر استوديو 2K|2K studio render|2K stüdyo render|Rendu studio 2K|Рендер 2K
+م. معتز بالله حاج شعبان|Eng. Mutez Billah Haj Shaban|Müh. Mutez Billah Haj Shaban|Ing. Mutez Billah Haj Shaban|Инж. Мутаз Биллах Хадж Шаабан`;
   const codes=["ar","en","tr","fr","ru"],dict=new Map();
   for(const line of rows.trim().split(/\r?\n/)){const cells=line.split("|");if(cells.length===5)dict.set(cells[0],cells);}
   let lang="ar";

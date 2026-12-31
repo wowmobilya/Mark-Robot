@@ -13,7 +13,10 @@
     for(const [code,name] of Object.entries(DesignerLanguage.languageNames)){
       const option=new Option(name,code);option.lang=code;locale.add(option);
     }
-    locale.value=DesignerLanguage.current();locale.onchange=()=>DesignerLanguage.choose(locale.value);rail.append(locale);
+    locale.value=DesignerLanguage.current();locale.onchange=()=>DesignerLanguage.choose(locale.value);
+    const switcher=document.createElement("label");switcher.className="studio-language";
+    switcher.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM3 12h18M12 3c3 3 3.6 6 3.6 9s-.6 6-3.6 9c-3-3-3.6-6-3.6-9S9 6 12 3Z"/></svg>';
+    switcher.append(locale);rail.append(switcher);
   }
   const frame=document.createElement("div");frame.className="studio-body";main.before(rail);main.append(frame);
   const stage=document.querySelector(".visual");stage.classList.add("studio-stage");
@@ -37,7 +40,7 @@
     ["hardware","القطع","nut",[editor,element(".hardware")]],
     ["files","الملفات","export",[element(".export"),$("geometryWarnings"),$("status"),element(".recent-jobs")]]
   ];
-  const paths={cube:"m12 2 9 5v10l-9 5-9-5V7Zm-9 5 9 5 9-5m-9 5v10",spark:"m12 3 2.6 6.4L21 12l-6.4 2.6L12 21l-2.6-6.4L3 12l6.4-2.6Z",nut:"m8 3 8 0 5 9-5 9H8l-5-9Zm7 9a3 3 0 1 1-6 0 3 3 0 1 1 6 0",export:"M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5",clock:"M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0m-9-5v6l4 2",exit:"m10 6 6 6-6 6M4 12h11"};
+  const paths={cube:"m12 2 9 5v10l-9 5-9-5V7Zm-9 5 9 5 9-5m-9 5v10",spark:"m12 3 2.6 6.4L21 12l-6.4 2.6L12 21l-2.6-6.4L3 12l6.4-2.6Z",nut:"m8 3 8 0 5 9-5 9H8l-5-9Zm7 9a3 3 0 1 1-6 0 3 3 0 1 1 6 0",export:"M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5",clock:"M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0m-9-5v6l4 2",exit:"m10 6 6 6-6 6M4 12h11",undo:"m15 14 5-5-5-5M20 9H10a6 6 0 0 0 0 12h3"};
   function icon(key){
     const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");svg.setAttribute("viewBox","0 0 24 24");svg.setAttribute("aria-hidden","true");
     const path=document.createElementNS(svg.namespaceURI,"path");path.setAttribute("d",paths[key]);svg.append(path);return svg;
@@ -45,7 +48,8 @@
   const compact=matchMedia("(max-width: 760px)");
   const session=Math.random().toString(36).slice(2);
   const previous=document.createElement("button");previous.type="button";previous.className="studio-back studio-previous";
-  previous.append(icon("exit"),document.createTextNode("رجوع"));previous.hidden=true;previous.onclick=()=>history.back();rail.append(previous);
+  previous.title="رجوع";
+  previous.append(icon("undo"),document.createTextNode("رجوع"));previous.hidden=true;previous.onclick=()=>history.back();rail.append(previous);
   let tool="model",zone="preview",depth=0,restoring=false;
   function activeView(){
     return ["photo","plan","gallery"].find(key=>$(key+"Pane")&&!$(key+"Pane").hidden)||"plan";
@@ -62,10 +66,19 @@
     }catch{}
   }
   function reveal(target){
-    target.scrollIntoView({block:"start",behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});
+    target.scrollIntoView({block:"start",behavior:matchMedia("(prefers-reduced-motion: reduce)").matches||document.documentElement.dataset.wfMotion==="reduced"?"instant":"smooth"});
   }
+  // The maker's signature belongs to the first view only, in the normal flow of the page.
+  const signature=document.createElement("p");signature.className="studio-signature";
+  for(const [tag,copy] of [["span","تطوير وبرمجة"],["b","م. معتز بالله حاج شعبان"]]){
+    const part=document.createElement(tag);part.textContent=copy;signature.append(part," ");
+  }
+  const spark=document.createElement("i");spark.textContent="✨";spark.setAttribute("aria-hidden","true");signature.append(spark);
+  const wide=matchMedia("(min-width: 1101px) and (min-height: 700px)");
+  function placeSignature(){(wide.matches?rail:inspector).append(signature);}
+  wide.addEventListener("change",placeSignature);
   function select(id,jump=false,remember=true){
-    tool=id;
+    tool=id;signature.hidden=id!=="model";
     for(const [key] of tabs){
       const active=key===id,button=$(key+"Tool");
       button.setAttribute("aria-selected",String(active));button.tabIndex=active?0:-1;$(key+"Panel").hidden=!active;
@@ -112,11 +125,10 @@
   previewButton.onclick=()=>{record("preview");$(activeView()+"Tab").focus({preventScroll:true});reveal(stage);};inspector.append(previewButton);
   const stageHead=stage.querySelector(".section-head h2");stageHead.textContent="معاينة الموديل";
   $("planTab").textContent="مجسّم 3D";$("photoTab").textContent="صورة المرجع";
-  const details=document.createElement("div");details.className="stage-details";stage.querySelector(".section-head").after(details);
+  const details=document.createElement("div");details.className="stage-details";stage.querySelector(".section-head").before(details);
   const title=document.createElement("strong"),size=document.createElement("span");details.append(title,size);
   const displayUnit=document.createElement("select");displayUnit.id="displayUnit";displayUnit.setAttribute("aria-label","وحدة عرض الأبعاد");
   for(const unit of ["mm","cm"])displayUnit.add(new Option(unit,unit));
-  displayUnit.style.cssText="width:auto;min-width:52px;align-self:center;min-height:36px;padding:4px;font:inherit";
   size.after(displayUnit);displayUnit.addEventListener("change",update);
   const measurable=new Set(["width","height","depth","thickness","pieceW","pieceD","pieceT","pieceX","pieceY","pieceZ","sizeLimit"]);
   form.addEventListener("paste",event=>{
@@ -144,10 +156,11 @@
   describe.type="button";describe.id="describeCurrent";describe.className="secondary";
   describe.textContent="توجيه مارك";describe.setAttribute("aria-controls","brief");
   describe.onclick=()=>{select("model");const field=$("brief");field.scrollIntoView({block:"center"});field.focus({preventScroll:true});};
-  const actions=document.createElement("div");actions.className="stage-commands";actions.style.cssText="display:flex;gap:6px;flex-wrap:wrap;align-items:center";
+  const actions=document.createElement("div");actions.className="stage-commands";
   actions.append(describe,jump);details.append(actions);
   const back=document.createElement("button");back.type="button";back.className="studio-back";back.append(icon("exit"),document.createTextNode("العودة إلى مارك"));
   if(parent!==window){rail.append(back);back.onclick=()=>typeof window.exitMarkDesigner==="function"?window.exitMarkDesigner():parent.postMessage({type:"MARK_DESIGNER_EXIT"},location.origin);}
+  placeSignature();
   const hw=element(".hardware>details");if(hw)hw.open=false;
   const now=element(".intro");if(now)now.remove();element("body>header")?.remove();element(".layout")?.remove();
   function syncIdentity(){

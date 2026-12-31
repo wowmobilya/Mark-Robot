@@ -111,9 +111,11 @@ test('a phone can size a sofa from its live preview and open outline tools direc
   assert.deepEqual(await page.evaluate(()=>Array.from(new DOMParser()
     .parseFromString(DesignerOfflineTools.svg(model()),'image/svg+xml')
     .querySelectorAll('polygon'),p=>p.getAttribute('points'))),expected);
+  await page.locator('#stageMore>summary').click();
   const trace=page.getByRole('button',{name:'Trace outline',exact:true});
   await trace.click();
-  assert.equal(await trace.getAttribute('aria-expanded'),'true');
+  assert.equal(await page.locator('#stageTrace').getAttribute('aria-expanded'),'true');
+  assert.equal(await page.locator('#stageMorePanel').isVisible(),false);
   assert.equal(await page.locator('#tracePart').isVisible(),true);
   assert.equal(await page.locator('#traceStart').evaluate(el=>el.getBoundingClientRect().height>=44),true);
 });

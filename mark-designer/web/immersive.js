@@ -19,6 +19,7 @@
   const bar = document.createElement("div");
   bar.className = "immersive-bar"; bar.hidden = true;
   const exit = button("immersiveExit","العودة إلى الاستوديو","close");
+  const exitLabel = document.createElement("span"); exit.append(exitLabel);
   const tools = button("immersiveTools","أدوات العرض","tools");
   const labels = {
     ar:["عرض بملء الشاشة","العودة إلى الاستوديو","أدوات العرض"],
@@ -32,12 +33,13 @@
     [open,exit,tools].forEach((el,index) => {
       el.title = words[index]; el.setAttribute("aria-label",words[index]);
     });
+    exitLabel.textContent = words[1];
   }
   translate();
   window.addEventListener("designer-language-change",translate);
   document.addEventListener("designer-language-change",translate);
   tools.setAttribute("aria-expanded","false");
-  bar.append(tools,exit); stage.append(bar);
+  bar.append(tools,exit); stage.prepend(bar);
   let state = null;
   const views = ["photo","plan","gallery"];
   function activeView() {
