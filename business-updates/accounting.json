@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markaccounting",
-  "versionName": "1.0.174",
-  "versionCode": 175,
-  "sha256": "e8b20521656135360d8f95292ef1e54b75785dfa1af01106a876c345cd134f85",
-  "size": 89396460,
-  "url": "/business-updates/releases/mark-accounting-175.apk",
+  "versionName": "1.0.175",
+  "versionCode": 176,
+  "sha256": "f3e814e5bd6698ef6e008c737ac5ff29d1d37c42630026eb052ff3e5b365b0e5",
+  "size": 89398732,
+  "url": "/business-updates/releases/mark-accounting-176.apk",
   "channel": "test",
   "notes": {
-    "ar": "عندما تمتلئ المسودات الثلاث، حدّد أيّها تريد استبدالها. اختر من آخر ثلاث مسودات وأعد محاولة الحفظ عند تعذّره. تبقى القطع في السلة حتى حفظ المسودة. تترتّب أزرار الأقسام حسب عرض الشاشة. ابحث بالأرقام العربية في التكاليف وأعِد الفحص الناقص في مركز المراجعة.",
-    "en": "Choose which draft to replace when all three slots are full. Choose from your three latest drafts and retry if saving fails. Items stay in the cart until the draft is saved. Section buttons adapt to narrow screens. Search costs with Arabic digits and retry incomplete checks in Review.",
-    "tr": "Üç taslak dolduğunda hangisinin değiştirileceğini seçin. Son üç taslağınızdan birini seçin. Kayıt başarısız olursa tekrar deneyin. Taslak kaydedilene kadar ürünler sepette kalır. Bölüm düğmeleri dar ekranlara uyum sağlar. Maliyetlerde Arap rakamlarıyla arayın ve yarım kalan kontrolleri yenileyin.",
-    "fr": "Lorsque trois brouillons sont enregistrés, choisissez lequel remplacer. Choisissez parmi les trois derniers brouillons et réessayez en cas d’échec. Le panier reste intact jusqu’à l’enregistrement. Les boutons s’adaptent aux petits écrans. Cherchez les coûts avec les chiffres arabes orientaux et relancez les vérifications incomplètes.",
-    "ru": "Если сохранены три черновика, выберите, какой заменить. Выберите один из трёх последних черновиков и повторите попытку при ошибке. Товары останутся в корзине до сохранения. Кнопки разделов подстраиваются под ширину экрана. В поиске затрат доступны восточно-арабские цифры. Незавершённую проверку можно повторить."
+    "ar": "وصل أسرع للفاتورة أو طلب الطرد. اكتب الرقم الجديد واضغط Enter. إذا طلع أكتر من طلب، اختار المطلوب قبل الطباعة. راجع المدفوع والباقي بعملة الفاتورة.",
+    "en": "Find an invoice or parcel order faster. Type the new number and press Enter. If several orders match, choose one before printing. Review the amount paid and the balance in the invoice currency.",
+    "tr": "Faturayı veya paket siparişini daha hızlı bulun. Yeni numarayı yazıp Enter’a basın. Birden fazla eşleşme varsa yazdırmadan önce siparişi seçin. Ödenen tutarı ve bakiyeyi fatura para biriminde kontrol edin.",
+    "fr": "Retrouvez plus vite une facture ou une commande de colis. Saisissez le nouveau numéro et appuyez sur Entrée. En cas de résultats multiples, choisissez la commande avant d’imprimer. Vérifiez le paiement et le solde dans la devise de la facture.",
+    "ru": "Находите счета и заказы для отправки быстрее. Введите новый номер и нажмите Enter. Если найдено несколько заказов, перед печатью выберите нужный. Проверьте оплату и остаток в валюте счёта."
   }
 }

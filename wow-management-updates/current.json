@@ -1,15 +1,15 @@
 {
   "packageName": "tr.com.wowfurniture.wowmanagement",
-  "versionCode": 71,
-  "versionName": "1.0.70",
-  "sha256": "e679d4aa6ff73313e03ca2b0ee38b07c550e49a4151659110d455117c692865c",
+  "versionCode": 72,
+  "versionName": "1.0.71",
+  "sha256": "489588346265f95cd57e9a2c126e8767f7f0162c6683789d68b2f77bc6e6c4e0",
   "size": 31491649,
   "notes": {
-    "ar": "اعثر على أي فاتورة ضمن تقرير الفترة. ابحث باسم العميل أو رقم الفاتورة، واعرض المتأخر فقط وشارك النتائج المطابقة. يمكنك الآن تصفّح ما بعد أول ٦٠ فاتورة. إذا تغيّر التقرير، افتح المشاركة مجدّدًا للحصول على الملف المحدّث.",
-    "en": "Find any invoice in the period report. Search by customer or invoice number, filter overdue invoices and share only the matching rows. You can now browse past the first 60 invoices. If the report changes, reopen sharing to get an up-to-date file.",
-    "tr": "Dönem raporundaki tüm faturalara ulaşın. Müşteri veya fatura numarasıyla arayın, vadesi geçenleri filtreleyin ve yalnızca eşleşenleri paylaşın. İlk 60 faturadan sonrasını da görebilirsiniz. Rapor değiştiğinde güncel dosya için paylaşımı yeniden açın.",
-    "fr": "Retrouvez chaque facture du rapport de période. Recherchez un client ou un numéro de facture, filtrez les retards et partagez les résultats. Vous pouvez consulter les factures au-delà des 60 premières. Si le rapport change, rouvrez le partage pour obtenir le fichier à jour.",
-    "ru": "Найдите любой счёт за выбранный период. Ищите по клиенту или номеру, выберите просроченные счета и отправьте только результаты. Теперь видны и счета после первых 60. Если отчёт изменился, откройте меню отправки заново, чтобы получить свежий файл."
+    "ar": "صار أسهل تلاقي الطلب وتراجع هدف الشهر. اضغط Enter لاختيار آخر رقم كتبته. إذا تعذّر حفظ هدف الشهر، بيضل المبلغ ظاهر لتراجعه.",
+    "en": "Find orders and check the monthly target more easily. Press Enter to use the latest order number. If the target cannot be saved, your entry stays on screen.",
+    "tr": "Siparişi bulmak ve aylık hedefi kontrol etmek kolaylaştı. Son yazdığınız numarayı seçmek için Enter’a basın. Hedef kaydedilemezse tutar ekranda kalır.",
+    "fr": "Retrouvez les commandes et vérifiez l’objectif du mois plus facilement. Appuyez sur Entrée pour utiliser le dernier numéro saisi. Si l’enregistrement de l’objectif échoue, le montant reste affiché.",
+    "ru": "Стало проще найти заказ и проверить цель на месяц. Нажмите Enter для поиска по последнему введённому номеру. Если цель не сохранится, сумма останется на экране."
   },
-  "url": "https://markrobot.wowfurniture.com.tr/wow-management-updates/releases/wow-management-71.apk"
+  "url": "https://markrobot.wowfurniture.com.tr/wow-management-updates/releases/wow-management-72.apk"
 }

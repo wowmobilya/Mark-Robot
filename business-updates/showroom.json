@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markshowroom",
-  "versionName": "1.0.107",
-  "versionCode": 108,
-  "sha256": "efada691ffe8464b6e79448f69d3b50b8f8d0dfac8911e5ca5cbbca2d6a91d28",
-  "size": 104266041,
-  "url": "/business-updates/releases/mark-showroom-108.apk",
+  "versionName": "1.0.108",
+  "versionCode": 109,
+  "sha256": "f44406501ef7bac09ae5928feeef420dc42788514f1cc901ad392bf77ca76311",
+  "size": 104267729,
+  "url": "/business-updates/releases/mark-showroom-109.apk",
   "channel": "test",
   "notes": {
-    "ar": "اكتب الكمية في السلة وعاين إجمالي القطعة قبل الحفظ. أعد تحميل القطع غير المتاحة أو احذفها وحدها. يمكنك التراجع عن الحذف ما دامت السلة لم تتغيّر. تتكيّف أزرار الأقسام مع الشاشة الصغيرة. امسح الملصق أو أدخل رقمه للعثور على الطلب.",
-    "en": "Type a quantity in the cart and preview the line total. Retry loading unavailable items or remove them separately. You can undo a removal while the cart is unchanged. Section buttons fit small screens. Scan a label or enter its number to find an order.",
-    "tr": "Sepette miktarı girin ve satır toplamını önceden görün. Görünmeyen ürünleri yeniden yükleyin veya ayrı kaldırın. Sepet değişmediği sürece silmeyi geri alabilirsiniz. Bölüm düğmeleri küçük ekranlara uyum sağlar. Siparişi bulmak için etiketi tarayın veya numarasını girin.",
-    "fr": "Saisissez la quantité et vérifiez le total de la ligne dans le panier. Rechargez les articles indisponibles ou retirez-les séparément. Annulez la suppression tant que le panier reste inchangé. Les boutons s’adaptent aux petits écrans. Scannez une étiquette ou saisissez son numéro pour retrouver la commande.",
-    "ru": "Введите количество в корзине и проверьте сумму по позиции. Загрузите недоступные товары ещё раз или удалите их отдельно. Удаление можно отменить, пока корзина не изменилась. Кнопки разделов помещаются на небольшом экране. Отсканируйте этикетку или введите её номер, чтобы найти заказ."
+    "ar": "تغيير الكمية بالسلة صار أسرع. عدّل عدد القطع وراجع المجموع الجديد بنفس السلة. راجع المدفوع والباقي بعملة الفاتورة قبل الطباعة.",
+    "en": "Changing quantities in the cart is smoother. Change the quantity and check the updated total in the cart. Check the amount paid and balance in the invoice currency before printing.",
+    "tr": "Sepette adet değiştirmek artık daha akıcı. Adedi değiştirip yeni toplamı sepetten kontrol edin. Yazdırmadan önce ödenen tutarı ve bakiyeyi fatura para biriminde kontrol edin.",
+    "fr": "La modification des quantités dans le panier est plus fluide. Modifiez le nombre d’articles et vérifiez le nouveau total dans le panier. Vérifiez le paiement et le solde dans la devise de la facture avant impression.",
+    "ru": "Менять количество товаров в корзине стало удобнее. Измените количество и проверьте новую сумму прямо в корзине. Проверьте оплату и остаток в валюте счёта перед печатью."
   }
 }
