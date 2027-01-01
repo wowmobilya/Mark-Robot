@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markaccounting",
-  "versionName": "1.0.176",
-  "versionCode": 177,
-  "sha256": "35e99e92cb2936d87a53b49d777eb1bb9c64974f6248a62b139121cacee3bc4e",
-  "size": 89399400,
-  "url": "/business-updates/releases/mark-accounting-177.apk",
+  "versionName": "1.0.177",
+  "versionCode": 178,
+  "sha256": "9c2abb362aedf28e30053238fc51aeaed35219cff4a3687094a215e5c85c2a83",
+  "size": 89401116,
+  "url": "/business-updates/releases/mark-accounting-178.apk",
   "channel": "test",
   "notes": {
-    "ar": "ابحث عن الفواتير والعملاء بتنقّل أسلس. اضغط Enter لتحديد أول نتيجة. أثناء الكتابة تتوقف النتائج السابقة عن استقبال اللمس. اسحب الشاشة لتستعيد التحكم بالتمرير بعد القفز لأعلى أو لأسفل.",
-    "en": "Search invoices and customers with fewer interruptions. Press Enter to focus the first result. While you type, the previous results no longer respond to taps. Swipe to take control of scrolling after a jump.",
-    "tr": "Faturaları ve müşterileri daha akıcı arayın. İlk sonuca odaklanmak için Enter’a basın. Yazarken eski sonuçlar dokunmaya yanıt vermez. Yukarı veya aşağı atladıktan sonra kaydırmayı parmağınızla kontrol edin.",
-    "fr": "Recherchez vos factures et vos clients plus facilement. Appuyez sur Entrée pour sélectionner le premier résultat. Les anciens résultats sont inactifs pendant la saisie. Après un saut en haut ou en bas, balayez pour reprendre le défilement.",
-    "ru": "Ищите счета и клиентов без лишних задержек. Нажмите Enter, чтобы выделить первый результат. Пока вы вводите запрос, предыдущие результаты недоступны. Проведите пальцем, чтобы управлять прокруткой после перехода вверх или вниз."
+    "ar": "الدفعة بتنحفظ مرة وحدة حتى لو انقطع الاتصال. إذا ما وصل تأكيد الحفظ، بيراجع التطبيق الفاتورة وبيخبرك إذا الدفعة انحفظت أو لا. إذا كتبت نفس المبلغ لنفس العميل خلال دقائق، بيسألك التطبيق إذا هي دفعة تانية أو هي نفسها.",
+    "en": "A payment is saved once, even if the connection drops. If the save confirmation does not arrive, the app checks the invoice and tells you whether the payment was saved. If you enter the same amount for the same customer within a few minutes, the app asks whether it is another payment or the same one.",
+    "tr": "Bağlantı kesilse bile ödeme yalnızca bir kez kaydedilir. Kayıt onayı gelmezse uygulama faturayı kontrol eder ve ödemenin kaydedilip kaydedilmediğini bildirir. Birkaç dakika içinde aynı müşteri için aynı tutarı girerseniz uygulama bunun yeni bir ödeme mi yoksa aynı ödeme mi olduğunu sorar.",
+    "fr": "Un paiement est enregistré une seule fois, même si la connexion est coupée. Si la confirmation n’arrive pas, l’application vérifie la facture et vous indique si le paiement a été enregistré. Si vous saisissez le même montant pour le même client en quelques minutes, l’application demande s’il s’agit d’un autre paiement ou du même.",
+    "ru": "Платёж сохраняется один раз, даже если связь прервалась. Если подтверждение не пришло, приложение проверит счёт и сообщит, сохранён ли платёж. Если за несколько минут ввести ту же сумму для того же клиента, приложение спросит, новый это платёж или тот же."
   }
 }
