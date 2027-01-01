@@ -47,6 +47,8 @@ test('safe automatic opening, separate release acknowledgements and manual reope
     await main.evaluate(()=>document.querySelector('#page-dashboard').classList.add('active'));
     await main.clock.runFor(3500);assert.equal(await main.locator(dlg).count(),1);
     assert.equal(await main.locator(dlg).getAttribute('dir'),'rtl');
+    // The fake clock advances the dialog, while SVG decoding uses real time.
+    await main.locator('.wf-release-portrait').evaluate(img=>img.decode());
     assert.equal(await main.locator('.wf-release-portrait').evaluate(img=>img.currentSrc),'https://notes.test/assets/mark-update-ready.svg');
     assert.equal(await main.locator('.wf-release-portrait').evaluate(img=>getComputedStyle(img).animationName),'none');
     await main.keyboard.press('Escape');assert.equal(await main.evaluate(key=>localStorage.getItem(key),seenKey('main','270')),'1');
@@ -83,6 +85,7 @@ test('Mark introduces the correct notes in all five languages, and dismissal wor
         assert.equal(await dialog.locator('h2').innerText(),copy.title);
         assert.equal(await dialog.locator('.wf-release-intro').innerText(),copy.intro);
         assert.deepEqual(await dialog.locator('li h3').allTextContents(),copy.items.map(n=>n.title));
+        await dialog.locator('img').evaluate(img=>img.decode());
         const geometry=await dialog.evaluate(n=>({x:n.getBoundingClientRect().x,right:n.getBoundingClientRect().right,bottom:n.getBoundingClientRect().bottom,viewport:innerWidth,footer:n.querySelector('footer').getBoundingClientRect().bottom,overflow:n.scrollWidth>n.clientWidth+1,face:n.querySelector('img').naturalWidth,button:n.querySelector('button').getBoundingClientRect().height}));
         assert(geometry.x>=0&&geometry.right<=width&&geometry.bottom<=height&&geometry.footer<=height&&!geometry.overflow&&geometry.face>0&&geometry.button>=44,JSON.stringify(geometry));
         if(process.env.RELEASE_SCREENSHOT_DIR&&lang==='ar')await page.screenshot({path:path.join(process.env.RELEASE_SCREENSHOT_DIR,'release-'+release+'-'+surface+'-ar.png')});

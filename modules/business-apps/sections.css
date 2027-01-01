@@ -2241,3 +2241,9 @@ html[data-mark-app=accounting][data-theme=dark] :is(.inv-card-pay.wow-position,#
     }
   }
 }
+/* An open product lists every permitted action, including the last one in WebKit. */
+@media screen {
+  html[data-mark-app="accounting"] body #mainContent #page-products #prGrid > .pr-card-new.wow-record.wow-actions-open {
+    content-visibility:visible!important;
+  }
+}

@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markaccounting",
-  "versionName": "1.0.177",
-  "versionCode": 178,
-  "sha256": "9c2abb362aedf28e30053238fc51aeaed35219cff4a3687094a215e5c85c2a83",
-  "size": 89401116,
-  "url": "/business-updates/releases/mark-accounting-178.apk",
+  "versionName": "1.0.178",
+  "versionCode": 179,
+  "sha256": "e20f70a17eefceddcac04e0524c51a73b9fdb8a8897df8cbe64cee4f3969d9ea",
+  "size": 89410396,
+  "url": "/business-updates/releases/mark-accounting-179.apk",
   "channel": "test",
   "notes": {
-    "ar": "الدفعة بتنحفظ مرة وحدة حتى لو انقطع الاتصال. إذا ما وصل تأكيد الحفظ، بيراجع التطبيق الفاتورة وبيخبرك إذا الدفعة انحفظت أو لا. إذا كتبت نفس المبلغ لنفس العميل خلال دقائق، بيسألك التطبيق إذا هي دفعة تانية أو هي نفسها.",
-    "en": "A payment is saved once, even if the connection drops. If the save confirmation does not arrive, the app checks the invoice and tells you whether the payment was saved. If you enter the same amount for the same customer within a few minutes, the app asks whether it is another payment or the same one.",
-    "tr": "Bağlantı kesilse bile ödeme yalnızca bir kez kaydedilir. Kayıt onayı gelmezse uygulama faturayı kontrol eder ve ödemenin kaydedilip kaydedilmediğini bildirir. Birkaç dakika içinde aynı müşteri için aynı tutarı girerseniz uygulama bunun yeni bir ödeme mi yoksa aynı ödeme mi olduğunu sorar.",
-    "fr": "Un paiement est enregistré une seule fois, même si la connexion est coupée. Si la confirmation n’arrive pas, l’application vérifie la facture et vous indique si le paiement a été enregistré. Si vous saisissez le même montant pour le même client en quelques minutes, l’application demande s’il s’agit d’un autre paiement ou du même.",
-    "ru": "Платёж сохраняется один раз, даже если связь прервалась. Если подтверждение не пришло, приложение проверит счёт и сообщит, сохранён ли платёж. Если за несколько минут ввести ту же сумму для того же клиента, приложение спросит, новый это платёж или тот же."
+    "ar": "اكتب المبالغ بالفاصلة العشرية أو النقطة. تُقرأ 1,25 و1٫25 مثل 1.25. إذا لصقت رقماً فيه حروف يبقى المبلغ السابق. راجع الأسعار الملتبسة قبل استيراد المنتجات. يقبل الحد الأدنى للدفعة في المهام الفاصلة العشرية. تحسين حفظ الفاتورة وإظهار آخر زر في بطاقة المنتج المفتوحة.",
+    "en": "Use decimal commas or points when entering amounts. Values like 1,25 and ١٫٢٥ are read as 1.25. Letters in a pasted number no longer change the amount. Review uncertain prices before importing products. Payment thresholds in tasks now accept a decimal comma. Safer invoice saving and easier access to the last action on an open product card.",
+    "tr": "Tutarları virgül veya nokta ile yazın. 1,25 ve ١٫٢٥ aynı değerdir. Harf içeren bir sayı yapıştırıldığında önceki tutar korunur. Ürün aktarımından önce belirsiz fiyatları kontrol edin. Görevlerde ödeme alt sınırı virgül kabul eder. Fatura kaydı iyileştirildi. Açık ürün kartındaki son düğmeye daha kolay erişin.",
+    "fr": "Utilisez une virgule ou un point pour saisir les montants. 1,25 et ١٫٢٥ donnent la même valeur. Un nombre collé contenant des lettres ne remplace plus le montant. Vérifiez les prix ambigus avant importation. Le seuil de paiement des tâches accepte la virgule. Enregistrement des factures amélioré et dernier bouton de la fiche produit plus accessible.",
+    "ru": "Вводите суммы с запятой или точкой. 1,25 и ١٫٢٥ означают одно и то же. При вставке числа с буквами сумма сохраняется. Проверяйте неоднозначные цены перед импортом. Порог оплаты в задачах теперь принимает запятую. Улучшено сохранение счетов, последняя кнопка карточки товара стала доступнее."
   }
 }

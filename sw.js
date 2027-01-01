@@ -1,11 +1,11 @@
 importScripts('./install-identity.js?v=822');
 importScripts('./modules/platform/push/wow-push-sw.js?v=876');
-const CACHE_NAME = 'wow-furniture-v905-cloud';
+const CACHE_NAME = 'wow-furniture-v910-cloud';
 const urlsToCache = [
   './chat/brand.css?v=822',
-  './app-updates.js?v=905',
-  './release-notes-browser.js?v=905',
-  './install-guide.js?v=845',
+  './app-updates.js?v=910',
+  './release-notes-browser.js?v=910',
+  './install-guide.js?v=910',
   './management/dashboard.js?v=840',
   './modules/chat/video-effects.js?v=818',
   './modules/chat/realtime-channel.js?v=813',
@@ -51,7 +51,7 @@ const urlsToCache = [
   './member-apps.css?v=685', './company-join.js?v=818', './accounts-settings.js?v=789', './member-apps.js?v=685', './order-mail.js?v=711', './modules/platform/cloud/wow-cloud-settings.js?v=760',
   './vendor/compute-scroll-into-view-4.0.0/compute.js?v=840', './ui-navigation.js?v=844', './modules/business-apps/accounting-charts.js?v=840', './modules/business-apps/invoice-sync.js?v=841',
   './modules/business-apps/invoice-sync.css?v=841',
-  './modules/business-apps/accounting-charts.css?v=840', './modules/business-apps/home.js?v=841', './modules/business-apps/sections.css?v=843', './modules/business-apps/home-workspace.css?v=842', './modules/business-apps/sections.js?v=896',
+  './modules/business-apps/accounting-charts.css?v=840', './modules/business-apps/home.js?v=841', './modules/business-apps/sections.css?v=910', './modules/business-apps/home-workspace.css?v=842', './modules/business-apps/sections.js?v=896',
   './modules/business-apps/routes.js?v=844',
   './modules/chat/sticker-catalog.js?v=646', './modules/chat/stickers.js?v=754',
   './modules/chat/stickers.css?v=820', './modules/chat/sticker-shell.svg?v=1',
@@ -504,7 +504,7 @@ const urlsToCache = [
   './factory-orders.js?v=760',
   './daily-task-reminders.js?v=493', './daily-task-home.js?v=760', './daily-tasks.js?v=760',
   './daily-tasks.css?v=495',
-  './purchase-planner-core.js?v=760',
+  './purchase-planner-core.js?v=910',
   './purchase-planner.js?v=760',
   './procurement-followup-core.js?v=1',
   './procurement-followup.js?v=760',
@@ -571,7 +571,6 @@ const urlsToCache = [
   './chat/brand.css?v=788',
   './app-permissions.css?v=788',
   './install-identity.js?v=282',
-  './install-guide.js?v=813',
   './ui-motion.css?v=789',
 
 

@@ -1,15 +1,15 @@
 {
   "packageName": "tr.com.wowfurniture.wowmanagement",
-  "versionCode": 74,
-  "versionName": "1.0.73",
-  "sha256": "d9fce837f974faaaaa2bb80281cd4022d1a4cbcbc2f506123f4099e5fb2f28d2",
-  "size": 31499841,
+  "versionCode": 75,
+  "versionName": "1.0.74",
+  "sha256": "2043c4d93a0c7ee50b19683eb25f98cc456bc77221769cebb8f99eb074b4f182",
+  "size": 31524417,
   "notes": {
-    "ar": "الدفعة بتنحفظ مرة وحدة حتى لو انقطع الاتصال. إذا ما وصل تأكيد الحفظ، بيراجع التطبيق الفاتورة وبيخبرك إذا الدفعة انحفظت أو لا. إذا كتبت نفس المبلغ لنفس العميل خلال دقائق، بيسألك التطبيق إذا هي دفعة تانية أو هي نفسها.",
-    "en": "A payment is saved once, even if the connection drops. If the save confirmation does not arrive, the app checks the invoice and tells you whether the payment was saved. If you enter the same amount for the same customer within a few minutes, the app asks whether it is another payment or the same one.",
-    "tr": "Bağlantı kesilse bile ödeme yalnızca bir kez kaydedilir. Kayıt onayı gelmezse uygulama faturayı kontrol eder ve ödemenin kaydedilip kaydedilmediğini bildirir. Birkaç dakika içinde aynı müşteri için aynı tutarı girerseniz uygulama bunun yeni bir ödeme mi yoksa aynı ödeme mi olduğunu sorar.",
-    "fr": "Un paiement est enregistré une seule fois, même si la connexion est coupée. Si la confirmation n’arrive pas, l’application vérifie la facture et vous indique si le paiement a été enregistré. Si vous saisissez le même montant pour le même client en quelques minutes, l’application demande s’il s’agit d’un autre paiement ou du même.",
-    "ru": "Платёж сохраняется один раз, даже если связь прервалась. Если подтверждение не пришло, приложение проверит счёт и сообщит, сохранён ли платёж. Если за несколько минут ввести ту же сумму для того же клиента, приложение спросит, новый это платёж или тот же."
+    "ar": "اكتب المبالغ بالفاصلة العشرية أو النقطة. تُقرأ 1,25 و1٫25 مثل 1.25. إذا لصقت رقماً فيه حروف يبقى المبلغ السابق. راجع الأسعار الملتبسة قبل استيراد المنتجات. يقبل الحد الأدنى للدفعة في المهام الفاصلة العشرية.",
+    "en": "Use decimal commas or points when entering amounts. Values like 1,25 and ١٫٢٥ are read as 1.25. Letters in a pasted number no longer change the amount. Review uncertain prices before importing products. Payment thresholds in tasks now accept a decimal comma.",
+    "tr": "Tutarları virgül veya nokta ile yazın. 1,25 ve ١٫٢٥ aynı değerdir. Harf içeren bir sayı yapıştırıldığında önceki tutar korunur. Ürün aktarımından önce belirsiz fiyatları kontrol edin. Görevlerde ödeme alt sınırı virgül kabul eder.",
+    "fr": "Utilisez une virgule ou un point pour saisir les montants. 1,25 et ١٫٢٥ donnent la même valeur. Un nombre collé contenant des lettres ne remplace plus le montant. Vérifiez les prix ambigus avant importation. Le seuil de paiement des tâches accepte la virgule.",
+    "ru": "Вводите суммы с запятой или точкой. 1,25 и ١٫٢٥ означают одно и то же. При вставке числа с буквами сумма сохраняется. Проверяйте неоднозначные цены перед импортом. Порог оплаты в задачах теперь принимает запятую."
   },
-  "url": "https://markrobot.wowfurniture.com.tr/wow-management-updates/releases/wow-management-74.apk"
+  "url": "https://markrobot.wowfurniture.com.tr/wow-management-updates/releases/wow-management-75.apk"
 }

@@ -17,11 +17,18 @@
   const fail=code=>{const error=new Error(code);error.code=code;throw error;};
   const clone=value=>Array.isArray(value)?value.map(clone):value&&typeof value==='object'?Object.fromEntries(Object.entries(value).map(([key,entry])=>[key,clone(entry)])):value;
   function freeze(value){if(value&&typeof value==='object'){for(const child of Object.values(value))freeze(child);Object.freeze(value);}return value;}
-  function quantity(value){if(!['number','string'].includes(typeof value)||!text(value).trim())return null;const number=Number(digits(value));return Number.isSafeInteger(number)&&number>0?number:null;}
+  function quantity(value){if(!['number','string'].includes(typeof value)||!text(value).trim())return null;const raw=digits(value).trim();if(!/^\d+(?:\.0+)?$/.test(raw))return null;const number=Number(raw);return Number.isSafeInteger(number)&&number>0?number:null;}
   function optionalPrice(value){
     if(value===undefined||value===null||typeof value==='string'&&!value.trim())return null;
     if(!['number','string'].includes(typeof value))fail('INVALID_PRICE');
-    const number=typeof value==='number'?value:Number(digits(value).replace('٫','.')),cents=Math.round(number*100);
+    let raw=digits(value).trim().replace(/،/g,',');
+    if(typeof value==='string'){
+      if(/^\d{1,3}(?:,\d{3})+\.\d{1,2}$/.test(raw))raw=raw.replace(/,/g,'');
+      else if(/^\d{1,3}(?:\.\d{3})+,\d{1,2}$/.test(raw))raw=raw.replace(/\./g,'');
+      else if(/^\d{1,3}([٬ '’\u202f\u00a0])\d{3}(?:\1\d{3})*(?:[.,٫]\d{1,2})?$/.test(raw))raw=raw.replace(/[٬ '’\u202f\u00a0]/g,'');
+      if(!/^(?:\d+(?:[.,٫]\d{1,2})?|[.,٫]\d{1,2})$/.test(raw))fail('INVALID_PRICE');
+    }
+    const number=typeof value==='number'?value:Number(raw.replace(/[,٫]/g,'.')),cents=Math.round(number*100);
     if(!Number.isFinite(number)||number<0||!Number.isSafeInteger(cents)||Math.abs(number*100-cents)>1e-6)fail('INVALID_PRICE');
     return cents;
   }
