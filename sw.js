@@ -1,10 +1,10 @@
 importScripts('./install-identity.js?v=822');
 importScripts('./modules/platform/push/wow-push-sw.js?v=876');
-const CACHE_NAME = 'wow-furniture-v891-cloud';
+const CACHE_NAME = 'wow-furniture-v896-cloud';
 const urlsToCache = [
   './chat/brand.css?v=822',
-  './app-updates.js?v=891',
-  './release-notes-browser.js?v=891',
+  './app-updates.js?v=896',
+  './release-notes-browser.js?v=896',
   './install-guide.js?v=845',
   './management/dashboard.js?v=840',
   './modules/chat/video-effects.js?v=818',
@@ -16,7 +16,7 @@ const urlsToCache = [
   './modules/cad/bedroom-studio.mjs?v=813',
   './modules/cad/bedroom-photo.mjs?v=813',
   './modules/cad/bedroom-still-worker.mjs?v=813',
-  './accounts-access.js?v=844',
+  './accounts-access.js?v=896',
 
   './subscription-workspace.css?v=821',
   './modules/platform/cloud/wow-cloud-client.js?v=844',
@@ -33,7 +33,7 @@ const urlsToCache = [
   './platform/admin-icon-192.png?v=624',
   './digits.css?v=827',
   './wow-language.css?v=722', './wow-language.js?v=722',
-  './context-nav.js?v=844', './modules/business-apps/navigation.css?v=843',
+  './context-nav.js?v=896', './modules/business-apps/navigation.css?v=843',
   './management/status-settings.js?v=821',
   './management/reward-rules.js?v=821',
   './chat/team-card.css?v=820', './modules/communications/customer-automation.js?v=738', './modules/communications/customer-automation.css?v=738', './modules/finance/piecework-scan.js?v=768', './modules/finance/production-sync.js?v=772', './modules/finance/team-ledger.js?v=772', './modules/finance/company-books.js?v=821', './modules/finance/company-books.css?v=820', './modules/finance/company-books-offline.js?v=779', './modules/finance/company-switch.js?v=779', './modules/finance/company-switch.css?v=776', './modules/finance/cnc-reader.css?v=775', './modules/finance/cnc-dxf.js?v=775', './modules/finance/cnc-reader.js?v=775', './modules/finance/piecework-worker.js?v=820', './modules/business-apps/robot.css?v=775', './modules/business-apps/furniture-fairs.css?v=820', './modules/business-apps/furniture-fairs.js?v=821', './assets/noto-animated-emoji/thumbs-up.webp', './assets/noto-animated-emoji/red-heart.webp', './assets/noto-animated-emoji/tears-of-joy.webp', './assets/noto-animated-emoji/party-popper.webp', './modules/business-apps/robot.js?v=821', './modules/business-apps/robot-catalog.js?v=821', './subscription-workspace.js?v=845', './modules/finance/piecework-scan.css?v=768', './modules/finance/team-ledger.css?v=820', './modules/finance/piecework-worker.css?v=820',
@@ -51,7 +51,7 @@ const urlsToCache = [
   './member-apps.css?v=685', './company-join.js?v=818', './accounts-settings.js?v=789', './member-apps.js?v=685', './order-mail.js?v=711', './modules/platform/cloud/wow-cloud-settings.js?v=760',
   './vendor/compute-scroll-into-view-4.0.0/compute.js?v=840', './ui-navigation.js?v=844', './modules/business-apps/accounting-charts.js?v=840', './modules/business-apps/invoice-sync.js?v=841',
   './modules/business-apps/invoice-sync.css?v=841',
-  './modules/business-apps/accounting-charts.css?v=840', './modules/business-apps/home.js?v=841', './modules/business-apps/sections.css?v=843', './modules/business-apps/home-workspace.css?v=842', './modules/business-apps/sections.js?v=841',
+  './modules/business-apps/accounting-charts.css?v=840', './modules/business-apps/home.js?v=841', './modules/business-apps/sections.css?v=843', './modules/business-apps/home-workspace.css?v=842', './modules/business-apps/sections.js?v=896',
   './modules/business-apps/routes.js?v=844',
   './modules/chat/sticker-catalog.js?v=646', './modules/chat/stickers.js?v=754',
   './modules/chat/stickers.css?v=820', './modules/chat/sticker-shell.svg?v=1',
@@ -512,7 +512,7 @@ const urlsToCache = [
   './purchase-planner.css?v=1',
   './review-center.js?v=760',
   './review-center.css?v=1',
-  './global-search.js?v=840',
+  './global-search.js?v=896',
   './global-search.css?v=839',
   './mark-section-icons.js?v=891', './operations-workspace.js?v=834',
   './operations-workspace.css?v=747',
@@ -695,7 +695,7 @@ const urlsToCache = [
   './settings-actions.css?v=1',
   './',
   './bottomnav-fit.css?v=786',
-  './bottomnav-fit.js?v=840',
+  './bottomnav-fit.js?v=896',
   './index.html',
   './accounts-policy.js?v=450',
   './accounts-data-policy.js?v=1',
@@ -891,7 +891,7 @@ const urlsToCache = [
   './manifest.json',
   './manifest.json?v=6',
   './manifest.json?v=276',
-  './chat/app.js?v=822', './chat/scroll-progress.js?v=609',
+  './chat/app.js?v=822', './chat/scroll-progress.js?v=896',
   './chat/index.html', './chat/brand.js?v=822',
   './chat/fonts/alexandria.woff2', './chat/fonts/manrope.woff2',
   './chat/manifest.webmanifest?v=822',

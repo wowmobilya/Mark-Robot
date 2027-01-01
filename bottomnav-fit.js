@@ -76,11 +76,16 @@
         changed=true;
       }else{
         if(record.removedNodes.length)removed=true;
-        for(const node of record.addedNodes){
-          const size=covers.size;
-          collect(node);
-          if(covers.size!==size)changed=true;
-        }
+        const added=record.addedNodes;
+        if(!added.length)continue;
+        const size=covers.size;
+        // A replaced list can insert hundreds of rows in one mutation.
+        // Inspect the live parent once, never the whole document or a page
+        // when only a few items were appended to a large existing list.
+        if(added.length>=12&&record.target!==document.body&&record.target.childElementCount<=2*added.length){
+          collect(record.target);
+        }else for(const node of added)collect(node);
+        if(covers.size!==size)changed=true;
       }
     }
     if(removed&&!changed){

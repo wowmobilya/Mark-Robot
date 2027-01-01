@@ -1202,6 +1202,8 @@
     '#wfAccountStatementNav':'payments.view','#wfShowroomCardsNav':'products.print',
     '#wfCartNav,#qblCartFab':'invoices.edit'
   };
+  const permissionRules=Object.entries(selectorPermissions);
+  const permissionRuleSelector=Object.keys(selectorPermissions).join(',');
   function requiredForElement(element){return controlRequirement(element);}
   function controlRequirement(element,state){
     if(management||separateChat){
@@ -1212,7 +1214,9 @@
     }
     const explicit=element.dataset?.wfPermission;if(explicit)return explicit;
     if(element.id==='headerSettingsBtn'&&!canWithSnapshot('settings.view',state)&&canWithSnapshot('@personal:device',state))return '@personal:device';
-    for(const [selector,key]of Object.entries(selectorPermissions))if(element.matches?.(selector))return key;
+    if(element.matches?.(permissionRuleSelector)){
+      for(const [selector,key] of permissionRules)if(element.matches(selector))return key;
+    }
     const handler=element.getAttribute?.('onclick')||'';
     const route=element.dataset?.page||handler.match(/showPage\(\s*['"]([^'"]+)['"]/)?.[1];
     if(route){const id=route.replace(/^#/,'');return ['notifications','workflows','cad'].includes(id)?'@route:'+id:policy.permissionForRoute(route)||'unknown.view';}
@@ -1523,7 +1527,7 @@
   }
   const observer=new MutationObserver(records=>{if(records.some(changesControlTree))scheduleControls();});
   function observeControls(){
-    for(const node of [doc.getElementById('sidebar'),doc.getElementById('mainContent'),doc.getElementById('bottomNav')])if(node)observer.observe(node,{subtree:true,childList:true,attributes:true,attributeFilter:['data-page','data-wf-permission','onclick']});
+    for(const node of [doc.getElementById('sidebar'),doc.getElementById('mainContent'),doc.getElementById('bottomNav')])if(node)observer.observe(node,{subtree:true,childList:true,attributes:true,attributeFilter:['data-page','data-wf-permission','onclick','data-wf-module-route','data-quick-route','href']});
   }
   if(businessEntry&&doc.readyState==='loading')doc.addEventListener('DOMContentLoaded',()=>{
     observeControls();

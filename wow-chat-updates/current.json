@@ -1,14 +1,14 @@
 {
   "packageName": "tr.com.wowfurniture.wowchat",
-  "versionCode": 106,
-  "versionName": "1.0.105",
+  "versionCode": 107,
+  "versionName": "1.0.106",
   "size": 79078068,
-  "sha256": "0fd898a1e8be3bbc2e0b720e92538244247f330b0dcd53835f32510ec03d7b7f",
+  "sha256": "694ec5a809694ecf46093cf86deeb36bb6c02951aa8bd5e4a24ed371ff678c88",
   "notes": {
-    "ar": "اختار القسم حتى لو المحادثات لسه عم تتحمّل. بيفتح آخر قسم اخترته. فيك تبحث بالاسم بدليل المكالمات وبالسجل.",
-    "en": "Open a tab while chats are loading. Chat opens the last tab you chose. Search the call directory or recent calls by name.",
-    "tr": "Sohbetler yüklenirken sekme seçebilirsiniz. Son seçtiğiniz sekme açılır. Rehberde ve arama geçmişinde ada göre arayın.",
-    "fr": "Choisissez un onglet pendant le chargement des discussions. Le dernier onglet choisi s’ouvre. Recherchez un nom dans le répertoire ou l’historique des appels.",
-    "ru": "Выбирайте вкладку, пока загружаются чаты. Откроется последняя выбранная вкладка. Ищите по имени в справочнике и журнале звонков."
+    "ar": "تصفّح سجل المكالمات الطويل بسلاسة أكبر. ابحث بالاسم أو صفِّ المكالمات، واعرض المزيد من النتائج عند الحاجة. يحافظ زر التمرير على موضعه عندما تغطي علامة تبويب أخرى القائمة.",
+    "en": "Browse long call histories more smoothly. Search by name or filter calls. More results load as you ask for them. The scroll control keeps its position while another tab covers the list.",
+    "tr": "Uzun arama geçmişinde daha rahat gezinin. Ada göre arayın veya aramaları filtreleyin. İstediğinizde daha fazla sonuç gösterilir. Başka bir sekme listeyi kapladığında kaydırma düğmesi konumunu korur.",
+    "fr": "Parcourez plus facilement les longs historiques d’appels. Recherchez un nom ou filtrez les appels. Affichez plus de résultats à la demande. Le bouton de défilement garde sa position quand un autre onglet masque la liste.",
+    "ru": "Листайте длинную историю звонков плавнее. Ищите по имени или фильтруйте звонки. При необходимости откройте следующие результаты. Кнопка прокрутки сохраняет положение, пока список скрыт другой вкладкой."
   }
 }

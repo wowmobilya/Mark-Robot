@@ -1,15 +1,15 @@
 {
   "packageName": "tr.com.wowfurniture.wowmanagement",
-  "versionCode": 72,
-  "versionName": "1.0.71",
-  "sha256": "489588346265f95cd57e9a2c126e8767f7f0162c6683789d68b2f77bc6e6c4e0",
-  "size": 31491649,
+  "versionCode": 73,
+  "versionName": "1.0.72",
+  "sha256": "d2e0c1f81c01739b6088112259ccbb494f325b08157d5f20ffd7077d6c68a1ef",
+  "size": 31495745,
   "notes": {
-    "ar": "صار أسهل تلاقي الطلب وتراجع هدف الشهر. اضغط Enter لاختيار آخر رقم كتبته. إذا تعذّر حفظ هدف الشهر، بيضل المبلغ ظاهر لتراجعه.",
-    "en": "Find orders and check the monthly target more easily. Press Enter to use the latest order number. If the target cannot be saved, your entry stays on screen.",
-    "tr": "Siparişi bulmak ve aylık hedefi kontrol etmek kolaylaştı. Son yazdığınız numarayı seçmek için Enter’a basın. Hedef kaydedilemezse tutar ekranda kalır.",
-    "fr": "Retrouvez les commandes et vérifiez l’objectif du mois plus facilement. Appuyez sur Entrée pour utiliser le dernier numéro saisi. Si l’enregistrement de l’objectif échoue, le montant reste affiché.",
-    "ru": "Стало проще найти заказ и проверить цель на месяц. Нажмите Enter для поиска по последнему введённому номеру. Если цель не сохранится, сумма останется на экране."
+    "ar": "البحث السريع يعتمد آخر نص كتبته. اضغط Enter لتحديد أول نتيجة حالية. يمكنك إكمال تركيب الحروف دون فتح نتيجة قديمة. تتحدّث قائمة الصلاحيات فور اكتمال كتابة الاسم.",
+    "en": "Quick search follows the latest text you typed. Press Enter to focus the first current result. You can finish composing a word without opening an older match. The permissions list now filters as soon as you finish composing a name.",
+    "tr": "Hızlı arama son yazdığınız metni kullanır. Güncel ilk sonuca odaklanmak için Enter’a basın. Sözcüğü tamamlarken eski bir eşleşme açılmaz. Adı yazmayı bitirdiğinizde izin listesi hemen filtrelenir.",
+    "fr": "La recherche rapide suit votre dernière saisie. Appuyez sur Entrée pour sélectionner le premier résultat à jour. Terminez le mot sans ouvrir un ancien résultat. La liste des autorisations est filtrée dès que vous terminez de saisir le nom.",
+    "ru": "Быстрый поиск учитывает последний введённый текст. Нажмите Enter, чтобы выделить первый актуальный результат. Пока вы набираете слово, старый результат не откроется. Список разрешений фильтруется сразу после завершения ввода имени."
   },
-  "url": "https://markrobot.wowfurniture.com.tr/wow-management-updates/releases/wow-management-72.apk"
+  "url": "https://markrobot.wowfurniture.com.tr/wow-management-updates/releases/wow-management-73.apk"
 }

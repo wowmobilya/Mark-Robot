@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markaccounting",
-  "versionName": "1.0.175",
-  "versionCode": 176,
-  "sha256": "f3e814e5bd6698ef6e008c737ac5ff29d1d37c42630026eb052ff3e5b365b0e5",
-  "size": 89398732,
-  "url": "/business-updates/releases/mark-accounting-176.apk",
+  "versionName": "1.0.176",
+  "versionCode": 177,
+  "sha256": "35e99e92cb2936d87a53b49d777eb1bb9c64974f6248a62b139121cacee3bc4e",
+  "size": 89399400,
+  "url": "/business-updates/releases/mark-accounting-177.apk",
   "channel": "test",
   "notes": {
-    "ar": "وصل أسرع للفاتورة أو طلب الطرد. اكتب الرقم الجديد واضغط Enter. إذا طلع أكتر من طلب، اختار المطلوب قبل الطباعة. راجع المدفوع والباقي بعملة الفاتورة.",
-    "en": "Find an invoice or parcel order faster. Type the new number and press Enter. If several orders match, choose one before printing. Review the amount paid and the balance in the invoice currency.",
-    "tr": "Faturayı veya paket siparişini daha hızlı bulun. Yeni numarayı yazıp Enter’a basın. Birden fazla eşleşme varsa yazdırmadan önce siparişi seçin. Ödenen tutarı ve bakiyeyi fatura para biriminde kontrol edin.",
-    "fr": "Retrouvez plus vite une facture ou une commande de colis. Saisissez le nouveau numéro et appuyez sur Entrée. En cas de résultats multiples, choisissez la commande avant d’imprimer. Vérifiez le paiement et le solde dans la devise de la facture.",
-    "ru": "Находите счета и заказы для отправки быстрее. Введите новый номер и нажмите Enter. Если найдено несколько заказов, перед печатью выберите нужный. Проверьте оплату и остаток в валюте счёта."
+    "ar": "ابحث عن الفواتير والعملاء بتنقّل أسلس. اضغط Enter لتحديد أول نتيجة. أثناء الكتابة تتوقف النتائج السابقة عن استقبال اللمس. اسحب الشاشة لتستعيد التحكم بالتمرير بعد القفز لأعلى أو لأسفل.",
+    "en": "Search invoices and customers with fewer interruptions. Press Enter to focus the first result. While you type, the previous results no longer respond to taps. Swipe to take control of scrolling after a jump.",
+    "tr": "Faturaları ve müşterileri daha akıcı arayın. İlk sonuca odaklanmak için Enter’a basın. Yazarken eski sonuçlar dokunmaya yanıt vermez. Yukarı veya aşağı atladıktan sonra kaydırmayı parmağınızla kontrol edin.",
+    "fr": "Recherchez vos factures et vos clients plus facilement. Appuyez sur Entrée pour sélectionner le premier résultat. Les anciens résultats sont inactifs pendant la saisie. Après un saut en haut ou en bas, balayez pour reprendre le défilement.",
+    "ru": "Ищите счета и клиентов без лишних задержек. Нажмите Enter, чтобы выделить первый результат. Пока вы вводите запрос, предыдущие результаты недоступны. Проведите пальцем, чтобы управлять прокруткой после перехода вверх или вниз."
   }
 }

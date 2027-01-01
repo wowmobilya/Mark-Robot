@@ -626,7 +626,8 @@
       jump.dataset.direction=next;arrow.innerHTML=icon(next);caption.textContent=label(next);
       jump.setAttribute('aria-label',label(next));
     }
-    jump.style.setProperty('--wow-progress',ratio.toFixed(3));
+    const value=ratio.toFixed(3);
+    if(jump.style.getPropertyValue('--wow-progress')!==value)jump.style.setProperty('--wow-progress',value);
   }
   const scroll=()=>{if(!dock.hidden&&!jump.hidden&&!frame)frame=requestAnimationFrame(drawProgress);};
   function measure(){
@@ -654,13 +655,23 @@
     settle=setTimeout(()=>{intent=null;scroll();},850);
     scroll();
   });
+  function interruptJump(){
+    if(!intent)return;
+    clearTimeout(settle);intent=null;scroll();
+  }
+  // A deliberate swipe or wheel takes precedence over the last jump.
+  window.addEventListener('wheel',interruptJump,{passive:true});
+  window.addEventListener('touchmove',interruptJump,{passive:true});
+  window.addEventListener('pagehide',interruptJump);
   window.addEventListener('scroll',scroll,{passive:true});
-  window.addEventListener('resize',measure,{passive:true});
+  let pendingMeasure=0;
+  function scheduleMeasure(){
+    if(!pendingMeasure)pendingMeasure=requestAnimationFrame(()=>{pendingMeasure=0;measure()});
+  }
+  window.addEventListener('resize',scheduleMeasure,{passive:true});
   if(typeof ResizeObserver==='function'){
-    let pendingMeasure=0;
-    const resize=new ResizeObserver(()=>{
-      if(!pendingMeasure)pendingMeasure=requestAnimationFrame(()=>{pendingMeasure=0;measure()});
-    });resize.observe(dashboard);resize.observe(dock);
+    const resize=new ResizeObserver(scheduleMeasure);
+    resize.observe(dashboard);resize.observe(dock);
   }
   document.body.append(dock);
   function sync(){
@@ -712,7 +723,8 @@
       if(route==='cart'){
         const qty=allowed&&typeof QBL_CART==='object'?QBL_CART?.items?.reduce((total,item)=>total+item.qty,0):0;
         const badge=button.querySelector('bdi');
-        badge.textContent=qty>99?'99+':qty>0?String(qty):'';
+        const amount=qty>99?'99+':qty>0?String(qty):'';
+        if(badge.textContent!==amount)badge.textContent=amount;
         if(qty>0)name+=' · '+qty;
       }
       const caption=label(route===add?'create':route);
@@ -726,7 +738,7 @@
     if(count&&ready){alignDock();warmFan()}
     // Only a real size change needs a geometry pass. Page activation
     // is already observed above, including a return from a hidden route.
-    if(count&&(app!=='accounting'||routeNow==='dashboard'&&typeof ResizeObserver!=='function'))requestAnimationFrame(measure);
+    if(count&&(app!=='accounting'||routeNow==='dashboard'&&typeof ResizeObserver!=='function'))scheduleMeasure();
   }
   // Watch only page activation and session changes. Live cards can re-render
   // independently without rebuilding the bar or losing keyboard focus.

@@ -118,8 +118,15 @@ for(const [engine,width] of [[chromium,390],[webkit,820]])test(engine.name()+' b
       for(const tab of ['factory','daily','factory'])await p.locator('.mk-tabs [data-tab='+tab+']').tap();
       await p.locator('#mkWork [data-mk-route=product-costs]').waitFor();
     }
-    const fill=app==='accounting'?'rgb(24, 28, 61)':'rgb(66, 123, 148)';
-    assert.equal(await p.locator('#mkWork [aria-pressed=true]').first().evaluate(el=>getComputedStyle(el).backgroundColor),fill);
+    const fill=app==='accounting'?'rgb(15, 48, 92)':'rgb(66, 123, 148)';
+    // The accounting workspace has two distinct controls. A selected
+    // tab sits on the white surface. The active category uses the navy fill.
+    if(app==='accounting'){
+      const current=p.locator('#mkWork .mk-tabs [aria-pressed=true]');
+      assert.equal(await current.count(),1);
+      assert.deepEqual(await current.evaluate(el=>[el.dataset.tab,getComputedStyle(el).backgroundColor,getComputedStyle(el).color]),['factory','rgb(255, 255, 255)','rgb(36, 79, 134)']);
+    }
+    assert.equal(await p.locator('#mkWork .mk-categories [aria-pressed=true]').first().evaluate(el=>getComputedStyle(el).backgroundColor),fill);
     assert.equal(await p.locator('#mkWork .mk-palette').count(),0);
     assert.equal(await p.locator('#themeBtn').isVisible(),false);
     const appearance=async()=>{
@@ -139,7 +146,7 @@ for(const [engine,width] of [[chromium,390],[webkit,820]])test(engine.name()+' b
         const s=getComputedStyle(el);
         // Mark keeps a tiny nonzero duration so transitionend can still fire.
         return [s.flexDirection,s.borderRadius,el.getBoundingClientRect().height>=44,parseFloat(s.transitionDuration)<.001];
-      }),['row','14px',true,true]);
+      }),['row','15px',true,true]);
       await tool.focus();
       assert.equal(await tool.evaluate(el=>el===document.activeElement),true);
       await appearance();

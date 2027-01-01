@@ -67,7 +67,7 @@
   if(fields.some(value=>value.text===normalized||value.compact===unbroken))return 0;
   if(fields.some(value=>value.text.startsWith(normalized)))return 1;
   if(fields.some(value=>value.text.includes(normalized)||value.compact.includes(unbroken)))return 2;
-  return tokens.every(token=>includesToken(fields,token))?3:-1;
+  return tokens.length>1&&tokens.every(token=>includesToken(fields,token))?3:-1;
  }
  function accountingRank(fields,unbroken,tokens){
   if(!tokens.length)return 0;
@@ -112,7 +112,9 @@
    if(tokens.length&&(kind==='all'||entry.kind===kind))ranked[rank].push(entry);
   }
   let approximate=false;
-  if(normalized&&!counts[kind]&&(field==='any'||field==='name')&&tokens.length<=5){
+  // A fuzzy result must correct one eligible word. Numeric references
+  // and short names can never qualify, even in a very large register.
+  if(normalized&&!counts[kind]&&(field==='any'||field==='name')&&tokens.length<=5&&tokens.some(token=>/^\p{L}{4,32}$/u.test(token))){
    for(const entry of index){
     if((kind!=='all'&&entry.kind!==kind)||!matchesArchive(entry)||!typoMatch(entry,tokens,field))continue;
     ranked[ranked.length-1].push(entry);counts.all++;counts[entry.kind]++;approximate=true;
@@ -187,7 +189,14 @@
  let shell,input,list,total,destinations,closeButton,previous,next,filterBar,pager,fieldControl,archiveControl,correction,savedPanel,savedList,saveControl;
  let index=[],kind='all',offset=0,queued=false,indexScope='',keyboardRows=[],lastAccess='';
  const fixed=(tag,cls,key)=>{const node=make(tag,cls,text(key));bound.push([node,key]);return node;};
- const format=value=>new Intl.NumberFormat(ops.locale()||'en',{numberingSystem:'latn'}).format(value);
+ let counterLocale,counter;
+ function format(value){
+  const locale=ops.locale()||'en';
+  if(!counter||counterLocale!==locale){
+   counter=new Intl.NumberFormat(locale,{numberingSystem:'latn'});counterLocale=locale;
+  }
+  return counter.format(value);
+ }
  const actions={editClient:()=>root.editCo,editProduct:()=>root.editPr,statement:()=>root.wfOpenStatement,preview:()=>root.previewSaved,card:()=>root.WFProductLabels?.open,labels:()=>root.WFPackageLabels?.open};
  const actionPermissions={editClient:'customers.edit',editProduct:'products.edit',statement:'payments.view',preview:'invoices.view',card:'products.print',labels:'labels.view',copyBarcode:'products.view',copyInvoice:'invoices.view'};
  const revalidating=()=>root.WFAccountAccess?.isRevalidating?.()===true;
@@ -305,7 +314,7 @@
    icon.innerHTML=root.WFMarkSectionIcons?.svg(link.key)||ops.icon('search');
    node.append(icon,make('span','',link.caption));
    node.addEventListener('click',()=>{
-    if(!node.isConnected||!shell.page.classList.contains('active')||owner!==scope()||owner!==indexScope)return;
+    if(queued||!node.isConnected||!shell.page.classList.contains('active')||owner!==scope()||owner!==indexScope)return;
     root.WFTouchKeyboard?.close?.('navigation',false);
     link.open();
    });
@@ -332,7 +341,7 @@
   correction.hidden=!result.approximate;
   keyboardRows=[];
   const linkCount=renderDestinations(result);
-  list.replaceChildren();
+  const rows=root.document.createDocumentFragment();
   for(const entry of result.rows){
    const item=make('article','wf-ops-card wf-global-result');item.dataset.kind=entry.kind;
    const heading=make('div','wf-global-result-heading');heading.append(make('span','wf-global-kind',text(entry.kind)),make('h2','',entry.title||text('unnamed')));
@@ -350,15 +359,18 @@
    let primary;
    for(const key of visibleActions[entry.kind]){
     if(!can(actionPermissions[key])||typeof actions[key]?.()!=='function')continue;
-    const action=button(key,()=>activate(entry,key));primary||=action;bar.append(action);
+    const action=button(key,()=>{if(!queued&&item.isConnected)activate(entry,key);});primary||=action;bar.append(action);
    }
    if(entry.referenceValue&&root.navigator?.clipboard?.writeText){
-    const key=entry.kind==='products'?'copyBarcode':'copyInvoice',action=button(key,()=>copyReference(entry,key));
+    const key=entry.kind==='products'?'copyBarcode':'copyInvoice',action=button(key,()=>{if(!queued&&item.isConnected)copyReference(entry,key);});
     primary||=action;bar.append(action);
    }
    if(primary){keyboardRows.push({item,primary});item.append(bar);}
-   list.append(item);
+   rows.append(item);
   }
+  list.replaceChildren(rows);
+  list.inert=false;
+  if(destinations)destinations.inert=false;
   if(!result.rows.length&&!linkCount)list.append(make('p','wf-ops-card wf-ops-empty',text(result.query?'empty':accounting?'unifiedHint':'prompt')));
   total.textContent=result.query?text('count',{from:format(result.rows.length?offset+1:0),to:format(offset+result.rows.length),total:format(result.total)}):'';
   previous.disabled=!result.query||offset===0;next.disabled=!result.query||offset+result.size>=result.total;
@@ -413,7 +425,13 @@
  archiveControl=selectField('wfGlobalSearchArchive','invoiceStatus',archiveLabels,applyFilter);optionsBar.append(fieldControl.group,archiveControl.group);
  savedPanel=make('section','wf-global-saved wf-ops-card');const savedHeading=fixed('h2','', 'savedSearches');savedHeading.id='wfGlobalSavedTitle';savedPanel.setAttribute('aria-labelledby',savedHeading.id);
  savedList=make('div','wf-global-saved-list');savedPanel.append(savedHeading,savedList);
- input.addEventListener('input',()=>{offset=0;schedule();});input.addEventListener('search',()=>{offset=0;schedule();});
+ function queryChanged(){
+  // The query has changed but the next frame has not painted yet.
+  // Do not let a second tap open a record from the previous search.
+  list.inert=true;if(destinations)destinations.inert=true;
+  offset=0;schedule();
+ }
+ input.addEventListener('input',queryChanged);input.addEventListener('search',queryChanged);
  input.addEventListener('keydown',event=>{
   if(event.isComposing)return;
   if(accounting&&event.key==='Escape'){
@@ -421,7 +439,8 @@
    if(input.value)clear.click();else closeSearch();
    return;
   }
-  if(event.key!=='ArrowDown')return;
+  if(event.key!=='ArrowDown'&&event.key!=='Enter')return;
+  if(event.key==='Enter'&&(event.repeat||event.keyCode===229||!input.value.trim()))return;
   if(queued)render();
   const primary=destinations?.querySelector('button')||keyboardRows[0]?.primary;if(!primary)return;
   event.preventDefault();primary.focus();
