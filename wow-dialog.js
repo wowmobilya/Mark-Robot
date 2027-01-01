@@ -19,7 +19,7 @@
       const el=doc.createElement('button');el.type='button';el.className='btn '+(primary?'btn-p':'btn-s');el.textContent=label;
       actions.append(el);return el;
     }
-    const negative=notice?null:button(cancel,false),positive=button(notice?ok:confirm,true);
+    const negative=notice?null:button(options?.cancelLabel||cancel,false),positive=button(notice?ok:(options?.confirmLabel||confirm),true);
     if(!notice&&options?.signOut&&(root.WFMarkChatApp&&root.WOWChatBrand||root.WFBusinessApp&&options.mascot)){
       const heading=doc.createElement('h2');
       heading.id='wowSignOutTitle';heading.textContent=options.signOut;

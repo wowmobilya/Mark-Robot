@@ -1,15 +1,15 @@
 {
   "packageName": "tr.com.wowfurniture.wowmanagement",
-  "versionCode": 73,
-  "versionName": "1.0.72",
-  "sha256": "d2e0c1f81c01739b6088112259ccbb494f325b08157d5f20ffd7077d6c68a1ef",
-  "size": 31495745,
+  "versionCode": 74,
+  "versionName": "1.0.73",
+  "sha256": "d9fce837f974faaaaa2bb80281cd4022d1a4cbcbc2f506123f4099e5fb2f28d2",
+  "size": 31499841,
   "notes": {
-    "ar": "البحث السريع يعتمد آخر نص كتبته. اضغط Enter لتحديد أول نتيجة حالية. يمكنك إكمال تركيب الحروف دون فتح نتيجة قديمة. تتحدّث قائمة الصلاحيات فور اكتمال كتابة الاسم.",
-    "en": "Quick search follows the latest text you typed. Press Enter to focus the first current result. You can finish composing a word without opening an older match. The permissions list now filters as soon as you finish composing a name.",
-    "tr": "Hızlı arama son yazdığınız metni kullanır. Güncel ilk sonuca odaklanmak için Enter’a basın. Sözcüğü tamamlarken eski bir eşleşme açılmaz. Adı yazmayı bitirdiğinizde izin listesi hemen filtrelenir.",
-    "fr": "La recherche rapide suit votre dernière saisie. Appuyez sur Entrée pour sélectionner le premier résultat à jour. Terminez le mot sans ouvrir un ancien résultat. La liste des autorisations est filtrée dès que vous terminez de saisir le nom.",
-    "ru": "Быстрый поиск учитывает последний введённый текст. Нажмите Enter, чтобы выделить первый актуальный результат. Пока вы набираете слово, старый результат не откроется. Список разрешений фильтруется сразу после завершения ввода имени."
+    "ar": "الدفعة بتنحفظ مرة وحدة حتى لو انقطع الاتصال. إذا ما وصل تأكيد الحفظ، بيراجع التطبيق الفاتورة وبيخبرك إذا الدفعة انحفظت أو لا. إذا كتبت نفس المبلغ لنفس العميل خلال دقائق، بيسألك التطبيق إذا هي دفعة تانية أو هي نفسها.",
+    "en": "A payment is saved once, even if the connection drops. If the save confirmation does not arrive, the app checks the invoice and tells you whether the payment was saved. If you enter the same amount for the same customer within a few minutes, the app asks whether it is another payment or the same one.",
+    "tr": "Bağlantı kesilse bile ödeme yalnızca bir kez kaydedilir. Kayıt onayı gelmezse uygulama faturayı kontrol eder ve ödemenin kaydedilip kaydedilmediğini bildirir. Birkaç dakika içinde aynı müşteri için aynı tutarı girerseniz uygulama bunun yeni bir ödeme mi yoksa aynı ödeme mi olduğunu sorar.",
+    "fr": "Un paiement est enregistré une seule fois, même si la connexion est coupée. Si la confirmation n’arrive pas, l’application vérifie la facture et vous indique si le paiement a été enregistré. Si vous saisissez le même montant pour le même client en quelques minutes, l’application demande s’il s’agit d’un autre paiement ou du même.",
+    "ru": "Платёж сохраняется один раз, даже если связь прервалась. Если подтверждение не пришло, приложение проверит счёт и сообщит, сохранён ли платёж. Если за несколько минут ввести ту же сумму для того же клиента, приложение спросит, новый это платёж или тот же."
   },
-  "url": "https://markrobot.wowfurniture.com.tr/wow-management-updates/releases/wow-management-73.apk"
+  "url": "https://markrobot.wowfurniture.com.tr/wow-management-updates/releases/wow-management-74.apk"
 }

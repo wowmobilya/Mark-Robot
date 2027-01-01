@@ -6706,7 +6706,7 @@ button,.btn,.icon-btn,.nav-item,.tab-btn,.tg-opt,.pay-method-card{touch-action:m
 <script src="modules/platform/cloud/wow-cloud-client.js?v=844" defer></script>
 <script src="modules/platform/cloud/wow-cloud-sync.js?v=842" defer></script>
 <link rel="stylesheet" href="wow-dialog.css?v=774">
-<script src="wow-dialog.js?v=631" defer></script>
+<script src="wow-dialog.js?v=905" defer></script>
 <script src="owner-invite.js?v=771" defer></script>
 <script src="company-join.js?v=818" defer></script>
 <script src="subscription-entry.js?v=760" defer></script>
@@ -6991,9 +6991,9 @@ if(window.WFAndroidEdition?.management){
 <script src="barcode-workspace.js?v=833" defer></script>
 <script src="touch-keyboard.js?v=832" defer></script>
 <script src="developer-profile.js?v=764" defer></script>
-<script src="app-updates.js?v=896" defer data-release="896"></script>
+<script src="app-updates.js?v=905" defer data-release="905"></script>
 <link rel="stylesheet" href="release-notes.css?v=521">
-<script src="release-notes-browser.js?v=896" defer data-surface="main" data-release="896" data-mark-news="896"></script>
+<script src="release-notes-browser.js?v=905" defer data-surface="main" data-release="905" data-mark-news="905"></script>
 <link rel="stylesheet" href="currency-calculator.css?v=656">
 <link rel="stylesheet" href="business-ui.css?v=1">
 <link rel="stylesheet" href="smart-select.css?v=774">
@@ -19701,6 +19701,7 @@ function openPaymentMgmt(invId) {
   if(window.WFAccountAccess&&!window.WFAccountAccess.allow('payments.view'))return;
 
   PM_STATE.editor={};
+  wfOpenReceiptDraft(PM_STATE.editor);
   S.currentPayInvId = invId;
   const inv = S.invoices.find(i => i.id === invId);
   if (!inv||WOWStatementCore.excludedInvoice(inv)) {S.currentPayInvId=null;return;}
@@ -19888,6 +19889,7 @@ function renderPayHistory(invId) {
 async function addPaymentToInv() {
   if(window.WFAccountAccess&&!window.WFAccountAccess.allow('payments.edit'))return;
 
+  if(addPaymentToInv.pending)return;
   const invId = S.currentPayInvId;
   if (!invId) return;
   const inv = S.invoices.find(i => i.id === invId);
@@ -19944,8 +19946,9 @@ async function addPaymentToInv() {
   let canonical;
   try{canonical=WOWStatementCore.newPayment({amount:rawAmt,currency:selCur,date,invoiceId:invId,rates:(selCur!==invCur&&PM_STATE.conversionAccepted&&PM_STATE.statementRates)?PM_STATE.statementRates:{usdTry:S.usdTry,usdEur:S.usdEur}});}
   catch(e){showToast(wfStatementLabel('invalidNewPayment'),'er');return;}
+  const editor=PM_STATE.editor, draft=editor?.receipt;
   const payment = {
-    id: wfNewRecordId(),
+    id: draft?.id||wfNewRecordId(),
     invoiceId: invId,
     amount: finalAmtInInvCur,
     originalAmount,
@@ -19965,29 +19968,58 @@ async function addPaymentToInv() {
     PM_STATE.onAccount=true;
     window.wfPreviewPayment?.();showToast(wfStatementLabel('review'),'er');return;
   }
-  const editor=PM_STATE.editor;
   const fields=['pmNewAmt','pmNewDate','pmNewNote'];
   const submitted=fields.map(id=>document.getElementById(id).value);
   let saved=false;
   addPaymentToInv.pending=true;
   try{
+  let checked;
+  const current=()=>editor===PM_STATE.editor&&S.currentPayInvId===invId&&
+    S.invoices.find(i=>i.id===invId)===inv&&PM_STATE.currency===selCur&&PM_STATE.receiptType===rt&&
+    fields.every((id,i)=>document.getElementById(id).value===submitted[i])&&
+    (selCur===invCur||(PM_STATE.conversionAccepted&&PM_STATE.convertedInvoiceAmount===finalAmtInInvCur))&&
+    (!window.WFAccountAccess||window.WFAccountAccess.allow('payments.edit'));
+  if(draft){
+    if(draft.opening)await draft.opening;
+    if(!current()||!wfReceiptScopeOK(draft))return;
+    if(draft.uncertain){
+      const found=await wfResolveReceipt(draft,payment,editor,submitted);
+      if(found!==false||!current()||!wfReceiptScopeOK(draft))return;
+    }
+    const visible=[...S.payments,...(inv.payments||[])];
+    const matches=wfLikeReceipts(visible,payment);
+    checked=new Set(matches.map(r=>String(r.id)));
+    if(matches.length){
+      const first=matches.reduce((a,b)=>a.createdAt>b.createdAt?a:b);
+      const labels=wfReceiptLabels(lang);
+      const time=new Date(first.createdAt).toLocaleTimeString(lang+'-u-nu-latn',{hour:'2-digit',minute:'2-digit',hour12:false});
+      if(!await window.WFDialog.confirm(labels[0].replace('{time}',time),{confirmLabel:labels[1],cancelLabel:labels[2]}))return;
+      if(!current()||!wfReceiptScopeOK(draft))return;
+    }
+    draft.uncertain=true;
+    // A full or blocked localStorage must never stop a payment from being saved.
+    try{localStorage.setItem(draft.prefix+draft.id,'1');}catch{}
+  }
   const committed=await wfWriteBatch([
-    {store:'payments',value:payment},
-    invoicePaymentChange(inv,payment,null,PM_STATE.suggested),
+    {store:'payments',value:payment,...(draft?{createOnly:true}:{})},
+    invoicePaymentChange(inv,payment,null,PM_STATE.suggested,checked),
   ]);
   saved=true;
+  if(draft)wfReceiptDone(draft);
   await wfPublishCommittedInvoice(committed[1],inv);
   if(!S.payments.some(p=>p.id===payment.id))S.payments.push(payment);
   renderInvList();updateDash();
   if(S.currentPayInvId!==invId||editor!==PM_STATE.editor)return;
   renderPayHistory(invId);
   showToast('✅ ' + t('btn_add_pay'), 'ok');
-  if(fields.some((id,i)=>document.getElementById(id).value!==submitted[i])||
+  if(draft){
+    if(Number(document.getElementById('pmNewAmt').value)!==rawAmt||PM_STATE.currency!==selCur)return;
+  }else if(fields.some((id,i)=>document.getElementById(id).value!==submitted[i])||
      PM_STATE.currency!==selCur||PM_STATE.receiptType!==rt)return;
 
   document.getElementById('pmNewAmt').value = '';
-  document.getElementById('pmNewNote').value = '';
-  document.getElementById('pmNewDate').value = WOWStatementCore.today();
+  if(document.getElementById('pmNewNote').value===submitted[2])document.getElementById('pmNewNote').value='';
+  if(document.getElementById('pmNewDate').value===submitted[1])document.getElementById('pmNewDate').value=WOWStatementCore.today();
   window.WFDateFields?.refresh();
   document.getElementById('pmCurrConvAlert').style.display = 'none';
   document.getElementById('pmSmartNotePreview').style.display = 'none';
@@ -19998,6 +20030,11 @@ async function addPaymentToInv() {
 
   }catch(error){
     const changed=['MISSING_INVOICE','INVOICE_CHANGED'].includes(error?.message);
+    if(draft&&!saved&&draft.uncertain){
+      const found=await wfResolveReceipt(draft,payment,editor,submitted);
+      if(found!==false)return;
+      if(!changed){showToast(wfReceiptLabels(S.lang)[4],'er');return;}
+    }
     const msg=saved?
       {ar:'تم حفظ الدفعة. حدّث الصفحة قبل أي دفعة أخرى.',en:'Payment saved. Refresh before another payment.',tr:'Ödeme kaydedildi. Yeni ödemeden önce yenileyin.',fr:'Paiement enregistré. Actualisez avant un autre règlement.',ru:'Платёж сохранён. Обновите страницу перед следующим платежом.'}:
       changed?{ar:'تغيّرت الفاتورة أو أُلغيت. لم تُحفظ الدفعة. راجع الفاتورة.',en:'Invoice changed or cancelled. Payment not saved. Review the invoice.',tr:'Fatura değişti veya iptal edildi. Ödeme kaydedilmedi.',fr:'Facture modifiée ou annulée. Paiement non enregistré.',ru:'Счёт изменён или отменён. Платёж не сохранён.'}:
@@ -20007,8 +20044,81 @@ async function addPaymentToInv() {
   }finally{addPaymentToInv.pending=false;}
 }
 
+
+// Use the existing payment primary key as the receipt operation ID.
+// Only random pending IDs are persisted. No amount, note or customer data.
+function wfReceiptLabels(lang){
+  const words={
+    ar:['انحفظت دفعة مماثلة لهالعميل الساعة {time}. هل هي دفعة تانية؟','دفعة تانية','هي نفسها','الدفعة محفوظة. راجع سجل الدفعات.','ما انحفظت الدفعة. جرّب من جديد.','تعذّر التأكّد. راجع سجل الدفعات قبل المحاولة.'],
+    en:['A matching payment for this customer was saved at {time}. Is this a second payment?','Second payment','Same payment','Payment saved. Check the payment history.','Payment not saved. Try again.','Unconfirmed. Check payment history before retrying.'],
+    tr:['Bu müşteri için benzer bir ödeme saat {time} itibarıyla kaydedildi. Bu ikinci bir ödeme mi?','İkinci ödeme','Aynı ödeme','Ödeme kaydedildi. Ödeme geçmişini kontrol edin.','Ödeme kaydedilmedi. Yeniden deneyin.','Doğrulanamadı. Tekrar denemeden önce ödeme geçmişini kontrol edin.'],
+    fr:['Un paiement similaire pour ce client a été enregistré à {time}. Est-ce un second paiement ?','Second paiement','Même paiement','Paiement enregistré. Vérifiez l’historique.','Paiement non enregistré. Réessayez.','Vérifiez l’historique avant de réessayer.'],
+    ru:['Похожий платёж этого клиента сохранён в {time}. Это второй платёж?','Второй платёж','Тот же платёж','Платёж сохранён. Проверьте историю платежей.','Платёж не сохранён. Повторите попытку.','Проверьте историю платежей перед повтором.']
+  };
+  return words[lang]||words.en;
+}
+function wfLikeReceipts(rows,payment){
+  const now=Date.now();
+  return rows.filter(r=>r&&r.id!=null&&String(r.id)!==String(payment.id)&&r.companyId!=null&&
+    String(r.companyId)===String(payment.companyId)&&r.invoiceId!=null&&
+    Number(r.originalAmount??r.amount)===payment.originalAmount&&
+    (r.originalCurrency||r.currency)===payment.originalCurrency&&
+    Math.abs(now-Date.parse(r.createdAt))<600000);
+}
+function wfReceiptScopeOK(d){
+  return d.scope===wfAccountingReadScope()&&(!window.WFAccountAccess||WFAccountAccess.can('payments.view'));
+}
+function wfOpenReceiptDraft(editor){
+  const prefix='wf-pending-receipt:'+JSON.stringify([db?.name,window.WFAccountAccess?.cartKey?.(),window.WFAccountAccess?.actor?.()?.id])+':';
+  const d=editor.receipt={prefix,id:wfNewRecordId(),scope:wfAccountingReadScope()};
+  d.opening=(async()=>{
+    try{
+      for(const key of Object.keys(localStorage)){
+        if(!key.startsWith(prefix))continue;
+        const id=key.slice(prefix.length);
+        if(!/^[a-f0-9-]{36}$/i.test(id))continue;
+        const row=await dbGet('payments',id);
+        if(editor!==PM_STATE.editor||!wfReceiptScopeOK(d))return;
+        if(row?.id===id){
+          showToast(wfReceiptLabels(S.lang)[3],'ok');
+          localStorage.removeItem(key);
+        }
+      }
+    }catch{showToast(wfReceiptLabels(S.lang)[5],'er');}
+  })();
+}
+function wfReceiptDone(d){
+  try{localStorage.removeItem(d.prefix+d.id);}catch{}
+  d.uncertain=false;
+  d.id=wfNewRecordId();
+}
+async function wfResolveReceipt(d,payment,editor,submitted){
+  const labels=wfReceiptLabels(S.lang);
+  try{
+    if(!wfReceiptScopeOK(d))throw Error('SESSION_REVOKED');
+    const row=await dbGet('payments',d.id);
+    if(!wfReceiptScopeOK(d))throw Error('SESSION_REVOKED');
+    if(!row){try{localStorage.removeItem(d.prefix+d.id);}catch{}d.uncertain=false;return false;}
+    if(row.id!==d.id||row.invoiceId!==payment.invoiceId||row.companyId!==payment.companyId)throw Error('INVOICE_CHANGED');
+    const bill=await dbGet('invoices',row.invoiceId);
+    if(!wfReceiptScopeOK(d)||!bill?.payments?.some(r=>r.id===row.id))throw Error('INVOICE_CHANGED');
+    wfReceiptDone(d);
+    const previous=S.invoices.find(r=>r.id===row.invoiceId);
+    await wfPublishCommittedInvoice(bill,previous);
+    if(!wfReceiptScopeOK(d))return true;
+    if(!S.payments.some(r=>r.id===row.id))S.payments.push(row);
+    if(PM_STATE.editor===editor&&S.currentPayInvId===row.invoiceId){
+      const input=document.getElementById('pmNewAmt');
+      if(input.value===submitted[0]&&Number(input.value)===row.originalAmount&&PM_STATE.currency===row.originalCurrency){
+        input.value='';onPmAmtChange();
+      }
+      renderPayHistory(row.invoiceId);
+    }
+    renderInvList();updateDash();showToast(labels[3],'ok');return true;
+  }catch{showToast(labels[5],'er');return null;}
+}
 // Keep both the separate payment and the invoice snapshot in the same transaction.
-function invoicePaymentChange(opened,added,removed,suggested=null){
+function invoicePaymentChange(opened,added,removed,suggested=null,checked=null){
   // Imported records may exist only in the payments store. Never reinsert an
   // older embedded snapshot when another window has since removed that row.
   const previous=new Set((opened.payments||[]).map(p=>String(p.id)));
@@ -20019,6 +20129,8 @@ function invoicePaymentChange(opened,added,removed,suggested=null){
         WOWStatementCore.excludedInvoice(latest))throw new Error('INVOICE_CHANGED');
     const existing=wfStatementInvoicePayments(latest,legacy);
     if(existing.conflict)throw new Error('INVOICE_CHANGED');
+    // Recheck inside the same transaction so a concurrent writer cannot race the prompt.
+    if(checked&&newRow&&wfLikeReceipts(existing,newRow).some(r=>!checked.has(String(r.id))))throw new Error('INVOICE_CHANGED');
     if(suggested&&newRow){
       const now=WOWStatementCore.today(),before=WFBusinessLedger.positionAt(latest,existing,S.lang,now);
       if(suggested.date!==now||newRow.date!==now||before.future||before.dueUSD!==suggested.usd||newRow.amountUSD!==before.dueUSD||

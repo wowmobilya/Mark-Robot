@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markshowroom",
-  "versionName": "1.0.109",
-  "versionCode": 110,
-  "sha256": "38ffd725d2fabbe630d0c0bd9159ec8df0ddc474abc9bcb4fabb8add304e2940",
-  "size": 104268557,
-  "url": "/business-updates/releases/mark-showroom-110.apk",
+  "versionName": "1.0.110",
+  "versionCode": 111,
+  "sha256": "58be6f2b0c829a59e0c1317e0a103bb1300764991d9eaf6cf091030ff05fd4fc",
+  "size": 104270021,
+  "url": "/business-updates/releases/mark-showroom-111.apk",
   "channel": "test",
   "notes": {
-    "ar": "تنقّل بسهولة بين المنتجات والبحث والسلة. اضغط Enter لتحديد أول نتيجة. عند تعديل البحث لن تفتح لمستك نتيجة من البحث السابق. يبقى عدّاد السلة ثابتاً في شريط التنقّل ما دامت الكمية نفسها. إذا ما لقيت العميل أو المنتج أو الفاتورة، امسح البحث لترجع للقائمة.",
-    "en": "Move more easily between the catalog, search and cart. Press Enter to focus the first result. Editing the query prevents taps on earlier results. The navigation bar keeps the item count in place when the quantity has not changed. If no client, product or invoice matches, clear the search to restore your list.",
-    "tr": "Ürünler, arama ve sepet arasında daha rahat geçiş yapın. İlk sonuca odaklanmak için Enter’a basın. Sorguyu değiştirirken eski sonuçlar açılmaz. Miktar değişmediğinde gezinme çubuğundaki sepet sayacı sabit kalır. Müşteri, ürün veya fatura bulunamazsa listeye dönmek için aramayı temizleyin.",
-    "fr": "Naviguez plus facilement entre le catalogue, la recherche et le panier. Appuyez sur Entrée pour sélectionner le premier résultat. La saisie désactive les anciens résultats. Le compteur du panier reste stable dans la barre de navigation si la quantité est inchangée. Si aucun client, produit ou facture ne correspond, effacez la recherche pour retrouver la liste.",
-    "ru": "Переключайтесь между каталогом, поиском и корзиной плавнее. Нажмите Enter для выбора первого результата. При изменении запроса старые результаты не откроются. Счётчик корзины на панели остаётся на месте, если количество не изменилось. Если клиент, товар или счёт не найден, очистите поиск, чтобы вернуться к списку."
+    "ar": "الدفعة بتنحفظ مرة وحدة حتى لو انقطع الاتصال. إذا ما وصل تأكيد الحفظ، بيراجع التطبيق الفاتورة وبيخبرك إذا الدفعة انحفظت أو لا. إذا كتبت نفس المبلغ لنفس العميل خلال دقائق، بيسألك التطبيق إذا هي دفعة تانية أو هي نفسها.",
+    "en": "A payment is saved once, even if the connection drops. If the save confirmation does not arrive, the app checks the invoice and tells you whether the payment was saved. If you enter the same amount for the same customer within a few minutes, the app asks whether it is another payment or the same one.",
+    "tr": "Bağlantı kesilse bile ödeme yalnızca bir kez kaydedilir. Kayıt onayı gelmezse uygulama faturayı kontrol eder ve ödemenin kaydedilip kaydedilmediğini bildirir. Birkaç dakika içinde aynı müşteri için aynı tutarı girerseniz uygulama bunun yeni bir ödeme mi yoksa aynı ödeme mi olduğunu sorar.",
+    "fr": "Un paiement est enregistré une seule fois, même si la connexion est coupée. Si la confirmation n’arrive pas, l’application vérifie la facture et vous indique si le paiement a été enregistré. Si vous saisissez le même montant pour le même client en quelques minutes, l’application demande s’il s’agit d’un autre paiement ou du même.",
+    "ru": "Платёж сохраняется один раз, даже если связь прервалась. Если подтверждение не пришло, приложение проверит счёт и сообщит, сохранён ли платёж. Если за несколько минут ввести ту же сумму для того же клиента, приложение спросит, новый это платёж или тот же."
   }
 }
