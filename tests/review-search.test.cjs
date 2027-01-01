@@ -81,8 +81,15 @@ class Element{
  constructor(tag,cls='',text=''){this.tag=tag;this.className=cls;this.content=String(text??'');this.children=[];this.attrs={};this.dataset={};this.events={};this.value='';this.hidden=false;this.disabled=false;this.replaces=0;
   this.classList={contains:key=>this.className.split(' ').includes(key),add:key=>{if(!this.classList.contains(key))this.className+=' '+key;},remove:key=>{this.className=this.className.split(' ').filter(item=>item!==key).join(' ');}};}
  set textContent(value){this.content=String(value);this.children=[];}get textContent(){return this.content+this.children.map(child=>child.textContent).join('');}
- append(...children){this.children.push(...children);for(const child of children)child.parent=this;}
- replaceChildren(...children){this.replaces++;this.children=[];this.content='';this.append(...children);}
+ // DOM append transfers the children of a fragment, never the container.
+ get isConnected(){return this.parent?this.parent.isConnected:this.tag==='section'&&this.classList.contains('page');}
+ append(...children){
+  for(const child of children){
+   if(child.tag==='#fragment'){this.append(...child.children.splice(0));continue;}
+   this.children.push(child);child.parent=this;
+  }
+ }
+ replaceChildren(...children){this.replaces++;for(const old of this.children)old.parent=null;this.children=[];this.content='';this.append(...children);}
  setAttribute(key,value){this.attrs[key]=String(value);}getAttribute(key){return this.attrs[key]??null;}
  addEventListener(type,handler){this.events[type]=handler;}
  fire(type,value){if(value!==undefined)this.value=value;return this.events[type]?.({target:this});}
@@ -94,7 +101,7 @@ function fixture(initial={}){
  const state={settings:{},companies:[],products:[],invoices:[],...structuredClone(initial)},pages=new Map(),events=new Map(),calls=[],keyboard=[];
  let language='en',history=[],historyError=false;
  const root={console,WFPackageLabelCore:labels,WFPackageLabelHelpers:sources,requestAnimationFrame:callback=>queueMicrotask(callback),
-  document:{addEventListener(){}},WFTouchKeyboard:{register:(...args)=>keyboard.push(args),close(){}},
+  document:{addEventListener(){},createDocumentFragment:()=>new Element('#fragment')},WFTouchKeyboard:{register:(...args)=>keyboard.push(args),close(){}},
   editCo:id=>calls.push(['client',id]),editPr:id=>calls.push(['product',id]),previewSaved:id=>calls.push(['invoice',id]),wfOpenStatement:id=>calls.push(['statement',id]),
   WFProductLabels:{open:id=>calls.push(['card',id])},WFPackageLabels:{open:id=>calls.push(['labels',id])},
   WFLabelReprintHistory:{getEntries(){if(historyError)throw new Error('INVALID_HISTORY');return history;},open:id=>calls.push(['history',id])},
@@ -150,4 +157,19 @@ test('rapid typing coalesces into one bounded result render and saved strings re
  assert.equal(results.replaces,before+1);assert.equal(results.children.length,30);assert(results.textContent.includes('<img src=x>'));
  f.button('global-search','Next').click();assert.equal(results.children.length,30);f.button('global-search','Next').click();assert.equal(results.children.length,25);
  assert(results.all().every(node=>!node.innerHTML));
+});
+
+test('search rejects an outdated tap during the pending frame and after replacement',async()=>{
+ const f=fixture({products:[{id:'old',name:'North table'},{id:'new',name:'South table'}]});
+ f.root.WFGlobalSearch.open();
+ const input=f.id('wfGlobalSearchInput');
+ input.fire('input','north');await flush();
+ const stale=f.button('global-search','Open product details');
+ assert.equal(stale.isConnected,true);
+ input.fire('input','south');stale.click();
+ assert.deepEqual(f.calls,[]);
+ await flush();assert.equal(stale.isConnected,false);
+ stale.click();assert.deepEqual(f.calls,[]);
+ f.button('global-search','Open product details').click();
+ assert.deepEqual(f.calls,[['product','new']]);
 });

@@ -44,7 +44,8 @@ function fixture(options={}){
   const make=(tag,className='',text)=>{const node=create(tag);node.className=className;if(text!==undefined)node.textContent=text;return node;};
   const shell={page:make('section'),actions:make('div'),body:make('div')};shell.page.append(shell.actions,shell.body);body.append(shell.page);
   const window=Object.assign(new Events(),{document:doc,console,WFOperations:{make,state:()=>state,locale:()=>language,register(spec){definition=spec;return shell;},open(){definition.onEnter();}},
-    WFPurchasePlannerCore:core,WOWStatementCore:statement,WFPackageLabelCore:labelCore,WFPackageLabelHelpers:labelHelpers,
+    // The host module has its own Date realm. Use the same civil day as the VM.
+    WFPurchasePlannerCore:core,WOWStatementCore:{...statement,today:()=>clock.slice(0,10)},WFPackageLabelCore:labelCore,WFPackageLabelHelpers:labelHelpers,
     WFTouchKeyboard:{register:(id,settings)=>calls.registrations.push({id,settings})},WFAppUpdates:{registerGuard:(id,callback)=>guards.set(id,callback)},wfCompanyLogo:value=>value||'/wow.png',
     getComputedStyle:()=>({getPropertyValue:()=>'#3f7c94'}),openBarcodeScanner:mode=>calls.scans.push(mode),requestAnimationFrame:callback=>{queueMicrotask(callback);return 1;},crypto:{randomUUID:()=>`order-${++timerId}`},
     AbortController,async fetch(url){calls.fetches.push(url);if(options.fetchGate)await options.fetchGate.promise;if(options.fetchFailure)throw Error('FETCH');return{ok:true,blob:async()=>new Blob([new Uint8Array([1,2,3])],{type:'image/png'})};},
