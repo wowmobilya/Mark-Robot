@@ -124,7 +124,17 @@ test('a remote draft arriving while the microphone is held cannot be included in
   await page.bringToFront();
   await page.waitForFunction(()=>!document.hidden && testState.feeds>0);
   const mic=button.and(page.locator('.wf-chat-voice-trigger[data-action="voice"]:enabled'));
+  // Let the first feed and fonts settle before pressing. No synthetic event
+  // or retry: the first real pointer down must reach the live microphone.
+  await page.evaluate(()=>document.fonts.ready);
+  await mic.scrollIntoViewIfNeeded();
   await mic.hover();
+  await page.waitForFunction(()=>{
+    const el=document.querySelector('.wf-chat-primary-action.wf-chat-voice-trigger[data-action="voice"]:enabled');
+    if(!el||document.hidden)return false;
+    const {left,top,width,height}=el.getBoundingClientRect();
+    return width>0&&height>0&&el.contains(document.elementFromPoint(left+width/2,top+height/2));
+  });
   const box=await mic.boundingBox();
   assert.ok(box,'voice control has a visible hit area');
   await page.mouse.move(box.x+box.width/2,box.y+box.height/2);

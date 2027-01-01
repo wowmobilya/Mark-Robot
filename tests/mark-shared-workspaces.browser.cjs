@@ -5,9 +5,7 @@ const {chromium,webkit}=require('playwright');
 const path=require('node:path');
 const seen=require('./fixtures/seen-shell-prompts.cjs');
 const base=path.resolve(__dirname,'..');
-async function open(t,engine,app,width,reduce) {
-  const browser=await engine.launch();
-  t.after(()=>browser.close());
+async function open(browser,app,width,reduce) {
   const p=await browser.newPage({viewport:{width,height:844},hasTouch:width<1024,serviceWorkers:'block',
     reducedMotion:reduce?'reduce':'no-preference',locale:'ar'});
   p.setDefaultTimeout(15000);
@@ -25,6 +23,13 @@ async function open(t,engine,app,width,reduce) {
   await p.addInitScript(()=>localStorage.setItem('wf_touch_keyboard_mode','device'));
   await seen(p);
   await p.goto('https://workspace.test/'+(app?app+'/':''));
+  // Accounting and Showroom load a launcher first. It replaces its document
+  // after load, so goto() alone does not signal the business shell is ready.
+  if(app){
+    await p.waitForFunction(key=>window.WFBusinessApp===key &&
+      document.readyState==='complete' &&
+      document.getElementById('wf-owner-activation-bootstrap')!==null,app,{timeout:30000});
+  }
   await p.locator('#mkWork').waitFor();
   await p.locator('#wfStartupCover').waitFor({state:'hidden'});
   await p.evaluate(()=>document.fonts.ready);
@@ -56,7 +61,10 @@ async function surface(page){
 const engine=process.env.BROWSER_ENGINE==='webkit'?webkit:chromium;
 for(const [width,lang] of [[320,'ar'],[820,'fr'],[1366,'en']]){
   test('Mark shares both workspaces at '+width+'px and respects changed access',async t=>{
-    const {p,errors}=await open(t,engine,'',width,width!==320);
+    // Each browser.newPage gets a separate, disposable context.
+    const browser=await engine.launch();
+    t.after(()=>browser.close());
+    const {p,errors}=await open(browser,'',width,width!==320);
     const select=key=>p.locator('#mkWork [data-workspace='+key+']');
     const activate=key=>width<1024?select(key).tap():select(key).click();
     const setLocale=async page=>page.evaluate(lang=>{
@@ -65,7 +73,7 @@ for(const [width,lang] of [[320,'ar'],[820,'fr'],[1366,'en']]){
     await setLocale(p);
     await select('accounting').waitFor();
     for(const key of ['accounting','showroom']){
-      const {p:ref,errors:refErrors}=await open(t,engine,key,width,true);
+      const {p:ref,errors:refErrors}=await open(browser,key,width,true);
       await setLocale(ref);
       await activate(key);
       assert.equal(await select(key).getAttribute('aria-pressed'),'true');

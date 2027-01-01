@@ -126,6 +126,14 @@ async function check(engine,app){
      await toggle.waitFor();
      if(await toggle.getAttribute('aria-expanded')==='true')await toggle.press('Escape');
      assert.equal(await toggle.getAttribute('aria-expanded'),'false');
+     // Measure the same localized font and viewport on both sides of the tap.
+     // The first frame starts any newly needed font loads after setLang().
+     const settleLayout=()=>page.evaluate(async()=>{
+       await new Promise(r=>requestAnimationFrame(r));
+       await document.fonts.ready;
+       await new Promise(r=>requestAnimationFrame(r));
+     });
+     await settleLayout();
      const closed=(await card.boundingBox()).height;
      const tray=card.locator(kind==='products'?'.pr-card-new-actions':'.inv-card-actions');
      assert.equal(await toggle.getAttribute('aria-controls'),await tray.getAttribute('id'));
@@ -155,7 +163,7 @@ async function check(engine,app){
      await toggle.press('Escape');
      await secondary.waitFor({state:'hidden'});
      assert.equal(await toggle.getAttribute('aria-expanded'),'false');
-     await page.evaluate(()=>document.fonts.ready);
+     await settleLayout();
      const collapsed=await card.boundingBox();
      if(engine===webkit&&checkInvoices){
        // WebKit can reflow a narrow, localized card after the tray closes.
