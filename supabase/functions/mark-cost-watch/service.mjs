@@ -15,8 +15,8 @@ export function hasRoom(quota,now){
  // No paid path. Leave headroom for ordinary application mail.
  return ['daily','monthly'].every(k=>{
   const q=quota?.[k];
-  return Number.isSafeInteger(q?.used)&&q.used>=0&&Number.isSafeInteger(q.limit)&&q.limit>0&&
-    q.used+5<q.limit&&Date.parse(q.resets_at)>now+30000;
+  return Number.isSafeInteger(q?.used)&&q.used>=0&&Date.parse(q.resets_at)>now+30000&&
+    ((k==='daily'&&q.limit===null)||(Number.isSafeInteger(q.limit)&&q.limit>0&&q.used+5<q.limit));
  });
 }
 export function createHandler({env,z,url,serviceKey,fetchImpl=fetch,reader=collect}){

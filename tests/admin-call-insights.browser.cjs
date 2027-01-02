@@ -16,7 +16,7 @@ for(const [engine,width,lang,heading] of [
     const errors=[],writes=[];page.on('pageerror',e=>errors.push(e.message));
     const calls={activeAudio:0,activeVideo:1,ringing:4,audio24h:3,video24h:1,missed24h:5};
     const data={ok:true,enabled:true,configured:true,active:true,provider:'cloudflare',turnEgressBytes:1250000000,
-      usageStatus:'ok',usageScope:'turn_only',includedGb:1000,remainingGb:999,overageUsdPerGb:.05};
+      turnByCallKind:{audio:1222,video:null},usageStatus:'ok',usageScope:'turn_only',includedGb:1000,remainingGb:999,overageUsdPerGb:.05};
     let skew=0,reads=0;
     const shot=await start(page,lang,async(b,route)=>{
       if(b.action==='platform.relay.set')writes.push(b);
@@ -42,6 +42,11 @@ for(const [engine,width,lang,heading] of [
     assert.match(await guide.locator('strong').innerText(),/4|٤/);
     assert.equal(await mix.locator('.call-split').evaluate(n=>n.style.getPropertyValue('--voice-share')),'0.75');
     assert.doesNotMatch(await host.locator('.call-provider dd').last().innerText(),/999|٩٩٩/);
+    const entries=host.locator('.call-provider dd');
+    assert.equal(await entries.count(),7);
+    assert.notEqual(await entries.nth(4).innerText(),await entries.last().innerText());
+    assert.equal(await entries.nth(5).innerText(),await entries.last().innerText());
+    assert.match(await host.locator('.call-scope').innerText(),/WOW/);
     const tip=await advice.innerText();
     assert.ok(tip.length>15);
     if(process.env.MARK_CALLS_SHOTS){
@@ -73,7 +78,16 @@ for(const [engine,width,lang,heading] of [
       assert.equal(await mix.isVisible(),false);
     }
     skew=0;Object.assign(calls,{audio24h:0,video24h:4});
+    Object.assign(data,{usageStatus:'no_samples',turnEgressBytes:null});
     await refresh.tap();await mix.waitFor();
+    assert.match(await host.locator('.call-usage').innerText(),/TURN/);
+    assert.equal(await entries.count(),5);
+    assert.equal(await quota.innerText(),await entries.last().innerText());
+    Object.assign(data,{usageStatus:'ok',turnEgressBytes:0,turnByCallKind:{audio:null,video:0}});
+    await refresh.tap();await host.locator('.mc-read-refresh:not([disabled])').waitFor();
+    assert.notEqual(await quota.innerText(),await entries.last().innerText());
+    assert.equal(await quota.innerText(),await entries.nth(5).innerText());
+    assert.equal(await entries.nth(4).innerText(),await entries.last().innerText());
     assert.equal(await mix.locator('.call-split').evaluate(n=>n.style.getPropertyValue('--voice-share')),'0');
     await layout(page);
     assert.deepEqual(writes,[]);assert.deepEqual(errors,[]);

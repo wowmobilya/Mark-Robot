@@ -55,3 +55,16 @@ test('configured coturn is the exclusive relay even when a managed key is availa
   assert.equal(result.iceServers.length,1);assert.deepEqual(result.iceServers[0].urls,urls.split(','));
   assert.equal(result.expiresIn,7200);
 });
+
+test('the authenticated call snapshot alone selects an anonymous analytics tag',async()=>{
+ const actor={userId:randomUUID(),sessionId:randomUUID()},body={callId:randomUUID(),kind:'video',customIdentifier:'ignored'};
+ const voiceTurn={cloudflareKeyId:randomBytes(16).toString('hex'),cloudflareToken:randomBytes(32).toString('hex')};
+ for(const kind of ['audio','video',undefined,'unexpected']){
+  let sent;
+  const moduleRpc=async()=>({kind,status:'active',participants:[{id:actor.userId,status:'joined'}]});
+  const ice=createChatActions({moduleRpc,storage:{},voiceTurn,relayEnabled:async()=>true,
+    fetchImpl:async(_,init)=>{sent=JSON.parse(init.body);return Response.json({iceServers:[]});}})['chat.call.ice'];
+  await ice({actor,body});
+  assert.deepEqual(sent,kind==='audio'||kind==='video'?{ttl:7200,customIdentifier:'wow_'+kind}:{ttl:7200});
+ }
+});

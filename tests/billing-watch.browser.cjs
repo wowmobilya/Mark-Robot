@@ -90,6 +90,16 @@ for(const [engine,width,lang] of [[chromium,390,'ar'],[webkit,320,'tr'],[firefox
     assert.equal(await observations.count(),0);
     assert.equal(await section.locator('details:visible').count(),1);
     await layout(p);
+    model={...data,realtime:{state:'current',amount:1.25,checkedAt:at,period:at.slice(0,8)+'01'},turn:null,turnCheck:{state:'no_samples',checkedAt:at,audioBytes:null,videoBytes:null}};
+    await button.tap();await value.waitFor();
+    const sample=cfRow.locator('.bw-line').filter({hasText:'TURN'});
+    assert.match(await sample.textContent(),/Cloudflare/);
+    assert.equal(await sample.locator('time').getAttribute('datetime'),at);
+    assert.match(await cfRow.locator('.bw-realtime').innerText(),/USD/);
+    model={...data,realtime:{state:'no_samples',checkedAt:at}};
+    await button.tap();await cfRow.locator('.bw-realtime').waitFor({state:'attached'});
+    await p.waitForFunction(()=>{const node=document.querySelector('.bw-realtime');return node&&!node.textContent.includes('USD');});
+    assert.equal(await cfRow.locator('.bw-realtime bdi').count(),0);
     model={...data,invoices:[{...bill,amount:null}]};
     await button.press('Enter');await section.locator('[role=status]:not(:empty)').waitFor();
     assert.equal(await section.locator('.bw-row').count(),0);

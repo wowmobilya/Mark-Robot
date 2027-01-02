@@ -91,3 +91,7 @@
 يراقب [مراقب الحفظ المحلي](tools/Watch-MarkProjects.ps1) ملفات المصدر في المشروعين أثناء تسجيل الدخول إلى ويندوز. يجمع التعديلات المتقاربة ثم يحدّث النسخة الاحتياطية. آخر مزامنة ناجحة مسجلة في `D:\Mark-Robot-Backup\project-sync.json`.
 
 **بناء Flutter** افتح [مشروع أدوات الجهاز](flutter/device_tools/pubspec.yaml). مجلد [واجهة Flutter الجاهزة](device-tools-flutter/) هو ناتج البناء. يتحقق [فحص Flutter](.github/workflows/flutter-device-tools.yml) من السورس والاختبارات ويبني حزمة بموارد عرض محلية.
+
+## مراقبة كلفة الاتصال والبريد
+
+تستخدم [الإدارة](platform/relay.js) و[المراقب المجدول](supabase/functions/mark-cost-watch/readers.mjs) [قارئ TURN المشترك](supabase/functions/_shared/turn-usage.mjs). يقرأ [محلّل التكلفة](supabase/functions/mark-cost-watch/billable.mjs) بند Realtime بصورة مستقلة. راجع [حدود القراءة والتنبيه](docs/admin-billing-monitor-ar.md) قبل تغييرها.

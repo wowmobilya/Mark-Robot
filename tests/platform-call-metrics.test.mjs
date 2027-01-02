@@ -112,9 +112,23 @@ test('missing signals are not zeros and a failed metrics query cannot replay a r
   const actions=createRelayActions({...analytics,platformRelay:async(_,value)=>{attempts.push(value);return value===true;},
     platformCallMetrics:async()=>{throw Object.assign(Error(),{status:503});},fetchImpl:async()=>reply([])});
   const state=await actions['platform.relay.get']({});
-  assert.equal(state.calls,null);assert.equal(state.usageStatus,'unavailable');
-  assert.equal(state.turnEgressBytes,null);assert.equal(state.usageCheckedAt,null);
+  assert.equal(state.calls,null);assert.equal(state.usageStatus,'no_samples');
+  assert.equal(state.turnEgressBytes,null);assert.ok(Number.isFinite(Date.parse(state.usageCheckedAt)));
   const updated=await actions['platform.relay.set']({body:{enabled:true,acceptPricing:true}});
   assert.equal(updated.active,true);
   assert.deepEqual(attempts,[null,true]);
+});
+
+test('invalid account replies cannot refresh TURN and the split does not carry to a new month',async()=>{
+  let time=Date.parse('2026-12-31T23:59:59Z'),requests=0;
+  const get=createRelayActions({...analytics,now:()=>new Date(time),platformRelay:async()=>true,
+    fetchImpl:async()=>++requests===1?Response.json({data:{viewer:{accounts:[{
+      callsTurnUsageAdaptiveGroups:[{sum:{egressBytes:9}}],audio:[{sum:{egressBytes:1}}],video:[{sum:{egressBytes:7}}]
+    }]}}}):Response.json({data:{viewer:{accounts:[]}}})})['platform.relay.get'];
+  assert.deepEqual((await get({})).turnByCallKind,{audio:1,video:7});
+  time+=1500;
+  const next=await get({});
+  assert.equal(next.usageStatus,'unavailable');assert.equal(next.usageCheckedAt,null);
+  assert.equal(next.turnEgressBytes,null);assert.deepEqual(next.turnByCallKind,{audio:null,video:null});
+  assert.equal(requests,2);
 });

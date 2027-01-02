@@ -12,6 +12,9 @@ test('missing or spent capacity never authorizes a send',()=>{
  for(const monthly of [null,{...quota,limit:10},{...quota,limit:null},{...quota,resets_at:'2024-01-01'}])
   assert.equal(hasRoom({daily:quota,monthly},Date.now()),false);
  assert.equal(hasRoom(stats.resend,Date.now()),true);
+ assert.equal(hasRoom({...stats.resend,daily:{...quota,limit:null}},Date.now()),true);
+ assert.equal(hasRoom({...stats.resend,daily:{...quota,limit:undefined}},Date.now()),false);
+ assert.equal(hasRoom({...stats.resend,daily:{...quota,limit:null},monthly:{...quota,limit:null}},Date.now()),false);
 });
 test('ticket rejection before provider calls and fixed destination, stable id and no blind mail retry',async()=>{
  const batch=randomUUID(),events=[];

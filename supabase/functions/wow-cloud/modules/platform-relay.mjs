@@ -1,12 +1,7 @@
+import {readTurn} from '../../_shared/turn-usage.mjs';
 import {failure} from '../core.mjs';
 
 const billingUrl='https://dash.cloudflare.com/?to=/:account/billing';
-const query=`query TurnUsage($account: string!, $from: Date, $through: Date) {
-  viewer { accounts(filter:{accountTag:$account}) {
-    callsTurnUsageAdaptiveGroups(limit:1,filter:{date_geq:$from,date_leq:$through}) { sum { egressBytes } }
-  } }
-}`;
-
 const counters=['activeAudio','activeVideo','ringing','audio24h','video24h','missed24h'];
 function callTotals(data){
   if(typeof data?.capturedAt!=='string'||!Number.isFinite(Date.parse(data.capturedAt))||
@@ -19,22 +14,19 @@ export function createRelayActions({platformRelay,platformCallMetrics,managed,co
   const canMeasure=!coturn&&Boolean(accountId&&/^[a-f0-9]{32}$/i.test(accountId)&&analyticsToken);
   let cached=null,pending=null;
   async function readUsage(from,through,time){
-    try{
+    const signal=AbortSignal.timeout(4000);
+    const value=await readTurn(async body=>{
       const result=await fetchImpl('https://api.cloudflare.com/client/v4/graphql',{method:'POST',
-        redirect:'error',signal:AbortSignal.timeout(4000),headers:{Authorization:'Bearer '+analyticsToken,'Content-Type':'application/json'},
-        body:JSON.stringify({query,variables:{account:accountId,from,through}})});
-      if(!result.ok)return null;
-      const response=await result.json();
-      if(response.errors?.length)return null;
-      const accounts=response.data?.viewer?.accounts;
-      if(!Array.isArray(accounts)||accounts.length!==1)return null;
-      const groups=accounts[0]?.callsTurnUsageAdaptiveGroups;
-      if(!Array.isArray(groups)||groups.length!==1)return null;
-      const bytes=groups[0]?.sum?.egressBytes;
-      if(!Number.isSafeInteger(bytes)||bytes<0)return null;
-      cached={from,through,time,bytes};
-      return cached;
-    }catch{return null;}
+        redirect:'error',credentials:'omit',cache:'no-store',signal,headers:{Authorization:'Bearer '+analyticsToken,'Content-Type':'application/json'},body});
+      if(!result.ok){
+        result.body?.cancel().catch(()=>{});
+        return {state:[401,403].includes(result.status)?'denied':'unavailable'};
+      }
+      return {state:'current',data:await result.json()};
+    },{account:accountId,from,through});
+    if(value.state!=='ok'&&value.state!=='no_samples')return null;
+    cached={from,through,time,...value};
+    return cached;
   }
   function usage(from,through,time){
     if(!canMeasure)return null;
@@ -69,8 +61,9 @@ export function createRelayActions({platformRelay,platformCallMetrics,managed,co
     // TURN-only usage cannot establish the actual remaining allowance.
     return {enabled,configured:managed===true,active,provider:coturn?'coturn':active?'cloudflare':null,calls,
       includedGb:coturn?null:1000,overageUsdPerGb:coturn?null:0.05,remainingGb:null,usageScope:'turn_only',
-      usageStatus:reading?'ok':canMeasure?'unavailable':'unconfigured',usageCheckedAt:reading?new Date(reading.time).toISOString():null,
-      turnEgressBytes:reading?.bytes??null,usageFrom,usageThrough,billingUrl};
+      usageStatus:reading?.state??(canMeasure?'unavailable':'unconfigured'),usageCheckedAt:reading?new Date(reading.time).toISOString():null,
+      turnEgressBytes:reading?.bytes??null,
+      turnByCallKind:{audio:reading?.audioBytes??null,video:reading?.videoBytes??null},usageFrom,usageThrough,billingUrl};
   }
   return {
     'platform.relay.get':({actor})=>status(actor),

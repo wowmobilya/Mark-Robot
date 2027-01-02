@@ -1,9 +1,8 @@
+import {readTurn} from '../_shared/turn-usage.mjs';
+import {realtimeSpend} from './billable.mjs';
 // Each reader uses a fixed provider origin. Errors and raw responses stay local.
 // TURN covers the configured Cloudflare account, never a particular P2P room.
 const cloud='https://api.cloudflare.com/client/v4';
-const turnQuery='query TurnUsage($account: string!, $from: Date, $through: Date) {'+
-  'viewer { accounts(filter:{accountTag:$account}) {'+
-  'callsTurnUsageAdaptiveGroups(limit:1,filter:{date_geq:$from,date_leq:$through}) { sum { egressBytes } } } } }';
 const unavailable={state:'unavailable'};
 const transient=new Set([408,429,500,502,503,504]);
 
@@ -28,11 +27,11 @@ export async function readBounded(response,max){
 
 // Two attempts at most for these idempotent reads, including GraphQL queries.
 // Skip the retry when a server-side backoff would exceed our shared deadline.
-async function read(fetchImpl,deadline,url,key,max,body){
+async function read(fetchImpl,deadline,url,key,max,body,attempts=2){
   if(typeof key!=='string'||!/^[\x21-\x7e]{1,4096}$/.test(key))return unavailable;
   const headers={Authorization:'Bearer '+key,Accept:'application/json'};
   if(body)headers['Content-Type']='application/json';
-  for(let i=0;i<2;i++){
+  for(let i=0;i<attempts;i++){
     const remaining=Math.floor(deadline-performance.now());
     if(remaining<100)return unavailable;
     let wait=0;
@@ -50,7 +49,7 @@ async function read(fetchImpl,deadline,url,key,max,body){
       }
     }catch{/* network failure */}
     const delay=Math.max(0,wait)+100+Math.random()*100;
-    if(i||performance.now()+delay+100>=deadline)return unavailable;
+    if(i+1>=attempts||performance.now()+delay+100>=deadline)return unavailable;
     await new Promise(resolve=>setTimeout(resolve,delay));
   }
   return unavailable;
@@ -113,23 +112,29 @@ export async function collect({env,fetchImpl=fetch,now=new Date(),z}){
   const account=env.WOW_CF_ACCOUNT_ID,token=env.WOW_CF_ANALYTICS_TOKEN;
   const valid=typeof account==='string'&&/^[a-f0-9]{32}$/i.test(account);
   const through=now.toISOString().slice(0,10),from=through.slice(0,8)+'01';
-  const [relay,billing,mail]=await Promise.all([
-    valid?read(fetchImpl,deadline,cloud+'/graphql',token,16384,
-      JSON.stringify({query:turnQuery,variables:{account,from,through}})):unavailable,
+  let queries=0;
+  const [turn,billing,mail,spend]=await Promise.all([
+    readTurn(body=>valid&&queries<2?read((...args)=>{queries++;return fetchImpl(...args);},
+      deadline,cloud+'/graphql',token,16384,body,2-queries):unavailable,{account,from,through}),
     valid?read(fetchImpl,deadline,cloud+'/accounts/'+account+'/billing/history?page=1&per_page=50',
       env.WOW_CF_BILLING_TOKEN||token,262144):unavailable,
-    read(fetchImpl,deadline,'https://api.resend.com/usage',env.RESEND_API_KEY,32768)
+    read(fetchImpl,deadline,'https://api.resend.com/usage',env.RESEND_API_KEY,32768),
+    valid?read(fetchImpl,deadline,cloud+'/accounts/'+account+'/billable-usage',
+      env.WOW_CF_BILLING_TOKEN||token,1048576):unavailable
   ]);
+  const realtime=realtimeSpend(spend,account,now);
+  // Bind a monetary observation to the previously verified dashboard account.
+  if(realtime.state==='current'){
+    const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(account.toLowerCase()));
+    realtime.accountPin=Array.from(new Uint8Array(hash),x=>x.toString(16).padStart(2,'0')).join('');
+  }
   const count=z.int().nonnegative();
-  const group=z.object({sum:z.object({egressBytes:count})});
-  const accountData=z.object({callsTurnUsageAdaptiveGroups:z.tuple([group])});
-  const turn=z.object({errors:z.array(z.unknown()).max(0).nullish(),
-    data:z.object({viewer:z.object({accounts:z.tuple([accountData])})})}).safeParse(relay.data);
   const quota=z.object({used:count,limit:count.nullable(),
     resets_at:z.iso.datetime({offset:true}).refine(value=>Date.parse(value)>now.getTime())});
   const resend=z.object({object:z.literal('usage'),emails:z.object({daily:quota,monthly:quota})}).safeParse(mail.data);
   return {
-    turnBytes:turn.success?turn.data.data.viewer.accounts[0].callsTurnUsageAdaptiveGroups[0].sum.egressBytes:null,
+    turnBytes:turn.bytes,turnState:turn.state,turnPeriod:from,
+    turnAudioBytes:turn.audioBytes,turnVideoBytes:turn.videoBytes,realtime,
     ...history(z,billing,now),
     resend:resend.success?resend.data.emails:null,
     resendState:resend.success?'current':mail.state==='denied'?'denied':'unavailable'

@@ -134,6 +134,33 @@ test('private invoice scope, monotonic evidence, fixed worker, one-time delivery
  assert.equal(visible.invoices.length,1);assert.doesNotMatch(JSON.stringify(visible),/tenant_a|account_key/);
  await assert.rejects(sql("select * from mark_cost.statements"),/permission denied/);
  await sign(member,sid2);assert.equal((await watch()).statements,undefined);
+ await db.exec('reset role');
+ const {period,pin}=await sql("select to_char(now() at time zone 'UTC','YYYY-MM-01') period,encode(sha256(convert_to('tenant_a','UTF8')),'hex') pin");
+ const observe=async fields=>{
+  await db.exec("reset role;update mark_cost.worker set wake_at=now()-interval '1 hour'");
+  const result=await work('observe',await wake(),{...report,turnPeriod:period,cfBilling:'current',canMail:false,...fields});
+  assert.equal(result.accepted,true);
+  await sign(uid,sid);
+  return watch();
+ };
+ const realtime={state:'current',accountPin:pin,period,amount:9.75};
+ const readings={turnState:'ok',turnBytes:120,turnAudioBytes:24,turnVideoBytes:82,realtime};
+ const all=await observe(readings);
+ assert.equal(all.turn.bytes,120);assert.equal(all.turnCheck.audioBytes,24);assert.equal(all.turnCheck.videoBytes,82);
+ assert.equal(all.realtime.amount,9.75);assert.equal(all.statements[0].amount,8);
+ assert.equal(all.invoices.length,1);assert(!JSON.stringify(all).includes(pin));
+ await sign(member,sid2);assert.equal((await watch()).realtime,undefined);
+ await observe(readings);await db.exec('reset role');
+ const increases=async()=>(await sql("select count(*)::int n from mark_cost.warnings where owner_key is not null and provider='cloudflare' and kind='increase'")).n;
+ assert.equal(await increases(),2);
+ await db.exec("update mark_cost.worker set turn_at=now()-interval '40 days';delete from mark_cost.warnings where provider='cloudflare' and kind='missing'");
+ const noData=await observe({turnState:'no_samples',turnBytes:null,realtime:{...realtime,accountPin:'a'.repeat(64),amount:99}});
+ assert.equal(noData.turn,null);assert.equal(noData.turnCheck.state,'no_samples');assert.equal(noData.realtime.state,'unavailable');
+ assert(!noData.alerts.some(x=>x.kind==='missing'&&x.provider==='cloudflare'));
+ await db.exec('reset role');assert.equal(await increases(),2);
+ assert.equal((await observe({...readings,turnPeriod:'2001-01-01'})).turn,null);
+ assert.equal((await observe({...readings,turnState:'denied'})).turnCheck.state,'denied');
+ assert.equal((await observe({...readings,turnVideoBytes:121})).turnCheck.videoBytes,null);
  await db.exec('reset role;delete from auth.sessions;');await sign(uid,sid);await assert.rejects(watch(),/ACCESS_DENIED/);
 });
 
@@ -207,5 +234,28 @@ test('monthly relay projection uses UTC elapsed time and never counts the previo
   await db.query('update mark_cost.worker set turn_at=$1,turn_bytes=$2',[reading+'+00',gb*1e9]);
   await db.exec('select mark_cost.detect()');
   assert.equal((await db.query("select count(*)::int n from mark_cost.warnings where provider='cloudflare' and kind='forecast'")).rows[0].n,expected);
+ }
+});
+
+test('Resend forecast waits for reliable UTC resets and distinguishes old invoices still due',async t=>{
+ const db=await createProviderTestDatabase();t.after(()=>db.close());
+ await db.exec('create schema if not exists wow_ops;create schema if not exists wow_limits;');
+ for(const m of ['platform-companies','provider-usage','hosting-billing','cost-watch'])
+  await db.exec(await readFile(new URL('../supabase/modules/'+m+'.sql',import.meta.url),'utf8'));
+ const src=(await db.query("select pg_get_functiondef('mark_cost.detect()'::regprocedure) def")).rows[0].def;
+ await db.exec(src.replaceAll('now()', "current_setting('test.clock')::timestamptz"));
+ await db.exec("insert into mark_cost.invoices values('github',sha256('open invoice'),date '2026-09-01',date '2026-12-11',25,'USD','issued',now(),'dashboard')");
+ for(const [hour,daily,monthly,reset,expected] of [
+  [4,40,10,'2027-01-01',0],[8,20,40,'2026-12-25',0],[8,40,30,'2027-01-01',1],
+  [9,45,41,'2027-01-01',2],[10,50,41,'2027-01-01',2]
+ ]){
+  const time='2026-12-10 '+String(hour).padStart(2,'0')+':00+00';
+  await db.query("select set_config('test.clock',$1,false)",[time]);
+  await db.query("update mark_cost.worker set resend_state='current',resend_at=$1,quota=$2",[time,JSON.stringify({
+   daily:{used:daily,limit:100,resets_at:'2026-12-11T00:00:00Z'},
+   monthly:{used:monthly,limit:100,resets_at:reset+'T00:00:00Z'}})]);
+  await db.exec('select mark_cost.detect();select mark_cost.detect()');
+  const row=(await db.query("select count(*) filter(where provider='resend' and kind='forecast')::int as forecasts,count(*) filter(where provider='github' and kind='due')::int as due from mark_cost.warnings")).rows[0];
+  assert.deepEqual(row,{forecasts:expected,due:1});
  }
 });

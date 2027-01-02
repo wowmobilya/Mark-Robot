@@ -18,6 +18,10 @@ create table if not exists mark_cost.worker(
  batch uuid, reserved_at timestamptz, attempts int not null default 0
 );
 alter table mark_cost.worker add column if not exists mailbox text;
+alter table mark_cost.worker add column if not exists turn_check jsonb;
+alter table mark_cost.worker add column if not exists turn_verified_at timestamptz;
+alter table mark_cost.worker add column if not exists realtime_spend jsonb;
+alter table mark_cost.worker add column if not exists realtime_owner bytea;
 insert into mark_cost.worker(singleton) values(true) on conflict do nothing;
 create table if not exists mark_cost.warnings(
  provider text not null, kind text not null, fingerprint bytea primary key, created_at timestamptz not null default now(),
@@ -232,7 +236,7 @@ begin
   end if;
  end if;
  for entry in select * from mark_cost.invoices where state in ('failed','open','issued') and amount>0
-     and issued_on>=today-60 loop
+     and (issued_on>=today-60 or due_on>=today) loop
   if entry.state in ('failed','open') then perform mark_cost.warn(entry.provider,entry.state,encode(entry.reference,'hex'));end if;
   due:=entry.due_on-today;
   if due between 0 and 7 then perform mark_cost.warn(entry.provider,'due',encode(entry.reference,'hex')||case when due<=1 then ':1' else ':7' end);end if;
@@ -270,14 +274,25 @@ begin
     perform mark_cost.statement_notice(entry.owner_key,'personal','missing',encode(entry.service_key,'hex')||':'||entry.next_on);
   end if;
  end loop;
- if w.resend_at>=now()-interval '1 hour' then
-  for item in select value from jsonb_each(w.quota) loop
+ if w.resend_state='current' and w.resend_at>=now()-interval '1 hour' then
+  for k,item in select key,value from jsonb_each(w.quota) loop
    if (item->>'resets_at')::timestamptz>now() then
     perform mark_cost.threshold('resend',(item->>'resets_at')||':'||(item->>'limit'),(item->>'used')::numeric,(item->>'limit')::numeric);
+    -- Forecast only for a provider-confirmed calendar window with time to act.
+    duration:=extract(epoch from ((item->>'resets_at')::timestamptz-w.resend_at));
+    cap:=(item->>'limit')::numeric;vol:=(item->>'used')::numeric;
+    if cap>0 and vol<cap and vol>=cap*.25 and duration>0 and
+     ((k='daily' and (item->>'resets_at')::timestamptz at time zone 'UTC'=date_trunc('day',w.resend_at at time zone 'UTC')+interval '1 day'
+         and duration<=64800 and vol*86400>=cap*(86400-duration))
+      or (k='monthly' and (item->>'resets_at')::timestamptz at time zone 'UTC'=month_utc+interval '1 month'
+         and (w.resend_at at time zone 'UTC')>=month_utc+interval '1 day'
+         and vol*extract(epoch from (month_utc+interval '1 month'-month_utc))>=cap*extract(epoch from (w.resend_at at time zone 'UTC'-month_utc)))) then
+      perform mark_cost.warn('resend','forecast',k||':'||(item->>'resets_at')||':'||cap);
+    end if;
    end if;
   end loop;
  end if;
- if w.turn_at>=now()-interval '1 hour' and w.turn_at at time zone 'UTC'>=month_utc then
+ if coalesce(w.turn_check->>'state','ok')='ok' and w.turn_at>=now()-interval '1 hour' and w.turn_at at time zone 'UTC'>=month_utc then
   -- Partial TURN only. This is an early signal, never a balance calculation.
   period:='turn:'||to_char(month_utc,'YYYY-MM');
   cap:=1000000000000;
@@ -288,8 +303,8 @@ begin
    perform mark_cost.warn('cloudflare','forecast',period);
   end if;
  end if;
- if w.turn_at is null or w.turn_at<now()-interval '2 hours' then
-  perform mark_cost.warn('cloudflare','missing',coalesce(w.turn_at::text,'never'));
+ if coalesce(w.turn_verified_at,w.turn_at,'-infinity'::timestamptz)<now()-interval '2 hours' then
+  perform mark_cost.warn('cloudflare','missing',coalesce(w.turn_verified_at::text,w.turn_at::text,'never'));
  end if;
  if w.cf_state is distinct from 'current' then perform mark_cost.warn('cloudflare','missing','billing:'||to_char(today,'YYYY-MM'));end if;
  if w.resend_at is null or w.resend_at<now()-interval '2 hours' then
@@ -301,6 +316,8 @@ end $$;
 create or replace function public.mark_cost_worker(op text,ticket uuid,data jsonb)
 returns jsonb language plpgsql security definer set search_path='' as $$
 declare w mark_cost.worker; i jsonb; n uuid; pins jsonb; deliver boolean; dest bytea; blocked boolean;
+ turn_status text; total bigint; a bigint; v bigint; rt jsonb; cost numeric; baseline numeric;
+ dashboard mark_cost.statements; cycle date;
 begin
  select * into strict w from mark_cost.worker where singleton for update;
  dest:=sha256(w.recipient||convert_to(lower(w.mailbox),'UTF8'));
@@ -334,9 +351,54 @@ begin
  if op is distinct from 'observe' or w.run_at>=w.claimed_at or data is null or length(data::text)>65536
      or jsonb_array_length(data->'invoices')>50 then return '{"accepted":false}'; end if;
  for i in select value from jsonb_array_elements(data->'invoices') loop
-  perform mark_cost.record_invoice('cloudflare',i->>'ref',(i->>'issuedOn')::date,(i->>'dueDate')::date,
-   (i->>'amount')::numeric,i->>'currency',i->>'status',now(),'api');
+  if not mark_cost.record_invoice('cloudflare',i->>'ref',(i->>'issuedOn')::date,(i->>'dueDate')::date,
+   (i->>'amount')::numeric,i->>'currency',i->>'status',now(),'api') then
+    data:=data||jsonb_build_object('cfBilling','partial');
+  end if;
  end loop;
+ -- A successful empty query is evidence of availability, never of zero bytes.
+ turn_status:=coalesce(data->>'turnState',case when data->>'turnBytes' is not null then 'ok' else 'unavailable' end);
+ if turn_status not in ('ok','no_samples','denied','unavailable') or
+    (data ? 'turnState' and (data->>'turnPeriod') is distinct from to_char(now() at time zone 'UTC','YYYY-MM-01')) then
+   turn_status:='unavailable';
+ end if;
+ if turn_status='ok' then
+  if jsonb_typeof(data->'turnBytes')='number' and (data->>'turnBytes') ~ '^[0-9]{1,16}$' then
+    total:=(data->>'turnBytes')::bigint;
+  end if;
+  if total is null or total>9007199254740991 then turn_status:='unavailable';total:=null;
+  else
+    if jsonb_typeof(data->'turnAudioBytes')='number' and (data->>'turnAudioBytes') ~ '^[0-9]{1,16}$' then a:=(data->>'turnAudioBytes')::bigint;end if;
+    if jsonb_typeof(data->'turnVideoBytes')='number' and (data->>'turnVideoBytes') ~ '^[0-9]{1,16}$' then v:=(data->>'turnVideoBytes')::bigint;end if;
+    if coalesce(a,0)+coalesce(v,0)>total then a:=null;v:=null;end if;
+  end if;
+ end if;
+ -- This API observation never moves a dashboard timestamp or creates an invoice.
+ rt:=jsonb_build_object('state',case when data->'realtime'->>'state' in ('partial','no_samples','denied')
+   then data->'realtime'->>'state' else 'unavailable' end,'checkedAt',now());
+ i:=data->'realtime';
+ if i->>'state'='current' and i->>'accountPin' ~ '^[0-9a-f]{64}$' and jsonb_typeof(i->'amount')='number'
+   and i->>'period' ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' then
+  select * into dashboard from mark_cost.statements where owner_key=w.recipient and provider='cloudflare'
+    and account_key=decode(i->>'accountPin','hex');
+  if found then
+    begin
+      cycle:=(i->>'period')::date;cost:=(i->>'amount')::numeric;
+    exception when datetime_field_overflow or invalid_datetime_format then cycle:=null;end;
+    if cycle between (now() at time zone 'UTC')::date-31 and (now() at time zone 'UTC')::date and cost between 0 and 999999999.99 then
+     rt:=jsonb_build_object('state','current','checkedAt',now(),'amount',cost,'period',cycle);
+     baseline:=greatest(0,case when dashboard.period=cycle then dashboard.amount end,
+       case when w.realtime_owner=w.recipient and w.realtime_spend->>'period'=cycle::text then (w.realtime_spend->>'amount')::numeric end);
+     if cost>baseline then
+      perform mark_cost.statement_notice(w.recipient,'cloudflare','increase',cycle::text||':'||round(cost,6)::text);
+     end if;
+     if dashboard.period=cycle and dashboard.budget>0 and cost>=dashboard.budget*.8 then
+      perform mark_cost.statement_notice(w.recipient,'cloudflare','quota',cycle::text||':budget'||
+        case when cost>=dashboard.budget then ':100' when cost>=dashboard.budget*.95 then ':95' else ':80' end);
+     end if;
+    end if;
+  end if;
+ end if;
  blocked:=blocked and (coalesce(w.domain_retry_at>now(),false) or data->'domainVerified' is distinct from 'true'::jsonb
    or data->'canMail' is distinct from 'true'::jsonb);
  deliver:=not blocked and data->'canMail'='true'::jsonb and dest is not null and exists(select 1 from public.wow_platform_owners f
@@ -344,7 +406,10 @@ begin
     and a.email_confirmed_at is not null and not coalesce(a.is_anonymous,false) and
     sha256(convert_to(a.id::text,'UTF8'))=w.recipient);
  update mark_cost.worker set cf_state=data->>'cfBilling',cf_at=case when data->>'cfBilling' in ('current','partial') then now() else cf_at end,
-  turn_at=case when data->>'turnBytes' is not null then now() else turn_at end,turn_bytes=coalesce((data->>'turnBytes')::bigint,turn_bytes),
+  turn_at=case when total is not null then now() else turn_at end,turn_bytes=coalesce(total,turn_bytes),
+  turn_check=jsonb_build_object('state',turn_status,'checkedAt',now(),'audioBytes',a,'videoBytes',v),
+  turn_verified_at=case when turn_status in ('ok','no_samples') then now() else turn_verified_at end,
+  realtime_spend=rt,realtime_owner=w.recipient,
   resend_state=data->>'resendState',resend_at=case when data->>'resendState'='current' then now() else resend_at end,
   quota=coalesce(nullif(data->'resend','null'),quota),run_at=now(),
   mail=case when blocked then 'failed' when deliver is not true then 'unavailable' when mail_result='domain' then 'ready'
@@ -392,7 +457,9 @@ begin
     case when w.run_at is null or w.run_at<now()-interval '70 minutes' then 'unavailable' else w.mail end,
    'lastSent',w.last_sent,
    'resend',case when w.resend_at is not null then w.quota||jsonb_build_object('observedAt',w.resend_at) end,
-   'turn',case when w.turn_at is not null then jsonb_build_object('bytes',w.turn_bytes,'observedAt',w.turn_at) end,
+   'turnCheck',w.turn_check,
+   'turn',case when coalesce(w.turn_check->>'state','ok')='ok' and w.turn_at>=now()-interval '1 hour'
+     and w.turn_at at time zone 'UTC'>=date_trunc('month',now() at time zone 'UTC') then jsonb_build_object('bytes',w.turn_bytes,'observedAt',w.turn_at) end,
    'providers',(select jsonb_agg(jsonb_build_object('provider',name,'state',case
      when x.at is null then case when x.status='denied' then 'denied' else 'unavailable' end
      when x.at<now()-(case when x.via='api' then interval '70 minutes' else interval '24 hours' end)
@@ -414,7 +481,8 @@ begin
       group by provider,kind order by created_at desc limit 12) a),'[]'::jsonb)
  ) into result;
  if w.recipient=sha256(convert_to(auth.uid()::text,'UTF8')) then
-  result:=result||jsonb_build_object('statements',coalesce((select jsonb_agg(jsonb_build_object(
+  result:=result||jsonb_build_object('realtime',case when w.realtime_owner=w.recipient then w.realtime_spend end,
+   'statements',coalesce((select jsonb_agg(jsonb_build_object(
    'provider',provider,'observedAt',observed_at,'renewal',renewal,'empty',empty,
    'product',case provider when 'cloudflare' then 'realtime' else 'mail' end,'period',period,
    'amount',amount,'usedGB',used_gb,'billableGB',billable_gb,'includedGB',included_gb,'budget',budget,'free',free)

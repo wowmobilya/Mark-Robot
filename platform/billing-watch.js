@@ -6,6 +6,8 @@
   const labels={
     domain:['وثّق نطاق الإرسال في Resend لاستقبال التنبيهات بالبريد.','Verify the sending domain in Resend to receive email alerts.','E-posta uyarılarını almak için Resend’de gönderen alan adını doğrulayın.','Vérifiez le domaine d’envoi dans Resend pour recevoir les alertes.','Подтвердите домен отправителя в Resend для получения уведомлений.'],
     realtime:['البث والاتصال الفوري','Realtime','Gerçek zamanlı iletişim','Temps réel','Связь в реальном времени'],
+    realtimeEstimate:['تقدير Realtime من المزوّد','Provider Realtime estimate','Sağlayıcının Realtime tahmini','Estimation Realtime du fournisseur','Оценка Realtime провайдером'],
+    noSpendData:['لا توجد قراءات تكلفة للدورة','No cost samples for this cycle','Bu dönem için maliyet verisi yok','Aucun relevé de coût pour la période','Нет данных о стоимости за период'],
     emailPlan:['خدمة البريد','Email service','E-posta hizmeti','Service e-mail','Почтовый сервис'],
     freePlan:['خطة مجانية','Free plan','Ücretsiz plan','Offre gratuite','Бесплатный тариф'],
     noIssued:['لا فواتير صادرة عند الفحص','No invoices issued at check time','Kontrolde düzenlenmiş fatura yoktu','Aucune facture émise au dernier contrôle','На момент проверки счета не выставлены'],
@@ -50,6 +52,7 @@
     dashboard:['لوحة المزوّد','Provider dashboard','Sağlayıcı paneli','Console du fournisseur','Кабинет поставщика'],
     invoice:['فاتورة المزوّد','Provider invoice','Sağlayıcı faturası','Facture du fournisseur','Счёт поставщика'],
     api:['اتصال مباشر','Direct connection','Doğrudan bağlantı','Connexion directe','Прямое подключение'],
+    emptyTurn:['لم تُرجع Cloudflare قياسات TURN لهذا الشهر.','Cloudflare returned no TURN samples this month.','Cloudflare bu ay için TURN ölçümü döndürmedi.','Cloudflare n’a fourni aucun relevé TURN ce mois-ci.','В этом месяце Cloudflare не вернул замеров TURN.'],
     turn:['خروج بيانات TURN للحساب بالكامل، ولا يحدّد تكلفة بث تلاوة.','TURN egress across the account. Tilawa streaming costs cannot be inferred.','Hesap genelindeki TURN çıkışı tilavet yayını maliyetini belirtmez.','Le trafic TURN du compte ne permet pas de chiffrer le coût de Tilawa.','Исходящий трафик TURN по всему аккаунту не показывает стоимость трансляций Tilawa.'],
     mail:['تنبيهات بريد المؤسس','Founder email alerts','Kurucuya e-posta uyarıları','Alertes e-mail du fondateur','Уведомления основателя по почте'],
     ready:['جاهزة للإرسال','Ready to send','Gönderime hazır','Prêtes à envoyer','Готовы к отправке'],
@@ -277,11 +280,36 @@
         const apiState=p?.state==='denied'&&readings.length?'API · ':'';
         const item=row(id,apiState+t(p?.state||'unavailable'),p?.observedAt,p?.source);
         if(p?.state==='denied'||p?.state==='stale')item.classList.add('bw-warn');
-        if(id==='cloudflare'&&m.turn){
-          const stamp=m.turn.observedAt;
-          const value=new Intl.NumberFormat(lang,{style:'unit',unit:'byte'}).format(m.turn.bytes);
-          const old=Date.parse(m.checkedAt)-Date.parse(stamp)>3600000;
-          item.append(line((old?t('stale')+' · ':'')+value+' · '+t('turn'),stamp));
+        if(id==='cloudflare'&&(m.turn||m.turnCheck)){
+          const check=m.turnCheck;
+          const measured=m.turn&&(!check||check.state==='ok');
+          const stamp=measured?m.turn.observedAt:check?.checkedAt;
+          const verified=instant(stamp);
+          const age=Date.parse(m.checkedAt)-Date.parse(stamp);
+          const old=!verified||age>3600000||age< -60000||
+            new Date(stamp).toISOString().slice(0,7)!==new Date(m.checkedAt).toISOString().slice(0,7);
+          if(measured){
+            const value=new Intl.NumberFormat(lang,{style:'unit',unit:'byte'}).format(m.turn.bytes);
+            item.append(line((old?t('stale')+' · ':'')+value+' · '+t('turn'),stamp));
+          }else if(check?.state==='no_samples'&&verified){
+            item.append(line((old?t('stale')+' · ':'')+t('emptyTurn'),stamp));
+          }else{
+            item.append(line('TURN · '+t(check?.state==='denied'?'denied':'unavailable'),verified?stamp:null));
+          }
+        }
+        if(id==='cloudflare'&&m.realtime&&instant(m.realtime.checkedAt)){
+          const rt=m.realtime;
+          const age=Date.parse(m.checkedAt)-Date.parse(rt.checkedAt);
+          const n=line('API · '+t('realtimeEstimate'),rt.checkedAt);
+          n.classList.add('bw-realtime');
+          if(age>4200000||age< -60000)n.append(' · ',el('strong','bw-warn',t('stale')));
+          else if(rt.state==='current'&&date(rt.period)&&rt.period<=rt.checkedAt.slice(0,10)&&
+              Number.isFinite(rt.amount)&&rt.amount>=0){
+            const amount=new Intl.NumberFormat(lang,{style:'currency',currency:'USD',currencyDisplay:'code',maximumFractionDigits:20});
+            n.append(' · ',el('bdi','',amount.format(rt.amount)));
+          }else n.append(' · ',t(rt.state==='no_samples'?'noSpendData':
+            ['denied','partial'].includes(rt.state)?rt.state:'unavailable'));
+          item.append(n);
         }
         if(id==='resend'&&m.resend){
           const stamp=m.resend.observedAt,format=new Intl.NumberFormat(lang).format;

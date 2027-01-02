@@ -10,7 +10,7 @@ for(const [browserType,lang,width] of [[chromium,'ar',360],[webkit,'en',390],[ch
     const browser=await browserType.launch();t.after(()=>browser.close());
     const page=await browser.newPage({viewport:{width,height:840},hasTouch:true,isMobile:width<600,serviceWorkers:'block'});
     const errors=[],events=[];page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(5500);
-    let failed=false,old=false,selfHosted=false,video=1,shared=false,skew=0;
+    let failed=false,old=false,selfHosted=false,video=1,shared=false,skew=0,empty=false;
     const userId=randomUUID();
     const shot=await start(page,lang,async (b,route)=>{
       events.push(b.action);
@@ -22,9 +22,9 @@ for(const [browserType,lang,width] of [[chromium,'ar',360],[webkit,'en',390],[ch
       const timestamp=new Date(Date.now()-(old?86400000:0)).toISOString();
       if(b.action==='platform.relay.get'){
         if(failed){await route.abort();return true;}
-        await route.fulfill({json:{ok:true,configured:true,enabled:true,active:!selfHosted,provider:selfHosted?'coturn':'cloudflare',usageStatus:'ok',usageCheckedAt:skew?new Date(Date.now()+skew).toISOString():timestamp,
+        await route.fulfill({json:{ok:true,configured:true,enabled:true,active:!selfHosted,provider:selfHosted?'coturn':'cloudflare',usageStatus:empty?'no_samples':'ok',usageCheckedAt:skew?new Date(Date.now()+skew).toISOString():timestamp,
           ...(shared?{usageScope:'turn_only',remainingGb:889.12}:{}),
-          calls:{capturedAt:timestamp,activeAudio:0,activeVideo:video,ringing:0,audio24h:4,video24h:2,missed24h:1},includedGb:1000,turnEgressBytes:8500000}});
+          calls:{capturedAt:timestamp,activeAudio:0,activeVideo:video,ringing:0,audio24h:4,video24h:2,missed24h:1},includedGb:1000,turnEgressBytes:empty?null:8500000}});
         return true;
       }
       if(b.action==='platform.plans.list'&&b.includeServerUsage){
@@ -51,6 +51,11 @@ for(const [browserType,lang,width] of [[chromium,'ar',360],[webkit,'en',390],[ch
     const refresh=async()=>{await button.tap();await network.locator('.platform-analytics-refresh:enabled').waitFor();};
     await refresh();assert.notEqual(await value.textContent(),missing);
     assert.equal(await balance.textContent(),missing);assert.equal(await track.isVisible(),false);
+    empty=true;await refresh();
+    assert.match(await network.locator('.platform-analytics-feedback').textContent(),/TURN/);
+    assert.equal(await value.textContent(),missing);
+    assert.equal(await track.getAttribute('aria-valuenow'),null);
+    empty=false;
     skew=3600000;await refresh();assert.equal(await value.textContent(),missing);
     assert.equal(await reads.isVisible(),true);
     skew=0;failed=true;await button.tap();await network.locator('.platform-analytics-feedback:not(:empty)').waitFor();

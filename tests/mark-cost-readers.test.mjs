@@ -19,13 +19,15 @@ const quotas={daily:{used:0,limit:null,resets_at:'2026-12-02T00:00:00.000Z'},
 const usage={object:'usage',emails:{daily:{...quotas.daily,sent:0},monthly:quotas.monthly},contacts:{used:1}};
 const paths=['https://api.cloudflare.com/client/v4/graphql',
   'https://api.cloudflare.com/client/v4/accounts/'+account+'/billing/history?page=1&per_page=50',
-  'https://api.resend.com/usage'];
-function fixture([turn=relay(0),bill=history(),mail=usage]=[],keys=env){
+  'https://api.resend.com/usage','https://api.cloudflare.com/client/v4/accounts/'+account+'/billable-usage'];
+const extra={turnState:'ok',turnPeriod:'2026-12-01',turnAudioBytes:null,turnVideoBytes:null,realtime:{state:'no_samples'}};
+const noSpend={success:true,errors:[],messages:[],result:[]};
+function fixture([turn=relay(0),bill=history(),mail=usage,spend=noSpend]=[],keys=env){
   const calls=[];
   const run=collect({env:keys,z,now,fetchImpl:async(url,init)=>{
     const i=paths.indexOf(url);
     calls.push({i,init});
-    const value=[turn,bill,mail][i];
+    const value=[turn,bill,mail,spend][i];
     if(typeof value==='function')return value(init);
     return Response.json(value);
   }});
@@ -34,14 +36,14 @@ function fixture([turn=relay(0),bill=history(),mail=usage]=[],keys=env){
 
 test('fixed provider scopes, UTC month, separate credentials and minimal fields',async()=>{
   const {calls,run}=fixture();
-  assert.deepEqual(await run,{turnBytes:0,cfBilling:'current',invoices:[invoice],resend:quotas,resendState:'current'});
-  assert.deepEqual(calls.map(c=>c.i),[0,1,2]);
+  assert.deepEqual(await run,{...extra,turnBytes:0,cfBilling:'current',invoices:[invoice],resend:quotas,resendState:'current'});
+  assert.deepEqual(calls.map(c=>c.i),[0,1,2,3]);
   for(const {i,init} of calls){
     assert.equal(init.redirect,'error');
     assert.equal(init.credentials,'omit');
     assert.equal(init.cache,'no-store');
     assert.ok(init.signal instanceof AbortSignal);
-    assert.equal(init.headers.Authorization,'Bearer '+['analytics','billing','mail'][i]);
+    assert.equal(init.headers.Authorization,'Bearer '+['analytics','billing','mail','billing'][i]);
     assert.equal(init.method,i?'GET':'POST');
     if(i)assert.equal(init.body,undefined);
     else assert.deepEqual(JSON.parse(init.body).variables,{account,from:'2026-12-01',through:'2026-12-01'});
@@ -49,7 +51,7 @@ test('fixed provider scopes, UTC month, separate credentials and minimal fields'
 });
 
 test('missing credentials and invalid account cause no outbound reads',async()=>{
-  const empty={turnBytes:null,cfBilling:'unavailable',invoices:[],resend:null,resendState:'unavailable'};
+  const empty={...extra,realtime:{state:'unavailable'},turnState:'unavailable',turnBytes:null,cfBilling:'unavailable',invoices:[],resend:null,resendState:'unavailable'};
   for(const keys of [{},{...env,WOW_CF_ACCOUNT_ID:'../../elsewhere',RESEND_API_KEY:''},
     {WOW_CF_ACCOUNT_ID:account,WOW_CF_ANALYTICS_TOKEN:'bad\nheader'}]){
     const {calls,run}=fixture([],keys);
@@ -61,8 +63,8 @@ test('missing credentials and invalid account cause no outbound reads',async()=>
 test('explicit denial is terminal, never try a second credential, TURN remains independent',async()=>{
   const deny=()=>new Response('secret',{status:403});
   const {run,calls}=fixture([relay(400),deny,deny]);
-  assert.deepEqual(await run,{turnBytes:400,cfBilling:'denied',invoices:[],resend:null,resendState:'denied'});
-  assert.equal(calls.length,3);
+  assert.deepEqual(await run,{...extra,turnBytes:400,cfBilling:'denied',invoices:[],resend:null,resendState:'denied'});
+  assert.equal(calls.length,4);
   const fallback=fixture([undefined,deny],{...env,WOW_CF_BILLING_TOKEN:undefined});
   assert.equal((await fallback.run).cfBilling,'denied');
   assert.equal(fallback.calls.find(c=>c.i===1).init.headers.Authorization,'Bearer analytics');
@@ -82,7 +84,7 @@ test('duplicate invoices and invalid charges cannot be added up or fetched by UR
   const page=history([charge,charge,...invalid.map(changes=>({...charge,...changes}))]);
   const {calls,run}=fixture([undefined,page]);
   const collected=await run;
-  assert.equal(calls.length,3);
+  assert.equal(calls.length,4);
   assert.equal(collected.cfBilling,'partial');
   assert.deepEqual(collected.invoices,[invoice]);
   const conflict=await fixture([undefined,history([charge,{...charge,amount:12}])]).run;
@@ -115,6 +117,28 @@ test('retry once on transient failure, honor long backoff, reject oversized bodi
   const {run,calls}=fixture([()=>++attempts===1?new Response(null,{status:503}):Response.json(relay(5)),
     ()=>new Response(null,{status:429,headers:{'retry-after':'120'}}),
     {...usage,extra:'a'.repeat(40000)}]);
-  assert.deepEqual(await run,{turnBytes:5,cfBilling:'unavailable',invoices:[],resend:null,resendState:'unavailable'});
-  assert.equal(calls.length,4);
+  assert.deepEqual(await run,{...extra,turnBytes:5,cfBilling:'unavailable',invoices:[],resend:null,resendState:'unavailable'});
+  assert.equal(calls.length,5);
+});
+
+test('explicit empty, tagged bytes, safe fallback and denial across a UTC rollover',async()=>{
+  const sample=(rows,audio=[],video=[])=>({data:{viewer:{accounts:[{callsTurnUsageAdaptiveGroups:rows,audio,video}]}}});
+  const sum=egressBytes=>[{sum:{egressBytes}}];
+  const none=await fixture([sample([])]).run;
+  assert.equal(none.turnState,'no_samples');assert.equal(none.turnBytes,null);
+  const {run,calls}=fixture([sample(sum(120),sum(20),sum(70))]);
+  const out=await run;
+  assert.deepEqual([out.turnBytes,out.turnAudioBytes,out.turnVideoBytes],[120,20,70]);
+  const query=JSON.parse(calls[0].init.body).query;
+  assert.match(query,/customIdentifier:"wow_audio"/);assert.match(query,/customIdentifier:"wow_video"/);
+  const wrong=await fixture([sample(sum(5),sum(3),sum(4))]).run;
+  assert.deepEqual([wrong.turnBytes,wrong.turnAudioBytes,wrong.turnVideoBytes],[5,null,null]);
+  const malformed=await fixture([{...relay(915),errors:{}}]).run;
+  assert.equal(malformed.turnState,'unavailable');assert.equal(malformed.turnBytes,null);
+  let count=0;
+  const retry=await fixture([init=>Response.json(++count===1?{errors:[{message:'unknown filter customIdentifier'}]}:
+    JSON.parse(init.body).query.includes('customIdentifier')?{}:relay(23))]).run;
+  assert.equal(retry.turnBytes,23);assert.equal(count,2);
+  const denied=fixture([{errors:[{message:'permission denied'}]}]);
+  assert.equal((await denied.run).turnState,'denied');assert.equal(denied.calls.length,4);
 });

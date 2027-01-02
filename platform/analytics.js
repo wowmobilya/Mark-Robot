@@ -38,6 +38,13 @@
     fr:['Le quota est partagé. Le trafic des appels seul ne permet pas de calculer le solde.','Relevé sans date.','Aucun relevé récent du trafic des appels.'],
     ru:['Квота общая. По трафику звонков нельзя определить остаток.','Замер без даты.','Нет свежих данных о трафике звонков.']
   };
+  const emptyTurn={
+    ar:'لم تُرجع Cloudflare قياسات TURN لهذا الشهر.',
+    en:'Cloudflare returned no TURN samples this month.',
+    tr:'Cloudflare bu ay için TURN ölçümü döndürmedi.',
+    fr:'Cloudflare n’a fourni aucun relevé TURN ce mois-ci.',
+    ru:'В этом месяце Cloudflare не вернул замеров TURN.'
+  };
   function utcMonth(at,offset=0){
     const date=new Date(at);
     return Date.UTC(date.getUTCFullYear(),date.getUTCMonth()+offset,1);
@@ -48,11 +55,12 @@
     const at=typeof data?.usageCheckedAt==='string'?Date.parse(data.usageCheckedAt):NaN;
     const now=Date.now(),age=now-at,start=utcMonth(now);
     const period=data?.usageFrom;
-    const recent=data?.usageStatus==='ok'&&age>=-60000&&age<=120000&&utcMonth(at)===start&&
+    const recent=age>=-60000&&age<=120000&&utcMonth(at)===start&&
       (period===undefined||period===new Date(start).toISOString().slice(0,10));
     const bytes=data?.turnEgressBytes;
     const valid=Number.isSafeInteger(bytes)&&bytes>=0&&data?.provider!=='coturn';
-    return {at,legacy,bytes:valid&&(legacy||recent)?bytes:null};
+    const empty=recent&&data?.usageStatus==='no_samples'&&bytes===null&&data.provider!=='coturn';
+    return {at,legacy,empty,bytes:valid&&(legacy||recent&&data?.usageStatus==='ok')?bytes:null};
   }
   function providerMeter(language,unknown){
     const w=providerText[language]||providerText.en,box=make('section','platform-provider-usage'),meta=make('p'),status=make('p'),tiles=make('div','platform-provider-tiles');
@@ -165,7 +173,7 @@
         if(relay?.provider!=='coturn'&&(relay?.usageStatus!=='unconfigured'||relay?.active===true)){
           const sample=usageSample(relay);
           if(sample.bytes!==null&&!sample.legacy&&Number.isFinite(relay?.includedGb))check('Cloudflare TURN',sample.bytes/1e9,relay.includedGb,'calls');
-          else add(3,1,t[8],'','calls');
+          else add(3,1,sample.empty?(emptyTurn[language]||emptyTurn.en):t[8],'','calls');
         }
         for(const {band,target,items} of categories.values())add(band,Number.MAX_SAFE_INTEGER,t[15-band],items.join(' · '),target);
         if(incomplete.length)add(3,2,t[11],Array.from(new Set(incomplete)).join(' · '),'provider');
@@ -415,8 +423,8 @@
         const data=relay.value;
         if(!data||typeof data!=='object')throw Error();
         const selfHosted=data.provider==='coturn';
-        const {bytes,legacy,at:measuredAt}=usageSample(data);
-        trafficMonth=bytes===null?null:utcMonth(legacy?Date.now():measuredAt);
+        const {bytes,legacy,empty,at:measuredAt}=usageSample(data);
+        trafficMonth=bytes===null&&!empty?null:utcMonth(legacy?Date.now():measuredAt);
         const shared=data.usageScope==='turn_only',copy=usageCopy[language]||usageCopy.en;
         resetTrack();
         for(const item of [value,usage,quota.result.parentNode,remaining.result.parentNode])item.hidden=selfHosted;
@@ -431,7 +439,7 @@
         activation.result.textContent=typeof active==='boolean'?words[active?4:5]:t.unknown;
         checked.caption.textContent=wordsLive[9];
         const used=bytes===null?null:bytes/1e9;
-        checked.result.textContent=used!==null&&Number.isFinite(measuredAt)?fullTime.format(measuredAt):t.unknown;
+        checked.result.textContent=(used!==null||empty)&&Number.isFinite(measuredAt)?fullTime.format(measuredAt):t.unknown;
         value.textContent=used===null?t.unknown:bytes>0&&bytes<1e7?new Intl.NumberFormat(language,{
           style:'unit',unit:bytes>=1e6?'megabyte':bytes>=1e3?'kilobyte':'byte',maximumFractionDigits:2
         }).format(bytes/(bytes>=1e6?1e6:bytes>=1e3?1e3:1)):size(used);
@@ -449,8 +457,9 @@
           usage.textContent=size(data.includedGb)+' · '+t.usage+'. '+t.trafficNote;
         }else{track.hidden=true;usage.textContent=t.trafficNote;}
         if(shared)usage.textContent=copy[0];
-        status.textContent=used===null?(data.usageStatus==='ok'?copy[2]:wordsLive[7]):legacy?copy[1]:'';
-        return verified&&used!==null&&(!Object.hasOwn(data,'calls')||!nowCalls.hidden);
+        status.textContent=empty?(emptyTurn[language]||emptyTurn.en):used===null?
+          (['ok','no_samples'].includes(data.usageStatus)?copy[2]:wordsLive[7]):legacy?copy[1]:'';
+        return verified&&(used!==null||empty)&&(!Object.hasOwn(data,'calls')||!nowCalls.hidden);
       }catch{
         if(section.isConnected)unavailable(t.failed);
         return false;

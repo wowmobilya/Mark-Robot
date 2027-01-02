@@ -1,3 +1,4 @@
+import {callTag} from '../../_shared/turn-usage.mjs';
 import {arrayOf,bool,choice,context,demand,integer,name,privateActions,short,uuid} from './files.mjs';
 import {createProductionActions,normalizeProductionRef} from './chat-production.mjs';
 import {chatParts} from './chat-parts.mjs';
@@ -40,13 +41,13 @@ export function turnConfiguration(voiceTurn={}){
     return {urls,secret:sharedSecret,managed,configured:managed||!!(urls.length&&sharedSecret)};
 }
 const relayLifetime=7200;
-async function managedRelay(voiceTurn,fetchImpl){
+async function managedRelay(voiceTurn,fetchImpl,callKind){
   // Only the joined participant receives the ephemeral credentials. Never return a provider error body.
   const endpoint='https://rtc.live.cloudflare.com/v1/turn/keys/'+voiceTurn.cloudflareKeyId+'/credentials/generate-ice-servers';
   try{
     const response=await fetchImpl(endpoint,{method:'POST',redirect:'error',signal:AbortSignal.timeout(4000),
       headers:{Authorization:'Bearer '+voiceTurn.cloudflareToken,'Content-Type':'application/json'},
-      body:JSON.stringify({ttl:relayLifetime})});
+      body:JSON.stringify({ttl:relayLifetime,customIdentifier:callTag(callKind)})});
     if(!response.ok)return [];
     const {iceServers}=await response.json();
     if(!Array.isArray(iceServers))return [];
@@ -164,13 +165,13 @@ export function createChatActions({moduleRpc,storage,voiceTurn={},fetchImpl=fetc
     const snapshot=await moduleRpc('wow_voice_service','status',{callId,...callContext(actor)});
     if(snapshot.status!=='active'||!snapshot.participants?.some(p=>p.id===actor.userId&&p.status==='joined'))
       demand(false,'VOICE_CALL_UNAVAILABLE');
-    return authorizedRelay(actor,{voiceTurn,relayEnabled,fetchImpl});
+    return authorizedRelay(actor,{voiceTurn,relayEnabled,fetchImpl,callKind:snapshot.kind});
   };
   return {'chat.presence':presenceAction,...Object.fromEntries(Object.entries(handlers).map(([action,run])=>['chat.'+action,({actor,body})=>run(actor,body)])),...voiceActions,...createProductionActions({moduleRpc,storage})};
 }
 
 // Callers must verify the active user and call scope before requesting credentials.
-export async function authorizedRelay(actor,{voiceTurn={},relayEnabled=async()=>false,fetchImpl=fetch}){
+export async function authorizedRelay(actor,{callKind,voiceTurn={},relayEnabled=async()=>false,fetchImpl=fetch}){
     const {urls,secret,managed}=turnConfiguration(voiceTurn);
     if(urls.length && secret){
       const expiry=Math.floor(Date.now()/1000)+relayLifetime,username=expiry+':'+uuid(actor.userId);
@@ -180,7 +181,7 @@ export async function authorizedRelay(actor,{voiceTurn={},relayEnabled=async()=>
       return {iceServers:[{urls,username,credential}],relayProvider:'coturn',iceTransportPolicy:'relay',relayReady:true,expiresIn:relayLifetime};
     }
     const iceServers=[{urls:['stun:stun.cloudflare.com:3478','stun:stun.l.google.com:19302']}];
-    if(managed&&await relayEnabled().catch(()=>false)===true)iceServers.push(...await managedRelay(voiceTurn,fetchImpl));
+    if(managed&&await relayEnabled().catch(()=>false)===true)iceServers.push(...await managedRelay(voiceTurn,fetchImpl,callKind));
     const relayReady=iceServers.length>1;
     return {iceServers,relayProvider:relayReady?'cloudflare':null,iceTransportPolicy:'all',
       relayReady,expiresIn:relayReady?relayLifetime:0};

@@ -58,6 +58,13 @@
       own:'Марк передаёт аудио- и видеовызовы через coturn.',backup:'Отключить резервный ретранслятор Cloudflare',none:'Ретранслятор не настроен.'
     }
   };
+  const turnWords={
+    ar:{empty:'لم تُرجع Cloudflare قياسات TURN لهذا الشهر.',scope:'التقسيم حسب نوع مكالمة WOW عند إصدار تصريح التمرير للمكالمات الجديدة الموسومة فقط. يشمل الفيديو الصوت المرافق له.'},
+    en:{empty:'Cloudflare returned no TURN samples this month.',scope:'Only newly tagged WOW calls are grouped by call type at relay authorization. Video includes its audio.'},
+    tr:{empty:'Cloudflare bu ay için TURN ölçümü döndürmedi.',scope:'Yalnızca yeni etiketlenen WOW aramaları aktarım izni verildiği andaki türe göre ayrılır. Görüntülü aramaya ses de dahildir.'},
+    fr:{empty:'Cloudflare n’a fourni aucun relevé TURN ce mois-ci.',scope:'Seuls les nouveaux appels WOW identifiés sont classés par type à l’autorisation du relais. La vidéo inclut son audio.'},
+    ru:{empty:'В этом месяце Cloudflare не вернул замеров TURN.',scope:'Указан тип новых отмеченных звонков WOW при выдаче разрешения на ретрансляцию. Видеозвонки включают звук.'}
+  };
   const guideWords={
     ar:{
       title:'تحليل المكالمات وحلّ المشاكل',answered:'المُجاب عنها في 24 ساعة',zero:'لا توجد مكالمات مُجاب عنها في آخر 24 ساعة.',
@@ -282,12 +289,22 @@
       add(t[6],value(s.includedGb,unit));add(t[7],value(s.overageUsdPerGb,usd));
       // Older relays omitted both the status and timestamp. Keep those totals explicitly undated.
       const legacy=!Object.hasOwn(s,'usageStatus')&&!Object.hasOwn(s,'usageCheckedAt');
-      const measured=s.usageStatus==='ok'&&recent(s.usageCheckedAt)&&count(s.turnEgressBytes);
+      const copy=turnWords[lang]||turnWords.ar;
+      const month=new Date().toISOString().slice(0,7);
+      const current=recent(s.usageCheckedAt)&&new Date(s.usageCheckedAt).toISOString().startsWith(month)&&
+        (s.usageFrom===undefined||s.usageFrom===month+'-01');
+      const measured=current&&s.usageStatus==='ok'&&count(s.turnEgressBytes);
+      const empty=current&&s.usageStatus==='no_samples'&&s.turnEgressBytes===null;
+      const kinds=measured&&s.turnByCallKind;
       add(t[8],measured||legacy?traffic(s.turnEgressBytes):t[10]);
+      if(kinds){
+        add(c.audio+' · WOW',traffic(kinds.audio));
+        add(c.video+' · WOW',traffic(kinds.video));
+      }
       add(t[9],s.usageScope!=='turn_only'&&(measured||legacy)?value(s.remainingGb,unit):t[10]);
-      body.querySelector('.call-scope').textContent=s.usageScope==='turn_only'?t[11]+' '+g.shared:t[11];
-      usage.textContent=s.usageStatus==='unconfigured'?c.metering:s.usageStatus==='unavailable'?c.failed:
-        measured?c.usage+' · '+date.format(new Date(s.usageCheckedAt)):g.outdated;
+      body.querySelector('.call-scope').textContent=[kinds&&copy.scope,t[11],s.usageScope==='turn_only'&&g.shared].filter(Boolean).join(' ');
+      usage.textContent=s.usageStatus==='unconfigured'?c.metering:['unavailable','denied'].includes(s.usageStatus)?c.failed:
+        measured||empty?(empty?copy.empty:c.usage)+' · '+date.format(new Date(s.usageCheckedAt)):g.outdated;
     }
     async function checkService(){
       if(!visible()||serviceRequest)return;
