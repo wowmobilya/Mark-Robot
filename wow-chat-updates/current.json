@@ -1,14 +1,14 @@
 {
   "packageName": "tr.com.wowfurniture.wowchat",
-  "versionCode": 108,
-  "versionName": "1.0.107",
+  "versionCode": 109,
+  "versionName": "1.0.108",
   "size": 79086260,
-  "sha256": "3ee649a453d3ed5f5c332804f6c7d093ddd9ac1d28eb6ae586f5e382939f8503",
+  "sha256": "857ba3b487ff6b56acc670a03b87b7678c01e28c88ca4f45320a5bd1bf2b9aa1",
   "notes": {
-    "ar": "إدخال أدق للمكافآت والمبالغ. أدخل النقاط بأعداد صحيحة. لم يعد الكسر أو النص الملصق يتحول إلى عدد نقاط أكبر.",
-    "en": "More accurate entry for rewards and amounts. Enter whole points. A fraction or a pasted expression cannot turn into a larger award.",
-    "tr": "Ödül ve tutar girişi iyileştirildi. Puanları tam sayı olarak girin. Kesirler ve yapıştırılan ifadeler artık daha büyük bir ödüle dönüşmez.",
-    "fr": "Saisie plus précise des récompenses et des montants. Saisissez des points entiers. Les fractions et les expressions collées ne sont plus converties en récompenses plus élevées.",
-    "ru": "Более точный ввод баллов и сумм. Вводите целые баллы. Дроби и выражения при вставке больше не увеличивают награду."
+    "ar": "زر الإدخال في لوحة المفاتيح صار يبدأ سطراً جديداً. على الهاتف، زر الإدخال يضيف سطراً في الرسائل والرد على التنبيهات والحالات. للإرسال اضغط زر الإرسال.",
+    "en": "The keyboard's Enter key now starts a new line. On a phone, Enter adds a line in messages and in replies to alerts and statuses. Tap the send button to send.",
+    "tr": "Klavyedeki Enter tuşu artık yeni satır açıyor. Telefonda Enter tuşu mesajlarda, uyarı ve durum yanıtlarında yeni satır ekler. Göndermek için gönder düğmesine dokunun.",
+    "fr": "La touche Entrée du clavier crée désormais une nouvelle ligne. Sur téléphone, la touche Entrée ajoute une ligne dans les messages et les réponses aux alertes et aux statuts. Touchez le bouton d'envoi pour envoyer.",
+    "ru": "Клавиша ввода на клавиатуре теперь начинает новую строку. На телефоне клавиша ввода добавляет строку в сообщениях и в ответах на оповещения и статусы. Для отправки нажмите кнопку отправки."
   }
 }
