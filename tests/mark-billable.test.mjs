@@ -64,3 +64,21 @@ test('mismatched or ambiguous account, service, subscription, dates and amounts 
   assert.deepEqual(spend(row,{...unrelated,BillingAccountId:'c'.repeat(32)}),partial);
   assert.deepEqual(spend(row,row),partial);
 });
+
+test('accepts explicit Realtime bandwidth SKU variants without mixing products or unrelated traffic',()=>{
+ for(const [family,name] of [['Calls','Bandwidth in Real-Time GBs'],['Cloudflare Realtime','Realtime SFU & TURN Bandwidth'],
+   ['Real-Time','Total storage and bandwidth'],['Developer Platform','Realtime Bandwidth (GB)'],['Stream','Real-Time Bandwidth'],
+   ['RealtimeKit','Realtime Bandwidth'],['Realtime','Worker Bandwidth'],['CDN','Edge Bandwidth']]){
+   const result=spend({...row,ServiceFamilyName:family,ServiceName:name});
+   const approved=['Calls','Cloudflare Realtime','Developer Platform'].includes(family);
+   if(approved)assert.equal(result.amount,2.25,name);else assert.equal(result.amount,undefined,name);
+ }
+});
+
+test('Calls billing qualifier still requires the named Realtime bandwidth meter with GB units',()=>{
+ const sku={...row,ServiceFamilyName:'Calls',ServiceName:'Realtime - Bandwidth in Real-Time GBs (Pay As You Go)'};
+ assert.equal(spend(sku).amount,2.25);
+ for(const suffix of [' Stream',' Recording',' Storage',' RealtimeKit',' Minutes',' Credit',' Workers'])
+   assert.equal(spend({...sku,ServiceName:sku.ServiceName+suffix}).amount,undefined);
+ assert.equal(spend({...sku,PricingUnit:'Count'}).amount,undefined);
+});

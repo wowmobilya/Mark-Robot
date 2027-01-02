@@ -68,7 +68,7 @@ export function createHandler({env,z,url,serviceKey,fetchImpl=fetch,reader=colle
    const claim=await rpc('claim',ticket);
    if(claim?.accepted!==true)return answer(403);
    const [stats,domainVerified]=await Promise.all([
-    reader({env,z,fetchImpl}),
+    reader({env,z,fetchImpl,report:flags=>console.info('billing coverage '+flags)}),
     claim.checkDomain===true?senderVerified({env,fetchImpl}).catch(()=>false):false
    ]);
    const canMail=Boolean(env.RESEND_API_KEY&&hasRoom(stats.resend,Date.now())&&

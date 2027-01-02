@@ -1,4 +1,6 @@
 import {test} from 'node:test';
+import {createHandler} from '../supabase/functions/mark-cost-watch/service.mjs';
+import {z} from '../supabase/node_modules/zod/index.js';
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
 import {readFile} from 'node:fs/promises';
@@ -258,4 +260,76 @@ test('Resend forecast waits for reliable UTC resets and distinguishes old invoic
   const row=(await db.query("select count(*) filter(where provider='resend' and kind='forecast')::int as forecasts,count(*) filter(where provider='github' and kind='due')::int as due from mark_cost.warnings")).rows[0];
   assert.deepEqual(row,{forecasts:expected,due:1});
  }
+});
+
+test('headless worker cycle stores one charge and mails only the pinned owner on a real change',async t=>{
+ const db=await createProviderTestDatabase();t.after(()=>db.close());
+ const one=async(sql,args)=>(await db.query(sql,args)).rows[0];
+ await db.exec('create schema if not exists wow_ops;create schema if not exists wow_limits;');
+ for(const m of ['platform-companies','provider-usage','hosting-billing','cost-watch'])
+  await db.exec(await readFile(new URL('../supabase/modules/'+m+'.sql',import.meta.url),'utf8'));
+ const owner=randomUUID(),account='abc12300'.repeat(4),address='owner@example.org';
+ await one('insert into auth.users(id,email_confirmed_at) values($1,now())',[owner]);
+ await one('insert into public.wow_platform_owners(user_id) values($1)',[owner]);
+ await one("update mark_cost.worker set mailbox=$1,recipient=sha256(convert_to($2,'UTF8'))",[address,owner]);
+ await one("update public.wow_push_control set project_origin='https://sldthbnigivpsqixccah.supabase.co' where singleton");
+ await one(`select mark_cost.record_statement(encode(sha256(convert_to($1,'UTF8')),'hex'),
+  encode(sha256(convert_to($2,'UTF8')),'hex'),'cloudflare',now(),true,current_date+21,
+  date_trunc('month',now() at time zone 'UTC')::date,0,0,0,1000,10,null)`,[address,account]);
+ const now=new Date(),midnight=new Date(now.toISOString().slice(0,10)+'T00:00:00Z');
+ const tomorrow=new Date(midnight.getTime()+86400000).toISOString();
+ const q={used:3,limit:100,resets_at:tomorrow};
+ const history={invoice_id:'inv123',type:'charge',amount:3.2,amount_to_pay:0,currency:'USD',status:'paid',occurred_at:midnight.toISOString()};
+ const sum=egressBytes=>[{sum:{egressBytes}}];
+ const url='https://12345678901234567890.supabase.co',sent=[],alerts=[];
+ let amount=0,fail=false;
+ const fetchImpl=async(path,init)=>{
+  const body=init.body?JSON.parse(init.body):null;
+  if(path===url+'/rest/v1/rpc/mark_cost_worker'){
+   const ack=await one('select public.mark_cost_worker($1,$2,$3) ack',[body.op,body.ticket,JSON.stringify(body.data)]);
+   if(ack.ack.warnings)alerts.push(ack.ack.warnings);
+   return Response.json(ack.ack);
+  }
+  if(path===url+'/rest/v1/rpc/mark_cost_push')return Response.json({accepted:true,devices:[]});
+  if(path==='https://api.resend.com/usage')return Response.json({object:'usage',emails:{daily:q,monthly:{...q,limit:3000}}});
+  if(path==='https://api.resend.com/emails'){sent.push(body);return Response.json({id:randomUUID()});}
+  if(path.endsWith('/graphql'))return Response.json({data:{viewer:{accounts:[{callsTurnUsageAdaptiveGroups:sum(128),audio:sum(32),video:sum(64)}]}}});
+  if(path.endsWith('/billing/history?page=1&per_page=50'))return Response.json({success:true,errors:[],result:[history]});
+  if(path.endsWith('/billable-usage')){
+   if(fail)return new Response(null,{status:403});
+   return Response.json({success:true,errors:[],messages:[],result:[{
+    BillingAccountId:account,BillingCurrency:'USD',BillingPeriodStart:midnight.toISOString().slice(0,8)+'01T00:00:00Z',
+    ChargePeriodStart:midnight.toISOString(),ChargePeriodEnd:tomorrow,SubscriptionId:'subscription',
+    ServiceFamilyName:'Realtime',ServiceName:'Realtime - Bandwidth in Real-Time GBs',ChargeCategory:'Usage',
+    ChargeClass:null,ConsumedUnit:'GB',PricingUnit:'GB',CumulatedContractedCost:amount
+   }]});
+  }
+  throw Error('unexpected network route');
+ };
+ const handler=createHandler({url,env:{WOW_CF_ACCOUNT_ID:account,WOW_CF_ANALYTICS_TOKEN:'mock',RESEND_API_KEY:'mock'},
+   serviceKey:'test',z,fetchImpl});
+ async function cycle(){
+  await db.exec("update mark_cost.worker set wake_at=now()-interval '1 hour';select mark_cost.wake()");
+  const {token}=await one("select headers->>'x-watch-ticket' token from net.local_test_calls order by id desc limit 1");
+  const run=()=>handler(new Request(url,{method:'POST',headers:{'x-watch-ticket':token}}));
+  assert.equal((await run()).status,204);
+  assert.equal((await run()).status,403);
+ }
+ await cycle();
+ const before=sent.length;
+ amount=0.53;await cycle();await cycle();
+ assert.equal(sent.length,before+1);
+ assert(alerts.at(-1).some(w=>w.kind==='increase'&&w.provider==='cloudflare'));
+ assert.deepEqual(sent.at(-1).to,[address]);assert.doesNotMatch(sent.at(-1).text,/inv123|abc123/);
+ const row=await one('select turn_bytes,turn_check,realtime_spend,cf_state,mail from mark_cost.worker');
+ assert.equal(row.realtime_spend.amount,amount);assert.equal(row.turn_check.audioBytes,32);
+ assert.equal(row.turn_check.videoBytes,64);assert.equal(row.cf_state,'current');assert.equal(row.mail,'sent');
+ assert.equal((await one('select count(*)::int n from mark_cost.invoices')).n,1);
+ // A second reference cannot duplicate or silently overwrite a manually verified document.
+ await db.exec("update mark_cost.invoices set source='dashboard' where provider='cloudflare'");
+ history.invoice_id='other_reference';
+ await cycle();
+ assert.equal((await one('select count(*)::int n from mark_cost.invoices')).n,1);
+ assert.equal((await one('select cf_state from mark_cost.worker')).cf_state,'partial');
+ fail=true;await cycle();assert.equal((await one('select realtime_spend value from mark_cost.worker')).value.state,'denied');
 });

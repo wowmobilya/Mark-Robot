@@ -351,6 +351,16 @@ begin
  if op is distinct from 'observe' or w.run_at>=w.claimed_at or data is null or length(data::text)>65536
      or jsonb_array_length(data->'invoices')>50 then return '{"accepted":false}'; end if;
  for i in select value from jsonb_array_elements(data->'invoices') loop
+  -- A dashboard invoice number and a provider ID can refer to the same
+  -- document. A matching date and amount alone cannot authorize a merge.
+  if exists(select 1 from mark_cost.invoices d where d.provider='cloudflare' and d.source in ('dashboard','invoice')
+       and d.currency=i->>'currency' and d.amount=(i->>'amount')::numeric
+       and abs(d.issued_on-(i->>'issuedOn')::date)<=1 and d.reference<>sha256(convert_to(i->>'ref','UTF8')))
+     and not exists(select 1 from mark_cost.invoices d where d.provider='cloudflare'
+       and d.reference=sha256(convert_to(i->>'ref','UTF8'))) then
+    data:=data||jsonb_build_object('cfBilling','partial');
+    continue;
+  end if;
   if not mark_cost.record_invoice('cloudflare',i->>'ref',(i->>'issuedOn')::date,(i->>'dueDate')::date,
    (i->>'amount')::numeric,i->>'currency',i->>'status',now(),'api') then
     data:=data||jsonb_build_object('cfBilling','partial');

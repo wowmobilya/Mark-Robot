@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
-import {collect} from '../supabase/functions/mark-cost-watch/readers.mjs';
+import {collect,checkCoverage} from '../supabase/functions/mark-cost-watch/readers.mjs';
 
 const {z}=createRequire(new URL('../supabase/package.json',import.meta.url))('zod');
 const now=new Date('2026-12-01T00:05:00Z');
@@ -141,4 +141,38 @@ test('explicit empty, tagged bytes, safe fallback and denial across a UTC rollov
   assert.equal(retry.turnBytes,23);assert.equal(count,2);
   const denied=fixture([{errors:[{message:'permission denied'}]}]);
   assert.equal((await denied.run).turnState,'denied');assert.equal(denied.calls.length,4);
+});
+
+test('coverage diagnostics contain only static labels, never raw billing responses',()=>{
+ const secret='never_print_this';
+ const notes=checkCoverage({result:[{...charge,invoice_id:secret,status:secret},{type:secret}]},
+  {success:true,result:[{BillingAccountId:secret,ServiceFamilyName:'Realtime',ServiceName:secret}]},account);
+ assert.match(notes,/charge_status/);assert.match(notes,/account_scope/);assert.match(notes,/other_event/);
+ assert.doesNotMatch(notes,/never_print|PRIVATE|[0-9@]/);
+});
+
+test('invoice event and matching charge identify one invoice, never two or a guessed payment',async()=>{
+ const item={...charge,type:'invoice'};
+ for(const rows of [[item],[item,charge],[charge,item]]){
+   const result=await fixture([undefined,history(rows)]).run;
+   assert.equal(result.cfBilling,'current');
+   assert.deepEqual(result.invoices,[invoice]);
+ }
+ for(const bad of [{amount:39},{currency:'EUR'},{invoice_id:undefined},{status:'pending'},{amount_to_pay:12}]){
+   const result=await fixture([undefined,history([item,{...item,...bad}])]).run;
+   assert.equal(result.cfBilling,'partial');
+ }
+ const open=await fixture([undefined,history([{...item,status:'open',amount_to_pay:0}])]).run;
+ assert.equal(open.invoices[0].status,'open');
+});
+
+test('strict decimal invoice amounts, explicit payment states and rejecting unsupported money',async()=>{
+ const event={...charge,type:'invoice',amount:'20.9900',amount_to_pay:'0.00',status:'Invoice Paid'};
+ assert.deepEqual((await fixture([undefined,history([event])]).run).invoices,[invoice]);
+ for(const changes of [{amount:undefined},{amount:null},{amount:''},{amount:'1e4'},{amount:'0,00'},
+    {amount:'-1.99'},{amount:'5.0030'},{amount:999999999.99},{amount:'5 USD'},
+    {amount_to_pay:'3.00'},{status:'pending'},{status:'success'},{status:'unknown'}]){
+   const reply=await fixture([undefined,history([{...event,...changes}])]).run;
+   assert.equal(reply.cfBilling,'partial');assert.deepEqual(reply.invoices,[]);
+ }
 });
